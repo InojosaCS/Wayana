@@ -1,0 +1,136 @@
+const $=id=>document.getElementById(id), TAU=Math.PI*2, hyp=Math.hypot, {sin,cos,atan2}=Math
+const sites=[
+ ['Plaza del Hierro',-68,-23,'Alta Vista'],['Orinokia Mall',-1350,437,'Alta Vista'],['Mercado de Unare',-3112,2207,'Unare'],['CTE Cachamay',3685,-1850,'Cachamay'],['Hospital Uyapar',-645,1260,'Alta Vista Sur'],['Aeropuerto PZO',-3250,930,'Unare'],['Plaza Los Olivos',1733,1441,'Los Olivos'],['Parque Cachamay',3650,-1470,'Cachamay'],['Terminal de pasajeros',-1982,770,'Unare'],['Puente Caroní',4280,-2695,'Caroní'],['Plaza Bolívar',7271,-8140,'San Félix'],['Plaza Monumental CVG',-805,352,'Alta Vista'],['Salto La Llovizna',5640,-1540,'La Llovizna'],['Matanzas',-8520,1510,'Matanzas']]
+const grid=new Map, tile=160
+function bounds(p){let a=1e6,b=a,c=-a,d=c;for(let j=0;j<p.length;j+=2){a=Math.min(a,p[j]);b=Math.min(b,p[j+1]);c=Math.max(c,p[j]);d=Math.max(d,p[j+1])}return [a,b,c,d]}
+function index(item,p,kind,pad=0){
+ const [a,b,c,d]=bounds(p);item.b=[a,b,c,d]
+ for(let x=Math.floor((a-pad)/tile);x<=Math.floor((c+pad)/tile);x++)for(let y=Math.floor((b-pad)/tile);y<=Math.floor((d+pad)/tile);y++){
+ let k=x*10000+y;if(!grid.has(k))grid.set(k,[[],[],[],[]]);grid.get(k)[kind].push(item)
+ }}
+city.roads.forEach(r=>index(r,r[3],0,r[1]/2+5))
+city.blocks.forEach(b=>index(b,b[2],1,1))
+city.areas.forEach(a=>index(a,a[1],2))
+city.water.forEach(w=>index(w,w[0],3))
+function cell(x,z){return grid.get(Math.floor(x/tile)*10000+Math.floor(z/tile))||[[],[],[],[]]}
+function near(x,z,r){
+ if(r>3400)return [city.roads,city.blocks,city.areas,city.water]
+ let sets=[new Set,new Set,new Set,new Set]
+ for(let i=Math.floor((x-r)/tile);i<=Math.floor((x+r)/tile);i++)for(let j=Math.floor((z-r)/tile);j<=Math.floor((z+r)/tile);j++){
+ let data=grid.get(i*10000+j);if(data)data.forEach((list,k)=>list.forEach(a=>sets[k].add(a)))
+ }
+ return sets.map(s=>Array.from(s))
+}
+function inside(x,z,p){
+ let hit=false
+ for(let j=0,k=p.length-2;j<p.length;k=j,j+=2){
+ if((p[j+1]>z)!=(p[k+1]>z)&&x<(p[k]-p[j])*(z-p[j+1])/(p[k+1]-p[j+1])+p[j])hit=!hit
+ }return hit
+}
+function touches(x,z,b,r=0){return x>=b[0]-r&&z>=b[1]-r&&x<=b[2]+r&&z<=b[3]+r}
+function roadAt(x,z,roads=cell(x,z)[0],min=0,requireName=false){
+ let best={d:Infinity,w:0,name:''}
+ for(let [name,w,bridge,p] of roads){
+ if(w<min||requireName&&!name)continue
+ for(let j=2;j<p.length;j+=2){
+ let u=p[j-2],v=p[j-1],dx=p[j]-u,dz=p[j+1]-v,t=clamp(((x-u)*dx+(z-v)*dz)/(dx*dx+dz*dz||1),0,1)
+ u+=dx*t;v+=dz*t
+ let d=(u-x)**2+(v-z)**2
+ if(d<best.d)best={d,w,name,x:u,z:v,a:atan2(dx,-dz),bridge}
+ }}
+ best.d=Math.sqrt(best.d);return best
+}
+function blocked(x,z,r=0){
+ let [a,b,,w]=cell(x,z)
+ if(x<city.bounds[0]||z<city.bounds[1]||x>city.bounds[2]||z>city.bounds[3])return true
+ if(w.some(w=>touches(x,z,w.b)&&inside(x,z,w[0])&&!w.slice(1).some(p=>inside(x,z,p)))){
+ let rd=roadAt(x,z,a);if(rd.d>rd.w*.6)return true
+ }
+ return b.some(b=>touches(x,z,b.b,r)&&(inside(x,z,b[2])||r&&(inside(x+r,z,b[2])||inside(x-r,z,b[2])||inside(x,z+r,b[2])||inside(x,z-r,b[2]))))
+}
+const player={x:-65,z:-24,a:1.23},car={x:-63,z:-27.6,a:1.23},keys={}
+let driving=false,speed=0,walkTime=0,viewYaw=0,destination=0,road='',at=0,dist=0,moving=false,scene3d=null,overhead=false,full=false,zoomLevel=.062,centerX=-900,centerZ=-900
+const target=()=>driving?car:player
+function nearest(x,z){let id=0,min=Infinity;sites.forEach((s,i)=>{let d=hyp(x-s[1],z-s[2]);if(d<min){min=d;id=i}});return id}
+function stop(){speed=0;moving=false;for(let k in keys)delete keys[k]}
+function drive(){
+ if(driving){for(let a of [car.a-1.57,car.a+1.57,car.a+3.14,car.a]){
+ let x=car.x+sin(a)*2.6,z=car.z-cos(a)*2.6
+ if(!blocked(x,z,.25)){Object.assign(player,{x,z,a:car.a});driving=false;break}
+ }}else if(hyp(player.x-car.x,player.z-car.z)<6)driving=true
+ else {destination=-1;notice('Your car is marked on the map. Press R to call it.')}
+ stop();viewYaw=0;updateHud()
+}
+function relocate(x,z,arrive=false){
+ let r=roadAt(x,z,near(x,z,450)[0],5.4)
+ if(!isFinite(r.d))return notice('No road nearby')
+ Object.assign(car,{x:r.x,z:r.z,a:r.a})
+ if(arrive){Object.assign(player,car);driving=true;showMap(false)}
+ stop();viewYaw=0;updateHud()
+}
+function tick(dt){
+ const p=target(),k=keys,forward=Number(!!(k.KeyW||k.ArrowUp))-Number(!!(k.KeyS||k.ArrowDown)),steer=Number(!!(k.KeyD||k.ArrowRight))-Number(!!(k.KeyA||k.ArrowLeft))
+ let dirt=false
+ if(driving){
+ let r=roadAt(p.x,p.z);dirt=r.d>r.w*.6||r.w<4
+ speed+=dt*forward*(forward*speed<0?22:10)
+ speed=Math.sign(speed)*Math.max(0,Math.abs(speed)-dt*(k.Space?32:dirt&&Math.abs(speed)>10?21:forward?.35:3.6))
+ speed=clamp(speed,-9,39)
+ p.a+=steer*dt*Math.sign(speed)*Math.min(Math.abs(speed)*.38,1.95)/(1+Math.abs(speed)*.038)
+ }else{
+ p.a+=steer*dt*2.45
+ speed=forward*(k.ShiftLeft||k.ShiftRight?7.6:3.6)
+ }
+ moving=!!speed
+ if(moving){
+ let dx=sin(p.a)*speed*dt,dz=-cos(p.a)*speed*dt,r=driving?.99:.27
+ if(!blocked(p.x+dx,p.z+dz,r)){p.x+=dx;p.z+=dz;walkTime+=Math.abs(speed)*dt}
+ else if(!driving&&!blocked(p.x+dx,p.z,r))p.x+=dx
+ else if(!driving&&!blocked(p.x,p.z+dz,r))p.z+=dz
+ else speed=0
+ }
+ if((forward||steer)&&!drag)viewYaw*=Math.exp(-dt*6)
+}
+function path(c,p){c.moveTo(p[0],p[1]);for(let j=2;j<p.length;j+=2)c.lineTo(p[j],p[j+1])}
+function paint(c,items,s,real=false){
+ let [roads,blocks,areas,water]=items
+ c.lineJoin='round';c.lineCap='round'
+ for(let [k,p] of areas){if(!real&&s<.3&&k>2)continue;c.fillStyle=(real?['','#83ad58','#619b55','#ada79f','#bdb99e','#ccc3aa']:['','#337b67','#4d9577','#445569','#35495c','#334354'])[k];c.beginPath();path(c,p);c.fill()}
+ c.fillStyle=real?'#218aa0':'#15618c'
+ for(let w of water){c.beginPath();for(let p of w)path(c,p);c.fill('evenodd')}
+ if(!real&&s>.24){c.fillStyle='#536375';c.beginPath();for(let b of blocks)path(c,b[2]);c.fill('evenodd')}
+ for(let pass=real?0:1;pass<(real?3:2);pass++){
+ for(let [n,w,b,p] of roads){
+ if(!real&&((s<.045&&w<7)||(s<.14&&w<5)||(s<.35&&w<4)))continue
+ if(pass===2&&w<7)continue
+ c.beginPath();path(c,p)
+ if(pass===0){c.strokeStyle='#d5cdc0';c.lineWidth=w+2.9}
+ if(pass===1){c.strokeStyle=real?w<4?'#ded1b6':'#545967':w>=9?'#f5ca77':w>=7?'#c9d0ca':'#788da1';c.lineWidth=Math.max(w,(w>=9?2.4:1)/s)}
+ if(pass===2){c.strokeStyle=w>=9?'#ffcf69':'#eee6cd';c.lineWidth=.22;c.setLineDash([3,4])}
+ c.stroke()
+ }
+ }
+ c.setLineDash([])
+}
+const metric=d=>d>=1000?(d/1000).toFixed(1)+' km':Math.round(d)+' m'
+function drawMap(canvas,x,z,s,kind){
+ let c=canvas.getContext('2d'),w=canvas.width,h=canvas.height
+ c.resetTransform();c.fillStyle='#273747';c.fillRect(0,0,w,h);c.save();c.translate(w/2,h/2)
+ if(kind==='mini')c.rotate(-target().a)
+ c.scale(s,s);c.translate(-x,-z)
+ paint(c,near(x,z,hyp(w,h)/2/s),s)
+ let goal=destination<0?car:{x:sites[destination][1],z:sites[destination][2]}
+ if(kind!=='full'){c.strokeStyle='#ffd14a';c.lineWidth=2.8/s;c.setLineDash([7/s,6/s]);c.beginPath();c.moveTo(target().x,target().z);c.lineTo(goal.x,goal.z);c.stroke();c.setLineDash([])}
+ if(kind==='full'){
+ c.save();c.fillStyle='#b0def4';c.font='italic bold '+(17/s)+'px Georgia';c.fillText('Río Orinoco',-3200,-6400);c.fillText('Río Caroní',3550,-2900);c.restore()
+ }
+ for(let i=0;i<sites.length;i++){
+ let [n,u,v]=sites[i]
+ c.fillStyle=i===destination?'#ffd14a':'#5af5ca';c.strokeStyle='#132134';c.lineWidth=2/s;c.beginPath();c.arc(u,v,(i===destination?8:5)/s,0,TAU);c.fill();c.stroke()
+ if(kind==='full'&&(s>.088||[0,2,3,5,6,10,12,13,destination].includes(i))){
+ c.font='800 '+(14/s)+'px Nunito';c.lineWidth=4/s;c.textAlign='center';c.strokeText(n,u,v-13/s);c.fillText(n,u,v-13/s)}
+ }
+ if(!driving){c.save();c.translate(car.x,car.z);c.rotate(car.a);c.fillStyle='#ffb42c';c.strokeStyle='#142431';c.lineWidth=1.5/s;c.fillRect(-5/s,-9/s,10/s,18/s);c.strokeRect(-5/s,-9/s,10/s,18/s);c.restore()}
+ let p=target();c.translate(p.x,p.z);c.rotate(p.a);c.scale(1/s,1/s)
+ c.beginPath();path(c,[0,-15,11,12,0,7,-11,12,0,-15]);c.fillStyle='#70ffe6';c.strokeStyle='#101c30';c.lineWidth=2;c.fill();c.stroke();c.restore()
+}

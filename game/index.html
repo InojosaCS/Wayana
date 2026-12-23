@@ -1,18 +1,20 @@
-<!doctype html>
-<html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#172e45"><title>Puerto Ordaz • Mayor's Office</title>
-<link rel="preload" href="city.webp" as="image"><link rel="stylesheet" href="style.css"></head>
-<body><main id="world" aria-label="Puerto Ordaz city map">
-<div id="map">
-<svg class="life" viewBox="0 0 1672 941" preserveAspectRatio="none" aria-hidden="true">
-<g fill="#16394d"><g><animateMotion dur="21s" repeatCount="indefinite" rotate="auto" path="M420 467 Q590 493 894 462 L1500 391"/><rect width="21" height="7" rx="2"/><rect width="20" height="5" rx="1" y="-1" fill="#ffb826"/><path d="M2 2H18" stroke="#323746" stroke-dasharray="3 1"/></g>
-<g><animateMotion dur="14s" repeatCount="indefinite" rotate="auto" path="M1500 384 L885 454 Q640 475 416 460"/><rect width="13" height="6" rx="2"/><rect width="12" height="4" rx="2" y="2" fill="#fb5022"/></g></g>
-<g stroke="#193547" fill="none" stroke-linecap="round" stroke-width="2"><animateMotion dur="42s" repeatCount="indefinite" path="M-65 163 Q390 320 905 155 T1780 225"/><path d="M0 0q5 -1 9 5q4 -6 10 -6m-41 15q4 -1 7 4q4 -5 9 -5m-9 20q5 -1 8 4q3 -5 8 -5"/></g>
-</svg>
-<div id="markers"></div>
-</div></main>
-<div id="hud"></div>
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Puerto Ordaz • Alcalde</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<canvas id="world"></canvas><canvas id="flat"></canvas>
+<div id="hud">
+<header><button class="loc" onclick="showMap(true)"><span class="flag">🇻🇪</span><span><small>PUERTO ORDAZ</small><b id="street">Calle Cuchivero</b></span></button>
+<div id="stat"></div><button onclick="settings()" class="gear" aria-label="Settings">⚙</button></header>
+<section id="mission"></section>
+<button id="radar" onclick="showMap(true)"><canvas width="240" height="240" id="mini"></canvas><span><kbd>M</kbd> City map</span></button>
+<div id="context"></div>
+<div id="controls"></div>
+<div id="touch"><button data-move="KeyA">◀</button><button data-move="KeyW">▲</button><button data-move="KeyD">▶</button><button data-move="KeyS">▼</button><button data-move="ShiftLeft">Run</button></div>
+</div>
+<div id="atlas" hidden><canvas id="big"></canvas><aside><small>PUERTO ORDAZ</small><h2>City map</h2><div id="places"></div><button id="travel">Fast travel</button></aside>
+<div class="mapTools"><button onclick="showMap(false)">Close ×</button><button onclick="mapZoom(1.5)">+</button><button onclick="mapZoom(.66)">−</button><button onclick="centerMap()">Locate me</button></div></div>
+<a id="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a><div id="toast"></div>
 <dialog id="popup" aria-labelledby="heading"></dialog>
-<script src="campaign.js"></script><script src="engine.js"></script><script src="icons.js"></script><script src="ui.js"></script>
+<script src="vendor/three.min.js"></script><script src="map.js"></script><script src="campaign.js"></script><script src="engine.js"></script><script src="icons.js"></script><script src="streets.js"></script><script src="ui.js"></script><script src="politics.js"></script><script src="city.js"></script><script src="play.js"></script>
 </body></html>
