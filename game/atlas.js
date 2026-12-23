@@ -1,10 +1,10 @@
 // Map coordinates and game positions both use metres east and south of the same origin.
-const projectMap=(x,z)=>[innerWidth/2+(x-centerX)*zoomLevel,innerHeight/2+(z-centerZ)*zoomLevel]
-const unprojectMap=(u,v)=>[centerX+(u-innerWidth/2)/zoomLevel,centerZ+(v-innerHeight/2)/zoomLevel]
+const projectMap=(x,z)=>inFlight()?flightProject(x,z):[innerWidth/2+(x-centerX)*zoomLevel,innerHeight/2+(z-centerZ)*zoomLevel]
+const unprojectMap=(u,v)=>inFlight()?flightPick(u,v):[centerX+(u-innerWidth/2)/zoomLevel,centerZ+(v-innerHeight/2)/zoomLevel]
 const mapCanvas=$('big'),search=$('search'),matches=$('matches')
 let raised=true,redraw=0,hitLabels=[],searchIndex,highlight=-1
 const mapPointers=new Map()
-const mapLabels={views:'Switch views',locate:'Locate me',tilt:'Show building heights',zoomIn:'Zoom in',zoomOut:'Zoom out',search:'Search for a street or place',satellite:'See this area in Google Maps',servicesMap:'Show all five city issues',big:'City map'}
+const mapLabels={views:'Switch views',locate:'Locate me',tilt:'Change map layer',orbit:'Rotate view',zoomIn:'Zoom in',zoomOut:'Zoom out',search:'Search for a street or place',satellite:'See this area in Google Maps',servicesMap:'Show all five city issues',big:'City map'}
 for(const node of document.querySelectorAll('[data-symbol]'))node.innerHTML=icon(node.dataset.symbol,21)
 function updateMapUI(){
  for(const [id,text] of Object.entries(mapLabels))$(id).title=$(id).ariaLabel=tr(text)
@@ -17,7 +17,21 @@ function refreshMap(){
  redraw=requestAnimationFrame(()=>{
   redraw=0
   if(!full)return
-  drawAtlas()
+  const flight=inFlight()
+  $('big').classList.toggle('flight',flight)
+  for(const [i,button] of [...$('flybar').children].entries()){
+   const p=tours3D[i]
+   button.setAttribute('aria-pressed',flight&&hyp(centerX-p.x,centerZ-p.z)<2)
+  }
+  $('imageryCredit').hidden=!flight
+  $('orbit').hidden=!flight
+  $('tilt').hidden=!scene3d?.aerial
+  $('tilt').textContent=flight?'2D':'3D'
+  $('flat').hidden=true
+  if(flight){
+   drawStats(scene3d.aerial.render(),'3D')
+   aerialOverlay()
+  }else {drawAtlas();$('perf').textContent='2D'}
   const latitude=(8.296-centerZ/110595).toFixed(6),longitude=(-62.73+centerX/110163).toFixed(6)
   const zoom=clamp(Math.round(Math.log2(154800*zoomLevel)),11,21)
   $('satellite').href='https://www.google.com/maps/@?api=1&map_action=map&center='+latitude+'%2C'+longitude+'&zoom='+zoom+'&basemap=satellite'
@@ -27,13 +41,14 @@ function refreshMap(){
  })
 }
 function showMap(value){
- if(!value&&overhead){overhead=false;$('flat').hidden=!!scene3d}
+ if(!value){overhead=false;$('flat').hidden=!!scene3d}
  if(full===value){if(value)centerMap();return}
  stop()
  drag=null
  mapPointers.clear()
  closeSearch()
  full=value
+ scene3d?.resize()
  $('atlas').hidden=!value
  $('hud').hidden=value
  $('toStreet').setAttribute('aria-pressed',!value)
@@ -45,6 +60,8 @@ function showMap(value){
  }
  else {
   issueView=false
+  $('imageryCredit').hidden=true
+  scene3d?.aerial?.release()
   if(mapLayer){mapLayer.canvas.width=0;mapLayer=null}
   updateHud();savePosition()
  }
@@ -58,12 +75,13 @@ function centerMap(){
  closeSearch()
  $('mapDetail').hidden=true
  centerX=target().x;centerZ=target().z
- zoomLevel=driving?.87:1.38
+ zoomLevel=inFlight()?Math.min(1.1,innerWidth/680):driving?.87:1.38
  refreshMap()
 }
 function toggleBuildings(){
- raised=!raised
- $('tilt').setAttribute('aria-pressed',raised)
+ aerialMode=!aerialMode
+ if(!aerialMode)scene3d?.aerial?.release()
+ $('tilt').setAttribute('aria-pressed',aerialMode)
  refreshMap()
 }
 function limitMap(){
@@ -73,15 +91,15 @@ function limitMap(){
  refreshMap()
 }
 function panMap(dx,dy){
- centerX+=dx/zoomLevel
- centerZ+=dy/zoomLevel
+ const [x,z]=unprojectMap(innerWidth/2+dx,innerHeight/2+dy)
+ centerX=x;centerZ=z
  limitMap()
 }
 function mapZoom(k,u=innerWidth/2,v=innerHeight/2){
  const [x,z]=unprojectMap(u,v)
- zoomLevel=clamp(zoomLevel*k,Math.min((innerWidth-100)/19500,(innerHeight-130)/15700,.06),9)
- centerX=x-(u-innerWidth/2)/zoomLevel
- centerZ=z-(v-innerHeight/2)/zoomLevel
+ zoomLevel=clamp(zoomLevel*k,Math.min((innerWidth-100)/19500,(innerHeight-130)/15700,.06),inFlight()?4.5:9)
+ const [newX,newZ]=unprojectMap(u,v)
+ centerX+=x-newX;centerZ+=z-newZ
  limitMap()
 }
 function pin(i){markPoint(sites[i],i)}
@@ -94,10 +112,15 @@ function markPoint(point,id=-2,focus=true){
  if(focus){
   centerX=x;centerZ=z
   zoomLevel=kind==='district'?.42:Math.max(zoomLevel,1.18)
+  const tour=inFlight()&&tours3D.find(p=>p.site===id||p.name===name)
+  if(tour){
+   centerX=tour.x;centerZ=tour.z;azimuth=tour.yaw;inclination=tour.tilt
+   zoomLevel=tour.scale*Math.min(1.3,innerWidth/650,innerHeight/635)
+  }
  }
  const details=$('mapDetail')
  details.hidden=false
- details.innerHTML=`<span data-symbol="location">${icon('location',26)}</span><div><small></small><strong></strong></div><button id="travel" onclick="travelToPoint()">${tr('Fast travel')}</button><button class="dismiss" onclick="clearPoint()" aria-label="${tr('Remove waypoint')}">${icon('close',19)}</button>`
+ details.innerHTML=`<span data-symbol="location">${icon('location',26)}</span><div><small></small><strong></strong></div>${Object.hasOwn(approaches,name)?`<button id="foot" onclick="visitOnFoot()">${tr('On foot')}</button>`:''}<button id="travel" onclick="travelToPoint()">${tr('Fast travel')}</button><button class="dismiss" onclick="clearPoint()" aria-label="${tr('Remove waypoint')}">${icon('close',19)}</button>`
  details.querySelector('strong').textContent=name
  details.querySelector('div').onclick=()=>markPoint(point,id)
  details.querySelector('div').title=tr('Map location')
@@ -205,11 +228,12 @@ function pointerPair(){
  const [[x,y],[u,v]=[x,y]]=[...mapPointers.values()]
  return [(x+u)/2,(y+v)/2,hyp(u-x,v-y)]
 }
+mapCanvas.oncontextmenu=e=>e.preventDefault()
 mapCanvas.onpointerdown=e=>{
- if(e.button!==0)return
+ if(e.button!==0&&!(inFlight()&&e.button===2))return
  mapCanvas.setPointerCapture(e.pointerId)
  mapPointers.set(e.pointerId,[e.clientX,e.clientY])
- tap=mapPointers.size===1?[e.clientX,e.clientY]:null
+ tap=e.button===0&&mapPointers.size===1?[e.clientX,e.clientY]:null
 }
 mapCanvas.onpointermove=e=>{
  if(!mapPointers.has(e.pointerId))return
@@ -218,7 +242,11 @@ mapCanvas.onpointermove=e=>{
  const [x,y,d]=pointerPair()
  mapPointers.set(e.pointerId,[e.clientX,e.clientY])
  const [u,v,r]=pointerPair()
- panMap(x-u,y-v)
+ if(inFlight()&&(e.buttons===2||e.shiftKey)){
+  setHeading((u-x)*.006,(v-y)*.24);return
+ }
+ const [wx,wz]=unprojectMap(x,y),[nx,nz]=unprojectMap(u,v)
+ centerX+=wx-nx;centerZ+=wz-nz;limitMap()
  if(d>2&&r>2)mapZoom(r/d,u,v)
 }
 mapCanvas.onpointerup=e=>{
@@ -232,4 +260,28 @@ mapCanvas.onpointercancel=mapCanvas.onlostpointercapture=e=>{
 mapCanvas.onwheel=e=>{
  e.preventDefault()
  mapZoom(Math.exp(-clamp(e.deltaY*(e.deltaMode?18:1)*(e.ctrlKey?.01:.0025),-1,1)),e.clientX,e.clientY)
+}
+
+// Encode only on request. Reading the WebGL canvas in the render turn avoids
+// keeping a full-resolution drawing buffer alive during normal gameplay.
+function savePhoto(){
+ const source=full&&!inFlight()?mapCanvas:!full&&(overhead||!scene3d)?$('flat'):scene3d.capture()
+ const canvas=document.createElement('canvas')
+ canvas.width=source.width;canvas.height=source.height
+ const c=canvas.getContext('2d')
+ c.drawImage(source,0,0)
+ const credit='© OpenStreetMap contributors'+(full&&inFlight()?'   ·   Contains modified Copernicus Sentinel data 2024':'')
+ const size=Math.max(11,Math.round(canvas.width/115))
+ c.font=size+'px Arial'
+ c.fillStyle='#0c2033af';c.fillRect(0,canvas.height-size*2,Math.min(canvas.width,c.measureText(credit).width+24),size*2)
+ c.fillStyle='#fff';c.fillText(credit,10,canvas.height-size*.6,canvas.width-20)
+ const tag=full?(inFlight()?'aerial':'map'):'street'
+ canvas.toBlob(blob=>{
+  if(!blob)return
+  const link=document.createElement('a')
+  link.href=URL.createObjectURL(blob)
+  link.download='puerto-ordaz-'+tag+'.jpg'
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),60000)
+ },'image/jpeg',.93)
 }

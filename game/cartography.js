@@ -122,7 +122,7 @@ function drawAtlas(){
  const ratio=Math.min(devicePixelRatio||1,2,Math.sqrt(4900000/W/H))
  const w=Math.round(W*ratio),h=Math.round(H*ratio)
  if(mapCanvas.width!==w||mapCanvas.height!==h){mapCanvas.width=w;mapCanvas.height=h}
- const c=mapCanvas.getContext('2d',{alpha:false})
+ const c=mapCanvas.getContext('2d',{alpha:true})
  const pad=Math.round(Math.min(180,Math.min(w,h)*.22))
  const bufW=w+2*pad,bufH=h+2*pad
  const dx=()=>Math.round((centerX-mapLayer.x)*s*w/W)
@@ -131,7 +131,7 @@ function drawAtlas(){
     mapLayer.W!==W||mapLayer.H!==H||Math.abs(dx())>pad||Math.abs(dz())>pad){
   const canvas=mapLayer?.canvas||document.createElement('canvas')
   if(canvas.width!==bufW||canvas.height!==bufH){canvas.width=bufW;canvas.height=bufH}
-  const base=canvas.getContext('2d',{alpha:false})
+  const base=canvas.getContext('2d',{alpha:true})
   base.setTransform(w/W,0,0,h/H,0,0)
   const roads=baseMap(base,bufW*W/w,bufH*H/h,s)
   mapLayer={canvas,s,w,h,W,H,x:centerX,z:centerZ,raised,roads}
@@ -190,7 +190,7 @@ const placeOrder=['airport','park','health','market','hotel','culture','school',
 const sortedPlaces=landmarks.filter(p=>p[3]!=='district').sort((a,b)=>placeOrder.indexOf(a[3])-placeOrder.indexOf(b[3]))
 const prominentPlaces=sortedPlaces.filter(([name,,,kind])=>kind==='park'&&name.startsWith('Plaza')||name==='Torre Caura'||kind==='airport')
 const districts=landmarks.filter(p=>p[3]==='district')
-const siteKinds=['park','market','market','park','health','airport','park','park','civic','civic','park','culture','park','building']
+const siteKinds=['park','market','market','park','health','airport','park','park','civic','civic','park','culture','park','building','school']
 function drawLabels(c,roads,W,H,s){
  hitLabels=[]
  const boxes=[],names=new Set()

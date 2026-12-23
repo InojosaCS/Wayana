@@ -218,3 +218,31 @@ dialog{user-select:text}
 #mapDetail div:hover strong{color:var(--blue)}
 @media(max-width:400px){:lang(es) #finder:not(:focus-within){width:calc(100% - 144px)}}
 #toast:not(.show){display:none}
+
+#big.flight{background:transparent}
+#flybar{position:fixed;top:calc(var(--edge) + 66px);left:var(--side);display:flex;padding:4px;gap:2px;border-radius:22px;color:white;background:#0c2035ed;box-shadow:var(--lift)}
+#flybar button{padding:8px 12px;font:850 14px Nunito;border-radius:17px}
+#flybar button:hover{color:#152638}
+#orbit{font-size:24px}
+#imageryCredit,#perf{position:fixed;font:11px/1.4 Arial;color:white;background:#0f2535bb}
+#imageryCredit{left:182px;bottom:0;padding:1px 6px}
+#perf{bottom:6px;right:112px;font:12px monospace;padding:5px;pointer-events:none}
+#atlas:has(.flight)~#credit{color:white;background:#0f2535bb}
+@media(max-width:1020px){#flybar button{padding:8px 10px;font-size:13px}}
+@media(max-width:660px){#flybar{top:132px;max-width:calc(100% - 24px)}#flybar button{padding:7px 9px;font-size:12px}#imageryCredit{left:0;bottom:16px;font-size:9px}#mapDetail,#issueDesk{bottom:38px}#satellite{bottom:40px}#ruler{bottom:11px}#perf{top:179px;right:5px;bottom:auto}}
+@media(max-height:540px){#flybar{top:70px;left:10px}#flybar button{padding:5px 7px;font-size:12px}#imageryCredit{left:175px;bottom:0}#mapActions{bottom:26px}}
+
+#mapDetail #foot{font-size:14px;white-space:nowrap;color:#144d7a;background:#e4f2ff;border-radius:24px;padding:10px 14px}
+#mapDetail #foot:hover{background:#d4e7fa}
+@media(max-width:820px){
+ #mapDetail{gap:7px;max-width:calc(100% - 228px)}
+ #mapDetail #travel,#mapDetail #foot{font-size:13px;padding:10px}
+ #mapDetail strong{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+ #mapDetail span{display:none}
+}
+@media(max-width:690px){#mapDetail{max-width:calc(100% - 24px);padding:9px;gap:5px}#mapDetail #travel,#mapDetail #foot{font-size:12px;padding:10px 8px}#mapDetail small{font-size:10px}}
+#perf{border-radius:6px}
+@media(min-width:661px){#perf{bottom:23px;right:90px}}
+#flybar button[aria-pressed=true]{color:#13273d;background:#fafbff}
+@media(max-width:350px){#flybar button{padding:7px 6px}#mapDetail #foot,#mapDetail #travel{padding:10px 5px}}
+@media(max-height:540px) and (min-width:661px) and (max-width:880px){#flybar{top:75px;max-width:calc(100% - 246px)}}

@@ -119,6 +119,10 @@ Show all five city issues|Ver los cinco problemas de la ciudad
 Zoom in|Acercar
 Zoom out|Alejar
 Show building heights|Mostrar altura de edificios
+On foot|A pie
+Change map layer|Cambiar capa del mapa
+Rotate view|Girar vista
+Drag to pan. Right-drag to rotate or tilt. Q and E rotate the aerial view. Use 2D for the road map. G saves a photo. F3 shows rendering statistics.|Arrastra para mover el mapa. Arrastra con el botón derecho para girar o inclinar la vista. Q y E giran la vista aérea. Usa 2D para el mapa vial. G guarda una foto. F3 muestra datos de rendimiento.
 You are here|Estás aquí
 Marked location|Ubicación marcada
 Remove waypoint|Quitar destino

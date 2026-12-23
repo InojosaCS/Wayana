@@ -4,11 +4,11 @@ function createWorld(){
  let quality=1,stamp=0
  function resize(){
   cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5,Math.sqrt(2050000/(innerWidth*innerHeight)))*quality)
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5,Math.sqrt(2050000/(innerWidth*innerHeight)))*(full&&inFlight()?1:quality))
   renderer.setSize(innerWidth,innerHeight,false)
  }
- scene.fog=new T.Fog(0xc6e7ed,92,308)
- const hemi=new T.HemisphereLight(0xfffaff,0xb7b8dc,1.95),sun=new T.DirectionalLight(0xffedbf,2.28)
+ scene.fog=new T.Fog(0xd1dfdc,122,322)
+ const hemi=new T.HemisphereLight(0xfffaff,0xb9bec6,1.81),sun=new T.DirectionalLight(0xffedbf,2.28)
  sun.position.set(-55,92,42);scene.add(hemi,sun,sun.target)
  renderer.shadowMap.enabled=true
  renderer.shadowMap.type=T.PCFShadowMap
@@ -165,18 +165,26 @@ function createWorld(){
  }
 
  const avatar=person(),auto=vehicle(0xffa018,true)
- const facade=texture(128,128,c=>{
- c.fillStyle='#fff';c.fillRect(0,0,128,128)
- c.fillStyle='#b9bbc0';c.fillRect(0,118,128,10)
- c.fillStyle='#536379';c.fillRect(16,24,96,74)
- c.fillStyle='#84aeca';c.fillRect(18,27,92,38)
- c.fillStyle='#d7f1f0';c.fillRect(18,27,92,5)
- c.fillStyle='#2f4b66';c.fillRect(18,65,92,30)
- c.fillStyle='#f0f3f2';c.fillRect(62,24,4,74);c.fillRect(11,97,106,5)
+ const surfaces=streetMaterials(T,texture)
+ // One mipmapped sample provides both fine road grain and broad wear patches.
+ const grit=texture(512,512,c=>{
+  let state=931
+  const random=()=>((state=Math.imul(state,1664525)+1013904223|0)>>>0)/4294967296
+  for(const [n,alpha] of [[16,1],[64,.44],[512,.64]]){
+   const sample=document.createElement('canvas')
+   sample.width=sample.height=n
+   const g=sample.getContext('2d'),buf=g.createImageData(n,n)
+   for(let j=0;j<buf.data.length;j+=4){
+    const value=random()*255
+    buf.data[j]=buf.data[j+1]=buf.data[j+2]=value;buf.data[j+3]=255
+   }
+   g.putImageData(buf,0,0);c.globalAlpha=alpha;c.drawImage(sample,0,0,512,512)
+  }
  })
- facade.wrapS=facade.wrapT=T.RepeatWrapping
+ grit.colorSpace=T.NoColorSpace;grit.wrapS=grit.wrapT=T.RepeatWrapping
+
  const paintMat=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1})
- const walls=new T.MeshLambertMaterial({map:facade,vertexColors:true,side:T.DoubleSide})
+ const walls=surfaces.wall
  const solid=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,flatShading:true})
  function batch(par,material){
  let pos=[],colors=[],uv=[],color=new T.Color()
@@ -195,7 +203,7 @@ function createWorld(){
  if(!pos.length)return
  let geo=new T.BufferGeometry()
  for(let [k,v,l] of [['position',pos,3],['color',colors,3],['uv',uv,2]])geo.setAttribute(k,new T.Float32BufferAttribute(v,l))
- geo.computeVertexNormals();let mesh=new T.Mesh(geo,material);mesh.castShadow=material!==paintMat;par.add(mesh)
+ geo.computeVertexNormals();let mesh=new T.Mesh(geo,material);mesh.castShadow=material!==paintMat&&material!==surfaces.foliage;par.add(mesh)
  }
  return {tri,quad,pole,finish}
  }
@@ -203,70 +211,35 @@ function createWorld(){
  function makeTile(i,j){
  let x0=i*tile,z0=j*tile,root=group(scene,x0,0,z0)
  let data=grid.get(i*10000+j)||[[],[],[],[]],w=batch(root,walls),d=batch(root,solid),lanes=batch(root,paintMat)
+ let leaves=batch(root,surfaces.foliage),shops=batch(root,surfaces.shops),signs=batch(root,surfaces.letters)
  let seed=(100000+i*2001+j)*2+1
  function rand(){seed=Math.imul(1664525,seed)+1013904223|0;return (seed>>>0)/4294967296}
 
- function palm(x,z,h){
- d.pole(x,0,z,.21,h,0x775039)
- for(let n=0;n<10;n++){
- let a=n*2.399,b=2.8+rand()*1.7,dx=cos(a),dz=sin(a),r=rand()*2.7
- let col=[0x348444,0x509a3a,0x76ae35,0x286f41][n%4]
- let point=(t,off)=>[x+dx*t*b-dz*off,h+t*(2+r)-t*t*4-Math.abs(off)*.53,z+dz*t*b+dx*off]
- for(let j=0;j<4;j++){
- let f=j/4,t=f+.25,w1=Math.sin(f*Math.PI)*.51+.014,w2=Math.sin(t*Math.PI)*.51+.014
- d.quad(point(f,-w1),point(t,-w2),point(t,w2),point(f,w1),col)
- }}
- }
- function tree(x,z){
- let h=2.9+rand()*2
- d.pole(x,0,z,.28,h,0x714a34)
- for(let t=0;t<3;t++){
- let r=2.4+rand()*1.3,cx=x+cos(t*2.1)*1.35,cz=z+sin(t*2.1)*1.35,cy=h+rand()*2
- for(let n=0;n<7;n++){
- let a=n*TAU/7,b=(n+1)*TAU/7,l=[cx+cos(a)*r,cy,cz+sin(a)*r],q=[cx+cos(b)*r,cy,cz+sin(b)*r]
- let v=[cx+cos(a)*r*.65,cy+r*.56,cz+sin(a)*r*.65],u=[cx+cos(b)*r*.65,cy+r*.56,cz+sin(b)*r*.65]
- d.quad(l,q,u,v,[0x3e793f,0x518e39,0x74a04f][t]);d.tri(v,u,[cx,cy+r*.79,cz],[0x43883e,0x68a03f,0x89ac34][t]);d.tri(q,l,[cx,cy-r*.69,cz],0x2b6636)
- }}}
+ function palm(x,z,h){plant(leaves,x,z,h,true,rand()*3)}
+ function tree(x,z){plant(leaves,x,z,7.5+rand()*5,false,rand()*3)}
  let tx=texture(768,768,c=>{
- let s=768/tile;c.fillStyle='#a8b76e';c.fillRect(0,0,768,768)
+ let s=768/tile;c.fillStyle='#879653';c.fillRect(0,0,768,768)
  c.scale(s,s);c.translate(-x0,-z0)
  paint(c,data,s,true)
- c.fillStyle='#ffffff0d'
+ c.fillStyle='#ffffff13'
  for(let k=1;k<2600;k++)c.fillRect(x0+(k*3.38)%160,z0+(k*k*1.91)%160,.28,.21)
- c.fillStyle='#25325520';c.beginPath()
- for(let [h,kind,p] of data[1]){
- let u=p[0]-x0,v=p[1]-z0
+ c.fillStyle='#16253659';c.beginPath()
+ for(let block of data[1]){
+ const [h,,p]=block
  c.moveTo(p[0]+h*.54,p[1]-h*.41)
  for(let b=2;b<p.length;b+=2)c.lineTo(p[b]+h*.54,p[b+1]-h*.41)
- if(u<0||v<0||u>=tile||v>=tile)continue
- let col=[0xffdfac,0xf2f4eb,0xe7b79c,0xffefd1,0xe1daca,0xf3d79b,0xb0d5da][Math.floor(rand()*7)]
- if(h>=22&&rand()>.56)col=0x86c4d3
- let roof=kind||h>7?0xc2bdb1:0xbd6746
- for(let a=2;a<p.length;a+=2){
- let x=p[a-2]-x0,z=p[a-1]-z0,y=p[a]-x0,t=p[a+1]-z0,L=hyp(x-y,z-t)
- if(L<.15)continue
- let arrays=[[x,0,z],[y,0,t],[y,h,t],[x,h,z]]
- if(kind&&L>16)d.quad(...arrays,col)
- else w.quad(...arrays,col,Math.max(1,Math.round(L/3.65)),Math.max(1,Math.round(h/3.25)))
- if(L>5&&h>=3){
- let dx=(y-x)/L,dz=(t-z)/L,face=(dist,height)=>[x+dist*dx-dz*.055,height,z+dist*dz+dx*.055]
- if(inside(x+x0+dx*L/2-dz*.3,z+z0+dz*L/2+dx*.3,p))face=(dist,height)=>[x+dist*dx+dz*.055,height,z+dist*dz-dx*.055]
- let mid=L*.5
- d.quad(face(mid-.93,0),face(mid+.93,0),face(mid+.93,2.45),face(mid-.93,2.45),0x294257)
- d.quad(face(mid-.06,0),face(mid+.06,0),face(mid+.06,2.45),face(mid-.06,2.45),0xe7ecdf)
- let u1=face(mid-2,2.91),u2=face(mid+2,2.91),front=q=>[q[0]+(q[0]-x-dx*((q[0]-x)*dx+(q[2]-z)*dz))*17,2.54,q[2]+(q[2]-z-dz*((q[0]-x)*dx+(q[2]-z)*dz))*17]
- d.quad(u1,u2,front(u2),front(u1),kind?0xe05b36:0x248586)
+ if(!ownsBlock(block,x0,z0,tile))continue
+ buildBlock(block,x0,z0,{walls:w,solid:d,shops,signs},true)
  }
- d.tri([u,h,v],[x,h,z],[y,h,t],roof)
- d.quad([x,h-.34,z],[y,h-.34,t],[y,h+.08,t],[x,h+.08,z],roof)
- }}
  c.fill()
- for(let k=0;k<110;k++){
+ for(let k=0;k<146;k++){
  let x=x0+rand()*tile,z=z0+rand()*tile,rd=roadAt(x,z,data[0])
- if(rd.d<rd.w/2+1.7||blocked(x,z,.5))continue
+ if(outdoorField(x,z)||rd.d<rd.w/2+1.7||blocked(x,z,.5))continue
  if(data[2].some(([k,p])=>k===3&&inside(x,z,p)))continue
  let close=rd.d<rd.w/2+7
- if(!close&&rand()<.56)continue
+ if(!close&&rand()<.61)continue
+ if(Object.values(approaches).some(([u,v])=>hyp(x-u,z-v)<11))continue
+ if(x>3505&&x<3616&&Math.abs(z+1841)<22||x>1890&&x<1952&&Math.abs(z+448)<10||Math.abs(x+799)<13&&z<307&&z>122)continue
  let tall=close&&rand()>.25
  if(tall)palm(x-x0,z-z0,6+rand()*5)
  else tree(x-x0,z-z0)
@@ -285,13 +258,21 @@ function createWorld(){
  let a1=x-x0,b1=z-z0
  if(!bridge&&width>=8){
  let px=x-dz*2,pz=z+dx*2
- if(roadAt(px,pz,data[0]).d>width/2+1&&!blocked(px,pz))palm(px-x0,pz-z0,8.1)
+ if(roadAt(px,pz,data[0]).d>width/2+1&&!blocked(px,pz)&&!outdoorField(px,pz))palm(px-x0,pz-z0,8.1)
  }
  d.quad([a1,6.25,b1],[a1+dz*1.6,6.25,b1-dx*1.6],[a1+dz*1.6,6.1,b1-dx*1.6],[a1,6.1,b1],0x455266)
  }
  }}
  })
  let ground=new T.Mesh(new T.PlaneGeometry(tile+.018,tile+.018),new T.MeshBasicMaterial({map:tx}))
+ ground.material.onBeforeCompile=shader=>{
+  shader.uniforms.grit={value:grit}
+  shader.fragmentShader='uniform sampler2D grit;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+    float rough=texture2D(grit,vMapUv*18.).r-.5;
+    float mottling=texture2D(grit,vMapUv*3.).r-.5;
+    diffuseColor.rgb*=1.+rough*.69+mottling*.35;
+  `)
+ }
  ground.rotation.x=-Math.PI/2;ground.position.set(tile/2,0,tile/2);root.add(ground)
  // Lane stripes are geometry, so they stay sharp up close without larger ground textures.
  for(let [,width,,p] of data[0]){
@@ -302,16 +283,28 @@ function createWorld(){
  if(L<.01)continue
  const dx=(p[a]-p[a-2])/L,dz=(p[a+1]-p[a-1])/L
  const vertex=(t,edge)=>[x+dx*t-dz*edge,.011,z+dz*t+dx*edge]
+ if(L>16&&width<18){
+  let [px,,pz]=vertex(L/2,0)
+  if(px>=0&&px<tile&&pz>=0&&pz<tile){
+   for(let edge of [-width/2+.34,width/2-.45]){
+    lanes.quad(vertex(.1,edge),vertex(.1,edge+.1),vertex(L-.1,edge+.1),vertex(L-.1,edge),0xd2c7a4)
+   }
+   if(a===2&&L>25&&width>=8){
+    for(let edge=-width/2+.65;edge<width/2-.68;edge+=.94)
+     lanes.quad(vertex(5.4,edge),vertex(5.4,edge+.43),vertex(8.1,edge+.43),vertex(8.1,edge),0xece6d9)
+   }
+  }
+ }
  for(let start=-offset;start<L;start+=7){
  let l=Math.max(0,start),h=Math.min(L,start+3.27)
  if(l>=h)continue
  let [u,,v]=vertex((l+h)*.5,0)
  if(u<0||v<0||u>=tile||v>=tile)continue
- lanes.quad(vertex(l,-.084),vertex(h,-.084),vertex(h,.084),vertex(l,.084),width>=9?0xffcb55:0xf8f6eb)
+ lanes.quad(vertex(l,-.084),vertex(h,-.084),vertex(h,.084),vertex(l,.084),width>=9?0xe8dfcc:0xcfc9b7)
  }
  offset=(offset+L)%7
  }}
- d.finish();w.finish();lanes.finish()
+ d.finish();w.finish();lanes.finish();shops.finish();signs.finish();leaves.finish()
  return {root,dispose(){scene.remove(root);tx.dispose();ground.material.dispose();root.children.forEach(m=>m.geometry.dispose())}}
  }
  const cache=new Map()
@@ -366,14 +359,7 @@ function createWorld(){
  flag.rotation.y=-1.18
  ;[0xffcb15,0x214cb7,0xea372c].forEach((col,i)=>box(flag,col,1.91,9.45-.78*i,0,3.8,.79,.05))
  for(let i=0;i<8;i++)box(flag,0xffffff,1.18+i*.214,8.58+.24*sin(i*.45),.031,.09,.09,.02)
- let stadium=group(scene,3682,0,-1841)
- for(let i=0;i<40;i++){
- let a=TAU*i/40,x=sin(a)*98,z=cos(a)*76
- box(stadium,0xddc093,x,9,z,16,18,12).rotation.y=a
- box(stadium,0xe7e8ec,x,19,z,17,2,27).rotation.y=a
- box(stadium,0x25607a,x+sin(a)*6,13,z+cos(a)*6,15,4,1).rotation.y=a
- }
- board(stadium,'CTE CACHAMAY',0,14,84,0,47,6,'#126599')
+ const models=createLandmarkModels(T,scene,batch,solid,texture,board)
  // Market awnings and hand-painted shop signs.
  const feria=group(scene,-3097,0,2241)
  feria.rotation.y=.19
@@ -440,7 +426,7 @@ function createWorld(){
  merged.castShadow=true
  parent.add(merged)
  }
- ;[...traffic,...peds,march,auto,avatar,stadium,plaza,flag,feria,gardens].forEach(mergeRigid)
+ ;[...traffic,...peds,march,auto,avatar,plaza,flag,feria,gardens].forEach(mergeRigid)
  function citizens(p,dt){
  if(hyp(origin.x-p.x,origin.z-p.z)>98){placeActors(p);origin={...p}}
  ;[traffic,peds].forEach((arr,k)=>arr.forEach((obj,i)=>{
@@ -467,7 +453,7 @@ function createWorld(){
  }
  }
  function draw(dt,ms){
- let p=target(),a=p.a+viewYaw,rad=driving?8.45:4.56
+ let p=target(),a=p.a+viewYaw,rad=driving?8.45:5.12
  stream(p);citizens(p,dt)
  let cx=Math.round(p.x),cz=Math.round(p.z)
  sun.target.position.set(cx,0,cz);sun.position.set(cx-37,67,cz+31)
@@ -479,7 +465,7 @@ function createWorld(){
  let sx=sin(a),sz=-cos(a)
  for(let t=1;t<rad;t+=.7){let x=p.x-sx*t,z=p.z-sz*t;if(cell(x,z)[1].some(b=>touches(x,z,b.b)&&inside(x,z,b[2]))){rad=Math.max(t-.48,1.25);break}}
  cam.position.set(p.x-sx*rad,driving?3.48:2.14,p.z-sz*rad)
- cam.lookAt(p.x+sx*3.5,driving?.89:1.15,p.z+sz*3.5)
+ cam.lookAt(p.x+sx*3.5,driving?.98:1.73,p.z+sz*3.5)
  sky.position.copy(cam.position);base.position.set(p.x,-.18,p.z)
  if(ms>stamp+4000){
  stamp=ms;let before=quality
@@ -489,5 +475,11 @@ function createWorld(){
  }
  renderer.render(scene,cam)
  }
- return {draw,resize}
+ const aerial=createAerial({T,renderer,batch,solid,surfaces,texture,models})
+ function capture(){
+  if(full&&inFlight())aerial.render()
+  else renderer.render(scene,cam)
+  return renderer.domElement
+ }
+ return {draw,resize,aerial,capture,metrics:()=>({tiles:cache.size,draws:renderer.info.render.calls,triangles:renderer.info.render.triangles})}
 }

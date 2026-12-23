@@ -7,11 +7,10 @@ from urllib.request import urlopen
 
 ENDPOINT = "https://earth-search.aws.element84.com/v1/search"
 QUERY = "?collections=sentinel-2-l2a&bbox=-62.76,8.27,-62.68,8.32&limit=100"
-FIELDS = ""
 
 
 def query():
-    url = ENDPOINT + QUERY + FIELDS.replace("+", "%2B")
+    url = ENDPOINT + QUERY
     scenes = {}
     while url:
         with urlopen(url, timeout=60) as response:

@@ -10,6 +10,7 @@ def include(match):
 page=(base/'index.html').read_text()
 css=(base/'style.css').read_text().replace('url(nunito.ttf)','url('+data('nunito.ttf','font/ttf')+')').replace('url(people.webp)','url('+data('people.webp','image/webp')+')')
 page=page.replace('<link rel="stylesheet" href="style.css">','<style>'+css+'</style>')
+page=re.sub(r'src="(textures/[a-z]+[.]webp)"',lambda m:'src="'+data(m[1],'image/webp')+'"',page)
 page=re.sub(r'<script src="([^"]+)"></script>',include,page)
 for f in ['OFL.txt','vendor/THREE-LICENSE.txt']:
  page=page.replace('</body>','<!--\n'+(base/f).read_text()+'\n-->\n</body>')

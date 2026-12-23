@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id), TAU=Math.PI*2, hyp=Math.hypot, {sin,cos,atan2}=Math
 const sites=[
- ['Plaza del Hierro',-68,-23,'Alta Vista'],['Orinokia Mall',-1350,437,'Alta Vista'],['Mercado de Unare',-3112,2207,'Unare'],['CTE Cachamay',3685,-1850,'Cachamay'],['Hospital Uyapar',-645,1260,'Alta Vista Sur'],['Aeropuerto PZO',-3250,930,'Unare'],['Plaza Los Olivos',1733,1441,'Los Olivos'],['Parque Cachamay',3650,-1470,'Cachamay'],['Terminal de pasajeros',-1982,770,'Unare'],['Puente Caroní',4280,-2695,'Caroní'],['Plaza Bolívar',7271,-8140,'San Félix'],['Plaza Monumental CVG',-805,352,'Alta Vista'],['Salto La Llovizna',5640,-1540,'La Llovizna'],['Matanzas',-8520,1510,'Matanzas']]
+ ['Plaza del Hierro',-68,-23,'Alta Vista'],['Orinokia Mall',-1350,437,'Alta Vista'],['Mercado de Unare',-3112,2207,'Unare'],['CTE Cachamay',3685,-1850,'Cachamay'],['Hospital Uyapar',-645,1260,'Alta Vista Sur'],['Aeropuerto PZO',-3250,930,'Unare'],['Plaza Los Olivos',1733,1441,'Los Olivos'],['Parque Cachamay',3650,-1470,'Cachamay'],['Terminal de pasajeros',-1982,770,'Unare'],['Puente Caroní',4280,-2695,'Caroní'],['Plaza Bolívar',7271,-8140,'San Félix'],['Plaza Monumental CVG',-805,352,'Alta Vista'],['Salto La Llovizna',5640,-1540,'La Llovizna'],['Matanzas',-8520,1510,'Matanzas'],['Colegio Loyola Gumilla',2028,-423,'Los Saltos']]
 const grid=new Map, tile=160
 function bounds(p){let a=1e6,b=a,c=-a,d=c;for(let j=0;j<p.length;j+=2){a=Math.min(a,p[j]);b=Math.min(b,p[j+1]);c=Math.max(c,p[j]);d=Math.max(d,p[j+1])}return [a,b,c,d]}
 function index(item,p,kind,pad=0){
@@ -124,7 +124,7 @@ function path(c,p){c.moveTo(p[0],p[1]);for(let j=2;j<p.length;j+=2)c.lineTo(p[j]
 function paint(c,items,s,real=false){
  let [roads,blocks,areas,water]=items
  c.lineJoin='round';c.lineCap='round'
- for(let [k,p] of areas){if(!real&&s<.3&&k>2)continue;c.fillStyle=(real?['','#83ad58','#619b55','#ada79f','#bdb99e','#ccc3aa']:['','#b0e1b6','#87cda9','#dfe2e6','#e1e1de','#f1efeb'])[k];c.beginPath();path(c,p);c.fill()}
+ for(let [k,p] of areas){if(!real&&s<.3&&k>2)continue;c.fillStyle=(real?['','#709149','#568545','#818185','#a49f89','#b1ac91']:['','#b0e1b6','#87cda9','#dfe2e6','#e1e1de','#f1efeb'])[k];c.beginPath();path(c,p);c.fill()}
  c.fillStyle=real?'#218aa0':'#8ecdfb'
  for(let w of water){c.beginPath();for(let p of w)path(c,p);c.fill('evenodd')}
  if(!real&&s>.24){c.fillStyle='#c9c5bf';c.beginPath();for(let b of blocks)path(c,b[2]);c.fill('evenodd')}
@@ -133,8 +133,8 @@ function paint(c,items,s,real=false){
  if(!real&&((s<.045&&w<7)||(s<.14&&w<5)||(s<.35&&w<4)))continue
 
  c.beginPath();path(c,p)
- if(pass===0){c.strokeStyle='#d5cdc0';c.lineWidth=w+2.9}
- if(pass===1){c.strokeStyle=real?w<4?'#ded1b6':'#545967':w>=9?'#ffce76':w>=7?'#fff':'#fbfbfb';c.lineWidth=Math.max(w,(w>=9?2.4:1)/s)}
+ if(pass===0){c.strokeStyle='#b9b4a3';c.lineWidth=w+2.9}
+ if(pass===1){c.strokeStyle=real?w<4?'#ded1b6':'#484949':w>=9?'#ffce76':w>=7?'#fff':'#fbfbfb';c.lineWidth=Math.max(w,(w>=9?2.4:1)/s)}
 
  c.stroke()
  }

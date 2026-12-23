@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
-const source=['campaign','engine','map','streets','places','region','issues','atlas','cartography'].map(file=>fs.readFileSync('game/'+file+'.js','utf8')).join('\n')
+const source=['campaign','engine','map','streets','places','region','issues','landmark-models','aerial','atlas','cartography'].map(file=>fs.readFileSync('game/'+file+'.js','utf8')).join('\n')
 // Use the actual movement, coordinate and input functions. Draw calls are deferred by RAF.
 const elements=new Map()
 function element(id){
@@ -30,7 +30,7 @@ function verify(){
   assert(hyp(u-352,v-278)<1e-6)
   panMap(150,-40)
   showMap(false)
-  assert.equal($('toStreet')['aria-pressed'],'true')
+  assert.equal($('toStreet')['aria-pressed'],'true');assert.equal($('flat').hidden,false)
   assert.equal(JSON.stringify([car,player]),start)
   assert.equal(driving,inCar)
  }
