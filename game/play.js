@@ -1,10 +1,12 @@
-let flatStamp=0,drag,timeout,elapsed=0,last=0,lastMap=0,lastHUD=0,fps=60
-function notice(s){clearTimeout(timeout);$('toast').textContent=s;$('toast').className='show';timeout=setTimeout(()=>$('toast').className='',3000)}
+let lastAngle=0,lastPrompt='',flatStamp=0,drag,timeout,elapsed=0,last=0,lastMap=0,lastHUD=0,fps=60
+function notice(s){clearTimeout(timeout);$('toast').textContent=tr(s);$('toast').className='show';timeout=setTimeout(()=>$('toast').className='',3000)}
 function render(){
+ if(illustrated)showIssues()
  $('stat').innerHTML=`<button onclick="stats()">${dateName(g.q)}</button><button onclick="stats()">${icon('Budget',23)} $${g.money}M</button><button onclick="goals()">${icon('Approval',22)} ${g.s[5]}%</button>`
  $('mission').innerHTML=`<button onclick="story()">${portrait(stories[g.q][1])}<span><small>${g.done?'Election':g.choice>=0?'Mayor’s office':'Council vote　·　F'}</small>${g.done?'Your results':g.choice>=0?'Quarterly report':stories[g.q][2]}</span></button>`
- $('controls').innerHTML=`<button onclick="office()"><kbd>B</kbd> City hall</button><button onclick="politics()"><kbd>P</kbd> Politics${!g.done&&g.choice<0&&initPol(g).act!==g.q?'<i class="dot"></i>':''}</button><button onclick="help()"><kbd>H</kbd> Controls</button>`
+ $('controls').innerHTML=`<button onclick="showIssues()"><kbd>I</kbd> Issues</button><button onclick="office()"><kbd>B</kbd> City hall</button><button onclick="politics()"><kbd>P</kbd> Politics${!g.done&&g.choice<0&&initPol(g).act!==g.q?'<i class="dot"></i>':''}</button><button onclick="help()"><kbd>H</kbd> Controls</button>`
  $('mission').innerHTML+=!g.done&&g.choice<0?`<button class="field" onclick="politics()">${protest(g)?'Protest':initPol(g).visit===g.q?'Canvassed':'Campaign'} · ${sites[tours[g.q]][0]}</button>`:''
+ for(let id of ['mission','stat','controls'])translate($(id))
  updateHud()
 }
 function office(){
@@ -19,23 +21,23 @@ function updateHud(){
  let d=destination<0?[null,car.x,car.z]:sites[destination]
  dist=hyp(p.x-d[1],p.z-d[2])
  let close=hyp(player.x-car.x,player.z-car.z)<6,txt=driving?'Exit car':close?'Drive car':'Call car'
- let html=`${driving?'<b>'+Math.round(Math.abs(speed)*3.6)+' km/h</b>':''}<button onclick="${driving||close?'drive()':'relocate(player.x,player.z)'}"><kbd>${driving||close?'E':'R'}</kbd>${txt}</button>`
- if(!driving&&distanceToStop()<=135&&initPol(g).visit!==g.q&&g.choice<0)html+=`<button class="meet" onclick="politics()"><kbd>P</kbd>Meet residents</button>`
- if($('context').innerHTML!==html)$('context').innerHTML=html
+ let html=`${driving?'<b>'+Math.round(Math.abs(speed)*3.6)+' km/h</b>':''}<button onclick="${driving||close?'drive()':'relocate(player.x,player.z)'}"><kbd>${driving||close?'E':'R'}</kbd>${tr(txt)}</button>`
+ if(!driving&&distanceToStop()<=135&&initPol(g).visit!==g.q&&g.choice<0)html+=`<button class="meet" onclick="politics()"><kbd>P</kbd>${tr("Meet residents")}</button>`
+ if(lastPrompt!==html){$('context').innerHTML=html;lastPrompt=html}
  let badge=$('waypoint')
- badge.textContent=(d[0]||'Car')+' · '+metric(dist)
+ badge.textContent=(d[0]||tr('Car'))+' · '+metric(dist)
  badge.hidden=dist<16
- $('radar').title=sites[at][3]+' · '+(d[0]||'Car')+' '+metric(dist)
+ $('radar').title=sites[at][3]+' · '+(d[0]||tr('Car'))+' '+metric(dist)
 }
 function refreshMap(){
- if(!full)return
- $('travel').textContent='Fast travel · '+(sites[destination]?.[0]||sites[0][0])
+ if(!full||illustrated)return
+ $('travel').textContent=tr('Fast travel')+' · '+(sites[destination]?.[0]||sites[0][0])
  drawMap($('big'),centerX,centerZ,zoomLevel,'full')
 }
 function centerMap(){centerX=target().x;centerZ=target().z;zoomLevel=.52;refreshMap()}
 function mapZoom(k){zoomLevel=clamp(zoomLevel*k,.032,6);refreshMap()}
 function showMap(value){
- stop();full=value;$('atlas').hidden=!value;$('hud').hidden=value
+ stop();illustrated=false;$('issues').hidden=true;full=value;$('atlas').hidden=!value;$('hud').hidden=value
  if(!value)return
  $('places').innerHTML=sites.map(([n],i)=>`<button class="${i===destination?'selected':''}" onclick="pin(${i})">${n}</button>`).join('')
  centerX=innerWidth<680?-500:-2300;centerZ=-1600;zoomLevel=clamp(Math.min((innerWidth-100)/15100,innerHeight/10800),.04,.15);resize()
@@ -64,6 +66,7 @@ addEventListener('keydown',e=>{
  if(popup.open||e.metaKey||e.ctrlKey||e.altKey)return
  const k=e.code;if(k==='Space'||k.startsWith('Arrow'))e.preventDefault()
  if(e.repeat)return
+ if(k==='KeyI')return illustrated?showMap(false):showIssues()
  if(k==='KeyM'||full&&k==='Escape')return showMap(!full)
  if(full)return
  keys[k]=true
@@ -90,7 +93,8 @@ function frame(ms){
  let sub=Math.ceil(dt/.014);for(let i=0;i<sub;i++)tick(dt/sub)
  let p=target()
  if(ms-lastHUD>160){updateHud();lastHUD=ms}
- if(ms-lastMap>85){
+ if(ms-lastMap>85&&(moving||Math.abs(target().a-lastAngle)>.001||ms-lastMap>650)){
+ lastAngle=target().a
  drawMap($('mini'),p.x,p.z,driving?.63:1.5,'mini');lastMap=ms
  }
  if(!scene3d||overhead){if(moving||ms-flatStamp>85){drawMap($('flat'),p.x,p.z,driving?3:7,'street');flatStamp=ms}}

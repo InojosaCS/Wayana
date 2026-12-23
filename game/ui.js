@@ -18,6 +18,7 @@ const popup=el('popup')
 const primary=(text,action,disabled=false)=>`<button class="primary wide" data-act="${action}" ${disabled?'disabled':''}>${text}</button>`
 function modal(kicker,title,body,avatar=-1){
  stop();popup.innerHTML=`<article><div class="intro">${avatar<0?'':portrait(avatar)}<div><small>${kicker}</small><h2 id="heading">${title}</h2></div><button data-act="close" aria-label="Close">${icon('close')}</button></div>${body}</article>`
+ translate(popup)
  if(!popup.open)popup.showModal()
  popup.scrollTop=0
 }
@@ -66,7 +67,7 @@ function stats(){
  modal(dateName(g.q),'City accounts',`<h3>Budget · $${g.money}M</h3><p>Tax revenue brings in $${income(g)}M next quarter. The base is $3M, plus $1M for every 30 points in Jobs. Annual wear costs all services 5 points between years.</p><h3>Population · ${g.pop.toLocaleString('en-US')}</h3><p>Residents move in when average services exceed 50%. Below that, they leave.</p><h3>Approval · ${g.s[5]}%</h3><p>Each service below 45% costs one approval point per quarter. If all five meet that mark, you gain one.</p><p class="hint">Below 40%, power harms water supply and water shortages hurt healthcare. Values are fictional.</p>`+primary('Term goals','goals'))
 }
 function settings(){
- modal('Mayor’s office','Settings',`<button class="choice" data-act="audio">Sound effects · ${sound?'On':'Off'}</button><button class="choice" data-act="goals">How to play</button><button class="choice" data-act="about">Map & credits</button><button class="choice" data-act="restart">Restart game</button><p class="hint">${storage?'Progress saves automatically in this browser.':'Storage unavailable. Keep this tab open to play.'}</p>`)
+ modal('Mayor’s office','Settings',`<button class="choice" onclick="changeLanguage()">${lang==='es'?'Idioma · English':'Language · Español'}</button><button class="choice" data-act="audio">Sound effects · ${sound?'On':'Off'}</button><button class="choice" data-act="goals">How to play</button><button class="choice" data-act="about">Map & credits</button><button class="choice" data-act="restart">Restart game</button><p class="hint">${storage?'Progress saves automatically in this browser.':'Storage unavailable. Keep this tab open to play.'}</p>`)
 }
 function act(action){
  const i=Number(action.slice(-1))
