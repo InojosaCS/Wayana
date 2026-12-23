@@ -488,7 +488,7 @@ function createWorld() {
     return { tri, quad, pole, finish }
   }
 
-  // One shared car mesh, one instanced draw per occupied tile. Keep the shadow
+  // Two shared meshes cover the entire parking layer. Keep the shadow
   // in the ground texture to avoid a separate alpha pass per vehicle.
   const parkedModel = new T.Group()
   profile(
@@ -543,21 +543,35 @@ function createWorld() {
     box(parkedModel, 0xf03d29, side * 0.57, 0.72, 2.17, 0.48, 0.16, 0.095)
     box(parkedModel, 0xf4f5fb, side * 0.57, 0.72, -2.17, 0.48, 0.16, 0.095)
   }
-  function addParkedCars(root, c, bays, x0, z0) {
-    if (!bays.length) return
-    const cars = new T.InstancedMesh(parkedModel.children[0].geometry, smooth, bays.length)
-    const matrix = new T.Matrix4(),
-      color = new T.Color()
+  const distantCar = new T.Group()
+  profile(
+    distantCar,
+    0xe0e0dc,
+    [
+      [0.16, 0.86, 2.04],
+      [1, 0.96, 2.15],
+    ],
+    8,
+    0.3
+  )
+  profile(
+    distantCar,
+    0x49535e,
+    [
+      [0.96, 0.89, 1.64],
+      [1.48, 0.73, 1.04, 0.08],
+    ],
+    8,
+    0.3
+  )
+  box(distantCar, 0xffffff, 0, 1.48, 0.08, 1.38, 0.05, 1.98)
+  function paintParking(c, bays) {
     c.fillStyle = '#101a29aa'
-    bays.forEach(({ x, z, angle, color: paint }, i) => {
-      matrix.makeRotationY(-angle).setPosition(x - x0, 0, z - z0)
-      cars.setMatrixAt(i, matrix)
-      cars.setColorAt(i, color.set(paint))
+    for (const { x, z, angle } of bays) {
       c.beginPath()
       c.ellipse(x + 0.23, z - 0.19, 1.38, 2.6, angle, 0, TAU)
       c.fill()
-    })
-    root.add(cars)
+    }
   }
   function makeTile(i, j) {
     let x0 = i * tile,
@@ -582,6 +596,7 @@ function createWorld() {
     function tree(x, z) {
       plant(leaves, x, z, 7.5 + rand() * 5, false, rand() * 3)
     }
+    const bays = parkedCars(data[2], x0, z0, tile)
     let tx = texture(768, 768, (c) => {
       let s = 768 / tile
       c.fillStyle = '#879653'
@@ -589,7 +604,7 @@ function createWorld() {
       c.scale(s, s)
       c.translate(-x0, -z0)
       paint(c, data, s, true)
-      addParkedCars(root, c, parkedCars(data[2], x0, z0, tile), x0, z0)
+      paintParking(c, bays)
       c.fillStyle = '#ffffff13'
       for (let k = 1; k < 2600; k++)
         c.fillRect(x0 + ((k * 3.38) % 160), z0 + ((k * k * 1.91) % 160), 0.28, 0.21)
@@ -751,11 +766,12 @@ function createWorld() {
     leaves.finish()
     return {
       root,
+      bays,
       dispose() {
         scene.remove(root)
         tx.dispose()
         ground.material.dispose()
-        root.children.forEach((m) => (m.isInstancedMesh ? m.dispose() : m.geometry.dispose()))
+        root.children.forEach((m) => m.geometry.dispose())
       },
     }
   }
@@ -775,6 +791,7 @@ function createWorld() {
     for (let [d, k, i, j] of queue) {
       if (count++ && d > 125) break
       cache.set(k, makeTile(i, j))
+      previous.x = Infinity
     }
     for (let [k, v] of cache) {
       let t = v.root.position
@@ -977,9 +994,75 @@ function createWorld() {
     merged.castShadow = true
     parent.add(merged)
   }
-  ;[parkedModel, ...traffic, ...peds, march, auto, avatar, plaza, flag, feria, gardens].forEach(
-    mergeRigid
-  )
+  ;[
+    parkedModel,
+    distantCar,
+    ...traffic,
+    ...peds,
+    march,
+    auto,
+    avatar,
+    plaza,
+    flag,
+    feria,
+    gardens,
+  ].forEach(mergeRigid)
+  function pool(model, capacity) {
+    const mesh = new T.InstancedMesh(model.children[0].geometry, smooth, capacity)
+    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+    // Per-vehicle frustum tests below replace a stale aggregate bounding sphere.
+    mesh.frustumCulled = false
+    mesh.count = 0
+    scene.add(mesh)
+    return mesh
+  }
+  const nearCars = pool(parkedModel, 64),
+    farCars = pool(distantCar, 512)
+  const frustum = new T.Frustum(),
+    transform = new T.Matrix4(),
+    tint = new T.Color()
+  const probe = new T.Sphere(new T.Vector3(), 12)
+  const previous = { x: Infinity, z: Infinity, yaw: 0, aspect: 0 }
+  const visible = []
+  function updateParking(yaw) {
+    const { x, z } = cam.position
+    if (
+      hyp(x - previous.x, z - previous.z) < 2.5 &&
+      Math.abs(yaw - previous.yaw) < 0.04 &&
+      cam.aspect === previous.aspect
+    )
+      return
+    Object.assign(previous, { x, z, yaw, aspect: cam.aspect })
+    cam.updateMatrixWorld()
+    frustum.setFromProjectionMatrix(
+      transform.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)
+    )
+    visible.length = 0
+    for (const tile of cache.values())
+      for (const bay of tile.bays) {
+        const d = (bay.x - x) ** 2 + (bay.z - z) ** 2
+        if (d > 300 ** 2) continue
+        probe.center.set(bay.x, 0.8, bay.z)
+        if (frustum.intersectsSphere(probe)) visible.push({ bay, d })
+      }
+    nearCars.count = farCars.count = 0
+    visible.sort((a, b) => a.d - b.d)
+    for (const { bay, d } of visible) {
+      const mesh = d < 60 ** 2 && nearCars.count < nearCars.instanceMatrix.count ? nearCars : farCars
+      if (mesh.count === mesh.instanceMatrix.count) break
+      transform.makeRotationY(-bay.angle).setPosition(bay.x, 0, bay.z)
+      mesh.setMatrixAt(mesh.count, transform)
+      mesh.setColorAt(mesh.count, tint.set(bay.color))
+      mesh.count++
+    }
+    for (const mesh of [nearCars, farCars]) {
+      mesh.visible = mesh.count > 0
+      if (mesh.visible) {
+        mesh.instanceMatrix.needsUpdate = true
+        mesh.instanceColor.needsUpdate = true
+      }
+    }
+  }
   function citizens(p, dt) {
     if (hyp(origin.x - p.x, origin.z - p.z) > 98) {
       placeActors(p)
@@ -1049,6 +1132,7 @@ function createWorld() {
     }
     cam.position.set(p.x - sx * rad, driving ? 3.48 : 2.14, p.z - sz * rad)
     cam.lookAt(p.x + sx * 3.5, driving ? 0.98 : 1.73, p.z + sz * 3.5)
+    updateParking(a)
     sky.position.copy(cam.position)
     base.position.set(p.x, -0.18, p.z)
     if (ms > stamp + 4000) {
