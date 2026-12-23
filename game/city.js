@@ -9,7 +9,16 @@ function createWorld(){
  }
  scene.fog=new T.Fog(0xc6e7ed,92,308)
  const hemi=new T.HemisphereLight(0xfffaff,0xb7b8dc,1.95),sun=new T.DirectionalLight(0xffedbf,2.28)
- sun.position.set(-55,92,42);scene.add(hemi,sun)
+ sun.position.set(-55,92,42);scene.add(hemi,sun,sun.target)
+ renderer.shadowMap.enabled=true
+ renderer.shadowMap.type=T.PCFShadowMap
+ sun.castShadow=true
+ sun.shadow.mapSize.set(1024,1024)
+ Object.assign(sun.shadow.camera,{left:-33,right:33,top:33,bottom:-33,near:12,far:146})
+ sun.shadow.camera.updateProjectionMatrix()
+ sun.shadow.bias=-.00035;sun.shadow.normalBias=.048
+ const shadowPlane=new T.Mesh(new T.PlaneGeometry(54,54),new T.ShadowMaterial({opacity:.28,color:0x172f43}))
+ shadowPlane.rotation.x=-Math.PI/2;shadowPlane.receiveShadow=true;scene.add(shadowPlane)
  const sky=new T.Mesh(new T.SphereGeometry(505,32,16),new T.ShaderMaterial({
  side:T.BackSide,depthWrite:false,
  vertexShader:'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -19,7 +28,7 @@ function createWorld(){
  void main(){vec3 d=normalize(v);float h=max(d.y,0.);vec3 c=mix(vec3(.83,.93,.94),vec3(.09,.56,.88),smoothstep(0.,.52,h));vec2 p=d.xz*1.7/(h+.04);float q=noise(p)*.6+noise(p*2.8)*.28+noise(p*6.)*.12;c=mix(c,vec3(1.,.99,.95),.87*smoothstep(.56,.71,q)*smoothstep(.02,.23,h));gl_FragColor=vec4(c,1.);}`}))
  scene.add(sky)
  const materials=new Map,cube=new T.BoxGeometry(1,1,1),ball=new T.IcosahedronGeometry(1,1),cylinder=new T.CylinderGeometry(1,1,1,16)
- function mat(color){if(!materials.has(color))materials.set(color,new T.MeshLambertMaterial({color,flatShading:true}));return materials.get(color)}
+ function mat(color){if(!materials.has(color))materials.set(color,new T.MeshLambertMaterial({color,flatShading:false}));return materials.get(color)}
  function piece(group,geo,col,x,y,z,w,h,d){
  let m=new T.Mesh(geo,mat(col));m.position.set(x,y,z);m.scale.set(w,h,d);group.add(m);return m
  }
@@ -37,71 +46,124 @@ function createWorld(){
  }
  const shadeMat=new T.MeshBasicMaterial({color:0x192b40,transparent:true,opacity:.39,depthWrite:false})
  function shade(par,w,d){let m=new T.Mesh(new T.CircleGeometry(1,16),shadeMat);m.rotation.x=-Math.PI/2;m.scale.set(w,d,1);m.position.y=.034;par.add(m)}
- function person(color=0x2077ce,skin=0xb76d43,detail=true){
- let rig=group(scene),body=group(rig),limbs=[]
- let dark=0x182d48
- shade(rig,.42,.32)
- box(body,color,0,1.17,0,.49,.62,.29)
- box(body,dark,0,.87,0,.45,.16,.27)
- box(body,skin,0,1.5,0,.21,.16,.2)
- piece(body,ball,skin,0,1.7,-.015,.206,.244,.208)
- piece(body,ball,0x251e22,0,1.81,.018,.224,.178,.228)
- box(body,0x251e22,0,1.716,.122,.33,.167,.12)
- for(let sign of [-1,1]){
- let arm=group(body,sign*.303,1.39),leg=group(body,sign*.122,.855)
- box(arm,color,0,-.095,0,.154,.32,.237)
- box(arm,skin,0,-.41,-.025,.128,.36,.147).rotation.x=.13
- box(leg,dark,0,-.38,0,.193,.745,.23)
- box(leg,0x302932,0,-.78,-.04,.21,.129,.34)
- limbs.push([arm,leg,sign])
- if(detail){
- box(leg,0xece8d8,0,-.831,-.04,.213,.034,.345)
- box(body,0x251d1e,sign*.08,1.72,-.194,.037,.025,.019)
- box(body,skin,sign*.194,1.69,0,.05,.094,.078)
- box(arm,0x184683,0,-.235,0,.157,.05,.239)
+ // Fitted cross sections give clothing, limbs and car panels curved silhouettes.
+ function profile(par,col,rows,sides=14,exponent=1){
+ const pos=[],idx=[]
+ for(let j=0;j<rows.length;j++){
+ let [y,w,d,z=0]=rows[j]
+ for(let k=0;k<sides;k++){
+ let a=TAU*k/sides,sh=v=>Math.sign(v)*Math.pow(Math.abs(v),exponent)
+ pos.push(w*sh(sin(a)),y,z+d*sh(cos(a)))
+ if(j){let l=(j-1)*sides+k,r=(j-1)*sides+(k+1)%sides;idx.push(l,r,l+sides,l+sides,r,r+sides)}
  }}
- if(detail){
- box(body,0x164174,0,1.46,0,.435,.095,.329)
- let band=group(body,0,1.19,.156);band.rotation.z=.63
- ;[0xffce22,0x1745aa,0xe13936].forEach((col,j)=>box(band,col,(j-1)*.04,0,0,.042,.644,.02))
- box(body,0x241b21,0,.914,.001,.459,.056,.308)
+ for(let k=1;k<sides-1;k++){let e=(rows.length-1)*sides;idx.push(0,k+1,k,e,e+k,e+k+1)}
+ let geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setIndex(idx);geo.computeVertexNormals()
+ let m=new T.Mesh(geo,mat(col));par.add(m);return m
  }
- rig.animate=(t,amount)=>{body.position.y=.042*amount*Math.abs(sin(t));body.rotation.y=.1*amount*sin(t)
- for(let [arm,leg,sign] of limbs){leg.rotation.x=sign*.61*sin(t)*amount;arm.rotation.x=-leg.rotation.x*.89+.09}}
+ const oval=new T.SphereGeometry(1,14,10),smallOval=new T.SphereGeometry(1,8,6)
+ function person(color=0x1976bc,skin=0xb6734c,detail=true){
+ let rig=group(scene),body=group(rig),limbs=[],sides=detail?18:9,dark=0x22314b
+ const fit=(p,c,r)=>profile(p,c,r,sides)
+ const soft=(p,c,...a)=>piece(p,detail?oval:smallOval,c,...a)
+ shade(rig,.36,.28)
+ fit(body,dark,[[.765,.159,.107],[.814,.192,.143],[.96,.181,.123]])
+ fit(body,color,[[.922,.189,.144],[.97,.19,.144],[1.02,.18,.133],[1.19,.207,.143],[1.328,.23,.151],[1.39,.242,.126],[1.462,.109,.104]])
+ fit(body,0x392626,[[.904,.195,.145],[.95,.198,.148]])
+ fit(body,skin,[[1.40,.094,.086],[1.586,.083,.086,-.02]])
+ fit(body,skin,[[1.506,.063,.084,-.065],[1.545,.112,.123,-.04],[1.65,.142,.155,-.021],[1.739,.143,.151,-.017],[1.79,.103,.132]])
+ soft(body,0x231c20,0,1.742,.005,.159,.153,.178)
+ soft(body,0x312126,-.019,1.83,-.054,.147,.089,.144).rotation.z=.18
+ if(detail){
+ fit(body,0x164876,[[1.422,.135,.117],[1.49,.117,.113]])
+ soft(body,0x221921,.104,1.827,.017,.072,.061,.137)
+ soft(body,skin,0,1.637,-.164,.029,.036,.033)
+ soft(body,0x60332c,0,1.584,-.161,.041,.009,.01)
+ // The sash follows the shirt instead of floating in front of the torso.
+ for(let f of [1,-1])for(let j=0;j<3;j++){
+ let q=[]
+ for(let n=0;n<12;n++){
+ let t=n/11,y=.955+.465*t
+ for(let k of [0,1]){
+ let x=(.148-.316*t+(j+k-1.5)*.035)*f
+ let z=f*(.012+(.147-.013*Math.sin(t*5.9))*Math.sqrt(Math.max(.05,1-(x/(.195+.045*t))**2)))
+ q.push(x,y,z)
+ }}
+ let mesh=new T.BufferGeometry(),tri=[]
+ for(let n=0;n<22;n+=2)tri.push(n,n+1,n+2,n+2,n+1,n+3)
+ mesh.setAttribute('position',new T.Float32BufferAttribute(q,3));mesh.setIndex(tri);mesh.computeVertexNormals()
+ body.add(new T.Mesh(mesh,mat([0xffcc24,0x124b9b,0xe73537][j])))
+ }
+ }
+ for(let s of [-1,1]){
+ let arm=group(body,s*.223,1.362),leg=group(body,s*.098,.841),calf=group(leg,0,-.379,0),elbow=group(arm,0,-.275,0)
+ arm.rotation.z=s*.108
+ fit(arm,color,[[-.212,.081,.087],[-.077,.087,.097],[.011,.079,.099],[.043,.062,.068],[.06,.025,.042]])
+ fit(arm,skin,[[-.287,.059,.064],[-.20,.065,.071]])
+ fit(elbow,skin,[[-.274,.038,.039],[-.123,.056,.069],[-.054,.061,.071],[.027,.057,.058]])
+ soft(elbow,skin,0,-.306,-.008,.045,.09,.06)
+ fit(leg,dark,[[-.41,.075,.079],[-.19,.089,.107],[0,.102,.126]])
+ fit(calf,dark,[[-.392,.072,.079],[-.31,.066,.079],[-.113,.08,.094,.014],[.015,.079,.081]])
+ soft(calf,0x302c32,0,-.387,-.056,.081,.069,.148)
+ soft(calf,0xe9e4d3,0,-.433,-.056,.084,.025,.15)
+ limbs.push([arm,elbow,leg,calf,s])
+ soft(body,skin,s*.138,1.649,.004,.031,.051,.027)
+ if(detail){
+ soft(body,0x221e24,s*.061,1.668,-.162,.016,.012,.012)
+ soft(body,0x322226,s*.066,1.693,-.158,.037,.009,.012)
+ fit(arm,0x193d71,[[-.222,.082,.09],[-.196,.083,.089]])
+ if(s<0)fit(elbow,0x192233,[[-.266,.048,.049],[-.225,.048,.054]])
+ }}
+ rig.animate=(t,amount)=>{
+ let stride=amount*.59
+ body.position.y=.012+.034*amount*Math.abs(sin(t))-.018*amount
+ body.rotation.y=.115*amount*sin(t)
+ body.rotation.x=-.05*amount
+ for(let [arm,elbow,leg,calf,sign] of limbs){
+ leg.rotation.x=sign*stride*sin(t)+.06*amount
+ calf.rotation.x=-amount*(.06+.74*Math.max(0,sign*cos(t)))
+ arm.rotation.x=-leg.rotation.x*.88
+ elbow.rotation.x=.14+amount*.41
+ }}
  return rig
  }
  function vehicle(color,detail=false){
- let root=group(scene),carriage=group(root)
- shade(root,1.32,2.91)
- box(carriage,0x222933,0,.405,0,1.83,.31,4.34)
- box(carriage,color,0,.727,0,1.96,.55,4.53)
- box(carriage,color,0,1.019,-.018,1.87,.125,4.36)
- box(carriage,0x274859,0,1.298,.131,1.75,.57,2.3)
- box(carriage,color,0,1.608,.16,1.79,.105,2.17)
+ let root=group(scene),carriage=group(root),pan=(c,r)=>profile(carriage,c,r,detail?40:20,.32)
+ shade(root,1.24,2.73)
+ pan(0x21242b,[[.25,.83,2.04],[.36,.94,2.18],[.48,.955,2.23]])
+ pan(color,[[.349,.929,2.177],[.488,.994,2.293],[.76,1.011,2.25],[.91,.984,2.229],[1.003,.938,2.091],[1.041,.86,1.851]])
+ pan(0x183649,[[.998,.924,1.57,.074],[1.108,.916,1.47,.087],[1.48,.764,1.002,.167],[1.535,.731,.931,.168]])
+ pan(color,[[1.473,.778,1.037,.15],[1.543,.754,.985,.15],[1.603,.67,.845,.17],[1.618,.49,.659,.17]])
+ pan(0xd4e1df,[[1.035,.93,1.566,.074],[1.067,.924,1.534,.079]])
+ pan(0x1c2831,[[.41,.989,2.31],[.47,1.01,2.329],[.495,1.008,2.315]])
  for(let i of [-1,1]){
- box(carriage,0x203747,0,1.31,.14+i*1.215,1.733,.65,.11).rotation.x=i*-.61
- box(carriage,0xc3cacf,0,.454,i*2.288,1.989,.155,.17)
- box(carriage,0x162532,0,.699,i*2.275,1.871,.321,.064)
- box(carriage,0x101924,i*.98,.624,0,.025,.081,4.366)
- box(carriage,color,i*.89,1.303,.135,.08,.587,.108)
+ let side=box(carriage,0x1a2e37,i*.851,1.285,.06,.052,.48,.073);side.rotation.z=i*.37
  for(let j of [-1,1]){
- let tire=piece(carriage,cylinder,0x171c29,i*.93,.361,j*1.421,.36,.238,.36);tire.rotation.z=Math.PI/2
+ let tire=piece(carriage,cylinder,0x191f24,i*.936,.361,j*1.424,.362,.226,.362);tire.rotation.z=Math.PI/2
+ piece(carriage,cylinder,0xc3ced6,i*1.056,.361,j*1.424,.223,.026,.223).rotation.z=Math.PI/2
+ let post=box(carriage,color,i*.769,1.284,.125+j*1.155,.10,.691,.115);post.rotation.x=-j*.755;post.rotation.z=i*.31
  if(detail){
- piece(carriage,cylinder,0xdde0df,i*1.056,.361,j*1.421,.218,.026,.218).rotation.z=Math.PI/2
- piece(carriage,cylinder,0x263343,i*1.073,.361,j*1.421,.111,.03,.111).rotation.z=Math.PI/2
- box(carriage,color,i*.861,1.3,.14+j*1.22,.095,.68,.092).rotation.x=-j*.61
- box(carriage,0xe5e8e0,i*.988,.912,.52+j*.616,.03,.04,.16)
+ piece(carriage,cylinder,0x263343,i*1.073,.361,j*1.424,.184,.03,.184).rotation.z=Math.PI/2
+ for(let k=0;k<5;k++)box(carriage,0xa9b5bf,i*1.09,.361,j*1.424,.016,.032,.373).rotation.x=k*TAU/5
+ box(carriage,0xf2ebdc,i*1.0,.913,.47+j*.608,.024,.039,.157)
  }}
- box(carriage,0xff3126,i*.617,.753,2.32,.547,.205,.051)
- box(carriage,0xfff1bf,i*.63,.747,-2.32,.503,.212,.052)
+ piece(carriage,oval,0xec3521,i*.612,.787,2.235,.283,.119,.062)
+ piece(carriage,oval,0xd2eeff,i*.64,.79,-2.24,.273,.112,.066)
+ piece(carriage,smallOval,0x132939,i*1.011,1.108,-.92,.144,.078,.09)
  if(detail){
- box(carriage,0xf6981b,i*.81,.747,2.351,.123,.199,.02)
- box(carriage,0x1c3447,i*1.035,1.172,-.94,.215,.163,.162)
- box(carriage,0x425362,i*.247,.357,2.32,.154,.105,.185)
+ piece(carriage,smallOval,0xffb348,i*.815,.805,2.217,.09,.066,.056)
+ box(carriage,0xdbe5df,i*.622,.755,2.299,.286,.024,.011)
+ piece(carriage,cylinder,0x354150,i*.639,.302,2.172,.074,.131,.074).rotation.x=Math.PI/2
  }}
- if(detail){board(carriage,'PZO  01',0,.707,2.336,0,.529,.168,'#f7f3df','#161f38');box(carriage,0x141f26,0,1.04,1.97,1.724,.081,.28)}
+ if(detail){
+ board(carriage,'PZO  01',0,.708,2.278,0,.507,.164,'#fff8e1','#152333')
+ box(carriage,0x344656,0,.897,2.238,.72,.042,.048)
+ box(carriage,0xaa1813,0,1.488,1.215,.39,.038,.04)
+ piece(carriage,oval,0x1c2833,0,.631,-2.286,.457,.144,.045)
+ }
  return root
  }
+
  const avatar=person(),auto=vehicle(0xffa018,true)
  const facade=texture(128,128,c=>{
  c.fillStyle='#fff';c.fillRect(0,0,128,128)
@@ -113,6 +175,7 @@ function createWorld(){
  c.fillStyle='#f0f3f2';c.fillRect(62,24,4,74);c.fillRect(11,97,106,5)
  })
  facade.wrapS=facade.wrapT=T.RepeatWrapping
+ const paintMat=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1})
  const walls=new T.MeshLambertMaterial({map:facade,vertexColors:true,side:T.DoubleSide})
  const solid=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,flatShading:true})
  function batch(par,material){
@@ -132,25 +195,28 @@ function createWorld(){
  if(!pos.length)return
  let geo=new T.BufferGeometry()
  for(let [k,v,l] of [['position',pos,3],['color',colors,3],['uv',uv,2]])geo.setAttribute(k,new T.Float32BufferAttribute(v,l))
- geo.computeVertexNormals();par.add(new T.Mesh(geo,material))
+ geo.computeVertexNormals();let mesh=new T.Mesh(geo,material);mesh.castShadow=material!==paintMat;par.add(mesh)
  }
  return {tri,quad,pole,finish}
  }
 
  function makeTile(i,j){
  let x0=i*tile,z0=j*tile,root=group(scene,x0,0,z0)
- let data=grid.get(i*10000+j)||[[],[],[],[]],w=batch(root,walls),d=batch(root,solid)
+ let data=grid.get(i*10000+j)||[[],[],[],[]],w=batch(root,walls),d=batch(root,solid),lanes=batch(root,paintMat)
  let seed=(100000+i*2001+j)*2+1
  function rand(){seed=Math.imul(1664525,seed)+1013904223|0;return (seed>>>0)/4294967296}
 
  function palm(x,z,h){
  d.pole(x,0,z,.21,h,0x775039)
- for(let n=0;n<12;n++){
- let a=n*2.4,b=2.6+rand()*1.3,dx=cos(a),dz=sin(a),f=.43+rand()*.23,r=rand()*1.8
- let a0=[x,h,z],end=[x+dx*b,h-1.95+r,z+dz*b],l=[x+dx*b*.52-dz*f,h+.36+r*.5,z+dz*b*.52+dx*f],m=[x+dx*b*.52,h+.83+r*.5,z+dz*b*.52],right=[l[0]+dz*f*2,l[1],l[2]-dx*f*2]
- let col=[0x328445,0x569c35,0x7db337,0x246b41][n%4]
- d.tri(a0,l,m,col);d.tri(a0,m,right,col);d.tri(l,end,m,col);d.tri(right,m,end,col)
+ for(let n=0;n<10;n++){
+ let a=n*2.399,b=2.8+rand()*1.7,dx=cos(a),dz=sin(a),r=rand()*2.7
+ let col=[0x348444,0x509a3a,0x76ae35,0x286f41][n%4]
+ let point=(t,off)=>[x+dx*t*b-dz*off,h+t*(2+r)-t*t*4-Math.abs(off)*.53,z+dz*t*b+dx*off]
+ for(let j=0;j<4;j++){
+ let f=j/4,t=f+.25,w1=Math.sin(f*Math.PI)*.51+.014,w2=Math.sin(t*Math.PI)*.51+.014
+ d.quad(point(f,-w1),point(t,-w2),point(t,w2),point(f,w1),col)
  }}
+ }
  function tree(x,z){
  let h=2.9+rand()*2
  d.pole(x,0,z,.28,h,0x714a34)
@@ -158,13 +224,16 @@ function createWorld(){
  let r=2.4+rand()*1.3,cx=x+cos(t*2.1)*1.35,cz=z+sin(t*2.1)*1.35,cy=h+rand()*2
  for(let n=0;n<7;n++){
  let a=n*TAU/7,b=(n+1)*TAU/7,l=[cx+cos(a)*r,cy,cz+sin(a)*r],q=[cx+cos(b)*r,cy,cz+sin(b)*r]
- d.tri(l,q,[cx,cy+r*.79,cz],[0x43883e,0x68a03f,0x89ac34][t]);d.tri(q,l,[cx,cy-r*.69,cz],0x2b6636)
+ let v=[cx+cos(a)*r*.65,cy+r*.56,cz+sin(a)*r*.65],u=[cx+cos(b)*r*.65,cy+r*.56,cz+sin(b)*r*.65]
+ d.quad(l,q,u,v,[0x3e793f,0x518e39,0x74a04f][t]);d.tri(v,u,[cx,cy+r*.79,cz],[0x43883e,0x68a03f,0x89ac34][t]);d.tri(q,l,[cx,cy-r*.69,cz],0x2b6636)
  }}}
  let tx=texture(768,768,c=>{
  let s=768/tile;c.fillStyle='#a8b76e';c.fillRect(0,0,768,768)
  c.scale(s,s);c.translate(-x0,-z0)
  paint(c,data,s,true)
- c.fillStyle='#25325538';c.beginPath()
+ c.fillStyle='#ffffff0d'
+ for(let k=1;k<2600;k++)c.fillRect(x0+(k*3.38)%160,z0+(k*k*1.91)%160,.28,.21)
+ c.fillStyle='#25325520';c.beginPath()
  for(let [h,kind,p] of data[1]){
  let u=p[0]-x0,v=p[1]-z0
  c.moveTo(p[0]+h*.54,p[1]-h*.41)
@@ -201,7 +270,7 @@ function createWorld(){
  let tall=close&&rand()>.25
  if(tall)palm(x-x0,z-z0,6+rand()*5)
  else tree(x-x0,z-z0)
- c.fillStyle='#26394c40';c.beginPath();c.ellipse(x+2,z-1.5,tall?2.9:4,2.6,-.6,0,TAU);c.fill()
+ c.fillStyle='#26394c2b';c.beginPath();c.ellipse(x+2,z-1.5,tall?2.9:4,2.6,-.6,0,TAU);c.fill()
  }
  for(let [name,width,bridge,p] of data[0]){
  if(width<7)continue
@@ -224,7 +293,25 @@ function createWorld(){
  })
  let ground=new T.Mesh(new T.PlaneGeometry(tile+.018,tile+.018),new T.MeshBasicMaterial({map:tx}))
  ground.rotation.x=-Math.PI/2;ground.position.set(tile/2,0,tile/2);root.add(ground)
- d.finish();w.finish()
+ // Lane stripes are geometry, so they stay sharp up close without larger ground textures.
+ for(let [,width,,p] of data[0]){
+ if(width<7)continue
+ let offset=0
+ for(let a=2;a<p.length;a+=2){
+ const x=p[a-2]-x0,z=p[a-1]-z0,L=hyp(p[a]-p[a-2],p[a+1]-p[a-1])
+ if(L<.01)continue
+ const dx=(p[a]-p[a-2])/L,dz=(p[a+1]-p[a-1])/L
+ const vertex=(t,edge)=>[x+dx*t-dz*edge,.011,z+dz*t+dx*edge]
+ for(let start=-offset;start<L;start+=7){
+ let l=Math.max(0,start),h=Math.min(L,start+3.27)
+ if(l>=h)continue
+ let [u,,v]=vertex((l+h)*.5,0)
+ if(u<0||v<0||u>=tile||v>=tile)continue
+ lanes.quad(vertex(l,-.084),vertex(h,-.084),vertex(h,.084),vertex(l,.084),width>=9?0xffcb55:0xf8f6eb)
+ }
+ offset=(offset+L)%7
+ }}
+ d.finish();w.finish();lanes.finish()
  return {root,dispose(){scene.remove(root);tx.dispose();ground.material.dispose();root.children.forEach(m=>m.geometry.dispose())}}
  }
  const cache=new Map()
@@ -247,6 +334,20 @@ function createWorld(){
  streetSign(-50,-27,-1.20,'PLAZA DEL HIERRO')
  streetSign(-9,-43,-1.20,'LA LLOVIZNA')
  streetSign(-4,-58,.35,'CALLE CUCHIVERO')
+ // Planters, benches and paths at the edge of Plaza del Hierro.
+ const gardens=group(scene,-42,0,-29);gardens.rotation.y=.345
+ for(let i=0;i<6;i++){
+ const x=i*5.2
+ box(gardens,0xe8d7ba,x,.22,1,4.96,.46,1.27)
+ piece(gardens,oval,0x3c8a40,x,.62,1,2.42,.47,.65)
+ for(let f=0;f<9;f++)piece(gardens,smallOval,[0xf87164,0xffbf43,0xec4273][f%3],x-1.9+f*.48,.89+.1*sin(f*3),.61+.06*cos(f),.19,.155,.162)
+ let bench=group(gardens,x,0,3.35)
+ for(let j=0;j<3;j++){
+ box(bench,0xb66931,0,.48,j*.16,2.3,.08,.147)
+ box(bench,0xbe783c,0,.63+j*.15,.42,2.3,.13,.055)
+ }
+ for(let s of [-1,1])box(bench,0x243e46,.85*s,.263,.16,.105,.516,.412)
+ }
  // Plaza gardens and the silver stars over the fountain.
  let plaza=group(scene,-52,0,53)
  piece(plaza,cylinder,0xb09274,0,.23,0,9,.48,9)
@@ -315,25 +416,31 @@ function createWorld(){
  }
  let origin={x:1e6,z:1e6}
  // Consolidate each car and rigid body section into one vertex-colored mesh.
+ const smooth=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
  function mergeRigid(parent){
  for(let obj of [...parent.children])if(obj.isGroup)mergeRigid(obj)
  let chunks=parent.children.filter(o=>o.isMesh&&o.material.isMeshLambertMaterial)
  if(chunks.length<2)return
- let pos=[],color=[]
+ let pos=[],color=[],normals=[]
  for(let m of chunks){
   m.updateMatrix()
+  let nm=new T.Matrix3().getNormalMatrix(m.matrix)
   const attr=m.geometry.attributes.position,idx=m.geometry.index,vec=new T.Vector3()
   for(let i=0;i<(idx?idx.count:attr.count);i++){
    vec.fromBufferAttribute(attr,idx?idx.getX(i):i).applyMatrix4(m.matrix)
-   pos.push(vec.x,vec.y,vec.z);color.push(m.material.color.r,m.material.color.g,m.material.color.b)
+   pos.push(vec.x,vec.y,vec.z)
+   vec.fromBufferAttribute(m.geometry.attributes.normal,idx?idx.getX(i):i).applyNormalMatrix(nm);normals.push(vec.x,vec.y,vec.z)
+   color.push(m.material.color.r,m.material.color.g,m.material.color.b)
   }
   parent.remove(m)
  }
  let geo=new T.BufferGeometry()
- geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('color',new T.Float32BufferAttribute(color,3));geo.computeVertexNormals()
- parent.add(new T.Mesh(geo,solid))
+ geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('color',new T.Float32BufferAttribute(color,3));geo.setAttribute('normal',new T.Float32BufferAttribute(normals,3))
+ const merged=new T.Mesh(geo,smooth)
+ merged.castShadow=true
+ parent.add(merged)
  }
- ;[...traffic,...peds,march,auto,avatar,stadium,plaza,flag,feria].forEach(mergeRigid)
+ ;[...traffic,...peds,march,auto,avatar,stadium,plaza,flag,feria,gardens].forEach(mergeRigid)
  function citizens(p,dt){
  if(hyp(origin.x-p.x,origin.z-p.z)>98){placeActors(p);origin={...p}}
  ;[traffic,peds].forEach((arr,k)=>arr.forEach((obj,i)=>{
@@ -362,12 +469,16 @@ function createWorld(){
  function draw(dt,ms){
  let p=target(),a=p.a+viewYaw,rad=driving?8.45:4.56
  stream(p);citizens(p,dt)
+ let cx=Math.round(p.x),cz=Math.round(p.z)
+ sun.target.position.set(cx,0,cz);sun.position.set(cx-37,67,cz+31)
+ shadowPlane.position.set(cx,.017,cz)
+ if(fps<33&&sun.castShadow&&ms>4000){sun.castShadow=false;shadowPlane.visible=false}
  avatar.visible=!driving;avatar.position.set(player.x,0,player.z);avatar.rotation.y=-player.a
  avatar.animate(walkTime*2.31,speed?Math.abs(speed)>4?1.28:.81:0)
  auto.position.set(car.x,0,car.z);auto.rotation.y=-car.a
  let sx=sin(a),sz=-cos(a)
  for(let t=1;t<rad;t+=.7){let x=p.x-sx*t,z=p.z-sz*t;if(cell(x,z)[1].some(b=>touches(x,z,b.b)&&inside(x,z,b[2]))){rad=Math.max(t-.48,1.25);break}}
- cam.position.set(p.x-sx*rad,driving?3.48:2.18,p.z-sz*rad)
+ cam.position.set(p.x-sx*rad,driving?3.48:2.14,p.z-sz*rad)
  cam.lookAt(p.x+sx*3.5,driving?.89:1.15,p.z+sz*3.5)
  sky.position.copy(cam.position);base.position.set(p.x,-.18,p.z)
  if(ms>stamp+4000){

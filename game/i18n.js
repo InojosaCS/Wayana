@@ -107,7 +107,7 @@ W / S to move or reverse. A / D to steer. Hold Shift to run. Drag to look around
 E to enter or leave your car. Space brakes. R brings your car to a nearby road.|E para subir o bajar del carro. Espacio frena. R trae tu carro.
 Meet residents on foot within 135 m of a campaign stop. Use P for your next stop and the yellow waypoint. The dashed line shows direction, not a driving route.|Habla con vecinos a pie a menos de 135 m de un punto de campaña. Usa P para ver el próximo destino. La línea amarilla indica la dirección en línea recta.
 M opens the map. Pick a place to set a waypoint or fast travel. V switches between 3D and overhead view.|M abre el mapa. Elige un destino para marcarlo o viajar. V alterna entre 3D y la vista aérea.
-B opens City Hall. P opens politics. F answers the council call.|B abre la alcaldía. P abre política. F responde al concejo. I muestra los problemas.
+B opens City Hall. P opens politics. F answers the council call. I opens the illustrated issues map.|B abre la alcaldía. P abre política. F responde al concejo. I muestra los problemas.
 Switch camera|Cambiar cámara
 Call car|Llamar al carro
 Street controls|Controles
@@ -164,6 +164,7 @@ Exit car|Bajar
 Car|Carro
 Run|Correr
 Fast travel|Viaje rápido
+Close ×|Cerrar ×
 Close|Cerrar
 Locate me|Mi posición
 Review|Revisar
@@ -183,7 +184,7 @@ Term goals|Metas de gestión
 Your mandate|Tu mandato
 Your results|Tus resultados
 Mayor’s office|Alcaldía
-Council vote|Votación del concejo
+Council vote|Voto del concejo
 Council desk|Ir al concejo
 Quarterly report|Informe trimestral
 Next quarter|Próximo trimestre
@@ -204,6 +205,7 @@ A new mayor takes office|Se juramenta un nuevo alcalde
 See election results|Ver resultados electorales
 See results|Ver resultados
 Start a new term|Iniciar otra gestión
+Results|Resultados
 Review decisions|Revisar decisiones
 Decision log|Historial
 Free|Sin costo
@@ -224,8 +226,8 @@ function tr(txt){
  if(s.startsWith('Tax revenue brings'))return 'El próximo trimestre entran $'+income(g)+'M en impuestos. La base es $3M más $1M por cada 30 puntos de empleo. El desgaste anual resta 5 puntos a cada servicio.'
  if(s.startsWith('Voting first'))return 'Si votas primero, tus rivales toman la palabra y pierdes '+s.match(/\d+/)[0]+' puntos de aprobación.'
  if(s.startsWith('Final budget'))return s.replace('Final budget','Presupuesto final').replace('Population','Población')
- if(s.includes(' · ')||s.includes('　·　'))return txt.split(/(\s*·\s*)/).map((v,i)=>i%2?v:tr(v)).join('')
- if(s.includes('. ')&&!s.startsWith('Dr. '))return s.split(/(?<=\.) /).map(tr).join(' ')
+ if(/\s+·\s+/.test(s))return txt.split(/(\s*·\s*)/).map((v,i)=>i%2?v:tr(v)).join('')
+ if(s.includes('. ')&&!s.startsWith('Dr. ')&&!s.startsWith('C.C. '))return s.split(/(?<=\.) /).map(tr).join(' ')
  if(s.startsWith('Dr. '))return s.replace('Dr. ','Dra. ')
  let out=txt.replace(/Year (\d)/,'Año $1').replace(/Q([1-4])\b/,'T$1').replace(/Quarter (\d+) of 16/,'Trimestre $1 de 16')
  .replace(/Approval falls by (\d) for services below 45%/,'Pierdes $1 puntos de aprobación por servicios bajo el 45%')
@@ -243,10 +245,20 @@ function translate(root){
 function changeLanguage(){
  lang=lang==='es'?'en':'es'
  try{localStorage.setItem('pzo.language',lang)}catch{}
- savePosition();save();location.reload()
+ applyLanguage()
+ lastPrompt=''
+ render()
+ if(popup.open)settings()
 }
-document.documentElement.lang=lang
-$('lang').textContent=lang==='es'?'EN  ·  English':'ES  ·  Español'
-translate($('radar'));translate($('touch'));translate($('atlas'))
-$('hud').querySelector('.gear').ariaLabel=tr('Settings')
-
+const fixedLabels=[]
+for(let id of ['radar','touch','atlas']){
+ const nodes=document.createTreeWalker($(id),NodeFilter.SHOW_TEXT)
+ for(let node=nodes.nextNode();node;node=nodes.nextNode())if(node.nodeValue.trim())fixedLabels.push([node,node.nodeValue])
+}
+function applyLanguage(){
+ document.documentElement.lang=lang
+ $('lang').textContent=lang==='es'?'EN  ·  English':'ES  ·  Español'
+ for(let [node,label] of fixedLabels)node.nodeValue=tr(label)
+ $('hud').querySelector('.gear').ariaLabel=tr('Settings')
+}
+applyLanguage()

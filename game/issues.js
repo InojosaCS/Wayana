@@ -2,7 +2,7 @@ let illustrated=false
 const issueSites=[2,7,0,10,13]
 const pinPositions=[[29,65],[61,61],[45,40],[86,39],[24,27]]
 function issueMarkers(){
- const focus=stories[g.q][0]
+ const focus=g.q===15?weakest(g):stories[g.q][0]
  return sectors.map((s,i)=>{
   const hot=!g.done&&g.choice<0&&i===focus
   const [x,y]=pinPositions[i]
@@ -11,7 +11,7 @@ function issueMarkers(){
  }).join('')
 }
 function issue(i){
- const s=sectors[i],site=issueSites[i],place=works[i][0],hot=stories[g.q][0]===i&&g.choice<0&&!g.done
+ const s=sectors[i],site=issueSites[i],place=works[i][0],hot=(g.q===15?weakest(g):stories[g.q][0])===i&&g.choice<0&&!g.done
  modal(place+' · '+s+' '+g.s[i]+'%',hot?stories[g.q][2]:works[i][1],
  `<p>${works[i][2]}</p><div class="meter"><i style="width:${g.s[i]}%;background:${colors[i]}"></i></div>
  ${hot?primary('Council vote','story'):''}

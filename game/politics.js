@@ -107,4 +107,3 @@ function politics(){
  (!closed?`<h3>Campaign stop · ${s[0]}</h3>${p.visit===g.q?'<p>Visit complete. Reach +5, approval +2, corruption −2.</p>':`<button class="primary wide" onclick="tour()">${nearby?driving?'Step out to campaign':'Meet residents here':'Mark on map · '+metric(distanceToStop())}</button>`}`:'')+
  `<p class="hint">Soto gains when water, healthcare or transit fail. León campaigns on jobs and power. Corruption at 50% triggers an audit next quarter. Win the most votes and meet your service and approval targets.</p>`+primary(g.done?'Results':'Council desk','story'))
 }
-

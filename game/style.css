@@ -128,3 +128,11 @@ dialog{user-select:text}
 @media(max-height:560px){#lang,#waypoint:not([hidden])~#lang{top:auto;bottom:142px}.issuePin span,.issuePin.urgent span{width:40px;height:40px}.issuePin svg{width:22px}.issuePin strong{font-size:15px}.issueDesk{bottom:8px;padding:6px;font-size:15px}.issueDesk .portrait,.minorLabel{display:none}.issueDesk b{padding:4px}}
 @media(prefers-reduced-motion:reduce){.issuePin.urgent span{animation:none}}
 
+@media(min-width:680px) and (max-aspect-ratio:1/1){.issueArt{width:max(100%,96vh)}}
+:lang(es) #mission small{font-size:11px;letter-spacing:.75px}
+:lang(es) #radar span{font-size:13px}
+:lang(es) .poll strong{font-size:13px}
+#mission .field{line-height:1.25}
+#startup{position:fixed;inset:0;z-index:99;display:grid;align-content:center;justify-items:center;gap:14px;color:#f9f8ee;background:#162d40}
+#startup strong{font-size:32px}#startup button{color:#ffcf48;padding:8px 14px;border:1px solid;border-radius:10px;animation:showRetry 4s step-end}
+@keyframes showRetry{from{visibility:hidden}to{visibility:visible}}

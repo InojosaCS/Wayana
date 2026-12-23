@@ -66,4 +66,3 @@ with open('game/map.js','w') as f:
  print('// © OpenStreetMap contributors. ODbL 1.0. See MAP-LICENSE.md.\nconst city=',file=f)
  json.dump(dict(bounds=limits,roads=roads,blocks=blocks,areas=sorted(areas,reverse=True),water=water),f,ensure_ascii=False,separators=(',',':'))
  print(';',file=f)
-

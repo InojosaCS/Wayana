@@ -108,14 +108,14 @@ function paint(c,items,s,real=false){
  c.fillStyle=real?'#218aa0':'#15618c'
  for(let w of water){c.beginPath();for(let p of w)path(c,p);c.fill('evenodd')}
  if(!real&&s>.24){c.fillStyle='#536375';c.beginPath();for(let b of blocks)path(c,b[2]);c.fill('evenodd')}
- for(let pass=real?0:1;pass<(real?3:2);pass++){
+ for(let pass=real?0:1;pass<2;pass++){
  for(let [n,w,b,p] of roads){
  if(!real&&((s<.045&&w<7)||(s<.14&&w<5)||(s<.35&&w<4)))continue
- if(pass===2&&w<7)continue
+
  c.beginPath();path(c,p)
  if(pass===0){c.strokeStyle='#d5cdc0';c.lineWidth=w+2.9}
  if(pass===1){c.strokeStyle=real?w<4?'#ded1b6':'#545967':w>=9?'#f5ca77':w>=7?'#c9d0ca':'#788da1';c.lineWidth=Math.max(w,(w>=9?2.4:1)/s)}
- if(pass===2){c.strokeStyle=w>=9?'#ffcf69':'#eee6cd';c.lineWidth=.22;c.setLineDash([3,4])}
+
  c.stroke()
  }
  }

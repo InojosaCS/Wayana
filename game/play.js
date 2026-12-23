@@ -12,7 +12,7 @@ function render(){
 function office(){
  modal('Mayor’s office · $'+g.money+'M','City hall',`<p>One optional project per quarter before the vote. Each costs $4M.</p>${sectors.map((s,i)=>`<button class="choice" data-act="project${i}"><strong>${s} · ${works[i][0]} <b>${g.s[i]}%</b></strong></button>`).join('')}`+primary('Council vote','story')+primary('Your mandate','goals')+primary('Decision log','log'),0)
 }
-function help(){modal('Free roam · '+Math.round(fps)+' FPS','Street controls',`<p>W / S to move or reverse. A / D to steer. Hold Shift to run. Drag to look around.</p><p>E to enter or leave your car. Space brakes. R brings your car to a nearby road.</p><p>Meet residents on foot within 135 m of a campaign stop. Use P for your next stop and the yellow waypoint. The dashed line shows direction, not a driving route.</p><p>M opens the map. Pick a place to set a waypoint or fast travel. V switches between 3D and overhead view.</p><p>B opens City Hall. P opens politics. F answers the council call.</p><button class="choice" onclick="toggleView();popup.close()">Switch camera</button><button class="choice" onclick="relocate(target().x,target().z);popup.close()">Call car</button>`)}
+function help(){modal('Free roam · '+Math.round(fps)+' FPS','Street controls',`<p>W / S to move or reverse. A / D to steer. Hold Shift to run. Drag to look around.</p><p>E to enter or leave your car. Space brakes. R brings your car to a nearby road.</p><p>Meet residents on foot within 135 m of a campaign stop. Use P for your next stop and the yellow waypoint. The dashed line shows direction, not a driving route.</p><p>M opens the map. Pick a place to set a waypoint or fast travel. V switches between 3D and overhead view.</p><p>B opens City Hall. P opens politics. F answers the council call. I opens the illustrated issues map.</p><button class="choice" onclick="toggleView();popup.close()">Switch camera</button><button class="choice" onclick="relocate(target().x,target().z);popup.close()">Call car</button>`)}
 function toggleView(){overhead=!overhead;resize()}
 function updateHud(){
  let p=target();at=nearest(p.x,p.z)
@@ -101,4 +101,4 @@ function frame(ms){
  else scene3d.draw(dt,ms)
 }
 if(typeof createWorld==='function')try{scene3d=createWorld()}catch(e){console.error(e)}
-resize();render();requestAnimationFrame(frame)
+resize();render();$('startup').remove();requestAnimationFrame(frame)
