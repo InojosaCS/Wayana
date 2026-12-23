@@ -6,6 +6,14 @@
 
 The export selects roads, water, land use and building outlines, simplifies shapes, projects coordinates onto a local grid, rounds positions and estimates missing widths and heights. It uses published height or floor counts when available. The playable rectangle spans 19.6 km east to west and 15.1 km north to south. Public place names come from the same extract. Business signs are matched to containing polygons where possible. Their position on a particular wall is approximate.
 
+## Additional building outlines
+
+The [supplementary layer](game/infill.js) uses [Microsoft Global ML Building Footprints](https://github.com/microsoft/GlobalMLBuildingFootprints), [CDLA Permissive 2.0](game/CDLA.txt). The agreement is embedded in the offline file. The source is [Venezuela quadkey 032320310](https://bfppub.z5.web.core.windows.net/2026-11-12/global-buildings.geojsonl/RegionName=Venezuela/quadkey=032320310/part-00096-4b4e6876-7466-49a9-940f-834dab87ccde.c000.csv.gz) from the 2026-11-12 export. Its compressed SHA-256 digest is `d159b070e3ea7cec93b5d9a838d1094e3d0a81b74080ebe147201bc688ef90ff`.
+
+[The import](tools/infill.py) limits the new geometry to 7.25 × 5.04 km around the central districts, reprojects and simplifies the polygons, and excludes overlaps with existing outlines, roads, water, parks, lots and selected campus grounds. Larger detections take precedence over intersecting smaller ones. It encodes closed rings using decimetre offsets. The 7,804 retained polygons bring the total to 33,676. The detections can include garages, sheds or false positives. Heights in this layer are area-based estimates of 4, 6 or 8 metres. The game uses the same polygons for collisions, street geometry and aerial selection.
+
+Save the linked tile as `../pzo.geojsonl.gz` and run `python3 tools/infill.py ../pzo.geojsonl.gz` from the repository after any change to `game/map.js`. With Shapely 2.1.2 and the checked-in base map, `game/infill.js` has SHA-256 digest `eb0a0f5c7163c23b7d7e2a021883317ba520572abac0f10a6df1b68ddf8feb3b`.
+
 ## Satellite imagery
 
 Contains modified Copernicus Sentinel data 2024. The two background textures come from the [Sentinel-2 Level-2A archive](https://registry.opendata.aws/sentinel-2-l2a-cogs/), observed 1 November 2024, [scene S2A_20PNQ_20241101_0_L2A](https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/20/P/NQ/2024/11/S2A_20PNQ_20241101_0_L2A/TCI.tif). GDAL crops, reprojects and resamples the true-colour raster. The renderer adds local land cover, water, shadows, roads and structures. This is a historical base layer. The optional external map link loads separately.
@@ -27,6 +35,7 @@ python3 tools/water.py ../venezuela.osm.pbf ../water.ndjson
 python3 tools/export.py
 python3 tools/places.py
 python3 tools/region.py ../venezuela.osm.pbf
+python3 tools/infill.py ../pzo.geojsonl.gz
 npm run check
 ```
 
