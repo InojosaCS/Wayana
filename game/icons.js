@@ -1,0 +1,21 @@
+const icons={
+Power:'<path fill="#ffca28" d="M14 1 3 14h8l-1 9 11-14h-8Z"/><path stroke="#fff6a6" stroke-width="1.3" d="M11 8 8 12"/>',
+Water:'<path fill="#33baff" d="M12 1C10 5 4 11 4 15a8 8 0 0 0 16 0c0-4-6-10-8-14Z"/><path stroke="white" d="M8 14q-1 3 2 4"/>',
+Healthcare:'<path fill="#ff6363" d="M8 2h8v6h6v8h-6v6H8v-6H2V8h6Z"/><path stroke="#ffd6cf" d="M10 5v4"/>',
+Transit:'<rect x="3" y="2" width="18" height="19" rx="4" fill="#b097fc"/><path d="M6 21v1m12-1v1M6 17h1m10 0h1"/><rect x="6" y="6" width="12" height="7" rx="1" fill="#edfbff" stroke-width="1.5"/>',
+Jobs:'<path d="M8 7V5q0-2 2-2h4q2 0 2 2v2" fill="none"/><rect x="1.5" y="7" width="21" height="14" rx="3" fill="#42d398"/><path d="M2 11q10 5 20 0" fill="none"/><path fill="#ffcf32" d="M10 12h4v4h-4z"/>',
+Budget:'<g fill="#ffb323"><path d="M2 8v9c0 4 14 4 14 0V8"/><path d="M2 12c0 4 14 4 14 0" fill="none"/><ellipse cx="9" cy="8" rx="7" ry="3.5" fill="#ffdf57"/><circle cx="16" cy="15" r="6.7" fill="#ffda40"/><path d="M16 12v6" stroke="#b57508"/></g>',
+Population:'<circle cx="6" cy="9" r="3.5" fill="#99ddff"/><path d="M1 19v-2a5 5 0 0 1 11 0v2Z" fill="#62b1fc"/><path d="M7 21v-3a7.5 6 0 0 1 15 0v3Z" fill="#4ea6fc"/><circle cx="14.5" cy="7.5" r="4.6" fill="#86d8ff"/>',
+Approval:'<path d="M12 22C-9 9 5-3 12 6 19-3 33 9 12 22Z" fill="#ff5b68"/><path d="M5 10q0-3 3-3" stroke="#ffd4d4" fill="none"/>',
+sound:'<path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path d="M16 8q4 4 0 8m3-11q7 7 0 14"/>',
+mute:'<path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path d="m16 9 6 6m-6 0 6-6"/>',
+settings:'<path d="M10 2h4l.7 2.7 2 .9 2.6-1.1 2.2 3.4-2 2.2v3.7l2 2.2-2.2 3.4-2.6-1-2 .9L14 22h-4l-.7-2.7-2-.9-2.6 1-2.2-3.4 2-2.2v-3.7l-2-2.2 2.2-3.4 2.6 1.1 2-.9Z"/><circle cx="12" cy="12" r="3.5"/>',
+goal:'<path fill="#ffc43a" d="M2 5h20q0 8-10 8T2 5Z"/><path fill="#ffda39" d="M6 3h12q0 13-6 13T6 3Z"/><path d="M12 16v4m-5 1h10"/><path d="M9 6v3" stroke="#ffffce"/>',
+book:'<rect x="4" y="4" width="16" height="18" rx="2" fill="#69b5fc"/><path fill="#fff" d="M7 7h10v12H7z" stroke="none"/><path d="M9 11h6m-6 4h4" stroke-width="1.5"/><rect x="8" y="2" width="8" height="5" rx="2" fill="#ffcc35"/>',
+plus:'<path d="M5 12h14M12 5v14"/>',minus:'<path d="M5 12h14"/>',reset:'<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/>',
+close:'<path d="m6 6 12 12M6 18 18 6"/>',down:'<path d="m6 10 6 6 6-6"/>',check:'<path d="m4 12 5 5L20 6"/>',
+chart:'<path d="M4 19v-5m7 5V5m7 14v-9" stroke-width="4"/>',
+date:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v5m10-5v5M3 11h18"/>',
+flag:'<rect x="1" y="4" width="22" height="16" fill="#ffce23" stroke="none"/><path d="M1 12h22" stroke="#10479a" stroke-width="5.5"/><path d="M1 17.4h22" stroke="#ed3744" stroke-width="5.3"/><path d="M6 13.6Q12 8 18 13.6" stroke="white" stroke-dasharray=".15 1.65" stroke-width="1.1"/><rect x="1" y="4" width="22" height="16" rx="1" stroke-width="1.3"/>'
+}
+const icon=(key,size=24)=>`<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${icons[key]}</svg>`
