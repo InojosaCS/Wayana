@@ -5,7 +5,7 @@ let azimuth=-.34,inclination=54,aerialMode=true
 function inFlight(){return !!scene3d?.aerial && aerialMode}
 function flightLens(){
  const t=clamp((zoomLevel-.075)/.185,0,1)
- const pitch=inclination*t*Math.PI/180,heading=atan2(sin(azimuth),cos(azimuth))*t
+ const pitch=inclination*t*Math.PI/180,heading=azimuth*t
  const distance=innerHeight/(2*zoomLevel*Math.tan(AERIAL_FOV*Math.PI/360))
  return {distance,cp:cos(pitch),sp:sin(pitch),ca:cos(heading),sa:sin(heading)}
 }
@@ -157,19 +157,10 @@ function createAerial({T,renderer,batch,solid,surfaces,texture,models}){
     plant(leaves,x-ox,z-oz,h,palm,random()*3.14)
     c.fillStyle='#13271b8a';c.beginPath();c.ellipse(x+h*.37,z-h*.48,h*.55,h*.36,-.7,0,TAU);c.fill()
    }
-   // Parking areas are filled with short rows aligned to the local street network.
-   for(const area of data[2]){
-    if(area[0]!==3)continue
-    const [x0,z0,x1,z1]=area.b
-    if((x1-x0)*(z1-z0)>180000)continue
-    const a=roadAt((x0+x1)/2,(z0+z1)/2).a||0
-    for(let x=x0+3;x<x1;x+=5)for(let z=z0+3;z<z1;z+=7){
-     if(!owns(x,z)||random()>.51||!inside(x,z,area[1])||blocked(x,z)||roadAt(x,z).d<3)continue
-     prism(shell,x-ox,z-oz,1.85,4,0,1.38,0x43505a,[0xbfc5c8,0xf9f9f1,0x982f24,0x415773,0xc0b8aa][iCar(x,z)],a)
-    }
+   for(const {x,z,angle,color} of parkedCars(data[2],ox,oz,size)){
+     prism(shell,x-ox,z-oz,1.9,4.35,0,1.38,0x43505a,color,angle)
    }
   })
-  function iCar(x,z){return Math.abs(Math.floor(x+z*23))%5}
   shell.finish();walls.finish();leaves.finish()
   const mesh=plane(group,size+.02,size+.02,size/2,size/2,0,tx)
   // Only the inner ring needs detailed ground. Soften its outer edge over

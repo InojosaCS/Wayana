@@ -25,7 +25,11 @@ function createWorld(){
  fragmentShader:`varying vec3 v;
  float hash(vec2 p){return fract(sin(dot(p,vec2(42.13,23.7)))*12337.2);}
  float noise(vec2 p){vec2 f=fract(p);p=floor(p);f=f*f*(3.-2.*f);return mix(mix(hash(p),hash(p+vec2(1.,0.)),f.x),mix(hash(p+vec2(0.,1.)),hash(p+vec2(1.,1.)),f.x),f.y);}
- void main(){vec3 d=normalize(v);float h=max(d.y,0.);vec3 c=mix(vec3(.83,.93,.94),vec3(.09,.56,.88),smoothstep(0.,.52,h));vec2 p=d.xz*1.7/(h+.04);float q=noise(p)*.6+noise(p*2.8)*.28+noise(p*6.)*.12;c=mix(c,vec3(1.,.99,.95),.87*smoothstep(.56,.71,q)*smoothstep(.02,.23,h));gl_FragColor=vec4(c,1.);}`}))
+ void main(){vec3 d=normalize(v);float h=max(d.y,0.);vec3 c=mix(vec3(.83,.93,.94),vec3(.09,.56,.88),smoothstep(0.,.52,h));vec2 p=d.xz*1.58/(h+.038);
+ float q=noise(p)*.54+noise(p*2.2)*.245+noise(p*5.)*.14+noise(p*11.)*.075;
+ float cloud=smoothstep(.49,.73,q)*smoothstep(.018,.19,h);
+ vec3 light=mix(vec3(.75,.82,.88),vec3(1.,.987,.946),smoothstep(.46,.74,q));
+ c=mix(c,light,cloud);gl_FragColor=vec4(c,1.);}`}))
  scene.add(sky)
  const materials=new Map,cube=new T.BoxGeometry(1,1,1),ball=new T.IcosahedronGeometry(1,1),cylinder=new T.CylinderGeometry(1,1,1,16)
  function mat(color){if(!materials.has(color))materials.set(color,new T.MeshLambertMaterial({color,flatShading:false}));return materials.get(color)}
@@ -208,6 +212,34 @@ function createWorld(){
  return {tri,quad,pole,finish}
  }
 
+ // One shared car mesh, one instanced draw per occupied tile. Keep the shadow
+ // in the ground texture to avoid a separate alpha pass per vehicle.
+ const parkedModel=new T.Group()
+ profile(parkedModel,0xffffff,[[.26,.86,2.06],[.46,.97,2.23],[.83,.96,2.2],[1,.9,1.91]],12,.32)
+ profile(parkedModel,0x354858,[[.97,.91,1.57],[1.48,.74,1,.15]],12,.33)
+ profile(parkedModel,0xffffff,[[1.45,.76,1.03,.15],[1.56,.65,.89,.16]],12,.35)
+ const tires=new T.CylinderGeometry(1,1,1,8)
+ for(const side of [-1,1]){
+  for(const end of [-1,1]){
+   piece(parkedModel,tires,0x252729,side*.9,.34,end*1.38,.34,.22,.34).rotation.z=Math.PI/2
+   piece(parkedModel,tires,0xbcc2bf,side*1.02,.34,end*1.38,.19,.022,.19).rotation.z=Math.PI/2
+  }
+  box(parkedModel,0xf03d29,side*.57,.72,2.17,.48,.16,.095)
+  box(parkedModel,0xf4f5fb,side*.57,.72,-2.17,.48,.16,.095)
+ }
+ function addParkedCars(root,c,bays,x0,z0){
+  if(!bays.length)return
+  const cars=new T.InstancedMesh(parkedModel.children[0].geometry,smooth,bays.length)
+  const matrix=new T.Matrix4(),color=new T.Color()
+  c.fillStyle='#101a29aa'
+  bays.forEach(({x,z,angle,color:paint},i)=>{
+   matrix.makeRotationY(-angle).setPosition(x-x0,0,z-z0)
+   cars.setMatrixAt(i,matrix)
+   cars.setColorAt(i,color.set(paint))
+   c.beginPath();c.ellipse(x+.23,z-.19,1.38,2.6,angle,0,TAU);c.fill()
+  })
+  root.add(cars)
+ }
  function makeTile(i,j){
  let x0=i*tile,z0=j*tile,root=group(scene,x0,0,z0)
  let data=grid.get(i*10000+j)||[[],[],[],[]],w=batch(root,walls),d=batch(root,solid),lanes=batch(root,paintMat)
@@ -221,6 +253,7 @@ function createWorld(){
  let s=768/tile;c.fillStyle='#879653';c.fillRect(0,0,768,768)
  c.scale(s,s);c.translate(-x0,-z0)
  paint(c,data,s,true)
+ addParkedCars(root,c,parkedCars(data[2],x0,z0,tile),x0,z0)
  c.fillStyle='#ffffff13'
  for(let k=1;k<2600;k++)c.fillRect(x0+(k*3.38)%160,z0+(k*k*1.91)%160,.28,.21)
  c.fillStyle='#16253659';c.beginPath()
@@ -305,7 +338,7 @@ function createWorld(){
  offset=(offset+L)%7
  }}
  d.finish();w.finish();lanes.finish();shops.finish();signs.finish();leaves.finish()
- return {root,dispose(){scene.remove(root);tx.dispose();ground.material.dispose();root.children.forEach(m=>m.geometry.dispose())}}
+ return {root,dispose(){scene.remove(root);tx.dispose();ground.material.dispose();root.children.forEach(m=>m.isInstancedMesh?m.dispose():m.geometry.dispose())}}
  }
  const cache=new Map()
  function stream(p){
@@ -426,7 +459,7 @@ function createWorld(){
  merged.castShadow=true
  parent.add(merged)
  }
- ;[...traffic,...peds,march,auto,avatar,plaza,flag,feria,gardens].forEach(mergeRigid)
+ ;[parkedModel,...traffic,...peds,march,auto,avatar,plaza,flag,feria,gardens].forEach(mergeRigid)
  function citizens(p,dt){
  if(hyp(origin.x-p.x,origin.z-p.z)>98){placeActors(p);origin={...p}}
  ;[traffic,peds].forEach((arr,k)=>arr.forEach((obj,i)=>{

@@ -62,7 +62,7 @@ function stop(){speed=0;moving=false;for(let k in keys)delete keys[k]}
 function drive(){
  if(driving){for(let a of [car.a-1.57,car.a+1.57,car.a+3.14,car.a]){
  let x=car.x+sin(a)*2.6,z=car.z-cos(a)*2.6
- if(!blocked(x,z,.25)){Object.assign(player,{x,z,a:car.a});driving=false;break}
+ if(!obstructed(x,z,.25)){Object.assign(player,{x,z,a:car.a});driving=false;break}
  }}else if(hyp(player.x-car.x,player.z-car.z)<6)driving=true
  else {destination=-1;notice('Your car is marked on the map. Press R to call it.')}
  stop();viewYaw=0;updateHud()
@@ -89,13 +89,16 @@ function relocate(x,z,arrive=false){
  let found=false
  for(let a=0;a<TAU;a+=.4){
  let u=x+3.2*sin(a),v=z+3.2*cos(a)
- if(!blocked(u,v,1)){r.x=u;r.z=v;r.a=player.a;found=true;break}
+ if(!obstructed(u,v,1)){r.x=u;r.z=v;r.a=player.a;found=true;break}
  }
  if(!found)return notice('Move to an open spot to call your car.')
  }
  Object.assign(car,{x:r.x,z:r.z,a:r.a})
  if(arrive){Object.assign(player,car);driving=true;showMap(false)}
  stop();viewYaw=0;updateHud()
+}
+function obstructed(x,z,radius){
+ return blocked(x,z,radius)||parkedAt(x,z,radius)
 }
 function tick(dt){
  const p=target(),k=keys,forward=Number(!!(k.KeyW||k.ArrowUp))-Number(!!(k.KeyS||k.ArrowDown)),steer=Number(!!(k.KeyD||k.ArrowRight))-Number(!!(k.KeyA||k.ArrowLeft))
@@ -113,9 +116,9 @@ function tick(dt){
  moving=!!speed
  if(moving){
  let dx=sin(p.a)*speed*dt,dz=-cos(p.a)*speed*dt,r=driving?.99:.27
- if(!blocked(p.x+dx,p.z+dz,r)){p.x+=dx;p.z+=dz;walkTime+=Math.abs(speed)*dt}
- else if(!driving&&!blocked(p.x+dx,p.z,r))p.x+=dx
- else if(!driving&&!blocked(p.x,p.z+dz,r))p.z+=dz
+ if(!obstructed(p.x+dx,p.z+dz,r)){p.x+=dx;p.z+=dz;walkTime+=Math.abs(speed)*dt}
+ else if(!driving&&!obstructed(p.x+dx,p.z,r))p.x+=dx
+ else if(!driving&&!obstructed(p.x,p.z+dz,r))p.z+=dz
  else speed=0
  }
  if((forward||steer)&&!drag)viewYaw*=Math.exp(-dt*6)

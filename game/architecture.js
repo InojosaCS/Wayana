@@ -102,7 +102,8 @@ function buildBlock(block,ox,oz,surfaces,street=false){
  const [l,t,r,b]=block.b,mx=(l+r)*.5,mz=(t+b)*.5
  const school=mx>1940&&mx<2150&&mz>-600&&mz<-350
  const mall=hyp(mx+623,mz-261)<16
- const h=school?8.7:mall?21:height
+ const orinokia=hyp(mx+1266,mz-298)<18
+ const h=school?8.7:mall?21:orinokia?14:height
  const seed=Math.abs(Math.round(mx*113+mz*73))
  const style=school?2:commercial||retailByBlock.has(block)?3:h>20&&seed%3===0?1:seed%2?0:2
  const tint=[0xf3e5d6,0xe1ebee,0xf8f5e8,0xf5e1bf,0xe1d8cb][seed%5]
@@ -167,6 +168,20 @@ function buildBlock(block,ox,oz,surfaces,street=false){
      panel(0,len,y-.26,y+.27,1.1,mall?0xb76042:0xdacdb7)
      solid.quad(at(0,y),at(len,y),at(len,y,1.1),at(0,y,1.1),0xe2d9c7)
     }
+   }
+  }
+ }
+ // Skylight strips and rooftop service runs follow the Alta Vista street grid.
+ if(mall||orinokia||hyp(mx+336,mz-158)<16){
+  const angle=-.345
+  for(let u=-340;u<=340;u+=34)for(const v of [-28,0,28]){
+   const x=mx+u*cos(angle)-v*sin(angle),z=mz+u*sin(angle)+v*cos(angle)
+   if(![-14,0,14].every(dx=>inside(x+dx*cos(angle),z+dx*sin(angle),p)))continue
+   const top=v===0?h+2.7:h+.96
+   prism(solid,x-ox,z-oz,31,8,h,top,0x897965,0xe2ddd2,angle)
+   prism(solid,x-ox,z-oz,28,6,top,top+.14,0xaababb,v===0?0x789498:0xb0aaa1,angle)
+   for(let i=-10;i<=10;i+=5){
+    prism(solid,x+i*cos(angle)-ox,z+i*sin(angle)-oz,.32,6,top+.14,top+.23,0xebe5d9,0xebe5d9,angle)
    }
   }
  }

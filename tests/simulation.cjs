@@ -1,6 +1,6 @@
 // Run with node tests/simulation.cjs, no browser or external dependencies needed.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
-const src=['campaign','engine','politics','map','streets'].map(file=>fs.readFileSync('game/'+file+'.js','utf8')).join('\n')
+const src=['campaign','engine','politics','map','streets','parking'].map(file=>fs.readFileSync('game/'+file+'.js','utf8')).join('\n')
 vm.runInNewContext(src+'\n('+tests.toString()+')()', {console,assert})
 function tests(){
  let seed=27,winCount=0,audits=0

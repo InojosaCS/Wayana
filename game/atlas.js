@@ -97,6 +97,7 @@ function panMap(dx,dy){
 }
 function mapZoom(k,u=innerWidth/2,v=innerHeight/2){
  const [x,z]=unprojectMap(u,v)
+ if(zoomLevel>=.26)azimuth=atan2(sin(azimuth),cos(azimuth))
  zoomLevel=clamp(zoomLevel*k,Math.min((innerWidth-100)/19500,(innerHeight-130)/15700,.06),inFlight()?4.5:9)
  const [newX,newZ]=unprojectMap(u,v)
  centerX+=x-newX;centerZ+=z-newZ
