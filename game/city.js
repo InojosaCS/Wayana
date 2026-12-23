@@ -142,7 +142,7 @@ function createWorld(){
  let data=grid.get(i*10000+j)||[[],[],[],[]],w=batch(root,walls),d=batch(root,solid)
  let seed=(100000+i*2001+j)*2+1
  function rand(){seed=Math.imul(1664525,seed)+1013904223|0;return (seed>>>0)/4294967296}
- 
+
  function palm(x,z,h){
  d.pole(x,0,z,.21,h,0x775039)
  for(let n=0;n<12;n++){
