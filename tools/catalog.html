@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Puerto Ordaz · Location notebook</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: auto;
+      max-width: 1380px;
+      color: #142f3f;
+      background: #fbf8ed;
+      font: 16px/1.45 system-ui;
+      padding: 3vw;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding-bottom: 18px;
+      border-bottom: 2px solid;
+    }
+    header strong {
+      font-size: 21px;
+      margin-right: auto;
+    }
+    select,
+    button {
+      font: inherit;
+      background: #153649;
+      color: white;
+      border-radius: 9px;
+      padding: 10px;
+      border: 0;
+      max-width: 100%;
+      cursor: pointer;
+    }
+    h1 {
+      margin: 16px 0 3px;
+      letter-spacing: -0.04em;
+    }
+    h2 {
+      font-size: 19px;
+      margin: 20px 0 4px;
+    }
+    p {
+      margin: 3px 0 17px;
+    }
+    a {
+      color: #0a6860;
+    }
+    section {
+      display: grid;
+      gap: 18px 10px;
+      grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr));
+    }
+    img {
+      display: block;
+      width: 100%;
+      object-fit: cover;
+    }
+    figure {
+      margin: 0;
+    }
+    figure button {
+      padding: 0;
+      display: block;
+      width: 100%;
+      position: relative;
+      overflow: hidden;
+    }
+    figure img {
+      aspect-ratio: 4/3;
+    }
+    figcaption {
+      font-size: 13px;
+      padding-top: 5px;
+    }
+    #grid {
+      grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+    }
+    #grid img {
+      aspect-ratio: 1;
+    }
+    #grid button:after {
+      content: '';
+      box-shadow: 0 0 0 1px #061725;
+      border: 2px solid #ffda55;
+      width: 9%;
+      aspect-ratio: 1;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      border-radius: 100%;
+    }
+    footer {
+      border-top: 1px solid;
+      padding: 20px 0;
+      margin-top: 40px;
+      font-size: 14px;
+    }
+    dialog {
+      border: none;
+      border-radius: 12px;
+      padding: 10px;
+      background: #fffdf4;
+      max-width: 95vw;
+    }
+    dialog img {
+      max-height: 75vh;
+      object-fit: contain;
+      width: min(680px, 80vw);
+    }
+    dialog::backdrop {
+      background: #001c31ce;
+    }
+    dialog button {
+      margin-top: 10px;
+    }
+    small {
+      color: #44605b;
+    }
+  </style>
+  <header>
+    <strong>
+      Puerto Ordaz &nbsp; / &nbsp;
+      <span id="title"></span>
+    </strong>
+    <select id="site" aria-label="Destino / Destination"></select>
+    <button id="lang">ES</button>
+  </header>
+  <main>
+    <h1 id="name"></h1>
+    <small id="coords"></small>
+    <h2 id="pTitle"></h2>
+    <p id="pCaption"></p>
+    <section id="photos"></section>
+    <h2 id="aTitle"></h2>
+    <p id="aCaption"></p>
+    <section id="grid"></section>
+  </main>
+  <footer>
+    Contains modified Copernicus Sentinel data 2017–2026 ·
+    <a href="coverage.csv">coverage.csv</a>
+    ·
+    <a href="scenes.csv">scenes.csv</a>
+    <br />
+    <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors · ODbL</a>
+    ·
+    <a href="photos.csv">Wikimedia Commons · CC0</a>
+  </footer>
+  <dialog id="light">
+    <img id="photo" alt="" />
+    <button onclick="document.querySelector('dialog').close()">Close · Cerrar</button>
+  </dialog>
+  <script>
+    const data=/* notebook */
+    const by=id=>document.getElementById(id)
+    const sites=Object.keys(data).sort((a,b)=>a.localeCompare(b,'es'))
+    for(const name of sites)by('site').add(new Option(name,name))
+    by('site').value='C.C. Ciudad Alta Vista II'
+    let es=navigator.language.startsWith('es')
+    function figure(src,title,url){
+     const f=document.createElement('figure'),b=document.createElement('button'),img=new Image(),caption=document.createElement('figcaption'),a=document.createElement('a')
+     img.src=src;img.alt=title;img.loading='lazy';a.href=url;a.target='_blank';a.rel='noopener';a.textContent=title+' ↗'
+     b.append(img);caption.append(a);f.append(b,caption)
+     b.onclick=()=>{by('photo').src=src;by('photo').alt=title;by('light').showModal()}
+     return f
+    }
+    function render(){
+     const name=by('site').value, {lat,lon,images,photos}=data[name]
+     by('name').textContent=name;by('coords').textContent=lat+'°   /   '+lon+'°'
+     document.documentElement.lang=es?'es':'en'
+     by('title').textContent=es?'Cuaderno de lugares':'Location notebook';by('lang').textContent=es?'EN':'ES'
+     by('pTitle').textContent=(es?'Fotos del lugar':'Location photos')+' · '+photos.length
+     by('pCaption').textContent=photos.length?(es?'Toca una foto para ampliarla o el título para ver su fuente.':'Select an image to enlarge it. The caption links to its source.'):(es?'Sin fotos verificadas con licencia CC0 para este lugar.':'No matched CC0 photographs in this collection.')
+     by('aTitle').textContent=es?'El entorno en 25 fechas':'Neighbourhood across 25 dates'
+     by('aCaption').textContent=es?'Sentinel-2 · 1,28 km por lado. Norte arriba. El círculo marca el centro aproximado. A 10 m por píxel se distinguen manzanas y áreas verdes. Las nubes y la fecha afectan la visibilidad.':'Sentinel-2 · 1.28 km across. North up. The ring marks the approximate site centre. At 10 m per pixel, study blocks and vegetation. Cloud and acquisition date affect visibility.'
+     by('photos').replaceChildren(...photos.map(([id,t,url])=>figure('photos/'+id+'.jpg',t,url)))
+     by('grid').replaceChildren(...images.sort((a,b)=>b[1].localeCompare(a[1])).map(([f,d,url])=>figure('tiles/'+f,d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6),url)))
+    }
+    by('site').onchange=render;by('lang').onclick=()=>{es=!es;render()};render()
+  </script>
+</html>

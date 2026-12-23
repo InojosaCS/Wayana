@@ -48,7 +48,7 @@ z = (8.296 − latitude) × 110595
 | Movement | Cap elapsed time at 60 ms and split into steps of at most 14 ms | Reduce tunneling after stalls |
 | Release | 11 MiB maximum | Keep a portable download with all runtime assets embedded |
 
-[Street rendering](../game/city.js) merges rigid geometry and shares material atlases. Aerial and street landmarks reuse mesh resources. Returning to the street releases aerial detail tiles and their textures. The regional overview remains reusable. The map pauses movement. The campaign changes only on decisions, visits and quarter transitions.
+[Street rendering](../game/city.js) merges rigid geometry and shares material atlases. Aerial and street landmarks reuse mesh resources. Returning to the street releases aerial detail tiles and their textures. The regional overview remains reusable. The map stops ongoing vehicle motion. Explicit input can move the player on the map. The campaign changes only on decisions, visits and quarter transitions.
 
 ## Street rendering in v0.6
 
@@ -84,7 +84,7 @@ The original parking implementation drew every parked car in a visible tile at f
 
 To reproduce, use a 1280 × 720 CSS viewport, search for **Plaza del Hierro**, choose **On foot**, and leave the camera at its arrival heading. Toggle **F3** after the street tiles settle. The table records individual frames from the in-app browser with the initial protest active. The export control used for captures sat outside the WebGL scene. Moving actors affect the counters. This measures submitted geometry for one view and does not establish a frame-rate guarantee.
 
-Other sample frames at that viewport give a sense of the range.
+Other v0.6 sample frames at that viewport give a sense of the range.
 
 | View | Draws | Triangles |
 | --- | ---: | ---: |
@@ -94,6 +94,14 @@ Other sample frames at that viewport give a sense of the range.
 | Caroní, aerial preset | 109 | ~76,000 |
 | Cachamay, on foot | 34 | ~21,000 |
 | Loyola, on foot | 46 | ~17,000 |
+
+## City atlas in v0.7
+
+The aerial camera uses a screen-facing quad for each illustrated tree. The shader resolves the corners in view space. All crowns in a tile share one material. Palm spacing follows accumulated distance along a way. Buildings above 12 m receive 48% extra height on the portion above that threshold for legibility. Only the close aerial renderer uses this exaggeration. Aerial cars are a static traffic sample. Street actors advance with simulation time.
+
+The selected 100 places have precomputed pedestrian poses. A build step samples radial approaches against mapped obstructions, road edges and camera clearance. Hand-set poses override the defaults around major entrances. The game validates a landing before changing position. The same screen projection supports panning, selection and dragging. An index around the approaches excludes vegetation and parked cars from the arrival area.
+
+At 1280 × 720 on the in-app browser, Alta Vista used 66 draws and about 153k triangles after the tiles settled. Costa América used 40 draws and about 64k triangles. The Plaza Monumental street view showed 60 FPS at 74 draws and about 90k triangles in one settled sample. The denser aerial geometry costs more triangles than v0.6. The tile cap and idle redraw rule are unchanged.
 
 ### Limits and next measurements
 

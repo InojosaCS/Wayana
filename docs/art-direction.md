@@ -2,6 +2,12 @@
 
 The design starts with the city's road widths, commercial blocks and the channels of the Caroní. The player can compare a landmark from two camera positions because both render the same constructed model. The images below came from the game's JPEG export.
 
+## Illustrated aerial layer
+
+The warm roofs, lit balcony rims, shadows and palms interpret the supplied Alta Vista reference. The six illustrated tree cutouts in [crowns.webp](../game/textures/crowns.webp) were generated with OpenAI image generation and encoded as a single 1050 × 700 WebP atlas. They are decorative. The game keeps the mapped building outlines, roads and rivers when the camera changes.
+
+The [street photo index](references.csv) informed [thirteen façade designs](../game/elevations.js), including the vertical fins of Torre Edelca, alternating white and blue surfaces on Torre Bell, the masts of Torre Caura and Torre Movistar, the arched bays of Ciudad Alta Vista II and the brick and glass of the UCAB library. These are interpretations. Exact entrances, materials, dimensions and current tenants remain uncertain.
+
 ## References
 
 The supplied views of Alta Vista informed the placement of the camera across the divided avenues, the plaza and Hotel Plaza Merú. Frame samples from the six videos informed the median planting, intersections, low roofs, trees and relative scale of the roads. No footage, video frames, private photographs or third-party map tiles are distributed with the game.

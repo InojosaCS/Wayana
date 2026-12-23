@@ -4,19 +4,23 @@ A single-player mayoral simulation set in Ciudad Guayana, Venezuela. Walk the st
 
 **[Download the game](https://github.com/InojosaCS/puerto-ordaz/releases/latest)** · [Rendering and performance](docs/architecture.md) · [Map sources](MAP-LICENSE.md) · [Visual references](docs/art-direction.md)
 
-![Alta Vista from the avenue facing Hotel Plaza Merú](docs/images/churum-meru.jpg)
+![The 3D map above Chilemex, including Costa América and its palm-lined avenues](docs/images/chilemex.jpg)
+
+[How map travel works](docs/architecture.md) · [Design review of 25 games](docs/game-design.md) · [Offline research notebook](docs/research.md)
 
 ## First visit
 
-Open `Puerto-Ordaz-3D.html` in Chrome. A fresh game starts above Alta Vista. Choose **Alta Vista** and **On foot** for the avenue facing Hotel Plaza Merú. Choose **Costa América** to walk between Lagar’s and Civeta. Additional shortcuts take you to Colegio Loyola Gumilla, UCAB Guayana, Orinokia, CTE Cachamay and El Ítalo. **Street** returns to your current player or car without moving it. **Fast travel** takes the car to a nearby road.
+Open `Puerto-Ordaz-3D.html` in Chrome. A fresh game starts above Alta Vista. Choose **Alta Vista** and **On foot** for the avenue facing Hotel Plaza Merú. Choose **Costa América** to walk between Lagar’s and Civeta. Additional shortcuts take you to Colegio Loyola Gumilla, UCAB Guayana, Orinokia, CTE Cachamay and El Ítalo. **Street** returns to your current player or car without moving it. **Drive** takes the car to a nearby road.
 
-Select **Issues** to see power, water, healthcare, transit and jobs across the city. Before voting, you can fund a project, respond to a protest or contractor, and visit a campaign stop on foot. Mariela Soto and Rafael León gain support from different service failures. At 50% corruption risk, the next political event becomes an audit.
+Drag your portrait to move without leaving the map. Select **100 places** to browse by category and distance. Select a location and **Move here** to arrive on foot while staying in the map. The main search also includes streets and other places. The interface is available in English and Spanish.
+
+Select the current decision below the map or **City services** to see power, water, healthcare, transit and jobs across the city. Before voting, you can fund a project, respond to a protest or contractor, and visit a campaign stop on foot. Mariela Soto and Rafael León gain support from different service failures. At 50% corruption risk, the next political event becomes an audit.
 
 You win by finishing ahead of both rivals with at least 60% approval and every service at 65% or better. The candidates, events, budgets and polling model are fictional.
 
 | Map | Street |
 | --- | --- |
-| ![Alta Vista and Plaza Monumental CVG](docs/images/alta-vista.jpg) | ![Calle Cuchivero near Plaza del Hierro](docs/images/cuchivero.jpg) |
+| ![Alta Vista and Plaza Monumental CVG](docs/images/alta-vista.jpg) | ![Approach to Hotel Plaza Merú](docs/images/churum-meru.jpg) |
 | ![Colegio Loyola Gumilla, chapel and pitches](docs/images/loyola.jpg) | ![Approaching the chapel on foot](docs/images/chapel.jpg) |
 | ![Cachamay stadium bowl and track](docs/images/cachamay.jpg) | ![Cachamay pedestrian entrance](docs/images/stadium-gate.jpg) |
 
@@ -30,7 +34,7 @@ The game exports these views directly from the renderer. Five local photographs 
 | Pan, zoom, orbit, tilt | Drag, scroll or pinch, right-drag or Shift-drag. **Q / E** rotate on the map |
 | Walk or steer | **W A S D** or arrows. Hold **Shift** to run |
 | Enter or exit, call car, brake | **E**, **R**, **Space** |
-| Look around, switch street camera | Drag to look. **V** cycles through eye level, third person and overhead |
+| Look around, switch street camera | Drag to look. **V** switches between third person and eye level on foot, or overhead and chase view in a car |
 | Issues, City Hall, politics, council vote | **I**, **B**, **P**, **F** |
 | Help, settings | **H**, **Esc** on the street |
 | Export a JPEG, show render counters | **G**, **F3** |
