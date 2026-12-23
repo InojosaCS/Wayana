@@ -12,7 +12,7 @@ const plazaWalks = [
   [1912, -470, 1912, -424],
   [3517, -1875, 3517, -1800],
 ]
-function localWays(p, roads) {
+function localWays(p, roads, radius = 200) {
   const nearby = []
   function add(w, points, walk) {
     let chainage = 0
@@ -28,7 +28,7 @@ function localWays(p, roads) {
         dz = v / l
       const s = clamp((p.x - x) * dx + (p.z - z) * dz, 0, l)
       const dist = hyp(x + dx * s - p.x, z + dz * s - p.z)
-      if (dist < 200)
+      if (dist < radius)
         nearby.push({
           x,
           z,
@@ -39,8 +39,8 @@ function localWays(p, roads) {
           seed,
           chainage,
           dist,
-          lo: Math.max(0, s - 204),
-          hi: Math.min(l, s + 204),
+          lo: Math.max(0, s - radius - 4),
+          hi: Math.min(l, s + radius + 4),
         })
       chainage += l
     }

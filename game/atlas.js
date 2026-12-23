@@ -123,7 +123,7 @@ function centerMap() {
   $('mapDetail').hidden = true
   centerX = target().x
   centerZ = target().z
-  zoomLevel = inFlight() ? Math.min(1.1, innerWidth / 680) : driving ? 0.87 : 1.38
+  zoomLevel = inFlight() ? clamp(innerWidth / 680, 1.25, 2.15) : driving ? 0.87 : 1.38
   refreshMap()
 }
 function toggleBuildings() {

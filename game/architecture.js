@@ -148,6 +148,11 @@ function ownsBlock(block, ox, oz, size) {
     z = (t + b) / 2
   return x >= ox && z >= oz && x < ox + size && z < oz + size
 }
+// Aerial vertical exaggeration makes the taller blocks readable on a
+// phone. Footprints and collision coordinates stay at ground scale.
+function aerialHeight(h) {
+  return h + Math.max(0, h - 12) * 0.48
+}
 const roofCache = new WeakMap()
 function buildBlock(block, ox, oz, surfaces, street = false) {
   if (signatureBuilding(block)) return
@@ -159,7 +164,7 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
   const school = mx > 1940 && mx < 2150 && mz > -600 && mz < -350
   const mall = hyp(mx + 623, mz - 261) < 16
   const orinokia = hyp(mx + 1266, mz - 298) < 18
-  const h = school ? 8.7 : mall ? 21 : orinokia ? 14 : height
+  const h = school ? 8.7 : mall ? 21 : orinokia ? 14 : street ? height : aerialHeight(height)
   const seed = Math.abs(Math.round(mx * 113 + mz * 73))
   const costa = mx > 737 && mx < 822 && mz > -1040 && mz < -900 && commercial
   const patio =
@@ -181,8 +186,8 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
   const tint = [0xf3e5d6, 0xe1ebee, 0xf8f5e8, 0xf5e1bf, 0xe1d8cb][seed % 5]
   const roof =
     h <= 7 && !commercial
-      ? [0xd55c33, 0xaa4028, 0xe27d42, 0xe3c9a0][seed % 4]
-      : [0xe5d5b7, 0xf4e9d6, 0xb5c9cb, 0xf3dbb9][seed % 4]
+      ? [0xe76534, 0xdd4c26, 0xf77c39, 0xed9163][seed % 4]
+      : [0xf2e5cf, 0xfff1db, 0xc0d3dc, 0xf3dfc4][seed % 4]
   const ring = []
   for (let i = 0; i < p.length - 2; i += 2) ring.push(new THREE.Vector2(p[i] - ox, p[i + 1] - oz))
   if (!roofCache.has(block)) roofCache.set(block, THREE.ShapeUtils.triangulateShape(ring.slice(), []))
@@ -315,6 +320,26 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
           )
         }
       }
+    }
+    if (!street && h > 19 && len > 5 && style !== 6) {
+      const glass = style === 1 || style === 7
+      // Inset blue glazing, pale structural piers and the warm sunlit
+      // balcony rims that remain visible at neighbourhood distance.
+      if (glass) {
+        panel(0.65, len - 0.65, 1.2, h - 0.7, 0.17, 0x1376a1)
+        for (let j = 2.2; j < len - 0.7; j += 3.3) panel(j, j + 0.31, 1.2, h - 0.7, 0.21, 0x245771)
+      }
+      for (let y = h - 3.4; y > 2.2; y -= 3.6) {
+        if (glass) {
+          panel(0.65, len - 0.65, y, y + 0.32, 0.22, 0x78c7de)
+          panel(0.65, len - 0.65, y - 0.31, y, 0.22, 0x16446b)
+        } else {
+          panel(0.12, len - 0.12, y - 0.54, y, 0.33, 0x525e6a)
+          panel(0, len, y, y + 0.55, 0.38, 0xffecd3)
+        }
+      }
+      for (const u of [0, len - 0.83]) panel(u, u + 0.83, 0, h + 0.21, 0.46, 0xfff7e8)
+      if (!glass && len > 11) panel(len * 0.4, len * 0.4 + 1.4, 0, h + 0.1, 0.46, 0xf3e3cf)
     }
     if (street && h > 14 && len > 6 && style !== 6) {
       // Shade ledges and projecting balcony fronts give the street camera

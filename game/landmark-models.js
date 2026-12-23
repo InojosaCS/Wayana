@@ -5,7 +5,7 @@ const tours3D = [
     name: 'Plaza Monumental CVG',
     x: -838,
     z: 234,
-    scale: 1.08,
+    scale: 1.38,
     yaw: -0.27,
     tilt: 60,
     site: 11,

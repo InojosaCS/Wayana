@@ -3,7 +3,7 @@
 const AERIAL_FOV = 34
 const VERTICAL_ZOOM = 0.075
 let azimuth = -0.34,
-  inclination = 54,
+  inclination = 58,
   aerialMode = true
 function inFlight() {
   return !!scene3d?.aerial && aerialMode
@@ -58,9 +58,9 @@ const AERIAL_TILE = 480,
 function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) {
   const scene = new T.Scene(),
     cam = new T.PerspectiveCamera(AERIAL_FOV, 1, 1, 50000)
-  const sun = new T.DirectionalLight(0xfff1d5, 3.5)
+  const sun = new T.DirectionalLight(0xfff4da, 3.85)
   sun.position.set(-50, 76, 60)
-  scene.add(sun, new T.HemisphereLight(0xddf1ff, 0xb7defc, 1.79))
+  scene.add(sun, new T.HemisphereLight(0xe1f5ff, 0x91b9e5, 1.94))
   scene.background = new T.Color(0x94a994)
   scene.fog = new T.FogExp2(0xbcd6e1, 0.00023)
   for (const object of models) scene.add(object.clone())
@@ -78,6 +78,27 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
     pixels.data.set([value, value, value, 18], i)
   }
   ctx.putImageData(pixels, 0, 0)
+  // One view-facing quad per crown. Opposite signs on the vertical
+  // coordinate encode the two ends, so no per-frame CPU billboarding.
+  const canopy = new T.MeshBasicMaterial({
+    map: surfaceImage(T, 'crowns'),
+    alphaTest: 0.31,
+    side: T.DoubleSide,
+    vertexColors: true,
+  })
+  canopy.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace(
+      '#include <project_vertex>',
+      `
+      float rise=abs(position.y);
+      vec4 mvPosition=modelViewMatrix*vec4(position.x,0.,position.z,1.);
+      float height=mix(.72,1.,abs(viewMatrix[1].y));
+      mvPosition.xy+=rise*vec2((fract(uv.x*3.)-.5)*1.12,
+        height*(.5*sign(position.y)+.415));
+      gl_Position=projectionMatrix*mvPosition;
+    `
+    )
+  }
   const cache = new Map()
   let overview = null
   const size = AERIAL_TILE
@@ -169,7 +190,7 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
     group.position.set(ox, 0, oz)
     const shell = batch(group, solid),
       walls = batch(group, surfaces.wall),
-      leaves = batch(group, surfaces.foliage)
+      leaves = batch(group, canopy)
     let seed = (ix * 13781 + iz * 20011 + 9718) | 0
     const random = () => ((seed = (Math.imul(1664525, seed) + 1013904223) | 0) >>> 0) / 4294967296
 
@@ -177,12 +198,12 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
       c.scale(640 / size, 640 / size)
       c.translate(-ox, -oz)
       c.drawImage(terrain, -13000, -11000, 24000, 20000)
-      c.fillStyle = '#83b936c5'
+      c.fillStyle = '#a8c947ed'
       c.fillRect(ox, oz, size, size)
       for (const [k, p] of data[2].sort(
         (a, b) => (b[0] === 3 ? -1 : b[0]) - (a[0] === 3 ? -1 : a[0])
       )) {
-        c.fillStyle = ['', '#298230e6', '#60ac39f7', '#606475ed', '#c59c6055', '#c7ac6270'][k]
+        c.fillStyle = ['', '#398227f5', '#7bbb33f7', '#858077ed', '#c59c6055', '#c7ac6270'][k]
         c.beginPath()
         path(c, p)
         c.fill()
@@ -209,8 +230,8 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
                   : bridge
                     ? '#86857e'
                     : w > 7
-                      ? '#3d4451'
-                      : '#555764'
+                      ? '#62616b'
+                      : '#747078'
           c.lineWidth = pass === 0 ? w + 2.6 : pass === 1 ? w : 0.42
           if (pass === 2) c.setLineDash([3.5, 5])
           c.beginPath()
@@ -222,12 +243,12 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
       c.fillStyle = c.createPattern(grain, 'repeat')
       c.fillRect(ox, oz, size, size)
       // Draw roof silhouettes and walls into the ground texture once for long shadows.
-      c.fillStyle = '#09223fa3'
+      c.fillStyle = '#082443a5'
       for (const block of data[1]) {
         const [h, , p] = block
-        const rise = signatureBuilding(block) ? (p[0] < 0 ? 60 : 20) : h
-        const dx = rise * 0.64,
-          dz = -rise * 0.76
+        const rise = signatureBuilding(block) ? (p[0] < 0 ? 60 : 20) : aerialHeight(h)
+        const dx = rise * 0.83,
+          dz = -rise * 0.87
         c.beginPath()
         for (let j = 2; j < p.length; j += 2) {
           const x = p[j - 2],
@@ -251,23 +272,100 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
         if (ownsBlock(block, ox, oz, size)) buildBlock(block, ox, oz, { walls, solid: shell })
       }
       // Densify verges and parks, leaving roads, water and mapped buildings clear.
-      for (let i = 0; i < 1180; i++) {
+      function tree(x, z, h, kind) {
+        const bottom = [x - ox, -h, z - oz],
+          top = [x - ox, h, z - oz]
+        uvQuad(
+          leaves,
+          bottom,
+          bottom,
+          top,
+          top,
+          random() < 0.28 ? 0xdcebdd : 0xffffff,
+          (kind % 3) / 3 + 0.003,
+          kind < 3 ? 0.504 : 0.004,
+          1 / 3 - 0.006,
+          0.492
+        )
+        const palm = kind === 2
+        c.fillStyle = palm ? '#123629a3' : '#073528bc'
+        c.beginPath()
+        c.ellipse(
+          x + h * 0.37,
+          z - h * 0.44,
+          h * (palm ? 0.34 : 0.72),
+          h * (palm ? 0.19 : 0.39),
+          -0.81,
+          0,
+          TAU
+        )
+        c.fill()
+      }
+      // Chainage is measured from the start of the way. Changing tile
+      // ownership cannot reset spacing along a curved avenue.
+      for (const [, w, bridge, p] of data[0]) {
+        if (w < 8 || bridge || w >= 18) continue
+        let next = 10
+        for (let k = 2; k < p.length; k += 2) {
+          const ax = p[k - 2],
+            az = p[k - 1],
+            dx = p[k] - ax,
+            dz = p[k + 1] - az,
+            len = hyp(dx, dz)
+          for (; next < len; next += 19) {
+            for (const offset of [-w * 0.5 - 2.65, w * 0.5 + 2.65]) {
+              const x = ax + (dx * next - dz * offset) / len,
+                z = az + (dz * next + dx * offset) / len
+              if (x < ox || x >= ox + size || z < oz || z >= oz + size) continue
+              const rd = roadAt(x, z)
+              if (
+                rd.d < rd.w * 0.5 + 1 ||
+                blocked(x, z, 1.3) ||
+                clearApproach(x, z) ||
+                outdoorField(x, z)
+              )
+                continue
+              tree(x, z, 11 + random() * 2.3, 2)
+            }
+          }
+          next -= len
+        }
+      }
+      for (let i = 0; i < 1970; i++) {
         const x = ox + random() * size,
           z = oz + random() * size
         if (clearApproach(x, z) || outdoorField(x, z) || blocked(x, z, 0.6)) continue
         const [roads, , areas] = cell(x, z)
         const rd = roadAt(x, z, roads)
-        if (rd.d < rd.w / 2 + 1.5) continue
+        if (rd.d < rd.w / 2 + (rd.w >= 8 ? 6 : 2.6)) continue
         const green = areas.some(([k, p]) => k === 1 && inside(x, z, p))
-        if (!green && rd.d > rd.w / 2 + 8 && random() < 0.54) continue
+        if (!green && rd.d > rd.w / 2 + 8 && random() < 0.26) continue
         if (areas.some(([k, p]) => (k === 2 || k === 3) && inside(x, z, p))) continue
-        const h = 9 + random() * 11,
-          palm = rd.d < rd.w / 2 + 6 && random() < 0.55
-        plant(leaves, x - ox, z - oz, h, palm, random() * 3.14)
-        c.fillStyle = '#0b2914a5'
-        c.beginPath()
-        c.ellipse(x + h * 0.37, z - h * 0.48, h * 0.55, h * 0.36, -0.7, 0, TAU)
-        c.fill()
+        const v = random()
+        const kind = v < 0.013 ? 4 : v < 0.024 ? 5 : v < 0.25 ? 1 : v < 0.49 ? 3 : 0
+        tree(x, z, 8.5 + random() * (green ? 15 : 11), kind)
+      }
+      // Keep the overview inexpensive. Road traffic here is a snapshot of
+      // the same directional flow sampled by the street renderer.
+      for (const way of localWays({ x: ox + size / 2, z: oz + size / 2 }, data[0], 345)) {
+        for (const sign of [1, -1]) {
+          sampleFlow(way, 0, false, sign, (x, z, a, id, bus) => {
+            if (x < ox || x >= ox + size || z < oz || z >= oz + size) return
+            const hue = bus ? 0xf4ad26 : paintColors[id % paintColors.length]
+            prism(
+              shell,
+              x - ox,
+              z - oz,
+              bus ? 2.55 : 2,
+              bus ? 9.5 : 4.6,
+              0.08,
+              bus ? 2.95 : 1.5,
+              0x243648,
+              hue,
+              -a
+            )
+          })
+        }
       }
       for (const { x, z, angle, color } of parkedCars(data[2], ox, oz, size)) {
         prism(shell, x - ox, z - oz, 1.9, 4.35, 0, 1.38, 0x43505a, color, angle)
