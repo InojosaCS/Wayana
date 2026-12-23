@@ -1,5 +1,6 @@
 // A flow is parameterised by distance from the start of a mapped way.
 // Re-indexing after a camera move never resets the phase of a vehicle.
+for (const id of oneWay) city.roads[Math.abs(id) - 1][4] = Math.sign(id)
 const plazaWalks = [
   [-832, 313, -779, 297],
   [-825, 301, -789, 309],
@@ -14,7 +15,7 @@ const plazaWalks = [
 ]
 function localWays(p, roads, radius = 200) {
   const nearby = []
-  function add(w, points, walk) {
+  function add(w, points, walk, direction = 0) {
     let chainage = 0
     const seed = Math.abs(Math.round(points[0] * 137 + points[1] * 79))
     for (let i = 2; i < points.length; i += 2) {
@@ -36,6 +37,7 @@ function localWays(p, roads, radius = 200) {
           dz,
           w,
           walk,
+          direction,
           seed,
           chainage,
           dist,
@@ -46,16 +48,17 @@ function localWays(p, roads, radius = 200) {
     }
   }
   for (const path of plazaWalks) add(0, path, true)
-  for (const [, width, , path] of roads) if (width >= 7) add(width, path, false)
+  for (const [, width, , path, direction] of roads)
+    if (width >= 7 && width < 18) add(width, path, false, direction)
   return nearby.sort((a, b) => a.dist - b.dist)
 }
 function sampleFlow(way, time, pedestrian, sign, visit) {
   const { walk, w, seed, chainage, lo, hi, dx, dz, x, z } = way
-  if (walk && !pedestrian) return
-  const step = pedestrian ? (walk ? 10 : 15) : w >= 9 ? 32 : 42
+  if (!pedestrian && (walk || (way.direction && sign !== way.direction))) return
+  const step = pedestrian ? (walk ? 10 : 15) : way.direction ? 22 : w >= 9 ? 32 : 42
   const speed = pedestrian ? 1.18 + (seed % 4) * 0.09 : 6.8 + (seed % 5) * 0.72
   const phase = sign * speed * time + (seed % step) + (sign === 1 ? step * 0.42 : 0) - chainage
-  const offset = sign * (pedestrian ? (walk ? 0.49 : w * 0.5 + 1.44) : w * 0.23)
+  const offset = sign * (pedestrian ? (walk ? 0.49 : w * 0.5 + 1.44) : way.direction ? 0 : w * 0.23)
   for (let k = Math.ceil((lo - phase) / step); k * step + phase < hi; k++) {
     const t = k * step + phase,
       id = Math.abs(seed + k * 17 + (sign < 0 ? 11 : 0))

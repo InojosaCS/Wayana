@@ -72,13 +72,17 @@
         <button onclick="flyTo(5)">UCAB</button>
         <button onclick="flyTo(6)">El Ítalo</button>
         <button onclick="flyTo(7)">Caroní</button>
+        <button id="directory" onclick="browseCity()">100 places</button>
       </nav>
       <button id="simPin">
         <span class="simRing"><canvas width="144" height="144" id="simFace"></canvas></span>
         <b id="simTag">You</b>
       </button>
       <div id="mapPins"></div>
-      <div id="moveHint">Drag your sim or pick a place</div>
+      <div id="moveHint">
+        <button id="nextVote" onclick="story()"></button>
+        <span>Drag your sim or pick a place</span>
+      </div>
       <div id="finder">
         <div class="fieldbox">
           <span data-symbol="search"></span>
@@ -93,8 +97,9 @@
         <div id="matches" hidden></div>
       </div>
       <button id="servicesMap" onclick="showIssues()">
-        <span data-symbol="alert"></span>
-        Issues
+        <span data-symbol="chart"></span>
+        <span class="wideService">City services</span>
+        <span class="miniService">Issues</span>
         <kbd>I</kbd>
       </button>
       <div id="mapActions">
@@ -144,6 +149,9 @@
     <script src="i18n.js"></script>
     <script src="places.js"></script>
     <script src="region.js"></script>
+    <script src="guide.js"></script>
+    <script src="arrivals.js"></script>
+    <script src="corridors.js"></script>
     <script src="issues.js"></script>
     <script src="materials.js"></script>
     <script src="architecture.js"></script>

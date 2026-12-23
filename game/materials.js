@@ -65,7 +65,7 @@ const shopSamples = [
   ['doors', 235, 142, 129, 95],
 ]
 
-function streetFurniture(d, x, z, dx, dz, seed) {
+function streetFurniture(d, x, z, dx, dz, seed, shelter) {
   const steel = 0x485962,
     angle = atan2(dz, dx)
   const slab = (u, v, w, depth, y, h, col) =>
@@ -74,7 +74,7 @@ function streetFurniture(d, x, z, dx, dz, seed) {
   slab(0, -1.69, 0.28, 0.63, 6.02, 0.035, 0xffefc8)
   // Weather shelters, bench slats and a blue stop marker are merged into
   // the same opaque buffer as the neighbouring lamp posts.
-  if (seed % 5 === 0) {
+  if (shelter) {
     for (const u of [1, 5]) {
       slab(u, 1.85, 0.12, 0.16, 0, 2.72, steel)
       slab(u, 1.36, 0.14, 0.82, 0, 0.44, steel)
@@ -105,6 +105,7 @@ const forecourts = [
   [-810, 232, 0.346, 12, 49, 7],
 ]
 function clearApproach(x, z) {
+  if (nearEntrance(x, z, 7)) return true
   for (const [u, v, yaw, w, d] of forecourts) {
     if (Math.abs(x - u) + Math.abs(z - v) > 150) continue
     const depth = (x - u) * sin(yaw) + (z - v) * cos(yaw)
@@ -131,5 +132,55 @@ function pave(c) {
     for (let j = -Math.floor(w / 4); j <= Math.floor(w / 4); j++)
       c.fillRect(j * 2, 0, 0.069, Math.abs(j * 2) < path * 0.5 ? d : apron)
     c.restore()
+  }
+}
+
+// OSM nodes are assigned to one tile. Use the nearest carriageway tangent
+// for orientation and keep the pole out of moving traffic.
+function addStreetDetails(solid, lanes, ox, oz, roads) {
+  for (const points of [busStops, signals, crossings]) {
+    for (const [x, z] of points) {
+      if (x < ox || x >= ox + tile || z < oz || z >= oz + tile) continue
+      const r = roadAt(x, z, roads, 5)
+      if (r.d > 19 || r.w > 17) continue
+      const dx = sin(r.a),
+        dz = -cos(r.a)
+      const side = points !== busStops || (z - r.z) * dx - (x - r.x) * dz >= 0 ? 1 : -1
+      const local = (t, edge, y) => [
+        r.x - ox + side * (t * dx - edge * dz),
+        y,
+        r.z - oz + side * (t * dz + edge * dx),
+      ]
+      if (points === crossings) {
+        for (let e = -r.w / 2 + 0.4; e < r.w / 2 - 0.4; e += 0.91)
+          lanes.quad(
+            local(-1.6, e, 0.021),
+            local(-1.6, e + 0.42, 0.021),
+            local(1.6, e + 0.42, 0.021),
+            local(1.6, e, 0.021),
+            0xece9d7
+          )
+        continue
+      }
+      const edge = r.w * 0.5 + 0.85
+      const [u, , v] = local(0, edge, 0)
+      if (blocked(ox + u, oz + v, 0.2)) continue
+      solid.pole(u, 0, v, 0.105, points === busStops ? 6.2 : 5.52, 0x455259)
+      if (points === busStops) {
+        streetFurniture(solid, u, v, dx * side, dz * side, 0, true)
+        continue
+      }
+      const angle = atan2(dz, dx)
+      const block = (t, e, w, d, y, h, col) => {
+        const [a, , b] = local(t, e, y)
+        prism(solid, a, b, w, d, y, y + h, col, col, angle)
+      }
+      block(0, edge - 1.65, 0.13, 3.5, 5.34, 0.14, 0x46515a)
+      block(0, edge - 3.1, 0.39, 0.63, 4.16, 1.36, 0x202629)
+      for (let j = 0; j < 3; j++) {
+        block(-0.215, edge - 3.1, 0.055, 0.31, 4.26 + j * 0.4, 0.3, [0x37c594, 0x735222, 0x77251d][j])
+        block(-0.27, edge - 3.1, 0.19, 0.39, 4.56 + j * 0.4, 0.04, 0x2a3035)
+      }
+    }
   }
 }

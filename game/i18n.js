@@ -202,6 +202,17 @@ Keep playing|Seguir jugando
 Settings|Configuración
 Controls|Controles
 Issues|Problemas
+City services|Servicios
+100 places|100 lugares
+Parks|Parques
+Squares|Plazas
+Sports|Deporte
+Shopping|Comercios
+Culture|Cultura
+Skyline|Torres
+City life|Vida urbana
+View on map|Ver en el mapa
+Open the council vote|Abrir la votación
 City map|Mapa de la ciudad
 Street map|Mapa vial
 City hall|Alcaldía

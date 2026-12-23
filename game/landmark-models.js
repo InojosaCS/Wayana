@@ -83,6 +83,7 @@ const tours3D = [
 ]
 // Public approaches chosen separately from the route planner's car drop-offs.
 const approaches = {
+  ...viewpoints,
   'Plaza Monumental CVG': [-797, 265, -794, 113],
   'Hotel Plaza Merú': [-797, 265, -794, 113],
   'CTE Cachamay': [3513, -1839, 3714, -1843],

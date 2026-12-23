@@ -80,7 +80,7 @@ function touches(x, z, b, r = 0) {
 }
 function roadAt(x, z, roads = cell(x, z)[0], min = 0, requireName = false) {
   let best = { d: Infinity, w: 0, name: '' }
-  for (let [name, w, bridge, p] of roads) {
+  for (let [name, w, bridge, p, direction] of roads) {
     if (w < min || (requireName && !name)) continue
     for (let j = 2; j < p.length; j += 2) {
       let u = p[j - 2],
@@ -91,7 +91,16 @@ function roadAt(x, z, roads = cell(x, z)[0], min = 0, requireName = false) {
       u += dx * t
       v += dz * t
       let d = (u - x) ** 2 + (v - z) ** 2
-      if (d < best.d) best = { d, w, name, x: u, z: v, a: atan2(dx, -dz), bridge }
+      if (d < best.d)
+        best = {
+          d,
+          w,
+          name,
+          x: u,
+          z: v,
+          a: atan2(dx, -dz) + (direction === -1 ? Math.PI : 0),
+          bridge,
+        }
     }
   }
   best.d = Math.sqrt(best.d)

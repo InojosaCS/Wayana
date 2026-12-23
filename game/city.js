@@ -754,7 +754,7 @@ function createWorld() {
             d.pole(x - x0, 0, z - z0, 0.099, 6.25, 0x546575)
             d.pole(x - x0, 0, z - z0, 0.18, 0.52, 0xe4b53e)
             if (width >= 9 && !bridge)
-              streetFurniture(d, x - x0, z - z0, dx, dz, Math.round(m + length))
+              streetFurniture(d, x - x0, z - z0, dx, dz, Math.round(m + length), false)
             let a1 = x - x0,
               b1 = z - z0
             if (!bridge && width >= 8) {
@@ -805,6 +805,7 @@ function createWorld() {
     ground.rotation.x = -Math.PI / 2
     ground.position.set(tile / 2, 0, tile / 2)
     root.add(ground)
+    addStreetDetails(d, lanes, x0, z0, data[0])
     // Lane stripes are geometry, so they stay sharp up close without larger ground textures.
     for (let [, width, , p] of data[0]) {
       if (width < 7) continue
@@ -853,16 +854,6 @@ function createWorld() {
                   hue
                 )
               }
-            }
-            if (a === 2 && L > 25 && width >= 8) {
-              for (let edge = -width / 2 + 0.65; edge < width / 2 - 0.68; edge += 0.94)
-                lanes.quad(
-                  vertex(5.4, edge),
-                  vertex(5.4, edge + 0.43),
-                  vertex(8.1, edge + 0.43),
-                  vertex(8.1, edge),
-                  0xece6d9
-                )
             }
           }
         }

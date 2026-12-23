@@ -1,5 +1,28 @@
 // Derive bays once per mapped parking polygon. Use the longest edge as its axis,
 // so adjacent tiles and both cameras agree about the orientation of each row.
+// Index a small exclusion zone for each arrival once. The hot paths
+// (new tiles and parking generation) visit a single bucket.
+const entrances = new Map()
+function entranceBucket(x, z) {
+  return Math.floor(x / 64) * 10000 + Math.floor(z / 64)
+}
+function indexEntrances() {
+  for (const pose of Object.values(approaches)) {
+    const [x, z] = pose
+    for (let i = -1; i <= 1; i++)
+      for (let j = -1; j <= 1; j++) {
+        const key = entranceBucket(x + 64 * i, z + 64 * j)
+        if (!entrances.has(key)) entrances.set(key, [])
+        entrances.get(key).push(pose)
+      }
+  }
+}
+function nearEntrance(x, z, radius) {
+  if (!entrances.size) indexEntrances()
+  return entrances
+    .get(entranceBucket(x, z))
+    ?.some(([u, v]) => (x - u) ** 2 + (z - v) ** 2 < radius ** 2)
+}
 const parkingLots = new WeakMap()
 const paintColors = [0xd8d8d4, 0x92969b, 0xf3f2e9, 0x406187, 0xefefee, 0xbb4341, 0x546064, 0xbea587]
 function parkingBays(area) {
@@ -55,7 +78,7 @@ function parkingBays(area) {
       if (blocked(x, z, 2) || outdoorField(x, z)) continue
       const rd = roadAt(x, z)
       if (rd.d < rd.w / 2 + 2.55) continue
-      if (Object.values(approaches).some(([px, pz]) => hyp(x - px, z - pz) < 5)) continue
+      if (nearEntrance(x, z, 5)) continue
       bays.push({
         x,
         z,

@@ -5,6 +5,16 @@ function hotIssue(i) {
   return !g.done && g.choice < 0 && i === (g.q === 15 ? weakest(g) : stories[g.q][0])
 }
 function updateIssues() {
+  const current = g.done ? 'Your results' : g.choice >= 0 ? 'Quarterly report' : stories[g.q][2]
+  const next = $('nextVote')
+  next.innerHTML =
+    icon(
+      g.done ? 'goal' : g.choice >= 0 ? 'book' : sectors[g.q === 15 ? weakest(g) : stories[g.q][0]],
+      22
+    ) +
+    '<span></span>' +
+    icon('down', 16)
+  next.querySelector('span').textContent = tr(current)
   $('mapPins').innerHTML = sectors
     .map((s, i) => {
       const hot = hotIssue(i),
@@ -25,6 +35,7 @@ function issue(i) {
     `<p>${works[i][2]}</p><div class="meter"><i style="width:${g.s[i]}%;background:${colors[i]}"></i></div>
  ${hotIssue(i) ? primary('Council vote', 'story') : ''}
  <button class="choice" data-act="project${i}">${tr('Public works')} · $4M</button>
+ <button class="choice" onclick="popup.close();moveSim(sites[${site}])">${tr('Move here')} · ${place}</button>
  <button class="choice" onclick="popup.close();pin(${site})">${tr('Street map')} · ${sites[site][0]}</button>`,
     i === 2 ? 3 : i > 2 ? 2 : 1
   )

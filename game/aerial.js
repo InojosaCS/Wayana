@@ -13,7 +13,7 @@ function flightLens() {
   const pitch = (inclination * t * Math.PI) / 180,
     heading = azimuth * t
   const distance = innerHeight / (2 * zoomLevel * Math.tan((AERIAL_FOV * Math.PI) / 360))
-  return { distance, cp: cos(pitch), sp: sin(pitch), ca: cos(heading), sa: sin(heading) }
+  return { distance, heading, cp: cos(pitch), sp: sin(pitch), ca: cos(heading), sa: sin(heading) }
 }
 function flightProject(x, z, y = 0, lens = flightLens()) {
   const { distance, cp, sp, ca, sa } = lens
@@ -525,6 +525,7 @@ function aerialOverlay() {
     'flybar',
     'servicesMap',
     'mapDetail',
+    'moveHint',
     'issueDesk',
     'satellite',
   ]) {
@@ -559,7 +560,7 @@ function aerialOverlay() {
     const [title, x, z, , height = 0] = point
     const [u, v] = flightProject(x, z, height, lens)
     if (u < 5 || v < 10 || u > w - 5 || v > h - 12) return
-    c.font = (heading ? '950 16px' : '850 13px') + ' Nunito,Arial'
+    c.font = (heading ? '1000 18px' : '900 13px') + ' Nunito,Arial'
     const width = c.measureText(title).width + 24,
       left = u - width / 2,
       right = u + width / 2
@@ -570,10 +571,10 @@ function aerialOverlay() {
     )
       return
     reserve(u, v, width, 38)
-    c.strokeStyle = '#122029bd'
-    c.lineWidth = 4
+    c.strokeStyle = '#10243cf2'
+    c.lineWidth = heading ? 6 : 4
     c.strokeText(title, u, v)
-    c.fillStyle = heading ? '#fff3c5' : '#ffffff'
+    c.fillStyle = '#ffffff'
     c.fillText(title, u, v)
     hitLabels.push([left, v - 18, right, v + 18, point, -2])
   }
@@ -600,6 +601,17 @@ function aerialOverlay() {
       ])
         label(p)
     if (zoomLevel < 0.48) for (const p of districts) label(p)
+    if (zoomLevel > 0.6)
+      for (const p of highlights) {
+        const [name, x, z] = p
+        if (
+          !tours3D.some((t) => t.name === name) &&
+          name !== 'Hotel Plaza Merú' &&
+          name !== 'Torre Caura' &&
+          name !== 'Plaza del Hierro'
+        )
+          label([name, x, z, p[3], 8])
+      }
     if (zoomLevel > 1.9) for (const p of sortedPlaces) if (p[3] !== 'building') label(p)
   } else {
     label(['Puerto Ordaz', -840, -1900, 'district'], true)

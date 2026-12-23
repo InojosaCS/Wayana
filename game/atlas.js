@@ -45,6 +45,7 @@ function refreshMap() {
     $('big').classList.toggle('flight', flight)
     for (const [i, button] of [...$('flybar').children].entries()) {
       const p = tours3D[i]
+      if (!p) continue
       button.setAttribute('aria-pressed', flight && hyp(centerX - p.x, centerZ - p.z) < 2)
     }
     $('imageryCredit').hidden = !flight
@@ -170,6 +171,12 @@ function markPoint(point, id = -2, focus = true) {
     centerX = x
     centerZ = z
     zoomLevel = kind === 'district' ? 0.42 : Math.max(zoomLevel, 1.18)
+    if (inFlight() && Object.hasOwn(viewpoints, name)) {
+      const [u, v] = approaches[name]
+      azimuth = atan2(u - x, v - z) + 0.29
+      inclination = 54
+      zoomLevel = clamp(Math.min(innerWidth, innerHeight) / 305, 1.24, 2.6)
+    }
     const tour = inFlight() && tours3D.find((p) => p.site === id || p.name === name)
     if (tour) {
       centerX = tour.x
@@ -238,7 +245,12 @@ function findPlaces(query) {
   const q = Object.hasOwn(aliases, key) ? aliases[key] : key
   if (!q) return sites.map((p, i) => [p, i])
   if (!searchIndex) {
-    const entries = sites.map((p, i) => [p, i]).concat(landmarks.map((p) => [p, -2]))
+    const entries = sites
+      .map((p, i) => [p, i])
+      .concat(
+        highlights.map((p) => [p, -2]),
+        landmarks.map((p) => [p, -2])
+      )
     for (const [name, w, , coords] of city.roads)
       if (name && w >= 4) {
         const i = 2 * Math.floor(coords.length / 4)
@@ -259,7 +271,7 @@ function findPlaces(query) {
       p,
       id,
       (key === q ? -2 : pos === 0 ? -1 : 0) +
-        (id >= 0 ? -0.5 : 0) +
+        (id >= 0 ? -0.5 : Object.hasOwn(viewpoints, p[0]) ? -0.28 : 0) +
         key.length * 0.001 +
         distance * 0.000001,
       key,
@@ -427,4 +439,42 @@ function savePhoto() {
     'image/jpeg',
     0.93
   )
+}
+
+// Explore by neighbourhood landmark while keeping the campaign destination
+// unchanged until a specific place is selected.
+function browseCity() {
+  closeSearch()
+  modal('Puerto Ordaz', '100 places', '<div class="groups"></div><div class="placeList"></div>')
+  const groups = popup.querySelector('.groups'),
+    list = popup.querySelector('.placeList')
+  const sections = new Set(highlights.map((p) => p[4]))
+  function select(group) {
+    for (const button of groups.children)
+      button.setAttribute('aria-pressed', button.dataset.group === group)
+    list.replaceChildren()
+    const chosen = highlights.filter((p) => p[4] === group)
+    const distance = ([, x, z]) => hyp(x - target().x, z - target().z)
+    for (const point of chosen.sort((a, b) => distance(a) - distance(b))) {
+      const row = document.createElement('button')
+      row.innerHTML = icon('location', 20) + '<span></span><small></small>'
+      row.querySelector('span').textContent = point[0]
+      row.querySelector('small').textContent = metric(distance(point))
+      row.title = tr('View on map')
+      row.onclick = () => {
+        popup.close()
+        markPoint(point)
+      }
+      list.appendChild(row)
+    }
+    list.scrollTop = 0
+  }
+  for (const group of sections) {
+    const button = document.createElement('button')
+    button.dataset.group = group
+    button.textContent = tr(group)
+    button.onclick = () => select(group)
+    groups.appendChild(button)
+  }
+  select('Shopping')
 }

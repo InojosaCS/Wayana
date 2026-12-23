@@ -4,3 +4,6 @@ game/infill.js
 game/region.js
 game/places.js
 game/*.txt
+game/guide.js
+game/corridors.js
+game/arrivals.js

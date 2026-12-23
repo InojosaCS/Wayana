@@ -10,6 +10,9 @@ const scripts = [
   'streets',
   'parking',
   'places',
+  'guide',
+  'arrivals',
+  'corridors',
   'architecture',
   'landmark-models',
   'aerial',
@@ -148,6 +151,17 @@ function verify() {
       signNames.some((name) => name.includes(keyword)),
       keyword
     )
+  }
+  assert(oneWay.length > 1900 && busStops.length > 300 && signals.length > 250)
+  for (const sign of [-1, 1]) {
+    const segment = localWays({ x: 0, z: 0 }, [['avenue', 10, 0, [-110, 0, 110, 0], sign]]).find(
+      (w) => !w.walk
+    )
+    let count = 0
+    sampleFlow(segment, 10, false, -sign, () => count++)
+    assert.equal(count, 0)
+    sampleFlow(segment, 10, false, sign, () => count++)
+    assert(count > 0)
   }
   // Splitting one continuous avenue into source segments cannot create
   // duplicate vehicles or move them along the lane.

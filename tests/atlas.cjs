@@ -9,6 +9,9 @@ const source = [
   'streets',
   'parking',
   'places',
+  'guide',
+  'arrivals',
+  'corridors',
   'architecture',
   'region',
   'issues',
@@ -119,6 +122,9 @@ function verify() {
     assert.equal(JSON.stringify([car, player]), start)
   }
   assert.equal(releases, tours3D.length)
+  showMap(true)
+  assert(Number.isFinite(flightLens().heading))
+  showMap(false)
   scene3d = null
   for (const name of [
     'Calle Cuchivero',
@@ -171,6 +177,18 @@ function verify() {
   eyeLevel = true
   assert(moveSim(['Hotel Plaza Merú', -798, 113], true))
   assert(!full && eyeLevel && !driving && !obstructed(player.x, player.z, 0.38))
+  assert.equal(new Set(highlights.map((p) => p[0])).size, 100)
+  showMap(true)
+  for (const point of highlights) {
+    const [name, x, z] = point
+    assert.equal(findPlaces(name)[0][0][0], name)
+    markPoint(point)
+    assert(moveSim(), name)
+    assert(full && !driving && !obstructed(player.x, player.z, 0.38), name)
+    assert(hyp(player.x - x, player.z - z) < 205, name)
+    assert(arrivalRoad(x, z), name)
+  }
+  console.log('100 directory entries verified for search, landing, street access and return')
   console.log('Sim movement, view preference and invalid landings verified')
   console.log(
     'Walking and driving round trips, anchored zoom, issue pins, bilingual search and',

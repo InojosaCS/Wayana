@@ -1681,3 +1681,138 @@ dialog {
     display: none;
   }
 }
+
+#flybar #directory {
+  background: var(--gold);
+  color: var(--navy);
+}
+#servicesMap {
+  color: white;
+  background: var(--navy);
+}
+#servicesMap:hover {
+  background: #244463;
+  color: white;
+}
+#servicesMap .miniService {
+  display: none;
+}
+.issuePin strong {
+  color: white;
+  -webkit-text-stroke: 5px #10253c;
+  text-shadow: 0 3px 6px #10253cb0;
+}
+.issuePin span {
+  border-width: 3px;
+}
+.groups {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.groups button {
+  border-radius: 20px;
+  padding: 7px 11px;
+  font-size: 14px;
+  background: #e8edf3;
+  color: var(--navy);
+}
+.groups button[aria-pressed='true'] {
+  background: var(--navy);
+  color: white;
+}
+.placeList {
+  max-height: 48dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.placeList button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 5px;
+  font-size: 15px;
+  text-align: left;
+  color: var(--navy);
+  border-top: 1px solid #dfe7ee;
+}
+.placeList button:hover {
+  background: #fff2ce;
+}
+.placeList button svg {
+  flex: none;
+  color: var(--blue);
+}
+.placeList small {
+  margin-left: auto;
+  white-space: nowrap;
+}
+#moveHint {
+  background: none;
+  box-shadow: none;
+  bottom: 22px;
+  text-align: center;
+  padding: 0;
+}
+#moveHint > span {
+  font-size: 13px;
+  display: inline-block;
+  color: white;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 4px #10243c;
+}
+#nextVote {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  max-width: min(46vw, 440px);
+  border-radius: 22px;
+  background: var(--navy);
+  color: white;
+  padding: 10px 16px;
+  margin: 0 auto 6px;
+  font-size: 15px;
+  box-shadow: var(--lift);
+}
+#nextVote span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#nextVote svg {
+  flex: none;
+}
+#nextVote svg:last-child {
+  rotate: -90deg;
+  color: var(--gold);
+}
+#nextVote:hover {
+  background: #214362;
+}
+@media (max-width: 850px) {
+  #servicesMap .wideService {
+    display: none;
+  }
+  #servicesMap .miniService {
+    display: inline;
+  }
+  #nextVote {
+    max-width: 58vw;
+    font-size: 13px;
+    padding: 9px;
+  }
+}
+@media (max-width: 660px) {
+  #nextVote {
+    max-width: 65vw;
+  }
+  #moveHint > span {
+    display: none;
+  }
+  #moveHint {
+    bottom: 47px;
+  }
+}
