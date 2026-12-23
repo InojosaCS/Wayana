@@ -106,8 +106,28 @@ Reach|Alcance
 W / S to move or reverse. A / D to steer. Hold Shift to run. Drag to look around.|W / S para avanzar o retroceder. A / D para girar. Mantén Shift para correr. Arrastra para mirar alrededor.
 E to enter or leave your car. Space brakes. R brings your car to a nearby road.|E para subir o bajar del carro. Espacio frena. R trae tu carro.
 Meet residents on foot within 135 m of a campaign stop. Use P for your next stop and the yellow waypoint. The dashed line shows direction, not a driving route.|Habla con vecinos a pie a menos de 135 m de un punto de campaña. Usa P para ver el próximo destino. La línea amarilla indica la dirección en línea recta.
-M opens the map. Pick a place to set a waypoint or fast travel. V switches between 3D and overhead view.|M abre el mapa. Elige un destino para marcarlo o viajar. V alterna entre 3D y la vista aérea.
-B opens City Hall. P opens politics. F answers the council call. I opens the illustrated issues map.|B abre la alcaldía. P abre política. F responde al concejo. I muestra los problemas.
+Press M or tap Map and Street to switch views. Search for a place or tap the map to set a waypoint. V changes the street camera.|Pulsa M o usa Mapa y Calle para cambiar de vista. Busca un lugar o toca el mapa para marcar un destino. V cambia la cámara de calle.
+Map|Mapa
+Street|Calle
+Switch views|Cambiar de vista
+Satellite ↗|Satélite ↗
+See this area in Google Maps|Ver esta zona en Google Maps
+Search Puerto Ordaz|Buscar en Puerto Ordaz
+Search for a street or place|Buscar una calle o un lugar
+No places found|No se encontraron lugares
+Show all five city issues|Ver los cinco problemas de la ciudad
+Zoom in|Acercar
+Zoom out|Alejar
+Show building heights|Mostrar altura de edificios
+You are here|Estás aquí
+Marked location|Ubicación marcada
+Remove waypoint|Quitar destino
+Waypoint|Destino
+Neighborhood|Sector
+Building|Edificio
+Landmark|Punto de interés
+Map location|Ubicación en el mapa
+B opens City Hall. P opens politics. F answers the council call. I shows all five city issues.|B abre la alcaldía. P abre política. F responde al concejo. I muestra los problemas.
 Switch camera|Cambiar cámara
 Call car|Llamar al carro
 Street controls|Controles
@@ -251,7 +271,7 @@ function changeLanguage(){
  if(popup.open)settings()
 }
 const fixedLabels=[]
-for(let id of ['radar','touch','atlas']){
+for(let id of ['radar','touch','atlas','views']){
  const nodes=document.createTreeWalker($(id),NodeFilter.SHOW_TEXT)
  for(let node=nodes.nextNode();node;node=nodes.nextNode())if(node.nodeValue.trim())fixedLabels.push([node,node.nodeValue])
 }

@@ -8,7 +8,7 @@ def include(match):
  payload=(base/match[1]).read_text()
  return '<script>\n'+payload.replace('</script','<\\/script')+'\n</script>'
 page=(base/'index.html').read_text()
-css=(base/'style.css').read_text().replace('url(nunito.ttf)','url('+data('nunito.ttf','font/ttf')+')').replace('url(city.webp)','url('+data('city.webp','image/webp')+')').replace('url(people.webp)','url('+data('people.webp','image/webp')+')')
+css=(base/'style.css').read_text().replace('url(nunito.ttf)','url('+data('nunito.ttf','font/ttf')+')').replace('url(people.webp)','url('+data('people.webp','image/webp')+')')
 page=page.replace('<link rel="stylesheet" href="style.css">','<style>'+css+'</style>')
 page=re.sub(r'<script src="([^"]+)"></script>',include,page)
 for f in ['OFL.txt','vendor/THREE-LICENSE.txt']:

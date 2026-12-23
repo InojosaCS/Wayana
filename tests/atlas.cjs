@@ -1,0 +1,64 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
+const source=['campaign','engine','map','streets','places','region','issues','atlas','cartography'].map(file=>fs.readFileSync('game/'+file+'.js','utf8')).join('\n')
+// Use the actual movement, coordinate and input functions. Draw calls are deferred by RAF.
+const elements=new Map()
+function element(id){
+ if(!elements.has(id))elements.set(id,{
+  classList:{toggle(){}},setAttribute(k,v){this[k]=String(v)},replaceChildren(){},blur(){},
+  querySelector(){return {}}
+ })
+ return elements.get(id)
+}
+vm.runInNewContext(source+'\n('+verify.toString()+')()',{
+ assert,console,innerWidth:1366,innerHeight:768,document:{getElementById:element,querySelectorAll:()=>[],addEventListener(){}},
+ requestAnimationFrame:()=>1,updateHud(){},savePosition(){},tr:s=>s,icon:()=>'',drag:null
+})
+function verify(){
+ const start=JSON.stringify([car,player])
+ for(const inCar of [false,true]){
+  driving=inCar
+  keys.KeyW=true
+  showMap(true)
+  assert.equal(full,true)
+  assert.equal($('atlas').hidden,false)
+  assert.equal($('toMap')['aria-pressed'],'true')
+  assert(!keys.KeyW)
+  assert.deepEqual(projectMap(target().x,target().z),[innerWidth/2,innerHeight/2])
+  let [x,z]=unprojectMap(352,278)
+  mapZoom(1.4,352,278)
+  const [u,v]=projectMap(x,z)
+  assert(hyp(u-352,v-278)<1e-6)
+  panMap(150,-40)
+  showMap(false)
+  assert.equal($('toStreet')['aria-pressed'],'true')
+  assert.equal(JSON.stringify([car,player]),start)
+  assert.equal(driving,inCar)
+ }
+ for(const [width,height] of [[320,640],[390,844],[751,854],[1366,768],[1920,1080]]){
+  innerWidth=width;innerHeight=height
+  showIssues()
+  assert.equal(issueSites.length,5)
+  for(const i of issueSites){
+   const [,x,z]=sites[i],[u,v]=projectMap(x,z)
+   assert(u>=48&&u<=width-48&&v>=70&&v<=height-70,sites[i][0])
+  }
+ }
+ for(const name of ['Calle Cuchivero','Torre Caura','Plaza del Hierro','Mercado de Unare','Orinokia Mall']){
+  const [p,id]=findPlaces(name)[0]
+  assert.equal(p[0],name)
+  markPoint(p,id)
+  assert.equal(waypoint()[0],name)
+  assert.equal(JSON.stringify([car,player]),start)
+ }
+ assert.equal(findPlaces('plaza bolivar')[0][0][0],'Plaza Bolívar')
+ assert.equal(findPlaces('nosuchplace000').length,0)
+ clearPoint()
+ assert.equal(waypoint()[1],target().x)
+ assert(region.rivers.length>100)
+ assert(landmarks.length>2800)
+ for(const [name,x,z] of landmarks){
+  const r=arrivalRoad(x,z)
+  assert(r&&Number.isFinite(r.x)&&Number.isFinite(r.z)&&!blocked(r.x,r.z,1),name)
+ }
+ console.log('Walking and driving round trips, anchored zoom, issue pins, bilingual search and',landmarks.length,'arrival points verified.')
+}

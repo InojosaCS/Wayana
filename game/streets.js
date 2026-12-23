@@ -50,6 +50,12 @@ function blocked(x,z,r=0){
 }
 const player={x:-65,z:-24,a:1.23},car={x:-61,z:-27.95,a:1.23},keys={}
 let driving=false,speed=0,walkTime=0,viewYaw=0,destination=0,road='',at=0,dist=0,moving=false,scene3d=null,overhead=false,full=false,zoomLevel=.062,centerX=-900,centerZ=-900
+let customPoint=null
+function waypoint(){
+ if(destination===-3)return [null,target().x,target().z]
+ if(destination===-2&&customPoint)return customPoint
+ return destination===-1?[null,car.x,car.z]:sites[destination]||sites[0]
+}
 const target=()=>driving?car:player
 function nearest(x,z){let id=0,min=Infinity;sites.forEach((s,i)=>{let d=hyp(x-s[1],z-s[2]);if(d<min){min=d;id=i}});return id}
 function stop(){speed=0;moving=false;for(let k in keys)delete keys[k]}
@@ -61,9 +67,23 @@ function drive(){
  else {destination=-1;notice('Your car is marked on the map. Press R to call it.')}
  stop();viewYaw=0;updateHud()
 }
+function arrivalRoad(x,z){
+ const roads=near(x,z,1250)[0]
+ const r=roadAt(x,z,roads,5.4)
+ if(!isFinite(r.d)||r.d>1250)return null
+ if(!blocked(r.x,r.z,1))return r
+ // For a gate or a building crossing a road, walk out along the road in both directions.
+ for(let offset=3;offset<90;offset+=3){
+  for(const sign of [-1,1]){
+   const probe=roadAt(r.x+offset*sign*sin(r.a),r.z-offset*sign*cos(r.a),roads,5.4)
+   if(probe.d<5&&!blocked(probe.x,probe.z,1))return probe
+  }
+ }
+ return null
+}
 function relocate(x,z,arrive=false){
- let r=roadAt(x,z,near(x,z,900)[0],5.4)
- if(!isFinite(r.d))return notice('No road nearby')
+ let r=arrivalRoad(x,z)
+ if(!r)return notice('No road nearby')
  if(!arrive&&r.d>5){
  // Off-road recovery when called from a park or the riverbank.
  let found=false
@@ -104,17 +124,17 @@ function path(c,p){c.moveTo(p[0],p[1]);for(let j=2;j<p.length;j+=2)c.lineTo(p[j]
 function paint(c,items,s,real=false){
  let [roads,blocks,areas,water]=items
  c.lineJoin='round';c.lineCap='round'
- for(let [k,p] of areas){if(!real&&s<.3&&k>2)continue;c.fillStyle=(real?['','#83ad58','#619b55','#ada79f','#bdb99e','#ccc3aa']:['','#337b67','#4d9577','#445569','#35495c','#334354'])[k];c.beginPath();path(c,p);c.fill()}
- c.fillStyle=real?'#218aa0':'#15618c'
+ for(let [k,p] of areas){if(!real&&s<.3&&k>2)continue;c.fillStyle=(real?['','#83ad58','#619b55','#ada79f','#bdb99e','#ccc3aa']:['','#b0e1b6','#87cda9','#dfe2e6','#e1e1de','#f1efeb'])[k];c.beginPath();path(c,p);c.fill()}
+ c.fillStyle=real?'#218aa0':'#8ecdfb'
  for(let w of water){c.beginPath();for(let p of w)path(c,p);c.fill('evenodd')}
- if(!real&&s>.24){c.fillStyle='#536375';c.beginPath();for(let b of blocks)path(c,b[2]);c.fill('evenodd')}
+ if(!real&&s>.24){c.fillStyle='#c9c5bf';c.beginPath();for(let b of blocks)path(c,b[2]);c.fill('evenodd')}
  for(let pass=real?0:1;pass<2;pass++){
  for(let [n,w,b,p] of roads){
  if(!real&&((s<.045&&w<7)||(s<.14&&w<5)||(s<.35&&w<4)))continue
 
  c.beginPath();path(c,p)
  if(pass===0){c.strokeStyle='#d5cdc0';c.lineWidth=w+2.9}
- if(pass===1){c.strokeStyle=real?w<4?'#ded1b6':'#545967':w>=9?'#f5ca77':w>=7?'#c9d0ca':'#788da1';c.lineWidth=Math.max(w,(w>=9?2.4:1)/s)}
+ if(pass===1){c.strokeStyle=real?w<4?'#ded1b6':'#545967':w>=9?'#ffce76':w>=7?'#fff':'#fbfbfb';c.lineWidth=Math.max(w,(w>=9?2.4:1)/s)}
 
  c.stroke()
  }
@@ -124,22 +144,16 @@ function paint(c,items,s,real=false){
 const metric=d=>d>=1000?(d/1000).toFixed(1)+' km':Math.round(d)+' m'
 function drawMap(canvas,x,z,s,kind){
  let c=canvas.getContext('2d'),w=canvas.width,h=canvas.height
- c.resetTransform();c.fillStyle='#273747';c.fillRect(0,0,w,h);c.save();c.translate(w/2,h/2)
+ c.resetTransform();c.fillStyle='#edf0ec';c.fillRect(0,0,w,h);c.save();c.translate(w/2,h/2)
  if(kind==='mini')c.rotate(-target().a)
  c.scale(s,s);c.translate(-x,-z)
  paint(c,near(x,z,hyp(w,h)/2/s),s)
- let goal=destination<0?car:{x:sites[destination][1],z:sites[destination][2]}
- if(kind!=='full'){c.strokeStyle='#ffd14a';c.lineWidth=2.8/s;c.setLineDash([7/s,6/s]);c.beginPath();c.moveTo(target().x,target().z);c.lineTo(goal.x,goal.z);c.stroke();c.setLineDash([])}
- if(kind==='full'){
- c.save();c.fillStyle='#b0def4';c.font='italic bold '+(17/s)+'px Georgia';c.fillText('Río Orinoco',-3200,-6400);c.fillText('Río Caroní',3550,-2900);c.restore()
- }
- for(let i=0;i<sites.length;i++){
- let [n,u,v]=sites[i]
- c.fillStyle=i===destination?'#ffd14a':'#5af5ca';c.strokeStyle='#132134';c.lineWidth=2/s;c.beginPath();c.arc(u,v,(i===destination?8:5)/s,0,TAU);c.fill();c.stroke()
- if(kind==='full'&&(s>.088||[0,2,3,5,6,10,12,13,destination].includes(i))){
- c.font='800 '+(14/s)+'px Nunito';c.lineWidth=4/s;c.textAlign='center';c.strokeText(n,u,v-13/s);c.fillText(n,u,v-13/s)}
+ const [,gx,gz]=waypoint()
+ if(destination!==-3){
+ c.strokeStyle='#3172cf';c.lineWidth=2.8/s;c.setLineDash([7/s,6/s]);c.beginPath();c.moveTo(target().x,target().z);c.lineTo(gx,gz);c.stroke();c.setLineDash([])
+ c.fillStyle='#e04544';c.strokeStyle='#fff';c.lineWidth=2/s;c.beginPath();c.arc(gx,gz,7/s,0,TAU);c.fill();c.stroke()
  }
  if(!driving){c.save();c.translate(car.x,car.z);c.rotate(car.a);c.fillStyle='#ffb42c';c.strokeStyle='#142431';c.lineWidth=1.5/s;c.fillRect(-5/s,-9/s,10/s,18/s);c.strokeRect(-5/s,-9/s,10/s,18/s);c.restore()}
  let p=target();c.translate(p.x,p.z);c.rotate(p.a);c.scale(1/s,1/s)
- c.beginPath();path(c,[0,-15,11,12,0,7,-11,12,0,-15]);c.fillStyle='#70ffe6';c.strokeStyle='#101c30';c.lineWidth=2;c.fill();c.stroke();c.restore()
+ c.beginPath();path(c,[0,-15,11,12,0,7,-11,12,0,-15]);c.fillStyle='#216df3';c.strokeStyle='#fff';c.lineWidth=2;c.fill();c.stroke();c.restore()
 }

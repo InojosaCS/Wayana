@@ -1,4 +1,10 @@
 const icons={
+walk:'<circle cx="14" cy="4" r="2"/><path d="m5 12 2-4 5-1 4 5h4m-8-4-2 6 5 3 1 5m-6-8-2 5-4 2"/>',
+map:'<path d="m2 5 6-3 8 3 6-3v17l-6 3-8-3-6 3zM8 2v17m8-14v17"/>',
+search:'<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>',
+alert:'<path d="M9.6 4a2.8 2.8 0 0 1 4.8 0l8 14a2 2 0 0 1-2 3H3.6a2 2 0 0 1-2-3z" fill="#ffce50"/><path d="M12 9v4m0 4h.01"/>',
+layers:'<path d="m2 7 10-5 10 5-10 5Zm0 5 10 5 10-5M2 17l10 5 10-5"/>',
+location:'<path d="M20 10q0 5-8 12Q4 15 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.75"/>',
 Power:'<path fill="#ffca28" d="M14 1 3 14h8l-1 9 11-14h-8Z"/><path stroke="#fff6a6" stroke-width="1.3" d="M11 8 8 12"/>',
 Water:'<path fill="#33baff" d="M12 1C10 5 4 11 4 15a8 8 0 0 0 16 0c0-4-6-10-8-14Z"/><path stroke="white" d="M8 14q-1 3 2 4"/>',
 Healthcare:'<path fill="#ff6363" d="M8 2h8v6h6v8h-6v6H8v-6H2V8h6Z"/><path stroke="#ffd6cf" d="M10 5v4"/>',
