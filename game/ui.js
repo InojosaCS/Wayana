@@ -1,6 +1,6 @@
 const el=id=>document.getElementById(id)
 const key='pzo.game.3'
-let g=initial(), sound=false, fold=innerWidth<760||innerHeight<560, storage=true
+let g=initial(), sound=false, storage=true
 try{g=JSON.parse(localStorage.getItem(key))||g;sound=localStorage.getItem('ordaz.sound')==='on'}catch{storage=false}
 function save(){try{localStorage.setItem(key,JSON.stringify(g));localStorage.setItem('ordaz.sound',sound?'on':'off')}catch{storage=false}}
 let ac
@@ -38,10 +38,10 @@ function story(){
  if(g.done)return results()
  if(g.choice>=0){
  let [fund,d,note,move]=forecast(g)
- return modal(dateName(g.q),'Quarterly report',entry(g.log[0])+`<h3>${fund?'Next quarter · +$'+fund+'M':'Election day'}</h3><p>${note}</p>${fund?`<div class="effects">${impact(d)}<span>Population ${move>=0?'+':''}${move}</span></div>`:''}`+primary(fund?'Next quarter':'See election results','advance'),0)
+ return modal(dateName(g.q),'Quarterly report',entry(g.log[0])+`<h3>${fund?'Next quarter · +$'+fund+'M':'Election day'}</h3><p>${note}</p><p class="hint">${initPol(g).headline}</p>${fund?`<div class="effects">${impact(d)}<span>Population ${move>=0?'+':''}${move}</span></div>`:''}`+primary(fund?'Next quarter':'See election results','advance'),0)
  }
  const [i,p,title,msg]=stories[g.q]
- modal(advisors[p],title,`<p class="quote">“${briefing(msg)}”</p>
+ modal(advisors[p],title,`${initPol(g).act!==g.q?`<button class="choice alert" onclick="politics()">${protest(g)?'Protest in progress':'Political decision pending'} · Open politics<small>Voting first gives your rivals the floor and costs ${protest(g)?5:incident(g)==='audit'?9:1} approval.</small></button>`:''}<p class="quote">“${briefing(msg)}”</p>
  <div class="row"><span>${dateName(g.q)}</span><span>${icon('Budget',21)} $${g.money}M available</span></div>
  ${options(g).map(([n,c,d],j)=>`<button class="choice" data-act="vote${j}" ${c>g.money?'disabled':''}><strong>${n}<b>${money(c)}</b></strong><div class="effects">${impact(d)}</div></button>`).join('')}
  <p class="hint">${g.q===0?'Generator rentals expire next quarter, reversing the power gain.':g.q===3?'The existing grid needs at least 50% power to protect vaccines.':'The council vote ends spending for this quarter.'}</p>`,p)
@@ -57,10 +57,10 @@ function checklist(){
  return `<div class="row">${icon(name)} ${name}<span class="${g.s[i]>=target?'gain':''}">${g.s[i]}% / ${target}% ${g.s[i]>=target?icon('check',18):''}</span></div>`}).join('')}</div>`
 }
 function goals(){
- modal('Quarter '+(g.q+1)+' of 16','Your mandate',`<p>Mayor, you have four years to turn Puerto Ordaz around. Finish with every service at 65% or higher and at least 60% approval to win reelection.</p>${checklist()}<p>Drag the map to explore. Zoom with the wheel or the + and − buttons.</p><p>Each quarter, you can fund one optional project from City services before you decide the highlighted issue. Review the report to move forward.</p>`+primary(g.done?'See results':'Council desk','story'),0)
+ modal('Quarter '+(g.q+1)+' of 16','Your mandate',`<p>Mayor, you have four years to turn Puerto Ordaz around. Finish with every service at 65% or higher and at least 60% approval. You must also beat both rivals in the vote. Press P before each council vote to respond to events and visit voters.</p>${checklist()}<p>Drag the map to explore. Zoom with the wheel or the + and − buttons.</p><p>Each quarter, you can fund one optional project from City services before you decide the highlighted issue. Review the report to move forward.</p>`+primary(g.done?'See results':'Council desk','story'),0)
 }
 function results(){
- modal('Election results',wins(g)?'You won reelection!':'A new mayor takes office',`<p>${wins(g)?'Every service met its target. Voters gave you another term in Puerto Ordaz.':g.s[5]<60?'Approval fell short of 60%. The next mayor inherits your projects.':'You held public support, but some services are still below 65%.'}</p>${checklist()}<p>Final budget $${g.money}M · Population ${g.pop.toLocaleString('en-US')}</p>`+primary('Start a new term','new')+primary('Review decisions','log'),0)
+ modal('Election results',wins(g)?'You won reelection!':'A new mayor takes office',`<p>${wins(g)?'Every service met its target. Voters gave you another term in Puerto Ordaz.':!elected(g)?'Your rivals took the lead or tied your vote share. You need a clear plurality.':g.s[5]<60?'Approval fell short of 60%. The next mayor inherits your projects.':'You held public support, but some services are still below 65%.'}</p>${poll(g)}${checklist()}<p>Final budget $${g.money}M · Population ${g.pop.toLocaleString('en-US')}</p>`+primary('Start a new term','new')+primary('Review decisions','log'),0)
 }
 function stats(){
  modal(dateName(g.q),'City accounts',`<h3>Budget · $${g.money}M</h3><p>Tax revenue brings in $${income(g)}M next quarter. The base is $3M, plus $1M for every 30 points in Jobs. Annual wear costs all services 5 points between years.</p><h3>Population · ${g.pop.toLocaleString('en-US')}</h3><p>Residents move in when average services exceed 50%. Below that, they leave.</p><h3>Approval · ${g.s[5]}%</h3><p>Each service below 45% costs one approval point per quarter. If all five meet that mark, you gain one.</p><p class="hint">Below 40%, power harms water supply and water shortages hurt healthcare. Values are fictional.</p>`+primary('Term goals','goals'))
@@ -81,12 +81,12 @@ function act(action){
  case 'goals':return goals()
  case 'stats':return stats()
  case 'settings':return settings()
- case 'services':fold=!fold;return render()
+ case 'services':return office()
  case 'log':return modal('Mayor’s office','Decision log',g.log.map(entry).join('')||'<p>Your first decision and its outcome will appear here.</p>'+primary('Review first decision','story'))
  case 'about':return modal('Ciudad Guayana · Venezuela','About Puerto Ordaz','<p>Roads, riverbanks, parks and building footprints are based on <a href="https://www.openstreetmap.org/copyright" target="_blank">© OpenStreetMap contributors</a>, ODbL 1.0, via Geofabrik. The terrain is flat. Building heights, architecture and street details are stylized. The people, politics and finances are fictional.</p><p>Three.js · Nunito · AI-illustrated portraits</p>')
  case 'restart':return modal('New campaign','Restart your term?','<p>This replaces your current campaign and decision history.</p>'+primary('Restart from year one','new')+primary('Keep playing','close'))
  case 'new':g=initial();resetStreet();break
- case 'advance':advance(g);save();render();if(g.done)return results();break
+ case 'advance':advance(g);initPol(g);destination=tours[g.q];save();render();if(g.done)return results();break
  case 'audio':case 'sound':sound=!sound;save();render();if(sound)chime([440,660]);if(action==='audio')settings();return
  }
  save();render();popup.close()

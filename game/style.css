@@ -89,3 +89,9 @@ dialog{user-select:text}
 }
 @media(max-height:530px){#controls{flex-direction:row;right:12px;bottom:12px}#radar{width:95px}#context{bottom:72px;left:50%;translate:-50% 0}#touch{bottom:68px}#mission{top:76px}}
 
+.poll{display:flex;gap:12px;margin:10px 0}.poll div{flex:1}.poll strong{font-size:14px;flex-wrap:wrap}.poll i{display:block;background:#d6dedd;border-radius:6px;overflow:hidden}.poll span{height:8px;display:block;background:#21ac88}.poll div+div span{background:#ea9233}.poll div:last-child span{background:#9493ea}.poll b{display:block}.alert{background:#fff0ba}.choice small{margin-top:4px}
+#mission .field{color:var(--gold);font-size:14px;font-weight:850;border-top:1px solid #ffffff40;padding-top:8px;margin-top:9px;width:100%}
+.dot{display:inline-block;background:var(--gold);width:8px;height:8px;margin:0 0 2px 6px;border-radius:50%}
+#context .meet{background:var(--shade);color:white}#context b{display:block}
+@media(max-width:710px){#context .meet{display:none}#context b{padding:7px}#context{gap:5px}}
+@media(max-width:500px){#context{flex-direction:column}#mission .field{font-size:13px}article{padding:18px}}

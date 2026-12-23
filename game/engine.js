@@ -2,7 +2,7 @@ const initial=()=>({money:12,q:0,s:[32,43,56,38,48,42],pop:624500,work:-1,choice
 const clamp=(n,min=0,max=100)=>Math.min(max,Math.max(min,n))
 const dateName=q=>'Year '+(Math.floor(q/4)+1)+' · Q'+(q%4+1)
 const levels=g=>g.s.slice(0,5)
-const wins=g=>Math.min(...levels(g))>=65&&g.s[5]>=60
+const wins=g=>Math.min(...levels(g))>=65&&g.s[5]>=60&&elected(g)
 const income=g=>3+Math.floor(g.s[4]/30)
 const weakest=g=>g.s.indexOf(Math.min(...levels(g)))
 const delta=(i,n,a=0)=>[0,1,2,3,4].map(j=>j===i?n:0).concat(a)
@@ -30,6 +30,7 @@ function invest(g,i){
 function decide(g,i){
  const choice=options(g)[i]
  if(g.done||g.choice>=0||g.money<choice[1])return false
+ finishPolitics(g)
  apply(g,...choice)
  g.choice=i
  return true

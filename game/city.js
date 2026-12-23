@@ -247,7 +247,7 @@ function createWorld(){
  star.position.set(x,y,z);star.rotation.y=a;plaza.add(star)
  }
  // Tri-color flag at the plaza.
- let flag=group(scene,-44,0,-21)
+ let flag=group(scene,-38,0,-27)
  box(flag,0x465f62,0,5,0,.12,10,.12)
  flag.rotation.y=-1.18
  ;[0xffcb15,0x214cb7,0xea372c].forEach((col,i)=>box(flag,col,1.91,9.45-.78*i,0,3.8,.79,.05))
@@ -300,7 +300,16 @@ function createWorld(){
  obj.rotation.y=-atan2(dx,-dz)+(s<0?Math.PI:0)
  if(k)obj.animate(elapsed*5+i,.68)
  }))
- march.visible=typeof protest==='function'&&protest(g)
+ march.visible=protest(g)
+ if(march.visible){
+ let i=tours[g.q],s=sites[i]
+ if(!i)march.position.set(-52,0,-23)
+ else if(march.userData.stop!==i){
+ let r=roadAt(s[1],s[2],near(s[1],s[2],240)[0],5)
+ if(isFinite(r.d))march.position.set(r.x+cos(r.a)*(r.w*.5+1),0,r.z+sin(r.a)*(r.w*.5+1))
+ }
+ march.userData.stop=i
+ }
  }
  function draw(dt,ms){
  let p=target(),a=p.a+viewYaw,rad=driving?8.45:4.56

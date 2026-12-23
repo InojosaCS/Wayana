@@ -3,13 +3,14 @@ function notice(s){clearTimeout(timeout);$('toast').textContent=s;$('toast').cla
 function render(){
  $('stat').innerHTML=`<button onclick="stats()">${dateName(g.q)}</button><button onclick="stats()">${icon('Budget',23)} $${g.money}M</button><button onclick="goals()">${icon('Approval',22)} ${g.s[5]}%</button>`
  $('mission').innerHTML=`<button onclick="story()">${portrait(stories[g.q][1])}<span><small>${g.done?'Election':g.choice>=0?'Mayor’s office':'Council vote　·　F'}</small>${g.done?'Your results':g.choice>=0?'Quarterly report':stories[g.q][2]}</span></button>`
- $('controls').innerHTML=`<button onclick="office()"><kbd>B</kbd> City hall</button><button onclick="politics()"><kbd>P</kbd> Politics</button><button onclick="help()"><kbd>H</kbd> Controls</button>`
+ $('controls').innerHTML=`<button onclick="office()"><kbd>B</kbd> City hall</button><button onclick="politics()"><kbd>P</kbd> Politics${!g.done&&g.choice<0&&initPol(g).act!==g.q?'<i class="dot"></i>':''}</button><button onclick="help()"><kbd>H</kbd> Controls</button>`
+ $('mission').innerHTML+=!g.done&&g.choice<0?`<button class="field" onclick="politics()">${protest(g)?'Protest':initPol(g).visit===g.q?'Canvassed':'Campaign'} · ${sites[tours[g.q]][0]}</button>`:''
  updateHud()
 }
 function office(){
  modal('Mayor’s office · $'+g.money+'M','City hall',`<p>One optional project per quarter before the vote. Each costs $4M.</p>${sectors.map((s,i)=>`<button class="choice" data-act="project${i}"><strong>${s} · ${works[i][0]} <b>${g.s[i]}%</b></strong></button>`).join('')}`+primary('Council vote','story')+primary('Your mandate','goals')+primary('Decision log','log'),0)
 }
-function help(){modal('Free roam · '+Math.round(fps)+' FPS','Street controls',`<p>W / S to move or reverse. A / D to steer. Hold Shift to run. Drag to look around.</p><p>E to enter or leave your car. Space brakes. R brings your car to a nearby road.</p><p>M opens the map. Pick a place to set a waypoint or fast travel. V switches between 3D and overhead view.</p><p>B opens City Hall. P opens politics. F answers the council call.</p><button class="choice" onclick="toggleView();popup.close()">Switch camera</button><button class="choice" onclick="relocate(target().x,target().z);popup.close()">Call car</button>`)}
+function help(){modal('Free roam · '+Math.round(fps)+' FPS','Street controls',`<p>W / S to move or reverse. A / D to steer. Hold Shift to run. Drag to look around.</p><p>E to enter or leave your car. Space brakes. R brings your car to a nearby road.</p><p>Meet residents on foot within 135 m of a campaign stop. Use P for your next stop and the yellow waypoint. The dashed line shows direction, not a driving route.</p><p>M opens the map. Pick a place to set a waypoint or fast travel. V switches between 3D and overhead view.</p><p>B opens City Hall. P opens politics. F answers the council call.</p><button class="choice" onclick="toggleView();popup.close()">Switch camera</button><button class="choice" onclick="relocate(target().x,target().z);popup.close()">Call car</button>`)}
 function toggleView(){overhead=!overhead;resize()}
 function updateHud(){
  let p=target();at=nearest(p.x,p.z)
@@ -19,6 +20,7 @@ function updateHud(){
  dist=hyp(p.x-d[1],p.z-d[2])
  let close=hyp(player.x-car.x,player.z-car.z)<6,txt=driving?'Exit car':close?'Drive car':'Call car'
  let html=`${driving?'<b>'+Math.round(Math.abs(speed)*3.6)+' km/h</b>':''}<button onclick="${driving||close?'drive()':'relocate(player.x,player.z)'}"><kbd>${driving||close?'E':'R'}</kbd>${txt}</button>`
+ if(!driving&&distanceToStop()<=135&&initPol(g).visit!==g.q&&g.choice<0)html+=`<button class="meet" onclick="politics()"><kbd>P</kbd>Meet residents</button>`
  if($('context').innerHTML!==html)$('context').innerHTML=html
  $('radar').title=sites[at][3]+' · '+(d[0]||'Car')+' '+metric(dist)
 }
