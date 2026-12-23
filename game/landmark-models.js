@@ -98,20 +98,7 @@ const approaches = {
   'Plaza del Hierro': [-66, -39, 0, -105],
 }
 function visitOnFoot() {
-  const [name] = waypoint()
-  if (!Object.hasOwn(approaches, name)) return
-  const [x, z, u, v] = approaches[name]
-  if (blocked(x, z, 0.4)) return notice('No road nearby')
-  const parked = arrivalRoad(x, z)
-  if (parked) Object.assign(car, { x: parked.x, z: parked.z, a: parked.a })
-  Object.assign(player, { x, z, a: atan2(u - x, z - v) })
-  driving = false
-  viewYaw = 0
-  viewPitch = name.includes('Merú') || name.includes('CVG') ? 0.093 : 0.059
-  eyeLevel = true
-  clearPoint()
-  showMap(false)
-  notice(name)
+  return moveSim(waypoint(), true)
 }
 function createLandmarkModels(T, parent, batch, solid, texture, board, shops) {
   function campus(x, z) {

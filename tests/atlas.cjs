@@ -9,11 +9,13 @@ const source = [
   'streets',
   'parking',
   'places',
+  'architecture',
   'region',
   'issues',
   'landmark-models',
   'aerial',
   'atlas',
+  'mobility',
   'cartography',
 ]
   .map((file) => fs.readFileSync('game/' + file + '.js', 'utf8'))
@@ -42,6 +44,7 @@ vm.runInNewContext(source + '\n(' + verify.toString() + ')()', {
   innerHeight: 768,
   document: { getElementById: element, querySelectorAll: () => [], addEventListener() {} },
   requestAnimationFrame: () => 1,
+  notice() {},
   updateHud() {},
   savePosition() {},
   tr: (s) => s,
@@ -151,6 +154,24 @@ function verify() {
     const r = arrivalRoad(x, z)
     assert(r && Number.isFinite(r.x) && Number.isFinite(r.z) && !blocked(r.x, r.z, 1), name)
   }
+  showMap(true)
+  markPoint(['Test', -65, -24])
+  assert(moveSim() && full && !driving && !eyeLevel)
+  const origin = { ...player }
+  const beforeMove = JSON.stringify([player, car])
+  assert(!moveSim(['', city.bounds[0] - 350, 100]))
+  assert.equal(JSON.stringify([player, car]), beforeMove)
+  matches.hidden = true
+  keys.KeyW = true
+  walkOnMap(0.05)
+  assert(hyp(player.x - origin.x, player.z - origin.z) > 0.4)
+  driving = true
+  assert(moveSim(['', -61, -28], false, true))
+  assert(full && driving && !obstructed(car.x, car.z, 1))
+  eyeLevel = true
+  assert(moveSim(['Hotel Plaza Merú', -798, 113], true))
+  assert(!full && eyeLevel && !driving && !obstructed(player.x, player.z, 0.38))
+  console.log('Sim movement, view preference and invalid landings verified')
   console.log(
     'Walking and driving round trips, anchored zoom, issue pins, bilingual search and',
     landmarks.length,

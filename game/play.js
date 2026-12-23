@@ -21,7 +21,7 @@ function render() {
   $('mission').innerHTML =
     `<button onclick="story()">${portrait(stories[g.q][1])}<span><small>${g.done ? 'Election' : g.choice >= 0 ? 'Mayor’s office' : 'Council vote　·　F'}</small>${g.done ? 'Your results' : g.choice >= 0 ? 'Quarterly report' : stories[g.q][2]}</span></button>`
   $('controls').innerHTML =
-    `<button onclick="showIssues()"><kbd>I</kbd> Issues</button><button onclick="office()"><kbd>B</kbd> City hall</button><button onclick="politics()"><kbd>P</kbd> Politics${!g.done && g.choice < 0 && initPol(g).act !== g.q ? '<i class="dot"></i>' : ''}</button><button onclick="help()"><kbd>H</kbd> Controls</button>`
+    `<button onclick="showIssues()"><kbd>I</kbd> Issues</button><button onclick="office()"><kbd>B</kbd> City hall</button><button onclick="politics()"><kbd>P</kbd> Politics${!g.done && g.choice < 0 && initPol(g).act !== g.q ? '<i class="dot"></i>' : ''}</button><button onclick="toggleView()"><kbd>V</kbd> Camera</button><button onclick="help()"><kbd>H</kbd> Controls</button>`
   $('mission').innerHTML +=
     !g.done && g.choice < 0
       ? `<button class="field" onclick="politics()">${protest(g) ? 'Protest' : initPol(g).visit === g.q ? 'Canvassed' : 'Campaign'} · ${sites[tours[g.q]][0]}</button>`
@@ -56,6 +56,7 @@ function toggleView() {
   else overhead = true
   viewPitch = 0
   viewYaw = 0
+  savePosition()
   resize()
 }
 function updateHud() {
@@ -96,7 +97,7 @@ function savePosition() {
   try {
     localStorage.setItem(
       'pzo.pos',
-      JSON.stringify({ car, player, driving, destination, customPoint })
+      JSON.stringify({ car, player, driving, destination, customPoint, eyeLevel })
     )
   } catch {}
 }
@@ -113,6 +114,7 @@ try {
         if (road) Object.assign(actor, { x: road.x, z: road.z, a: road.a })
       }
     }
+    eyeLevel = pos.eyeLevel === true
     driving = pos.driving
     customPoint = pos.customPoint || null
     destination = pos.destination === -2 && !customPoint ? 0 : pos.destination
@@ -156,6 +158,12 @@ addEventListener('keydown', (e) => {
   if (k === 'KeyI') return full && issueView ? showMap(false) : showIssues()
   if (k === 'KeyM' || (full && k === 'Escape')) return showMap(!full)
   if (full) {
+    if (k === 'Enter' && e.target === document.body && !$('mapDetail').hidden) {
+      e.preventDefault()
+      moveSim()
+      return
+    }
+    if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'ShiftRight'].includes(k)) keys[k] = true
     if (inFlight() && (k === 'KeyQ' || k === 'KeyE')) setHeading(k === 'KeyQ' ? -0.3 : 0.3)
     if (k === 'Equal' || k === 'NumpadAdd') mapZoom(1.5)
     if (k === 'Minus' || k === 'NumpadSubtract') mapZoom(1 / 1.5)
@@ -203,7 +211,8 @@ function frame(ms) {
     dt = Math.min(0.06, raw)
   if (dt < 0.012) return
   last = ms
-  if (full || popup.open || document.hidden) return
+  if (popup.open || document.hidden) return
+  if (full) return walkOnMap(dt)
   elapsed += dt
   fps += 0.04 * (1 / Math.max(0.001, raw) - fps)
   let sub = Math.ceil(dt / 0.014)
@@ -244,15 +253,6 @@ $('startup').remove()
 requestAnimationFrame(frame)
 if (scene3d?.aerial) {
   showMap(true)
-  const p = target()
-  if (hyp(p.x + 65, p.z + 24) < 20 && destination <= 0) {
-    const first = tours3D[0]
-    centerX = first.x
-    centerZ = first.z
-    azimuth = first.yaw
-    inclination = first.tilt
-    zoomLevel = first.scale * Math.min(1.35, innerWidth / 685, innerHeight / 680)
-  }
 }
 
 // Only the packaged loopback preview has an offline worker. Opening the HTML

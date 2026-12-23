@@ -262,6 +262,15 @@ grid discount|descuento por red eléctrica
 City engineer|Ingeniera municipal
 Bus driver|Chofer de autobús
 Physician|Médica
+Move here|Mover aquí
+Drag your sim or pick a place|Arrastra a tu personaje o elige un lugar
+Camera|Cámara
+Drive|En carro
+You|Tú
+Find me|Ubicarme
+Drag to move your sim. Click to center.|Arrastra para mover a tu personaje. Pulsa para centrar.
+Moved here|Te moviste aquí
+Pick a point closer to land or a street|Elige un punto más cerca de tierra o de una calle
 Mayor|Alcalde`
 dictionary.split('\n').forEach((line) => pair(...line.split('|')))
 function tr(txt) {

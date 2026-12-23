@@ -59,6 +59,7 @@ function refreshMap() {
       drawAtlas()
       $('perf').textContent = '2D'
     }
+    positionSim()
     const latitude = (8.296 - centerZ / 110595).toFixed(6),
       longitude = (-62.73 + centerX / 110163).toFixed(6)
     const zoom = clamp(Math.round(Math.log2(154800 * zoomLevel)), 11, 21)
@@ -180,7 +181,7 @@ function markPoint(point, id = -2, focus = true) {
   }
   const details = $('mapDetail')
   details.hidden = false
-  details.innerHTML = `<span data-symbol="location">${icon('location', 26)}</span><div><small></small><strong></strong></div>${Object.hasOwn(approaches, name) ? `<button id="foot" onclick="visitOnFoot()">${tr('On foot')}</button>` : ''}<button id="travel" onclick="travelToPoint()">${tr('Fast travel')}</button><button class="dismiss" onclick="clearPoint()" aria-label="${tr('Remove waypoint')}">${icon('close', 19)}</button>`
+  details.innerHTML = `<span data-symbol="location">${icon('location', 26)}</span><div><small></small><strong></strong></div><button id="moveHere" onclick="moveSim()">${tr('Move here')}</button><button id="foot" onclick="visitOnFoot()">${tr('On foot')}</button><button id="travel" onclick="travelToPoint()">${tr('Drive')}</button><button class="dismiss" onclick="clearPoint()" aria-label="${tr('Remove waypoint')}">${icon('close', 19)}</button>`
   details.querySelector('strong').textContent = name
   details.querySelector('div').onclick = () => markPoint(point, id)
   details.querySelector('div').title = tr('Map location')
@@ -207,7 +208,7 @@ function inspectMap(u, v) {
   }
   const [x, z] = unprojectMap(u, v)
   if (!touches(x, z, city.bounds)) return
-  if (zoomLevel < 0.18) return mapZoom(2.4, u, v)
+  if (zoomLevel < 0.18) return markPoint([tr('Marked location'), x, z], -2, false)
   const b = cell(x, z)[1].find((b) => touches(x, z, b.b) && inside(x, z, b[2]))
   if (b) {
     const named = landmarks.find(([, px, pz]) => touches(px, pz, b.b) && inside(px, pz, b[2]))
@@ -345,6 +346,10 @@ function pointerPair() {
 }
 mapCanvas.oncontextmenu = (e) => e.preventDefault()
 mapCanvas.onpointerdown = (e) => {
+  if (e.altKey && e.button === 0) {
+    moveSim(['', ...unprojectMap(e.clientX, e.clientY)], false, true)
+    return
+  }
   if (e.button !== 0 && !(inFlight() && e.button === 2)) return
   mapCanvas.setPointerCapture(e.pointerId)
   mapPointers.set(e.pointerId, [e.clientX, e.clientY])

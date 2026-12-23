@@ -1504,3 +1504,180 @@ dialog {
     padding: 5px 7px;
   }
 }
+
+/* The tip is the map coordinate. The entire marker is a touch target. */
+#atlas #simPin {
+  z-index: 3;
+  position: absolute;
+  left: -27px;
+  top: -68px;
+  width: 54px;
+  height: 68px;
+  display: block;
+  padding: 0;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+  filter: drop-shadow(0 3px 3px #10213c66);
+  user-select: none;
+}
+#simPin > * {
+  pointer-events: none;
+}
+.simRing {
+  width: 54px;
+  height: 54px;
+  display: block;
+  border-radius: 50%;
+  border: 3px solid white;
+  background: #cdf0ff;
+  box-shadow: 0 0 0 3px #1166ce;
+  position: absolute;
+  top: 0;
+}
+.simRing canvas {
+  border-radius: 50%;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.simRing:before {
+  content: '';
+  position: absolute;
+  inset: -12px;
+  border: 8px solid transparent;
+  border-top-color: #126ad2;
+  border-radius: 50%;
+  transform: rotate(var(--bearing));
+}
+#simPin b {
+  position: absolute;
+  white-space: nowrap;
+  left: 50%;
+  translate: -50% 0;
+  bottom: 6px;
+  border: 2px solid white;
+  border-radius: 13px;
+  padding: 1px 9px;
+  background: #1156b9;
+  color: white;
+  font-size: 12px;
+  font-weight: 950;
+}
+#simPin b:after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  translate: -50% 0;
+  border: 7px solid transparent;
+  border-top-color: #fff;
+}
+#simPin.moving {
+  cursor: grabbing;
+  filter: drop-shadow(0 8px 8px #10213c88);
+}
+#simPin.outside b {
+  background: #143154;
+}
+#simPin.inCar b {
+  background: #efac26;
+  color: #182735;
+}
+#moveHint {
+  pointer-events: none;
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  bottom: 37px;
+  background: #10243cf0;
+  color: #fff;
+  padding: 9px 17px;
+  border-radius: 28px;
+  box-shadow: var(--lift);
+  font-size: 14px;
+  white-space: nowrap;
+}
+#atlas:has(#mapDetail:not([hidden]), #issueDesk:not([hidden])) #moveHint {
+  display: none;
+}
+#mapDetail #moveHere {
+  background: var(--blue);
+  color: white;
+  border-radius: 22px;
+  font-size: 14px;
+  padding: 11px 16px;
+  white-space: nowrap;
+  font-weight: 900;
+}
+#mapDetail #moveHere:hover {
+  background: #084f9a;
+}
+#mapDetail #travel,
+#mapDetail #foot {
+  background: #eaf2fc;
+  color: #193654;
+  white-space: nowrap;
+}
+#mapDetail #travel:hover,
+#mapDetail #foot:hover {
+  background: #d4e7fa;
+}
+#mapDetail strong {
+  max-width: 220px;
+}
+@media (max-width: 1030px) {
+  #mapDetail {
+    max-width: calc(100% - 180px);
+    gap: 6px;
+  }
+  #mapDetail:not([hidden]) ~ #satellite {
+    display: none;
+  }
+  #mapDetail span {
+    display: none;
+  }
+  #mapDetail #moveHere,
+  #mapDetail #foot,
+  #mapDetail #travel {
+    font-size: 13px;
+    padding: 9px 11px;
+  }
+}
+@media (max-width: 740px) {
+  #atlas #mapDetail {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 26px;
+    max-width: calc(100% - 24px);
+    width: min(410px, calc(100% - 24px));
+    padding: 10px 14px;
+  }
+  #mapDetail div {
+    grid-column: 1/4;
+  }
+  #mapDetail .dismiss {
+    grid-row: 1;
+    grid-column: 4;
+  }
+  #mapDetail strong {
+    max-width: 100%;
+  }
+  #mapDetail #travel {
+    grid-column: 3/5;
+  }
+  #mapDetail #foot,
+  #mapDetail #travel,
+  #mapDetail #moveHere {
+    font-size: 12px;
+    padding: 10px 6px;
+  }
+  #moveHint {
+    font-size: 12px;
+    bottom: 62px;
+  }
+}
+@media (max-height: 520px) {
+  #moveHint {
+    display: none;
+  }
+}

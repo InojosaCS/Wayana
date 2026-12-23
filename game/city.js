@@ -1078,6 +1078,7 @@ function createWorld() {
     parent.add(merged)
   }
   ;[parkedModel, distantCar, march, auto, avatar, plaza, flag, feria, gardens].forEach(mergeRigid)
+  drawSimPortrait(T, renderer, avatar)
   function pool(model, capacity) {
     const mesh = new T.InstancedMesh(
       model.children[0].geometry,
@@ -1198,8 +1199,8 @@ function createWorld() {
         break
       }
     }
-    cam.position.set(p.x - sx * rad, driving ? 3.48 : 2.14, p.z - sz * rad)
-    cam.lookAt(p.x + sx * 3.5, driving ? 0.98 : 1.73, p.z + sz * 3.5)
+    cam.position.set(p.x - sx * rad, driving ? 3.48 : 2.38, p.z - sz * rad)
+    cam.lookAt(p.x + sx * 3.5, driving ? 0.98 : 1.34, p.z + sz * 3.5)
     if (!driving && eyeLevel) {
       const bob = moving ? 0.026 * sin(walkTime * 3.7) : 0
       cam.position.set(p.x, 1.69 + bob, p.z)

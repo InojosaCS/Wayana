@@ -355,7 +355,7 @@ function drawLabels(c, roads, W, H, s) {
   }
   const p = target(),
     [px, py] = projectMap(p.x, p.z)
-  reserve(px, py, 42, 42)
+  reserve(px, py - 31, 67, 82)
   const [gx, gz] = projectMap(...waypoint().slice(1, 3))
   const mark = destination !== -3 && hyp(gx - px, gz - py) > 27 && !issueSites.includes(destination)
   if (mark) reserve(gx, gz - 16, 32, 45)
@@ -505,22 +505,6 @@ function drawLabels(c, roads, W, H, s) {
     c.font = 'bold 13px Arial'
     c.fillText('P', u, v + 1)
   }
-  c.save()
-  c.translate(px, py)
-  c.rotate(p.a)
-  const glow = c.createRadialGradient(0, 0, 3, 0, 0, 52)
-  glow.addColorStop(0, '#237afb99')
-  glow.addColorStop(1, '#237afb00')
-  c.fillStyle = glow
-  c.beginPath()
-  c.moveTo(0, 0)
-  c.arc(0, 0, 52, -2.25, -0.89)
-  c.fill()
-  disk(0, 0, 18, '#3180fb28', '#237afb60', 1)
-  c.shadowBlur = 5
-  c.shadowColor = '#16416880'
-  disk(0, 0, 9.4, '#2679f4', '#fff', 3)
-  c.restore()
 }
 
 function streetNames(c, roads, W, H, s, names, fits, type) {

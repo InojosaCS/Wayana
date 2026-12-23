@@ -435,7 +435,7 @@ function aerialOverlay() {
     const r = el.getBoundingClientRect()
     reserve(r.x + r.width / 2, r.y + r.height / 2, r.width + 10, r.height + 10)
   }
-  reserve(px, py, 44, 42)
+  reserve(px, py - 31, 67, 82)
   positionIssues(c, reserve, px, py, w, h, zoomLevel)
   const [name, gx, gz] = waypoint()
   if (name && hyp(gx - target().x, gz - target().z) > 16 && !issueSites.includes(destination)) {
@@ -508,17 +508,6 @@ function aerialOverlay() {
     label(['Río Orinoco', -4600, -5310, 'district'])
     label(['Río Caroní', 5350, 220, 'district'])
   }
-  c.beginPath()
-  c.arc(px, py, 15, 0, TAU)
-  c.fillStyle = '#289bf468'
-  c.fill()
-  c.beginPath()
-  c.arc(px, py, 7, 0, TAU)
-  c.fillStyle = '#2085f3'
-  c.fill()
-  c.lineWidth = 3
-  c.strokeStyle = 'white'
-  c.stroke()
 }
 function drawStats(info, kind) {
   if (!info || $('perf').hidden) return
