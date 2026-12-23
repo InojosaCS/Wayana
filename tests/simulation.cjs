@@ -2,7 +2,7 @@
 const fs = require('node:fs'),
   vm = require('node:vm'),
   assert = require('node:assert/strict')
-const src = ['campaign', 'engine', 'politics', 'map', 'streets', 'parking']
+const src = ['campaign', 'engine', 'politics', 'map', 'infill', 'streets', 'parking']
   .map((file) => fs.readFileSync('game/' + file + '.js', 'utf8'))
   .join('\n')
 vm.runInNewContext(src + '\n(' + tests.toString() + ')()', { console, assert })

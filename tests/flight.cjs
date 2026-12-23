@@ -6,12 +6,15 @@ const THREE = require('../game/vendor/three.min.js')
 const scripts = [
   'engine',
   'map',
+  'infill',
   'streets',
   'parking',
   'places',
   'architecture',
   'landmark-models',
   'aerial',
+  'avenues',
+  'materials',
 ]
 const source = scripts.map((file) => fs.readFileSync('game/' + file + '.js', 'utf8')).join('\n')
 vm.runInNewContext(source + '\n(' + verify.toString() + ')()', { assert, console, THREE })
@@ -121,6 +124,100 @@ function verify() {
       vector(parameters)
     },
   }
+  // Exercise the real entrance geometry and board call signatures. A missing
+  // yaw used to pass the background colour as height and produce NaN bounds.
+  const signNames = []
+  const recordSign = (_, name, ...args) => {
+    vector(args.slice(0, 6))
+    assert(args[4] > 0 && args[5] > 0, name)
+    signNames.push(name)
+  }
+  const scene = new THREE.Scene()
+  const models = createLandmarkModels(
+    THREE,
+    scene,
+    () => ({ ...sink, finish() {} }),
+    null,
+    () => null,
+    recordSign,
+    null
+  )
+  assert.equal(models.length, scene.children.length)
+  for (const keyword of ['Lagar', 'Civeta', 'Orinokia', 'UCAB', 'Ítalo', 'LOYOLA', 'CACHAMAY']) {
+    assert(
+      signNames.some((name) => name.includes(keyword)),
+      keyword
+    )
+  }
+  // Splitting one continuous avenue into source segments cannot create
+  // duplicate vehicles or move them along the lane.
+  const sample = (path, sign, time, walk = false) => {
+    const positions = []
+    for (const w of localWays({ x: 0, z: 0 }, [['test', 10, 0, path]])) {
+      if (!w.walk)
+        sampleFlow(w, time, walk, sign, (x, z, yaw, id, bus) => {
+          vector([x, z, yaw, id])
+          assert(Math.abs(z - sign * (walk ? 6.44 : 2.3)) < 1e-8)
+          positions.push([Math.round(x * 1e6), id, bus])
+        })
+    }
+    return positions.sort((a, b) => a[0] - b[0])
+  }
+  for (const side of [-1, 1])
+    for (const time of [0, 4.2, 500])
+      for (const walk of [true, false]) {
+        const a = sample([-128, 0, 128, 0], side, time, walk)
+        const b = sample([-128, 0, -9, 0, 0, 0, 3, 0, 128, 0], side, time, walk)
+        assert.deepEqual(a, b)
+        assert(a.length > 5)
+        assert.equal(
+          a.some((v) => v[2]),
+          !walk
+        )
+      }
+  // Instantiate real Three.js instance buffers with primitive shape factories
+  // stubbed out. Exercise the full indexing, culling, LOD and shadow paths.
+  const crowdScene = new THREE.Scene(),
+    buffers = []
+  function pool(_, capacity) {
+    const mesh = new THREE.InstancedMesh(
+      new THREE.BufferGeometry(),
+      new THREE.MeshLambertMaterial(),
+      capacity
+    )
+    buffers.push(mesh)
+    return mesh
+  }
+  const drawActors = createAvenues({
+    T: THREE,
+    scene: crowdScene,
+    pool,
+    parkedModel: {},
+    distantCar: {},
+    mergeRigid() {},
+    profile() {},
+    box() {},
+    piece: () => new THREE.Object3D(),
+    shadeMat: new THREE.MeshBasicMaterial(),
+  })
+  const [movingCars, buses, farCars, people, farPeople] = buffers
+  const shadows = crowdScene.children[0]
+  let peak = 0,
+    busFrames = 0
+  for (const [x, z] of Object.values(approaches))
+    for (let i = 0; i < 12; i++) {
+      drawActors({ x, z }, (i * TAU) / 12, 1.78, 5 * i)
+      const cars = movingCars.count + farCars.count,
+        walkers = people.count + farPeople.count
+      assert(cars <= 48 && buses.count <= 6 && walkers <= 64)
+      assert.equal(shadows.count, cars + walkers + buses.count)
+      assert(shadows.count <= shadows.instanceMatrix.count)
+      assert(shadows.instanceMatrix.array.every(Number.isFinite))
+      if (buses.count) busFrames++
+      peak = Math.max(peak, shadows.count)
+    }
+  assert(peak > 25 && busFrames > 0)
+  console.log('Peak ambient actors:', peak, 'views with buses:', busFrames)
   const surfaces = { walls: sink, solid: sink, shops: sink, signs: sink }
   for (const block of city.blocks) {
     const [x, z, u, v] = block.b

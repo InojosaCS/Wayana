@@ -1,35 +1,24 @@
 // World and building coordinates use metres. One texture atlas per surface type keeps
 // the number of GPU submissions proportional to visible tiles, independent of shop count.
 function streetMaterials(T, texture) {
-  const load = (id) => {
-    const source = $(id)
-    const map = new T.Texture(source)
-    map.colorSpace = T.SRGBColorSpace
-    map.anisotropy = 4
-    const ready = () => {
-      map.needsUpdate = true
-      refreshMap()
-    }
-    if (source.complete) ready()
-    else source.addEventListener('load', ready, { once: true })
-    return map
-  }
+  const load = (id) => surfaceImage(T, id)
   const wall = new T.MeshLambertMaterial({
-    map: load('facades'),
+    map: surfaceAtlas(texture, 'facades', facadeSamples),
     vertexColors: true,
     side: T.DoubleSide,
   })
-  // UVs carry the quadrant in the integer part of u / 128. Sample the
+  // UVs carry the atlas cell in the integer part of u / 128. Sample the
   // derivatives before wrapping so that tile seams don't choose coarse mip levels.
   wall.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <map_fragment>',
       `
    float style=floor(vMapUv.x/128.);
-   vec2 materialUV=vec2(mod(style,2.),1.-floor(style*.5));
-   vec2 tc=materialUV*.5+.004+fract(vMapUv)*.492;
+   vec2 materialUV=vec2(mod(style,2.),3.-floor(style*.5));
+   vec2 scale=vec2(.492,.246);
+   vec2 tc=materialUV*vec2(.5,.25)+vec2(.004,.002)+fract(vMapUv)*scale;
    #if __VERSION__ >= 300
-     diffuseColor*=textureGrad(map,tc,dFdx(vMapUv)*.492,dFdy(vMapUv)*.492);
+     diffuseColor*=textureGrad(map,tc,dFdx(vMapUv)*scale,dFdy(vMapUv)*scale);
    #else
      diffuseColor*=texture2D(map,tc);
    #endif
@@ -49,11 +38,14 @@ function streetMaterials(T, texture) {
       `
    vec4 leaf=texture2D(map,vMapUv);
    if(min(leaf.r,min(leaf.g,leaf.b))>.29)discard;
-   diffuseColor*=vec4(leaf.rgb*vec3(.83,1.,.82),leaf.a);
+   diffuseColor*=vec4(leaf.rgb*vec3(.69,1.19,.76),leaf.a);
   `
     )
   }
-  const shops = new T.MeshBasicMaterial({ map: load('shops'), side: T.DoubleSide })
+  const shops = new T.MeshBasicMaterial({
+    map: surfaceAtlas(texture, 'shops', shopSamples),
+    side: T.DoubleSide,
+  })
   const signs = texture(2048, 2048, (c) => {
     c.textAlign = 'center'
     c.textBaseline = 'middle'
@@ -75,6 +67,10 @@ const shopNames = [
   ['Farmacia', 1],
   ['Abasto', 2],
   ['Centro comercial', 3],
+  ['Lagar’s Restobar', 2],
+  ['Civeta Café', 0],
+  ['Costa América', 3],
+  ['Orinokia Mall', 2],
 ]
 const retailByBlock = new Map()
 function indexShops() {
@@ -165,20 +161,28 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
   const orinokia = hyp(mx + 1266, mz - 298) < 18
   const h = school ? 8.7 : mall ? 21 : orinokia ? 14 : height
   const seed = Math.abs(Math.round(mx * 113 + mz * 73))
-  const style = school
-    ? 2
-    : commercial || retailByBlock.has(block)
-      ? 3
-      : h > 20 && seed % 3 === 0
-        ? 1
-        : seed % 2
-          ? 0
-          : 2
+  const costa = mx > 737 && mx < 822 && mz > -1040 && mz < -900 && commercial
+  const patio =
+    costa && hyp(mx - 798, mz + 974) < 6 ? 4 : costa && hyp(mx - 778, mz + 945) < 6 ? 5 : 0
+  const style =
+    orinokia || costa || mall
+      ? 6
+      : h > 16
+        ? [4, 5, 7, 5, 1][seed % 5]
+        : school
+          ? 2
+          : commercial || retailByBlock.has(block)
+            ? 3
+            : h > 20 && seed % 3 === 0
+              ? 1
+              : seed % 2
+                ? 0
+                : 2
   const tint = [0xf3e5d6, 0xe1ebee, 0xf8f5e8, 0xf5e1bf, 0xe1d8cb][seed % 5]
   const roof =
     h <= 7 && !commercial
-      ? [0xb86d4b, 0x995638, 0xc47e59, 0x988e80][seed % 4]
-      : [0xbbb4a8, 0xcac8c1, 0xada99f, 0xd6c8bc][seed % 4]
+      ? [0xd55c33, 0xaa4028, 0xe27d42, 0xe3c9a0][seed % 4]
+      : [0xe5d5b7, 0xf4e9d6, 0xb5c9cb, 0xf3dbb9][seed % 4]
   const ring = []
   for (let i = 0; i < p.length - 2; i += 2) ring.push(new THREE.Vector2(p[i] - ox, p[i + 1] - oz))
   if (!roofCache.has(block)) roofCache.set(block, THREE.ShapeUtils.triangulateShape(ring.slice(), []))
@@ -210,7 +214,8 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
     const at = (d, y, f = 0) => [a.x + ux * d - uz * f * side, y, a.y + uz * d + ux * f * side]
     const panel = (from, to, y1, y2, f, col) =>
       solid.quad(at(from, y1, f), at(to, y1, f), at(to, y2, f), at(from, y2, f), col)
-    const storefront = street && len >= 6 && h >= 3.3 && (retail || commercial) && !school
+    const storefront =
+      street && len >= 6 && h >= 3.3 && (retail || commercial) && !school && !orinokia && !mall
     const base = storefront ? Math.min(4.4, h - 0.12) : 0
     const bays = Math.max(0.24, Math.round(len / 3.65) * 0.25)
     const floors = Math.max(1, Math.round((h - base) / 3.2))
@@ -224,36 +229,56 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
         tint,
         128 * style + 0.01,
         0.005,
-        bays - 0.02,
-        floors / 3 - 0.01
+        style === 6
+          ? len / 12
+          : style >= 4
+            ? Math.max(1, Math.round(len / (style === 4 ? 19 : 11))) - 0.01
+            : bays - 0.02,
+        style === 6 ? (h - base) / 5 : floors / (style >= 4 ? 5 : 3) - 0.01
       )
     if (storefront) {
-      const count = Math.min(12, Math.max(1, Math.round(len / 14)))
+      const count = Math.min(12, Math.max(1, Math.round(len / (costa ? 10 : 14))))
       for (let j = 0; j < count; j++) {
         const start = (len * j) / count,
           end = (len * (j + 1)) / count
-        const id = retail?.[(i + j) % retail.length] ?? (seed + i * 3 + j) % 4,
+        const id = costa ? patio || 6 : (retail?.[(i + j) % retail.length] ?? (seed + i * 3 + j) % 4),
           kind = shopNames[id][1]
         // Orient lettering toward the outside regardless of polygon winding.
         const [u, v] = side > 0 ? [start, end] : [end, start]
         const corners = (y0, y1, d) => [at(u, y0, d), at(v, y0, d), at(v, y1, d), at(u, y1, d)]
-        uvQuad(shops, ...corners(0, base, 0.025), 0xffffff, 0.006, 0.754 - kind * 0.25, 0.988, 0.241)
+        const local = costa || (seed + j) % 4 !== 2
+        const row = costa ? j % 2 : local ? (seed + i + j) % 4 : kind
         uvQuad(
-          signs,
-          ...corners(base * 0.73, base * 0.998, 0.058),
+          shops,
+          ...corners(0, base * 0.79, 0.025),
           0xffffff,
-          (id % 4) / 4 + 0.001,
-          1 - (Math.floor(id / 4) + 1) / 32 + 0.001,
-          0.248,
-          1 / 32 - 0.002
+          local ? 0.503 : 0.003,
+          0.754 - row * 0.25,
+          0.494,
+          0.241
         )
+        const accent = costa ? 0x323838 : [0x8c5424, 0x236653, 0x863333, 0x334854][kind]
+        panel(start, end, base * 0.73, base, 0.035, accent)
+        for (let t = start + 0.1; t < end - 0.1; t += 2.4)
+          panel(t, t + 0.065, 0, base * 0.73, 0.075, 0x364348)
+        if (!costa || (!patio && j === Math.floor(count / 2)))
+          uvQuad(
+            signs,
+            ...corners(base * 0.73, base * 0.998, 0.058),
+            0xffffff,
+            (id % 4) / 4 + 0.001,
+            1 - (Math.floor(id / 4) + 1) / 32 + 0.001,
+            0.248,
+            1 / 32 - 0.002
+          )
         solid.quad(
           at(u, base * 0.73, 0.06),
           at(v, base * 0.73, 0.06),
           at(v, base * 0.7, 1.05),
           at(u, base * 0.7, 1.05),
-          0x9eacac
+          accent
         )
+        panel(start, end, base * 0.67, base * 0.71, 1.045, accent)
         panel(start, start + 0.2, 0, base, 0.09, 0xd3cbbb)
       }
     }
@@ -261,6 +286,46 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
     if (street || h > 11) {
       panel(0, len, h - 0.33, h + 0.24, 0.05, 0xd6d1c4)
       if (!storefront) panel(0, len, 0, 0.55, 0.055, 0x797369)
+    }
+    if ((mall || orinokia) && len > 7) {
+      // Alta Vista's horizontal ribbon windows and white concrete floor plates.
+      for (const y of mall ? [4.6, 10, 15.4] : [5.4]) {
+        panel(0, len, y, y + 2, 0.14, 0x234457)
+        panel(0, len, y - 0.6, y, 0.86, 0xefdec2)
+        solid.quad(at(0, y, 0.13), at(len, y, 0.13), at(len, y, 0.86), at(0, y, 0.86), 0xf7ebd3)
+        for (let k = 0; k < len - 0.14; k += 2.9) panel(k, k + 0.13, y, y + 2, 0.17, 0xdae1d5)
+      }
+      if (street && len > 23 && mall) {
+        const n = Math.ceil(len / 9)
+        for (let j = 0; j < n; j++) {
+          const l = (len * j) / n,
+            r = (len * (j + 1)) / n
+          const [u, v] = side > 0 ? [l, r] : [r, l]
+          uvQuad(
+            shops,
+            at(u, 0, 0.04),
+            at(v, 0, 0.04),
+            at(v, 3.97, 0.04),
+            at(u, 3.97, 0.04),
+            0xffffff,
+            0.503,
+            0.754 - (j % 2) * 0.25,
+            0.494,
+            0.241
+          )
+        }
+      }
+    }
+    if (street && h > 14 && len > 6 && style !== 6) {
+      // Shade ledges and projecting balcony fronts give the street camera
+      // real parallax. The aerial renderer uses only the painted elevations.
+      for (let j = 1; j < floors; j++) {
+        const y = base + (j * (h - base)) / floors
+        const lip = style === 5 ? 0.97 : 0.36
+        panel(0, len, y - 0.16, y + 0.05, lip, 0xddcdb6)
+        solid.quad(at(0, y), at(len, y), at(len, y, lip), at(0, y, lip), 0x958578)
+        if (style === 5) panel(0, len, y + 0.56, y + 0.64, lip, 0x535963)
+      }
     }
     if (school || mall || (street && h > 12)) {
       const gap = mall ? 6 : school ? 3.7 : 9

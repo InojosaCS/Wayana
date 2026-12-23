@@ -1,0 +1,294 @@
+// A flow is parameterised by distance from the start of a mapped way.
+// Re-indexing after a camera move never resets the phase of a vehicle.
+const plazaWalks = [
+  [-832, 313, -779, 297],
+  [-825, 301, -789, 309],
+  [783, -960, 817, -962],
+  [782, -957, 798, -949],
+  [1994, -110, 2018, -130],
+  [2245, 1582, 2282, 1592],
+  [-1364, 447, -1325, 434],
+  [-1355, 452, -1319, 440],
+  [1912, -470, 1912, -424],
+  [3517, -1875, 3517, -1800],
+]
+function localWays(p, roads) {
+  const nearby = []
+  function add(w, points, walk) {
+    let chainage = 0
+    const seed = Math.abs(Math.round(points[0] * 137 + points[1] * 79))
+    for (let i = 2; i < points.length; i += 2) {
+      const x = points[i - 2],
+        z = points[i - 1],
+        u = points[i] - x,
+        v = points[i + 1] - z,
+        l = hyp(u, v)
+      if (l < 0.001) continue
+      const dx = u / l,
+        dz = v / l
+      const s = clamp((p.x - x) * dx + (p.z - z) * dz, 0, l)
+      const dist = hyp(x + dx * s - p.x, z + dz * s - p.z)
+      if (dist < 200)
+        nearby.push({
+          x,
+          z,
+          dx,
+          dz,
+          w,
+          walk,
+          seed,
+          chainage,
+          dist,
+          lo: Math.max(0, s - 204),
+          hi: Math.min(l, s + 204),
+        })
+      chainage += l
+    }
+  }
+  for (const path of plazaWalks) add(0, path, true)
+  for (const [, width, , path] of roads) if (width >= 7) add(width, path, false)
+  return nearby.sort((a, b) => a.dist - b.dist)
+}
+function sampleFlow(way, time, pedestrian, sign, visit) {
+  const { walk, w, seed, chainage, lo, hi, dx, dz, x, z } = way
+  if (walk && !pedestrian) return
+  const step = pedestrian ? (walk ? 10 : 15) : w >= 9 ? 32 : 42
+  const speed = pedestrian ? 1.18 + (seed % 4) * 0.09 : 6.8 + (seed % 5) * 0.72
+  const phase = sign * speed * time + (seed % step) + (sign === 1 ? step * 0.42 : 0) - chainage
+  const offset = sign * (pedestrian ? (walk ? 0.49 : w * 0.5 + 1.44) : w * 0.23)
+  for (let k = Math.ceil((lo - phase) / step); k * step + phase < hi; k++) {
+    const t = k * step + phase,
+      id = Math.abs(seed + k * 17 + (sign < 0 ? 11 : 0))
+    const bus = !pedestrian && w >= 9 && id % 7 === 0
+    visit(x + dx * t - dz * offset, z + dz * t + dx * offset, -atan2(dx * sign, -dz * sign), id, bus)
+  }
+}
+
+function createAvenues({
+  T,
+  scene,
+  pool,
+  parkedModel,
+  distantCar,
+  mergeRigid,
+  profile,
+  box,
+  piece,
+  tires,
+  smallOval,
+  shadeMat,
+}) {
+  const bus = new T.Group()
+  const body = 0xffedc8,
+    glass = 0x243849,
+    trim = 0x067d80
+  profile(
+    bus,
+    body,
+    [
+      [0.39, 1.13, 4.7],
+      [0.67, 1.2, 4.86],
+      [1.38, 1.2, 4.86],
+      [2.96, 1.16, 4.78],
+      [3.13, 1.04, 4.54],
+    ],
+    20,
+    0.19
+  )
+  box(bus, glass, 0, 2.13, -4.83, 2.2, 1.29, 0.11)
+  box(bus, glass, 0, 2.13, 4.82, 2.08, 1.04, 0.11)
+  box(bus, 0x171e25, 0, 2.75, -4.9, 1.94, 0.3, 0.07)
+  for (let k = 0; k < 11; k++)
+    box(bus, 0xfac452, (k - 5) * 0.113, 2.76, -4.944, 0.079, 0.09 + (k % 3) * 0.026, 0.02)
+  box(bus, 0xc6c7c3, 0, 3.22, 0.92, 1.58, 0.24, 2.65)
+  for (const side of [-1, 1]) {
+    for (let j = -3; j <= 3; j++) box(bus, glass, 1.18 * side, 2.17, j * 1.21, 0.08, 1.14, 1.12)
+    if (side === 1) {
+      for (const pos of [-3.59, 1.26]) {
+        box(bus, glass, 1.229, 1.59, pos, 0.063, 2.41, 1.16)
+        for (const k of [-1, 0, 1])
+          box(bus, 0x878780, 1.265, 1.59, pos + k * 0.54, 0.035, 2.39, 0.046)
+        box(bus, 0xdbaa35, 1.258, 0.54, pos, 0.08, 0.071, 1.14)
+      }
+    }
+    box(bus, trim, 1.2 * side, 1.29, 0, 0.05, 0.44, 8.93)
+    box(bus, 0xf7a726, 1.2 * side, 0.95, 0, 0.05, 0.126, 8.93)
+    box(bus, 0x263238, 1.29 * side, 2.28, -4.43, 0.21, 0.46, 0.18)
+    for (const end of [-1, 1]) {
+      piece(bus, tires, 0x242327, side * 1.16, 0.51, end * 2.97, 0.525, 0.25, 0.525).rotation.z =
+        Math.PI / 2
+      piece(bus, tires, 0xa6a7a6, side * 1.3, 0.51, end * 2.97, 0.29, 0.08, 0.29).rotation.z =
+        Math.PI / 2
+      box(bus, end > 0 ? 0xb62c23 : 0xfff5be, side * 0.84, 0.93, end * 4.85, 0.32, 0.19, 0.08)
+    }
+  }
+  for (let i = 0; i < 4; i++) box(bus, 0x32404b, 0, 0.86 + i * 0.12, -4.864, 1.23, 0.055, 0.03)
+  mergeRigid(bus)
+  function pedestrian(detail) {
+    const shape = detail ? smallOval : new T.SphereGeometry(1, 5, 3)
+    const walker = new T.Group(),
+      skin = 0xba784d,
+      denim = 0x384459
+    const oval = (color, ...dims) => piece(walker, shape, color, ...dims)
+    profile(
+      walker,
+      0xffffff,
+      [
+        [0.82, 0.166, 0.125],
+        [1.05, 0.158, 0.106],
+        [1.31, 0.217, 0.125],
+        [1.4, 0.16, 0.088],
+        [1.425, 0.09, 0.084],
+      ],
+      9
+    )
+    oval(skin, 0, 1.45, 0, 0.078, 0.11, 0.078)
+    oval(skin, 0, 1.578, -0.016, 0.105, 0.141, 0.111)
+    oval(0x312524, 0, 1.655, 0.009, 0.12, 0.103, 0.123)
+    oval(0x312524, 0, 1.597, 0.053, 0.115, 0.092, 0.092)
+    oval(denim, 0, 0.838, 0, 0.18, 0.111, 0.125)
+    for (const side of [-1, 1]) {
+      if (detail) {
+        oval(0x37282a, side * 0.043, 1.588, -0.116, 0.014, 0.009, 0.007)
+        oval(skin, side * 0.1, 1.56, -0.014, 0.018, 0.035, 0.019)
+        oval(0x543333, side * 0.012, 1.516, -0.113, 0.017, 0.004, 0.006)
+      }
+      oval(0xffffff, side * 0.211, 1.292, 0, 0.07, 0.118, 0.086)
+      oval(skin, side * 0.231, 1.14, 0, 0.048, 0.154, 0.052)
+      oval(skin, side * 0.244, 0.93, -0.029, 0.039, 0.151, 0.049)
+      oval(denim, side * 0.089, 0.637, 0, 0.092, 0.265, 0.104)
+      oval(denim, side * 0.099, 0.279, 0.001, 0.072, 0.246, 0.074)
+      oval(0x302f32, side * 0.1, 0.065, -0.052, 0.079, 0.064, 0.144)
+      oval(0xd0cabe, side * 0.1, 0.032, -0.052, 0.081, 0.032, 0.149)
+    }
+    if (detail) oval(skin, 0, 1.548, -0.123, 0.017, 0.026, 0.023)
+    mergeRigid(walker)
+    return walker
+  }
+  const cars = pool(parkedModel, 48),
+    buses = pool(bus, 6),
+    distantCars = pool(distantCar, 48),
+    people = pool(pedestrian(true), 64),
+    distantPeople = pool(pedestrian(false), 64)
+  // Use one animated draw per level of detail. Use per-instance colour only
+  // for the fabric so that shoes, hair and skin retain their own tones.
+  const clock = { value: 0 }
+  people.material = people.material.clone()
+  people.material.onBeforeCompile = (shader) => {
+    shader.uniforms.streetTime = clock
+    shader.vertexShader =
+      'uniform float streetTime;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+      float side=sign(position.x);
+      float phase=streetTime*5.55+instanceMatrix[1][1]*115.;
+      float swing=side*sin(phase);
+      float leg=clamp(1.-position.y/.83,0.,1.);
+      float arm=step(.19,abs(position.x))*clamp((1.32-position.y)*2.,0.,1.);
+      transformed.z+=swing*(.255*leg-.18*arm);
+      transformed.y+=max(0.,side*cos(phase))*.091*leg+.018*abs(swing);
+      if(color.r<.98)vColor.xyz=color.xyz;
+      float variation=fract(instanceMatrix[1][1]*27.35);
+      if(color.r>.4 && color.r<.65)vColor.rgb*=.62+variation*.85;
+      if(color.b>color.r && color.r<.1)vColor.rgb*=.56+variation*1.64;
+      if(position.y>1.53 && color.r<.045 && position.z>.0){
+        transformed.y-=max(0.,variation-.55)*.43;
+        transformed.z+=max(0.,variation-.55)*.09;
+      }
+    `
+      )
+  }
+  distantPeople.material = people.material
+  const disc = new T.CircleGeometry(1, 12)
+  disc.rotateX(-Math.PI / 2)
+  const shadows = new T.InstancedMesh(disc, shadeMat, 118)
+  shadows.frustumCulled = false
+  scene.add(shadows)
+  const matrix = new T.Matrix4(),
+    v = new T.Vector3(),
+    tint = new T.Color()
+  const paint = [
+    0xe9edee, 0x3d576f, 0xb3b4ac, 0xad3b2f, 0xe6ddd0, 0x436c86, 0x99aba9, 0x424a56, 0xf0efd9,
+    0xde973f,
+  ]
+  const shirts = [
+    0xdbb548, 0xa54131, 0xd4d3c5, 0x9bc4cf, 0x604a53, 0x27798f, 0x273743, 0xf0ede9, 0x34856e,
+    0xcf734f, 0x3367a2,
+  ]
+  let ways = [],
+    lastX = Infinity,
+    lastZ = Infinity
+  const groups = [cars, distantCars, buses, people, distantPeople, shadows]
+  return (p, yaw, aspect, time) => {
+    if (hyp(p.x - lastX, p.z - lastZ) > 36) {
+      ways = localWays(p, near(p.x, p.z, 208)[0])
+      lastX = p.x
+      lastZ = p.z
+    }
+    clock.value = time
+    const sx = sin(yaw),
+      sz = -cos(yaw)
+    for (const mesh of groups) mesh.count = 0
+    let walking = false
+    function place(x, z, a, id, bus) {
+      // The two levels of detail share the same shadow and population budget.
+      if (
+        walking
+          ? people.count + distantPeople.count >= 64
+          : bus
+            ? buses.count >= 6
+            : cars.count + distantCars.count >= 48
+      )
+        return
+      const dx = x - p.x,
+        dz = z - p.z,
+        along = dx * sx + dz * sz
+      if (along < -14 || Math.abs(dx * sz - dz * sx) > 16 + (along + 12) * aspect * 0.71) return
+      const range = dx * dx + dz * dz
+      if (range > (walking ? 95 * 95 : 157 * 157) || range < (walking ? 1 : bus ? 45 : 14)) return
+      if (walking ? blocked(x, z) : hyp(x - car.x, z - car.z) < (bus ? 7 : 4.8)) return
+      const mesh = walking
+        ? range < 32 ** 2
+          ? people
+          : distantPeople
+        : bus
+          ? buses
+          : range < 65 ** 2
+            ? cars
+            : distantCars
+      const scale = walking ? 0.93 + (id % 15) * 0.01 : 1
+      matrix
+        .makeRotationY(a)
+        .scale(v.set(scale, scale, scale))
+        .setPosition(x, 0, z)
+      mesh.setMatrixAt(mesh.count, matrix)
+      if (!bus)
+        mesh.setColorAt(
+          mesh.count,
+          tint.setHex(walking ? shirts[id % shirts.length] : paint[id % paint.length])
+        )
+      mesh.count++
+      matrix
+        .makeRotationY(a)
+        .scale(v.set(walking ? 0.34 : bus ? 1.58 : 1.22, 1, walking ? 0.49 : bus ? 5.64 : 2.72))
+        .setPosition(x, 0.029, z)
+      shadows.setMatrixAt(shadows.count++, matrix)
+    }
+    for (const way of ways) {
+      for (const sign of [-1, 1]) {
+        walking = false
+        sampleFlow(way, time, false, sign, place)
+        if (way.dist < 110) {
+          walking = true
+          sampleFlow(way, time, true, sign, place)
+        }
+      }
+    }
+    for (const m of groups)
+      if (m.count) {
+        m.instanceMatrix.needsUpdate = true
+        if (m.instanceColor) m.instanceColor.needsUpdate = true
+      }
+  }
+}

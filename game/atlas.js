@@ -221,12 +221,20 @@ function inspectMap(u, v) {
 function foldName(s) {
   return s
     .normalize('NFD')
+    .replace(/[’‘]/g, "'")
     .replace(/[\u0300-\u036f.]/g, '')
     .toLowerCase()
     .trim()
 }
 function findPlaces(query) {
-  const q = foldName(query)
+  const aliases = {
+    'el italo': 'centro italo venezolano',
+    'centro comercial costa america': 'cc costa america',
+    lagars: "lagar's",
+    'universidad catolica andres bello': 'ucab guayana',
+  }
+  const key = foldName(query)
+  const q = Object.hasOwn(aliases, key) ? aliases[key] : key
   if (!q) return sites.map((p, i) => [p, i])
   if (!searchIndex) {
     const entries = sites.map((p, i) => [p, i]).concat(landmarks.map((p) => [p, -2]))

@@ -58,9 +58,9 @@ const AERIAL_TILE = 480,
 function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) {
   const scene = new T.Scene(),
     cam = new T.PerspectiveCamera(AERIAL_FOV, 1, 1, 50000)
-  const sun = new T.DirectionalLight(0xffefd8, 2.04)
+  const sun = new T.DirectionalLight(0xfff1d5, 3.5)
   sun.position.set(-50, 76, 60)
-  scene.add(sun, new T.HemisphereLight(0xfff7ed, 0xb6cbdd, 1.87))
+  scene.add(sun, new T.HemisphereLight(0xddf1ff, 0xb7defc, 1.79))
   scene.background = new T.Color(0x94a994)
   scene.fog = new T.FogExp2(0xbcd6e1, 0.00023)
   for (const object of models) scene.add(object.clone())
@@ -75,7 +75,7 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
   for (let i = 0; i < pixels.data.length; i += 4) {
     state = (Math.imul(state, 1664525) + 1013904223) | 0
     const value = state >>> 24
-    pixels.data.set([value, value, value, 43], i)
+    pixels.data.set([value, value, value, 18], i)
   }
   ctx.putImageData(pixels, 0, 0)
   const cache = new Map()
@@ -89,6 +89,23 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
     root.add(mesh)
     return mesh
   }
+
+  // Add broad colour variation and a few sun glints to blue water pixels in
+  // the existing ground pass. The two scales share world-space wavelengths.
+  const waterLight = `
+    vec3 base=diffuseColor.rgb;
+    float riverMask=smoothstep(.052,.16,base.b-base.r)*smoothstep(.015,.11,base.g-base.r);
+    if(riverMask>0.){
+      vec2 area=riverXY*.00074;
+      float depth=.42+.13*sin(2.85*area.y+.75*sin(area.x*3.7))+.12*sin(area.x*2.33-area.y*1.27+sin(area.y*3.5)*2.);
+      depth+=.14*sin(area.x*1.7+sin(area.y*.94)*3.9);
+      vec3 flow=mix(vec3(.001,.082,.155),vec3(.001,.374,.44),depth);
+      vec2 line=floor(riverXY*vec2(.062,.34));
+      float sparkle=fract(sin(dot(line,vec2(15.2452,7.793)))*2763.91);
+      flow+=.009*floor(sparkle*4.)+smoothstep(.988,1.,sparkle)*.29;
+      diffuseColor.rgb=mix(base,flow,riverMask*.86);
+    }
+  `
   function makeOverview() {
     const map = texture(3200, 3200, (c) => {
       c.fillStyle = '#516334'
@@ -98,7 +115,20 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
       const land = $('regional')
       if (land.naturalWidth) c.drawImage(land, -25600, -25600, 51200, 51200)
       c.drawImage(terrain, -13000, -11000, 24000, 20000)
-      c.fillStyle = '#0c425bca'
+      c.fillStyle = '#82cb164c'
+      c.fillRect(-25600, -25600, 51200, 51200)
+      // Keep built-up areas visible beyond the close-detail tile budget.
+      c.lineWidth = 3.8
+      for (const [h, commercial, ring] of city.blocks) {
+        const shade = Math.abs(Math.trunc(ring[0] + ring[1])) % 3
+        c.fillStyle = h <= 7 && !commercial ? ['#cf4521', '#ec7338', '#f6a666'][shade] : '#ffebca'
+        c.strokeStyle = c.fillStyle
+        c.beginPath()
+        path(c, ring)
+        c.fill()
+        c.stroke()
+      }
+      c.fillStyle = '#008cadda'
       for (const w of region.rivers) {
         c.beginPath()
         for (const p of w) path(c, p)
@@ -120,7 +150,16 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
         c.stroke()
       }
     })
-    return plane(scene, 51200, 51200, 0, 0, -1, map)
+    const base = plane(scene, 51200, 51200, 0, 0, -1, map)
+    base.material.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+        vec2 riverXY=(vMapUv-.5)*51200.;
+        ${waterLight}`
+      )
+    }
+    return base
   }
   function makeTile(ix, iz) {
     const ox = ix * size,
@@ -133,20 +172,23 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
       leaves = batch(group, surfaces.foliage)
     let seed = (ix * 13781 + iz * 20011 + 9718) | 0
     const random = () => ((seed = (Math.imul(1664525, seed) + 1013904223) | 0) >>> 0) / 4294967296
-    const owns = (x, z) => x >= ox && z >= oz && x < ox + size && z < oz + size
+
     const tx = texture(640, 640, (c) => {
       c.scale(640 / size, 640 / size)
       c.translate(-ox, -oz)
       c.drawImage(terrain, -13000, -11000, 24000, 20000)
-      c.fillStyle = '#778948b0'
+      c.fillStyle = '#83b936c5'
       c.fillRect(ox, oz, size, size)
-      for (const [k, p] of data[2].sort((a, b) => b[0] - a[0])) {
-        c.fillStyle = ['', '#548337bf', '#679842e0', '#7e7d78ed', '#8f88823c', '#a5997d50'][k]
+      for (const [k, p] of data[2].sort(
+        (a, b) => (b[0] === 3 ? -1 : b[0]) - (a[0] === 3 ? -1 : a[0])
+      )) {
+        c.fillStyle = ['', '#298230e6', '#60ac39f7', '#606475ed', '#c59c6055', '#c7ac6270'][k]
         c.beginPath()
         path(c, p)
         c.fill()
       }
-      c.fillStyle = '#0c425bca'
+      pave(c)
+      c.fillStyle = '#018aabef'
       for (const w of data[3]) {
         c.beginPath()
         for (const ring of w) path(c, ring)
@@ -159,7 +201,7 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
           if ((w < 4 && pass !== 1) || (pass === 2 && w < 7)) continue
           c.strokeStyle =
             pass === 0
-              ? '#bcb29f'
+              ? '#eee3c6'
               : pass === 2
                 ? '#e7e2c6cd'
                 : w < 4
@@ -167,8 +209,8 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
                   : bridge
                     ? '#86857e'
                     : w > 7
-                      ? '#4e5052'
-                      : '#686664'
+                      ? '#3d4451'
+                      : '#555764'
           c.lineWidth = pass === 0 ? w + 2.6 : pass === 1 ? w : 0.42
           if (pass === 2) c.setLineDash([3.5, 5])
           c.beginPath()
@@ -180,7 +222,7 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
       c.fillStyle = c.createPattern(grain, 'repeat')
       c.fillRect(ox, oz, size, size)
       // Draw roof silhouettes and walls into the ground texture once for long shadows.
-      c.fillStyle = '#101d2b79'
+      c.fillStyle = '#09223fa3'
       for (const block of data[1]) {
         const [h, , p] = block
         const rise = signatureBuilding(block) ? (p[0] < 0 ? 60 : 20) : h
@@ -212,17 +254,17 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
       for (let i = 0; i < 1180; i++) {
         const x = ox + random() * size,
           z = oz + random() * size
-        if (outdoorField(x, z) || blocked(x, z, 0.6)) continue
+        if (clearApproach(x, z) || outdoorField(x, z) || blocked(x, z, 0.6)) continue
         const [roads, , areas] = cell(x, z)
         const rd = roadAt(x, z, roads)
         if (rd.d < rd.w / 2 + 1.5) continue
         const green = areas.some(([k, p]) => k === 1 && inside(x, z, p))
-        if (!green && rd.d > rd.w / 2 + 8 && random() < 0.76) continue
+        if (!green && rd.d > rd.w / 2 + 8 && random() < 0.54) continue
         if (areas.some(([k, p]) => (k === 2 || k === 3) && inside(x, z, p))) continue
-        const h = 7 + random() * 10,
-          palm = rd.d < rd.w / 2 + 6 && random() < 0.65
+        const h = 9 + random() * 11,
+          palm = rd.d < rd.w / 2 + 6 && random() < 0.55
         plant(leaves, x - ox, z - oz, h, palm, random() * 3.14)
-        c.fillStyle = '#13271b8a'
+        c.fillStyle = '#0b2914a5'
         c.beginPath()
         c.ellipse(x + h * 0.37, z - h * 0.48, h * 0.55, h * 0.36, -0.7, 0, TAU)
         c.fill()
@@ -242,17 +284,20 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
     mesh.material.onBeforeCompile = (shader) => {
       shader.uniforms.mapFocus = { value: focus }
       shader.fragmentShader =
-        'uniform vec3 mapFocus;\n' +
+        'uniform vec4 mapFocus;\n' +
         shader.fragmentShader.replace(
           '#include <map_fragment>',
           `
     #include <map_fragment>
+    vec2 riverXY=vMapUv*480.+vec2(mapFocus.z,-mapFocus.w);
+    ${waterLight}
+    diffuseColor.rgb=max(vec3(0.),(diffuseColor.rgb-.14)*1.12+.14);
     float dist=length((vMapUv*vec2(480.,-480.)+mapFocus.xy));
     diffuseColor.a*=1.-smoothstep(820.,1240.,dist);
    `
         )
     }
-    const focus = new T.Vector3()
+    const focus = new T.Vector4()
     group.userData.focus = focus
     scene.add(group)
     return {
@@ -327,11 +372,11 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
     cam.lookAt(centerX, 0, centerZ)
     cam.updateProjectionMatrix()
     cam.updateMatrixWorld()
-    scene.fog.density = 0.28 / distance
+    scene.fog.density = 0.088 / distance
     const pending = refreshTiles()
     for (const tile of cache.values()) {
       const { x, z } = tile.group.position
-      tile.group.userData.focus.set(x - centerX, z + size - centerZ, 0)
+      tile.group.userData.focus.set(x - centerX, z + size - centerZ, x, z + size)
     }
     renderer.render(scene, cam)
     if (pending) refreshMap()
@@ -436,6 +481,9 @@ function aerialOverlay() {
   }
   if (zoomLevel > 0.115) {
     for (const p of [
+      ['C.C. Costa América', 772, -970, 'market', 21],
+      ['UCAB Guayana', 2033, -117, 'school', 27],
+      ['Centro Ítalo Venezolano', 2273, 1546, 'culture', 18],
       ['CTE Cachamay', 3714, -1843, 'park', 49],
       ['Colegio Loyola Gumilla', 2032, -426, 'school', 62],
       ['Hotel Plaza Merú', -798, 113, 'hotel', 70],
@@ -447,6 +495,12 @@ function aerialOverlay() {
       ['Parque Cachamay', 3210, -1140, 'park', 13],
     ])
       label(p, true)
+    if (zoomLevel > 1.6)
+      for (const p of [
+        ["Lagar's Restobar", 808, -975, 'food', 12],
+        ['Civeta Café', 792, -941, 'food', 12],
+      ])
+        label(p)
     if (zoomLevel < 0.48) for (const p of districts) label(p)
     if (zoomLevel > 1.9) for (const p of sortedPlaces) if (p[3] !== 'building') label(p)
   } else {

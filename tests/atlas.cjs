@@ -5,6 +5,7 @@ const source = [
   'campaign',
   'engine',
   'map',
+  'infill',
   'streets',
   'parking',
   'places',
@@ -128,6 +129,17 @@ function verify() {
     markPoint(p, id)
     assert.equal(waypoint()[0], name)
     assert.equal(JSON.stringify([car, player]), start)
+  }
+  for (const [query, name] of [
+    ['lagars', "Lagar's Restobar"],
+    ['Lagar’s', "Lagar's Restobar"],
+    ['civeta', 'Civeta Café'],
+    ['universidad catolica andres bello', 'UCAB Guayana'],
+    ['el italo', 'Centro Ítalo Venezolano'],
+    ['centro comercial costa america', 'C.C. Costa América'],
+  ]) {
+    assert.equal(findPlaces(query)[0][0][0], name)
+    assert(Object.hasOwn(approaches, name))
   }
   assert.equal(findPlaces('plaza bolivar')[0][0][0], 'Plaza Bolívar')
   assert.equal(findPlaces('nosuchplace000').length, 0)

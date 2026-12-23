@@ -18,6 +18,9 @@ const sites = [
   ['Salto La Llovizna', 5640, -1540, 'La Llovizna'],
   ['Matanzas', -8520, 1510, 'Matanzas'],
   ['Colegio Loyola Gumilla', 2028, -423, 'Los Saltos'],
+  ['C.C. Costa América', 772, -970, 'Chilemex'],
+  ['UCAB Guayana', 2033, -117, 'Los Saltos'],
+  ['Centro Ítalo Venezolano', 2273, 1546, 'Los Olivos'],
 ]
 const grid = new Map(),
   tile = 160
@@ -120,6 +123,8 @@ function blocked(x, z, r = 0) {
 const player = { x: -65, z: -24, a: 1.23 },
   car = { x: -61, z: -27.95, a: 1.23 },
   keys = {}
+let eyeLevel = true,
+  viewPitch = 0
 let driving = false,
   speed = 0,
   walkTime = 0,
@@ -273,17 +278,20 @@ function paint(c, items, s, real = false) {
   let [roads, blocks, areas, water] = items
   c.lineJoin = 'round'
   c.lineCap = 'round'
-  for (let [k, p] of areas) {
+  for (let [k, p] of real
+    ? [...areas].sort((a, b) => Number(a[0] === 3) - Number(b[0] === 3))
+    : areas) {
     if (!real && s < 0.3 && k > 2) continue
     c.fillStyle = (
       real
-        ? ['', '#709149', '#568545', '#818185', '#a49f89', '#b1ac91']
+        ? ['', '#709149', '#568545', '#656569', '#a49f89', '#b1ac91']
         : ['', '#b0e1b6', '#87cda9', '#dfe2e6', '#e1e1de', '#f1efeb']
     )[k]
     c.beginPath()
     path(c, p)
     c.fill()
   }
+  if (real) pave(c)
   c.fillStyle = real ? '#218aa0' : '#8ecdfb'
   for (let w of water) {
     c.beginPath()

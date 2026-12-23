@@ -14,7 +14,8 @@ for (const [i, match] of scripts.entries()) {
 }
 new vm.Script(scripts.map((m) => m[1]).join('\n;\n'))
 const images = [...html.matchAll(/data:image\/webp;base64,([A-Za-z0-9+/=]+)/g)]
-assert.equal(images.length, 6)
+assert.equal(images.length, 1 + [...source.matchAll(/<img\b/g)].length)
+assert(html.includes('Community Data License Agreement'))
 for (const [, base64] of images) {
   const bytes = Buffer.from(base64, 'base64')
   assert.equal(bytes.toString('ascii', 8, 12), 'WEBP')

@@ -1485,3 +1485,22 @@ dialog {
     max-width: calc(100% - 246px);
   }
 }
+#flybar {
+  flex-wrap: wrap;
+  max-width: calc(100% - 256px);
+  border-radius: 19px;
+}
+#atlas:has(#issueDesk:not([hidden])) #flybar {
+  display: none;
+}
+@media (max-width: 660px) {
+  #flybar {
+    max-width: calc(100% - 24px);
+    border-radius: 13px;
+  }
+  #flybar button {
+    flex: 1 1 auto;
+    white-space: nowrap;
+    padding: 5px 7px;
+  }
+}

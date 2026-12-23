@@ -36,7 +36,7 @@ def build():
         r'src="(textures/[\w-]+\.webp)"', lambda m: f'src="{data(m[1])}"', page
     )
     page = re.sub(r'<script src="([^"]+)"></script>', script, page)
-    for name in ("OFL.txt", "vendor/THREE-LICENSE.txt"):
+    for name in ("OFL.txt", "CDLA.txt", "vendor/THREE-LICENSE.txt"):
         license_text = (GAME / name).read_text(encoding="utf-8")
         page = page.replace("</body>", f"<!--\n{license_text}\n-->\n</body>")
     if '<link rel="stylesheet"' in page or re.search(

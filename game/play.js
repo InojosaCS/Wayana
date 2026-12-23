@@ -48,7 +48,14 @@ function help() {
   )
 }
 function toggleView() {
-  overhead = !overhead
+  if (driving || !scene3d) overhead = !overhead
+  else if (overhead) {
+    overhead = false
+    eyeLevel = true
+  } else if (eyeLevel) eyeLevel = false
+  else overhead = true
+  viewPitch = 0
+  viewYaw = 0
   resize()
 }
 function updateHud() {
@@ -98,6 +105,14 @@ try {
   if (pos) {
     Object.assign(car, pos.car)
     Object.assign(player, pos.player)
+    // A saved position from an older map can be inside a newly added
+    // footprint. Move only the obstructed actor, preserving the campaign.
+    for (const actor of [player, car]) {
+      if (obstructed(actor.x, actor.z, actor === car ? 1 : 0.27)) {
+        const road = arrivalRoad(actor.x, actor.z)
+        if (road) Object.assign(actor, { x: road.x, z: road.z, a: road.a })
+      }
+    }
     driving = pos.driving
     customPoint = pos.customPoint || null
     destination = pos.destination === -2 && !customPoint ? 0 : pos.destination
@@ -115,7 +130,10 @@ for (let c of [$('flat'), $('world')]) {
     let dx = e.clientX - drag[0],
       dy = e.clientY - drag[1]
     drag = [e.clientX, e.clientY]
-    viewYaw -= dx * 0.006
+    if (!driving && eyeLevel && !overhead) {
+      player.a += dx * 0.0045
+      viewPitch = clamp(viewPitch - dy * 0.0038, -0.86, 1.12)
+    } else viewYaw -= dx * 0.006
   }
   c.onpointerup = c.onpointercancel = () => (drag = null)
 }
@@ -235,4 +253,14 @@ if (scene3d?.aerial) {
     inclination = first.tilt
     zoomLevel = first.scale * Math.min(1.35, innerWidth / 685, innerHeight / 680)
   }
+}
+
+// Only the packaged loopback preview has an offline worker. Opening the HTML
+// directly needs neither an HTTP server nor service-worker support.
+if (
+  location.origin === 'http://127.0.0.1:7325' &&
+  $('terrain').getAttribute('src').startsWith('data:') &&
+  'serviceWorker' in navigator
+) {
+  navigator.serviceWorker.register('/preview-worker.js').catch(() => {}) // Storage can be disabled independently of WebGL.
 }

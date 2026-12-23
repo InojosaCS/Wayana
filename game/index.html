@@ -13,6 +13,13 @@
       <button onclick="location.reload()">Retry · Reintentar</button>
     </div>
     <div hidden>
+      <img id="sky" src="textures/sky.webp" alt="" />
+      <img id="asphalt" src="textures/asphalt.webp" alt="" />
+      <img id="towers" src="textures/towers.webp" alt="" />
+      <img id="doors" src="textures/doors.webp" alt="" />
+      <img id="brick" src="textures/brick.webp" alt="" />
+      <img id="music" src="textures/music.webp" alt="" />
+      <img id="gallery" src="textures/gallery.webp" alt="" />
       <img id="regional" src="textures/regional.webp" alt="" />
       <img id="terrain" src="textures/terrain.webp" alt="" />
       <img id="canopy" src="textures/canopy.webp" alt="" />
@@ -59,7 +66,11 @@
         <button onclick="flyTo(0)">Alta Vista</button>
         <button onclick="flyTo(1)">Cachamay</button>
         <button onclick="flyTo(2)">Loyola</button>
-        <button onclick="flyTo(3)">Caroní</button>
+        <button onclick="flyTo(3)">Orinokia</button>
+        <button onclick="flyTo(4)">Costa América</button>
+        <button onclick="flyTo(5)">UCAB</button>
+        <button onclick="flyTo(6)">El Ítalo</button>
+        <button onclick="flyTo(7)">Caroní</button>
       </nav>
       <div id="mapPins"></div>
       <div id="finder">
@@ -117,6 +128,7 @@
     <dialog id="popup" aria-labelledby="heading"></dialog>
     <script src="vendor/three.min.js"></script>
     <script src="map.js"></script>
+    <script src="infill.js"></script>
     <script src="campaign.js"></script>
     <script src="engine.js"></script>
     <script src="icons.js"></script>
@@ -127,12 +139,14 @@
     <script src="places.js"></script>
     <script src="region.js"></script>
     <script src="issues.js"></script>
+    <script src="materials.js"></script>
     <script src="architecture.js"></script>
     <script src="landmark-models.js"></script>
     <script src="parking.js"></script>
     <script src="aerial.js"></script>
     <script src="atlas.js"></script>
     <script src="cartography.js"></script>
+    <script src="avenues.js"></script>
     <script src="city.js"></script>
     <script src="play.js"></script>
   </body>

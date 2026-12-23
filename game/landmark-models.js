@@ -31,6 +31,46 @@ const tours3D = [
     site: 14,
   },
   {
+    short: 'Orinokia',
+    name: 'Orinokia Mall',
+    x: -1275,
+    z: 347,
+    scale: 1.26,
+    yaw: -0.16,
+    tilt: 54,
+    site: 1,
+  },
+  {
+    short: 'Costa América',
+    name: 'C.C. Costa América',
+    x: 786,
+    z: -961,
+    scale: 2.56,
+    yaw: 1.32,
+    tilt: 52,
+    site: 15,
+  },
+  {
+    short: 'UCAB',
+    name: 'UCAB Guayana',
+    x: 2045,
+    z: -95,
+    scale: 2.1,
+    yaw: -0.88,
+    tilt: 49,
+    site: 16,
+  },
+  {
+    short: 'El Ítalo',
+    name: 'Centro Ítalo Venezolano',
+    x: 2262,
+    z: 1582,
+    scale: 1.72,
+    yaw: -0.37,
+    tilt: 53,
+    site: 17,
+  },
+  {
     short: 'Caroní',
     name: 'Salto La Llovizna',
     x: 4700,
@@ -43,12 +83,18 @@ const tours3D = [
 ]
 // Public approaches chosen separately from the route planner's car drop-offs.
 const approaches = {
-  'Plaza Monumental CVG': [-810, 317, -798, 113],
-  'Hotel Plaza Merú': [-810, 317, -798, 113],
+  'Plaza Monumental CVG': [-797, 265, -794, 113],
+  'Hotel Plaza Merú': [-797, 265, -794, 113],
   'CTE Cachamay': [3513, -1839, 3714, -1843],
   'Estadio Cachamay': [3513, -1839, 3714, -1843],
   'Colegio Loyola Gumilla': [1893, -448, 1971, -446],
   'U.E. Colegio Loyola Gumilla': [1893, -448, 1971, -446],
+  'Orinokia Mall': [-1325, 469, -1351, 432],
+  'C.C. Costa América': [820, -947, 794, -961],
+  "Lagar's Restobar": [803, -950, 798, -966],
+  'Civeta Café': [807, -957, 788, -947],
+  'UCAB Guayana': [1989, -129, 2020, -91],
+  'Centro Ítalo Venezolano': [2250, 1618, 2262, 1573],
   'Plaza del Hierro': [-66, -39, 0, -105],
 }
 function visitOnFoot() {
@@ -61,11 +107,13 @@ function visitOnFoot() {
   Object.assign(player, { x, z, a: atan2(u - x, z - v) })
   driving = false
   viewYaw = 0
+  viewPitch = name.includes('Merú') || name.includes('CVG') ? 0.093 : 0.059
+  eyeLevel = true
   clearPoint()
   showMap(false)
   notice(name)
 }
-function createLandmarkModels(T, parent, batch, solid, texture, board) {
+function createLandmarkModels(T, parent, batch, solid, texture, board, shops) {
   function campus(x, z) {
     const group = new T.Group()
     group.position.set(x, 0, z)
@@ -320,5 +368,174 @@ function createLandmarkModels(T, parent, batch, solid, texture, board) {
   for (let i = 0; i < 8; i++)
     prism(bronze, 0, 25 + i * 1.7, 32 + i, 1.8, 0.1, 0.3 + i * 0.12, 0xad9379, 0xe5cfb5)
   bronze.finish()
-  return [bowl, loyola, meru, cvg]
+  // Each entrance uses local coordinates relative to its mapped frontage.
+  // Batch construction detail once and share geometry with the atlas scene.
+  const districts = []
+  // Reuse the same photographed glass door bays used along the streets.
+  function windows(root, count, width, height, z) {
+    const parts = batch(root, shops)
+    for (let i = 0; i < count; i++) {
+      const l = (i - count / 2) * width,
+        r = l + width
+      uvQuad(
+        parts,
+        [l, 0.1, z],
+        [r, 0.1, z],
+        [r, height, z],
+        [l, height, z],
+        0xffffff,
+        0.504,
+        0.755,
+        0.492,
+        0.24
+      )
+    }
+    parts.finish()
+  }
+  const white = 0xf1e6cc,
+    steel = 0x344548,
+    cedar = 0xa25d36,
+    glassBlue = 0x21637e
+  function frontage(x, z, yaw) {
+    const root = campus(x, z)
+    districts.push(root)
+    root.rotation.y = yaw
+    const mesh = batch(root, solid)
+    const slab = (x, z, w, d, base, h, col) => prism(mesh, x, z, w, d, base, base + h, col)
+    function arcade(span, depth, height, colour = steel) {
+      slab(0, depth / 2, span, depth, height, 0.22, colour)
+      slab(0, depth, span, 0.21, height - 0.27, 0.4, colour)
+      for (let j = -2; j <= 2; j++) {
+        const x = (j * (span - 1)) / 4
+        for (const v of [-0.18, 0.18]) mesh.pole(x + v, 0, depth - 0.44, 0.088, height, colour)
+        slab(x, depth / 2, 0.18, depth, height - 0.22, 0.24, colour)
+      }
+    }
+    function planter(x, z) {
+      const pot = stage(mesh, (a, r, y) => [x + sin(a) * r, y, z + cos(a) * r], 14)
+      pot([0.36, 0], [0.5, 0.64], 0xb6744e)
+      pot([0.5, 0.64], [0, 0.64], 0x4f3b31)
+      for (let i = 0; i < 28; i++) {
+        const a = i * 2.4,
+          r = 0.6 + (i % 7) * 0.05,
+          h = 1.1 + (i % 3) * 0.28
+        mesh.tri(
+          [x, 0.62, z],
+          [x + sin(a) * r, h, z + cos(a) * r],
+          [x + sin(a + 0.35) * r * 0.6, 1.1, z + cos(a + 0.35) * r * 0.6],
+          [0x405f25, 0x718832, 0x366c37][i % 3]
+        )
+      }
+    }
+    return { root, mesh, slab, arcade, planter }
+  }
+  function terrace(x, z, yaw, label, accent, bg) {
+    const { root, mesh, slab, arcade, planter } = frontage(x, z, yaw)
+    slab(0, 2, 35, 4, 0, 0.085, 0xba9b81)
+    for (let i = -17; i <= 17; i++) slab(i, 2, 0.018, 4, 0.085, 0.01, 0x876851)
+    arcade(34, 2.5, 3.34)
+    for (let j = -17; j < 17; j++) slab(j + 0.5, 1.17, 0.62, 2.7, 3.56, 0.09, cedar)
+    for (let j = -16; j <= 16; j++) slab(j, 0.64, 0.12, 0.13, 4.45, 4.6, cedar)
+    slab(0, 0.71, 16, 0.25, 5.37, 2.81, steel)
+    board(root, label, 0, 6.77, 0.86, 0, 15.86, 2.62, bg, '#fff2d6')
+    for (const u of [-13, -8, 8, 13]) {
+      const parasol = stage(mesh, (a, r, y) => [u + sin(a) * r, y, 3.8 + cos(a) * r], 16)
+      mesh.pole(u, 0.08, 3.8, 0.04, 2.78, steel)
+      parasol([0, 2.99], [1.67, 2.42], (k) => (k % 4 < 2 ? accent : white))
+      parasol([1.67, 2.42], [1.67, 2.29], (k) => (k % 4 < 2 ? accent : white))
+      parasol([0, 0.88], [0.61, 0.88], cedar)
+      parasol([0.61, 0.88], [0.61, 0.8], steel)
+      for (const side of [-1, 1]) {
+        slab(u + side * 0.83, 3.8, 0.44, 0.47, 0.48, 0.08, cedar)
+        slab(u + side * 1.05, 3.8, 0.06, 0.47, 0.54, 0.44, cedar)
+        for (const i of [-0.17, 0.17])
+          for (const j of [-0.2, 0.2])
+            slab(u + side * 0.83 + i, 3.8 + j, 0.044, 0.044, 0.08, 0.4, steel)
+      }
+    }
+    for (const u of [-16.75, -3.7, 3.7, 16.75]) planter(u, 2.87)
+    mesh.finish()
+  }
+  terrace(799, -964.4, 0.072, 'Lagar’s   RESTOBAR', 0x942b24, '#4c211d')
+  terrace(781.5, -950.8, Math.PI - 0.493, 'Civeta   CAFÉ', 0x157467, '#173a35')
+  {
+    const { root, slab, mesh, planter } = frontage(816, -964, 1.3)
+    slab(0, 0, 2, 0.62, 0, 7.3, steel)
+    for (const u of [-2.8, 2.8]) slab(u, 0, 0.22, 0.4, 0, 7.4, cedar)
+    board(root, 'Costa América', 0, 6, 0.34, 0, 6.55, 1.7, '#174354', '#fff6d9')
+    board(root, 'LAGAR’S   ·   CIVETA', 0, 4.68, 0.34, 0, 5.39, 0.72, '#ab5a31')
+    planter(-2.8, 0.56)
+    planter(2.8, 0.56)
+    mesh.finish()
+  }
+  {
+    const { root, mesh, slab, arcade, planter } = frontage(-1347.8, 433.85, 0.344)
+    arcade(42, 8, 7.25, white)
+    windows(root, 6, 6, 4.46, 1.03)
+    for (let i = -19; i <= 19; i++) {
+      slab(i, 4, 0.14, 8, 7.45, 0.3, 0x667374)
+      if (i % 2 === 0) slab(i, 8, 0.11, 0.16, 5.75, 1.5, steel)
+      slab(i, 1, 0.09, 0.12, 0.08, 5.63, steel)
+    }
+    for (let i = -2; i <= 2; i++) slab(i * 7.5, 0.82, 7.44, 0.23, 0.05, 5.62, glassBlue)
+    slab(0, 8, 40, 0.25, 5.7, 0.15, steel)
+    slab(0, 8, 26, 0.3, 8.1, 3.88, 0x155a47)
+    board(root, 'Orinokia   MALL', 0, 10, 8.2, 0, 25.5, 3.6, '#155a47')
+    for (const u of [-18, -11, 11, 18]) planter(u, 8.7)
+    // Freestanding white pylons and curved coloured fins at the mall.
+    for (const u of [-17, -11.4]) {
+      slab(u, 17, 0.96, 1.26, 0, 19.1, white)
+      slab(u, 17.7, 0.45, 0.14, 0, 18.44, 0xead9b9)
+    }
+    for (const [i, col] of [0x0a865d, 0xffb31d, 0xcd3925, 0x167db3].entries()) {
+      function arc(t, y) {
+        return [
+          -18.3 + t * 8,
+          10 + i * 1.63 + y + sin(t * 2.6 + i * 0.24) * 1.48,
+          17.92 + sin(t * 3.14) * 1.4,
+        ]
+      }
+      for (let j = 0; j < 16; j++) {
+        const a = j / 16,
+          b = (j + 1) / 16
+        mesh.quad(arc(a, 0), arc(b, 0), arc(b, 1.22), arc(a, 1.22), col)
+      }
+    }
+    mesh.finish()
+  }
+  {
+    const { root, mesh, slab, arcade, planter } = frontage(2015, -100, -2.25)
+    arcade(31, 6, 4.5, white)
+    windows(root, 5, 5.76, 3.86, 1.08)
+    slab(0, 6, 32, 0.63, 4.44, 2.91, 0x145d80)
+    board(root, 'UCAB     GUAYANA', 0, 5.95, 6.36, 0, 22, 2.56, '#115579')
+    for (let i = -2; i <= 2; i++) {
+      slab(i * 5.8, 0.8, 5.7, 0.29, 0.12, 4.18, glassBlue)
+      slab(i * 5.8, 1, 0.13, 0.13, 0.12, 4.18, white)
+    }
+    for (let i = -6; i <= 6; i++) slab(i * 2.5, 3, 0.24, 6, 4.68, 0.3, white)
+    for (const u of [-14, -5.4, 5.4, 14]) planter(u, 7.7)
+    for (const side of [-1, 1]) {
+      slab(side * 22, 6, 12, 0.56, 0, 0.8, white)
+      for (let i = 0; i < 26; i++) slab(side * (16 + i * 0.46), 6, 0.051, 0.051, 0.8, 1.12, steel)
+    }
+    mesh.finish()
+  }
+  {
+    const { root, mesh, slab, arcade, planter } = frontage(2265, 1573.2, -0.264)
+    arcade(32, 6.9, 4.4, white)
+    windows(root, 4, 7.5, 3.94, 1.4)
+    for (const [i, col] of [0x198959, white, 0xc13b36].entries()) {
+      slab((i - 1) * 10.6, 7, 10.6, 0.22, 4.11, 0.61, col)
+      mesh.pole(-19 + i * 2.6, 0, 9, 0.066, 9.7, steel)
+      slab(-18 + i * 2.6, 9, 2, 0.07, 8, 1.45, col)
+    }
+    board(root, 'Centro Ítalo Venezolano', 0, 6, 0.91, 0, 26, 2.9, '#185043')
+    for (const u of [-15, -6, 6, 15]) planter(u, 7.66)
+    slab(49, 29, 21, 40, 0.03, 0.1, white)
+    slab(49, 29, 18, 37, 0.13, 0.02, 0x149bb2)
+    for (let u = -6; u <= 6; u += 3) slab(49 + u, 29, 0.14, 35, 0.15, 0.04, 0x165b77)
+    mesh.finish()
+  }
+  return [bowl, loyola, meru, cvg, ...districts]
 }
