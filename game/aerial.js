@@ -1,308 +1,477 @@
 // Perspective projection shared by the camera, pointer picking and the label overlay.
 // At city scale the camera gradually approaches vertical to keep the pins legible.
-const AERIAL_FOV=34
-let azimuth=-.34,inclination=54,aerialMode=true
-function inFlight(){return !!scene3d?.aerial && aerialMode}
-function flightLens(){
- const t=clamp((zoomLevel-.075)/.185,0,1)
- const pitch=inclination*t*Math.PI/180,heading=azimuth*t
- const distance=innerHeight/(2*zoomLevel*Math.tan(AERIAL_FOV*Math.PI/360))
- return {distance,cp:cos(pitch),sp:sin(pitch),ca:cos(heading),sa:sin(heading)}
+const AERIAL_FOV = 34
+let azimuth = -0.34,
+  inclination = 54,
+  aerialMode = true
+function inFlight() {
+  return !!scene3d?.aerial && aerialMode
 }
-function flightProject(x,z,y=0,lens=flightLens()){
- const {distance,cp,sp,ca,sa}=lens
- const dx=x-centerX,dz=z-centerZ
- const side=ca*dx-sa*dz,depth=sa*dx+ca*dz
- const denominator=distance-depth*sp-y*cp
- if(denominator<=0)return [-1e6,-1e6]
- const scale=zoomLevel*distance/denominator
- return [innerWidth/2+side*scale,innerHeight/2+(depth*cp-y*sp)*scale]
+function flightLens() {
+  const t = clamp((zoomLevel - 0.075) / 0.185, 0, 1)
+  const pitch = (inclination * t * Math.PI) / 180,
+    heading = azimuth * t
+  const distance = innerHeight / (2 * zoomLevel * Math.tan((AERIAL_FOV * Math.PI) / 360))
+  return { distance, cp: cos(pitch), sp: sin(pitch), ca: cos(heading), sa: sin(heading) }
 }
-function flightPick(u,v,lens=flightLens()){
- const {distance,cp,sp,ca,sa}=lens
- const d=(v-innerHeight/2)/zoomLevel
- const depth=d/(cp+d*sp/distance)
- const side=(u-innerWidth/2)/zoomLevel*(1-depth*sp/distance)
- return [centerX+side*ca+depth*sa,centerZ-side*sa+depth*ca]
+function flightProject(x, z, y = 0, lens = flightLens()) {
+  const { distance, cp, sp, ca, sa } = lens
+  const dx = x - centerX,
+    dz = z - centerZ
+  const side = ca * dx - sa * dz,
+    depth = sa * dx + ca * dz
+  const denominator = distance - depth * sp - y * cp
+  if (denominator <= 0) return [-1e6, -1e6]
+  const scale = (zoomLevel * distance) / denominator
+  return [innerWidth / 2 + side * scale, innerHeight / 2 + (depth * cp - y * sp) * scale]
 }
-function setHeading(delta,tilt=0){
- azimuth+=delta
- inclination=clamp(inclination+tilt,15,61)
- refreshMap()
+function flightPick(u, v, lens = flightLens()) {
+  const { distance, cp, sp, ca, sa } = lens
+  const d = (v - innerHeight / 2) / zoomLevel
+  const depth = d / (cp + (d * sp) / distance)
+  const side = ((u - innerWidth / 2) / zoomLevel) * (1 - (depth * sp) / distance)
+  return [centerX + side * ca + depth * sa, centerZ - side * sa + depth * ca]
 }
-function flyTo(i){
- const poi=tours3D[i]
- if(!full)showMap(true)
- aerialMode=true;$('tilt').setAttribute('aria-pressed','true');normalMap();closeSearch()
- markPoint(sites[poi.site],poi.site,false)
- centerX=poi.x;centerZ=poi.z
- azimuth=poi.yaw;inclination=poi.tilt
- zoomLevel=poi.scale*Math.min(1.3,innerWidth/650,innerHeight/635)
- refreshMap()
+function setHeading(delta, tilt = 0) {
+  azimuth += delta
+  inclination = clamp(inclination + tilt, 15, 61)
+  refreshMap()
 }
-const AERIAL_TILE=480, MAX_AERIAL_TILES=36
-function createAerial({T,renderer,batch,solid,surfaces,texture,models}){
- const scene=new T.Scene(),cam=new T.PerspectiveCamera(AERIAL_FOV,1,1,50000)
- const sun=new T.DirectionalLight(0xffefd8,2.04)
- sun.position.set(-50,76,60)
- scene.add(sun,new T.HemisphereLight(0xfff7ed,0xb6cbdd,1.87))
- scene.background=new T.Color(0x94a994)
- scene.fog=new T.FogExp2(0xbcd6e1,.00023)
- for(const object of models)scene.add(object.clone())
- const terrain=$('terrain')
- // A repeating, deterministic ground pattern prevents the optical image from
- // turning into featureless pixels under a neighbourhood-level camera.
- const grain=document.createElement('canvas')
- grain.width=grain.height=128
- const ctx=grain.getContext('2d'),pixels=ctx.createImageData(128,128)
- let state=4723
- for(let i=0;i<pixels.data.length;i+=4){
-  state=Math.imul(state,1664525)+1013904223|0
-  const value=state>>>24
-  pixels.data.set([value,value,value,43],i)
- }
- ctx.putImageData(pixels,0,0)
- const cache=new Map()
- let overview=null
- const size=AERIAL_TILE
- function plane(root,w,h,x,z,y,map){
-  const mat=new T.MeshBasicMaterial({map})
-  const mesh=new T.Mesh(new T.PlaneGeometry(w,h),mat)
-  mesh.rotation.x=-Math.PI/2
-  mesh.position.set(x,y,z)
-  root.add(mesh)
-  return mesh
- }
- function makeOverview(){
-  const map=texture(3200,3200,c=>{
-   c.fillStyle='#516334';c.fillRect(0,0,3200,3200)
-   c.scale(.0625,.0625);c.translate(25600,25600)
-   const land=$('regional')
-   if(land.naturalWidth)c.drawImage(land,-25600,-25600,51200,51200)
-   c.drawImage(terrain,-13000,-11000,24000,20000)
-   c.fillStyle='#0c425bca'
-   for(const w of region.rivers){c.beginPath();for(const p of w)path(c,p);c.fill('evenodd')}
-   for(const w of city.water){
-    if(w.b[0]<-10800||w.b[1]<-8600||w.b[2]>8800||w.b[3]>6500)continue
-    c.beginPath();for(const p of w)path(c,p);c.fill('evenodd')
-   }
-   c.lineCap='round'
-   for(const [,w,bridge,p] of city.roads){
-    if(w<9)continue
-    c.strokeStyle=bridge?'#c8c2b1':'#787671'
-    c.lineWidth=w;c.beginPath();path(c,p);c.stroke()
-   }
-  })
-  return plane(scene,51200,51200,0,0,-1,map)
- }
- function makeTile(ix,iz){
-  const ox=ix*size,oz=iz*size
-  const data=near(ox+size/2,oz+size/2,size/2+85)
-  const group=new T.Group()
-  group.position.set(ox,0,oz)
-  const shell=batch(group,solid),walls=batch(group,surfaces.wall),leaves=batch(group,surfaces.foliage)
-  let seed=(ix*13781+iz*20011+9718)|0
-  const random=()=>((seed=Math.imul(1664525,seed)+1013904223|0)>>>0)/4294967296
-  const owns=(x,z)=>x>=ox&&z>=oz&&x<ox+size&&z<oz+size
-  const tx=texture(640,640,c=>{
-   c.scale(640/size,640/size);c.translate(-ox,-oz)
-   c.drawImage(terrain,-13000,-11000,24000,20000)
-   c.fillStyle='#778948b0';c.fillRect(ox,oz,size,size)
-   for(const [k,p] of data[2].sort((a,b)=>b[0]-a[0])){
-    c.fillStyle=['','#548337bf','#679842e0','#7e7d78ed','#8f88823c','#a5997d50'][k]
-    c.beginPath();path(c,p);c.fill()
-   }
-   c.fillStyle='#0c425bca'
-   for(const w of data[3]){c.beginPath();for(const ring of w)path(c,ring);c.fill('evenodd')}
-   c.lineCap='round';c.lineJoin='round'
-   for(let pass=0;pass<3;pass++){
-    for(const [,w,bridge,p] of data[0]){
-     if(w<4&&pass!==1||pass===2&&w<7)continue
-     c.strokeStyle=pass===0?'#bcb29f':pass===2?'#e7e2c6cd':w<4?'#c4bda9':bridge?'#86857e':w>7?'#4e5052':'#686664'
-     c.lineWidth=pass===0?w+2.6:pass===1?w:.42
-     if(pass===2)c.setLineDash([3.5,5])
-     c.beginPath();path(c,p);c.stroke()
-    }
-   }
-   c.setLineDash([])
-   c.fillStyle=c.createPattern(grain,'repeat')
-   c.fillRect(ox,oz,size,size)
-   // Draw roof silhouettes and walls into the ground texture once for long shadows.
-   c.fillStyle='#101d2b79'
-   for(const block of data[1]){
-    const [h,,p]=block
-    const rise=signatureBuilding(block)?(p[0]<0?60:20):h
-    const dx=rise*.64,dz=-rise*.76
-    c.beginPath()
-    for(let j=2;j<p.length;j+=2){
-     const x=p[j-2],z=p[j-1],u=p[j],v=p[j+1]
-     if((u-x)*dz-(v-z)*dx<0)continue
-     c.moveTo(x,z);c.lineTo(u,v);c.lineTo(u+dx,v+dz);c.lineTo(x+dx,z+dz);c.closePath()
-    }
-    c.fill()
-    c.save();c.translate(dx,dz);c.beginPath();path(c,p);c.fill();c.restore()
-    if(ownsBlock(block,ox,oz,size))buildBlock(block,ox,oz,{walls,solid:shell})
-   }
-   // Densify verges and parks, leaving roads, water and mapped buildings clear.
-   for(let i=0;i<1180;i++){
-    const x=ox+random()*size,z=oz+random()*size
-    if(outdoorField(x,z)||blocked(x,z,.6))continue
-    const [roads,,areas]=cell(x,z)
-    const rd=roadAt(x,z,roads)
-    if(rd.d<rd.w/2+1.5)continue
-    const green=areas.some(([k,p])=>k===1&&inside(x,z,p))
-    if(!green&&rd.d>rd.w/2+8&&random()<.76)continue
-    if(areas.some(([k,p])=>(k===2||k===3)&&inside(x,z,p)))continue
-    const h=7+random()*10,palm=rd.d<rd.w/2+6&&random()<.65
-    plant(leaves,x-ox,z-oz,h,palm,random()*3.14)
-    c.fillStyle='#13271b8a';c.beginPath();c.ellipse(x+h*.37,z-h*.48,h*.55,h*.36,-.7,0,TAU);c.fill()
-   }
-   for(const {x,z,angle,color} of parkedCars(data[2],ox,oz,size)){
-     prism(shell,x-ox,z-oz,1.9,4.35,0,1.38,0x43505a,color,angle)
-   }
-  })
-  shell.finish();walls.finish();leaves.finish()
-  const mesh=plane(group,size+.02,size+.02,size/2,size/2,0,tx)
-  // Only the inner ring needs detailed ground. Soften its outer edge over
-  // the shared orthophoto instead of exposing individual tile boundaries.
-  mesh.material.transparent=true
-  mesh.material.depthWrite=false
-  mesh.material.onBeforeCompile=shader=>{
-   shader.uniforms.mapFocus={value:focus}
-   shader.fragmentShader='uniform vec3 mapFocus;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+function flyTo(i) {
+  const poi = tours3D[i]
+  if (!full) showMap(true)
+  aerialMode = true
+  $('tilt').setAttribute('aria-pressed', 'true')
+  normalMap()
+  closeSearch()
+  markPoint(sites[poi.site], poi.site, false)
+  centerX = poi.x
+  centerZ = poi.z
+  azimuth = poi.yaw
+  inclination = poi.tilt
+  zoomLevel = poi.scale * Math.min(1.3, innerWidth / 650, innerHeight / 635)
+  refreshMap()
+}
+const AERIAL_TILE = 480,
+  MAX_AERIAL_TILES = 36
+function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) {
+  const scene = new T.Scene(),
+    cam = new T.PerspectiveCamera(AERIAL_FOV, 1, 1, 50000)
+  const sun = new T.DirectionalLight(0xffefd8, 2.04)
+  sun.position.set(-50, 76, 60)
+  scene.add(sun, new T.HemisphereLight(0xfff7ed, 0xb6cbdd, 1.87))
+  scene.background = new T.Color(0x94a994)
+  scene.fog = new T.FogExp2(0xbcd6e1, 0.00023)
+  for (const object of models) scene.add(object.clone())
+  const terrain = $('terrain')
+  // A repeating, deterministic ground pattern prevents the optical image from
+  // turning into featureless pixels under a neighbourhood-level camera.
+  const grain = document.createElement('canvas')
+  grain.width = grain.height = 128
+  const ctx = grain.getContext('2d'),
+    pixels = ctx.createImageData(128, 128)
+  let state = 4723
+  for (let i = 0; i < pixels.data.length; i += 4) {
+    state = (Math.imul(state, 1664525) + 1013904223) | 0
+    const value = state >>> 24
+    pixels.data.set([value, value, value, 43], i)
+  }
+  ctx.putImageData(pixels, 0, 0)
+  const cache = new Map()
+  let overview = null
+  const size = AERIAL_TILE
+  function plane(root, w, h, x, z, y, map) {
+    const mat = new T.MeshBasicMaterial({ map })
+    const mesh = new T.Mesh(new T.PlaneGeometry(w, h), mat)
+    mesh.rotation.x = -Math.PI / 2
+    mesh.position.set(x, y, z)
+    root.add(mesh)
+    return mesh
+  }
+  function makeOverview() {
+    const map = texture(3200, 3200, (c) => {
+      c.fillStyle = '#516334'
+      c.fillRect(0, 0, 3200, 3200)
+      c.scale(0.0625, 0.0625)
+      c.translate(25600, 25600)
+      const land = $('regional')
+      if (land.naturalWidth) c.drawImage(land, -25600, -25600, 51200, 51200)
+      c.drawImage(terrain, -13000, -11000, 24000, 20000)
+      c.fillStyle = '#0c425bca'
+      for (const w of region.rivers) {
+        c.beginPath()
+        for (const p of w) path(c, p)
+        c.fill('evenodd')
+      }
+      for (const w of city.water) {
+        if (w.b[0] < -10800 || w.b[1] < -8600 || w.b[2] > 8800 || w.b[3] > 6500) continue
+        c.beginPath()
+        for (const p of w) path(c, p)
+        c.fill('evenodd')
+      }
+      c.lineCap = 'round'
+      for (const [, w, bridge, p] of city.roads) {
+        if (w < 9) continue
+        c.strokeStyle = bridge ? '#c8c2b1' : '#787671'
+        c.lineWidth = w
+        c.beginPath()
+        path(c, p)
+        c.stroke()
+      }
+    })
+    return plane(scene, 51200, 51200, 0, 0, -1, map)
+  }
+  function makeTile(ix, iz) {
+    const ox = ix * size,
+      oz = iz * size
+    const data = near(ox + size / 2, oz + size / 2, size / 2 + 85)
+    const group = new T.Group()
+    group.position.set(ox, 0, oz)
+    const shell = batch(group, solid),
+      walls = batch(group, surfaces.wall),
+      leaves = batch(group, surfaces.foliage)
+    let seed = (ix * 13781 + iz * 20011 + 9718) | 0
+    const random = () => ((seed = (Math.imul(1664525, seed) + 1013904223) | 0) >>> 0) / 4294967296
+    const owns = (x, z) => x >= ox && z >= oz && x < ox + size && z < oz + size
+    const tx = texture(640, 640, (c) => {
+      c.scale(640 / size, 640 / size)
+      c.translate(-ox, -oz)
+      c.drawImage(terrain, -13000, -11000, 24000, 20000)
+      c.fillStyle = '#778948b0'
+      c.fillRect(ox, oz, size, size)
+      for (const [k, p] of data[2].sort((a, b) => b[0] - a[0])) {
+        c.fillStyle = ['', '#548337bf', '#679842e0', '#7e7d78ed', '#8f88823c', '#a5997d50'][k]
+        c.beginPath()
+        path(c, p)
+        c.fill()
+      }
+      c.fillStyle = '#0c425bca'
+      for (const w of data[3]) {
+        c.beginPath()
+        for (const ring of w) path(c, ring)
+        c.fill('evenodd')
+      }
+      c.lineCap = 'round'
+      c.lineJoin = 'round'
+      for (let pass = 0; pass < 3; pass++) {
+        for (const [, w, bridge, p] of data[0]) {
+          if ((w < 4 && pass !== 1) || (pass === 2 && w < 7)) continue
+          c.strokeStyle =
+            pass === 0
+              ? '#bcb29f'
+              : pass === 2
+                ? '#e7e2c6cd'
+                : w < 4
+                  ? '#c4bda9'
+                  : bridge
+                    ? '#86857e'
+                    : w > 7
+                      ? '#4e5052'
+                      : '#686664'
+          c.lineWidth = pass === 0 ? w + 2.6 : pass === 1 ? w : 0.42
+          if (pass === 2) c.setLineDash([3.5, 5])
+          c.beginPath()
+          path(c, p)
+          c.stroke()
+        }
+      }
+      c.setLineDash([])
+      c.fillStyle = c.createPattern(grain, 'repeat')
+      c.fillRect(ox, oz, size, size)
+      // Draw roof silhouettes and walls into the ground texture once for long shadows.
+      c.fillStyle = '#101d2b79'
+      for (const block of data[1]) {
+        const [h, , p] = block
+        const rise = signatureBuilding(block) ? (p[0] < 0 ? 60 : 20) : h
+        const dx = rise * 0.64,
+          dz = -rise * 0.76
+        c.beginPath()
+        for (let j = 2; j < p.length; j += 2) {
+          const x = p[j - 2],
+            z = p[j - 1],
+            u = p[j],
+            v = p[j + 1]
+          if ((u - x) * dz - (v - z) * dx < 0) continue
+          c.moveTo(x, z)
+          c.lineTo(u, v)
+          c.lineTo(u + dx, v + dz)
+          c.lineTo(x + dx, z + dz)
+          c.closePath()
+        }
+        c.fill()
+        c.save()
+        c.translate(dx, dz)
+        c.beginPath()
+        path(c, p)
+        c.fill()
+        c.restore()
+        if (ownsBlock(block, ox, oz, size)) buildBlock(block, ox, oz, { walls, solid: shell })
+      }
+      // Densify verges and parks, leaving roads, water and mapped buildings clear.
+      for (let i = 0; i < 1180; i++) {
+        const x = ox + random() * size,
+          z = oz + random() * size
+        if (outdoorField(x, z) || blocked(x, z, 0.6)) continue
+        const [roads, , areas] = cell(x, z)
+        const rd = roadAt(x, z, roads)
+        if (rd.d < rd.w / 2 + 1.5) continue
+        const green = areas.some(([k, p]) => k === 1 && inside(x, z, p))
+        if (!green && rd.d > rd.w / 2 + 8 && random() < 0.76) continue
+        if (areas.some(([k, p]) => (k === 2 || k === 3) && inside(x, z, p))) continue
+        const h = 7 + random() * 10,
+          palm = rd.d < rd.w / 2 + 6 && random() < 0.65
+        plant(leaves, x - ox, z - oz, h, palm, random() * 3.14)
+        c.fillStyle = '#13271b8a'
+        c.beginPath()
+        c.ellipse(x + h * 0.37, z - h * 0.48, h * 0.55, h * 0.36, -0.7, 0, TAU)
+        c.fill()
+      }
+      for (const { x, z, angle, color } of parkedCars(data[2], ox, oz, size)) {
+        prism(shell, x - ox, z - oz, 1.9, 4.35, 0, 1.38, 0x43505a, color, angle)
+      }
+    })
+    shell.finish()
+    walls.finish()
+    leaves.finish()
+    const mesh = plane(group, size + 0.02, size + 0.02, size / 2, size / 2, 0, tx)
+    // Only the inner ring needs detailed ground. Soften its outer edge over
+    // the shared orthophoto instead of exposing individual tile boundaries.
+    mesh.material.transparent = true
+    mesh.material.depthWrite = false
+    mesh.material.onBeforeCompile = (shader) => {
+      shader.uniforms.mapFocus = { value: focus }
+      shader.fragmentShader =
+        'uniform vec3 mapFocus;\n' +
+        shader.fragmentShader.replace(
+          '#include <map_fragment>',
+          `
     #include <map_fragment>
     float dist=length((vMapUv*vec2(480.,-480.)+mapFocus.xy));
     diffuseColor.a*=1.-smoothstep(820.,1240.,dist);
-   `)
+   `
+        )
+    }
+    const focus = new T.Vector3()
+    group.userData.focus = focus
+    scene.add(group)
+    return {
+      group,
+      dispose() {
+        scene.remove(group)
+        mesh.material.dispose()
+        tx.dispose()
+        for (const node of group.children) node.geometry.dispose()
+      },
+    }
   }
-  const focus=new T.Vector3()
-  group.userData.focus=focus
-  scene.add(group)
-  return {group,dispose(){
-   scene.remove(group);mesh.material.dispose();tx.dispose()
-   for(const node of group.children)node.geometry.dispose()
-  }}
- }
- const frustum=new T.Frustum(),clip=new T.Matrix4(),box=new T.Box3()
- function refreshTiles(){
-  const wanted=[]
-  if(zoomLevel>.145){
-   const cx=Math.floor(centerX/size),cz=Math.floor(centerZ/size)
-   frustum.setFromProjectionMatrix(clip.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
-   for(let i=cx-5;i<=cx+5;i++)for(let j=cz-5;j<=cz+5;j++){
-    const x=i*size,z=j*size
-    if(x+size<city.bounds[0]||x>city.bounds[2]||z+size<city.bounds[1]||z>city.bounds[3])continue
-    box.min.set(x-150,0,z-150);box.max.set(x+size+150,90,z+size+150)
-    if(!frustum.intersectsBox(box))continue
-    wanted.push({i,j,key:i*1000+j,dist:hyp(x+size/2-centerX,z+size/2-centerZ)})
-   }
+  const frustum = new T.Frustum(),
+    clip = new T.Matrix4(),
+    box = new T.Box3()
+  function refreshTiles() {
+    const wanted = []
+    if (zoomLevel > 0.145) {
+      const cx = Math.floor(centerX / size),
+        cz = Math.floor(centerZ / size)
+      frustum.setFromProjectionMatrix(
+        clip.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)
+      )
+      for (let i = cx - 5; i <= cx + 5; i++)
+        for (let j = cz - 5; j <= cz + 5; j++) {
+          const x = i * size,
+            z = j * size
+          if (
+            x + size < city.bounds[0] ||
+            x > city.bounds[2] ||
+            z + size < city.bounds[1] ||
+            z > city.bounds[3]
+          )
+            continue
+          box.min.set(x - 150, 0, z - 150)
+          box.max.set(x + size + 150, 90, z + size + 150)
+          if (!frustum.intersectsBox(box)) continue
+          wanted.push({
+            i,
+            j,
+            key: i * 1000 + j,
+            dist: hyp(x + size / 2 - centerX, z + size / 2 - centerZ),
+          })
+        }
+    }
+    wanted.sort((a, b) => a.dist - b.dist)
+    wanted.length = Math.min(wanted.length, MAX_AERIAL_TILES)
+    const active = new Set(wanted.map((item) => item.key))
+    for (const [key, tile] of cache) tile.group.visible = active.has(key)
+    const start = performance.now()
+    for (const { key, i, j } of wanted) {
+      if (cache.has(key)) continue
+      if (cache.size === MAX_AERIAL_TILES) {
+        const old = [...cache.keys()].find((k) => !active.has(k))
+        cache.get(old).dispose()
+        cache.delete(old)
+      }
+      cache.set(key, makeTile(i, j))
+      if (performance.now() - start >= 8) return true
+    }
+    return false
   }
-  wanted.sort((a,b)=>a.dist-b.dist)
-  wanted.length=Math.min(wanted.length,MAX_AERIAL_TILES)
-  const active=new Set(wanted.map(item=>item.key))
-  for(const [key,tile] of cache)tile.group.visible=active.has(key)
-  const start=performance.now()
-  for(const {key,i,j} of wanted){
-   if(cache.has(key))continue
-   if(cache.size===MAX_AERIAL_TILES){
-    const old=[...cache.keys()].find(k=>!active.has(k))
-    cache.get(old).dispose();cache.delete(old)
-   }
-   cache.set(key,makeTile(i,j))
-   if(performance.now()-start>=8)return true
+  function render() {
+    if (!terrain.complete || !terrain.naturalWidth || !$('regional').complete) return
+    if (!overview) overview = makeOverview()
+    const { ca, sa, cp, sp, distance } = flightLens()
+    cam.aspect = innerWidth / innerHeight
+    cam.near = Math.max(1, distance * 0.012)
+    cam.far = distance * 5 + 13000
+    cam.position.set(centerX + sa * sp * distance, cp * distance, centerZ + ca * sp * distance)
+    cam.up.set(-sa * cp, sp, -ca * cp)
+    cam.lookAt(centerX, 0, centerZ)
+    cam.updateProjectionMatrix()
+    cam.updateMatrixWorld()
+    scene.fog.density = 0.28 / distance
+    const pending = refreshTiles()
+    for (const tile of cache.values()) {
+      const { x, z } = tile.group.position
+      tile.group.userData.focus.set(x - centerX, z + size - centerZ, 0)
+    }
+    renderer.render(scene, cam)
+    if (pending) refreshMap()
+    return {
+      tiles: cache.size,
+      triangles: renderer.info.render.triangles,
+      draws: renderer.info.render.calls,
+      pending,
+    }
   }
-  return false
- }
- function render(){
-  if(!terrain.complete||!terrain.naturalWidth||!$('regional').complete)return
-  if(!overview)overview=makeOverview()
-  const {ca,sa,cp,sp,distance}=flightLens()
-  cam.aspect=innerWidth/innerHeight
-  cam.near=Math.max(1,distance*.012)
-  cam.far=distance*5+13000
-  cam.position.set(centerX+sa*sp*distance,cp*distance,centerZ+ca*sp*distance)
-  cam.up.set(-sa*cp,sp,-ca*cp)
-  cam.lookAt(centerX,0,centerZ);cam.updateProjectionMatrix();cam.updateMatrixWorld()
-  scene.fog.density=.28/distance
-  const pending=refreshTiles()
-  for(const tile of cache.values()){
-   const {x,z}=tile.group.position
-   tile.group.userData.focus.set(x-centerX,z+size-centerZ,0)
+  $('regional').addEventListener('load', refreshMap, { once: true })
+  terrain.addEventListener('load', refreshMap, { once: true })
+  return {
+    render,
+    release() {
+      for (const tile of cache.values()) tile.dispose()
+      cache.clear()
+    },
   }
-  renderer.render(scene,cam)
-  if(pending)refreshMap()
-  return {tiles:cache.size,triangles:renderer.info.render.triangles,draws:renderer.info.render.calls,pending}
- }
- $('regional').addEventListener('load',refreshMap,{once:true})
- terrain.addEventListener('load',refreshMap,{once:true})
- return {render,release(){
-  for(const tile of cache.values())tile.dispose()
-  cache.clear()
- }}
 }
 
 // Labels are screen-space controls. Geography and landmarks stay in WebGL.
-function aerialOverlay(){
- const w=innerWidth,h=innerHeight,dpr=Math.min(devicePixelRatio||1,1.6)
- if(mapCanvas.width!==Math.round(w*dpr)||mapCanvas.height!==Math.round(h*dpr)){
-  mapCanvas.width=Math.round(w*dpr);mapCanvas.height=Math.round(h*dpr)
- }
- const c=mapCanvas.getContext('2d')
- c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h)
- c.textBaseline='middle';c.textAlign='center';c.lineJoin='round'
- const lens=flightLens(),[px,py]=flightProject(target().x,target().z,1,lens)
- hitLabels=[]
- const occupied=[]
- function reserve(x,y,width,height){occupied.push([x-width/2,y-height/2,x+width/2,y+height/2])}
- for(const id of ['finder','views','mapActions','flybar','servicesMap','mapDetail','issueDesk','satellite']){
-  const el=$(id)
-  if(el.hidden)continue
-  const r=el.getBoundingClientRect();reserve(r.x+r.width/2,r.y+r.height/2,r.width+10,r.height+10)
- }
- reserve(px,py,44,42)
- positionIssues(c,reserve,px,py,w,h,zoomLevel)
- const [name,gx,gz]=waypoint()
- if(name&&hyp(gx-target().x,gz-target().z)>16&&!issueSites.includes(destination)){
-  const [u,v]=flightProject(gx,gz,3,lens)
-  if(u>0&&u<w&&v>0&&v<h){
-   reserve(u,v-13,35,42)
-   c.save();c.translate(u,v);c.fillStyle='#ff6a4b';c.strokeStyle='#fff';c.lineWidth=2
-   const pin=new Path2D('M0 0 Q-11 -11 -11 -18 A11 11 0 0 1 11 -18 Q11 -11 0 0')
-   c.fill(pin);c.stroke(pin);c.fillStyle='white';c.beginPath();c.arc(0,-18,3.5,0,TAU);c.fill()
-   c.restore()
+function aerialOverlay() {
+  const w = innerWidth,
+    h = innerHeight,
+    dpr = Math.min(devicePixelRatio || 1, 1.6)
+  if (mapCanvas.width !== Math.round(w * dpr) || mapCanvas.height !== Math.round(h * dpr)) {
+    mapCanvas.width = Math.round(w * dpr)
+    mapCanvas.height = Math.round(h * dpr)
   }
- }
- function label(point,heading=false){
-  const [title,x,z,,height=0]=point
-  const [u,v]=flightProject(x,z,height,lens)
-  if(u<5||v<10||u>w-5||v>h-12)return
-  c.font=(heading?'950 16px':'850 13px')+' Nunito,Arial'
-  const width=c.measureText(title).width+24,left=u-width/2,right=u+width/2
-  if(left<4||right>w-4||occupied.some(([l,t,r,b])=>l<right&&r>left&&t<v+19&&b>v-19))return
-  reserve(u,v,width,38)
-  c.strokeStyle='#122029bd';c.lineWidth=4
-  c.strokeText(title,u,v);c.fillStyle=heading?'#fff3c5':'#ffffff';c.fillText(title,u,v)
-  hitLabels.push([left,v-18,right,v+18,point,-2])
- }
- if(zoomLevel>.115){
-  for(const p of [['CTE Cachamay',3714,-1843,'park',49],['Colegio Loyola Gumilla',2032,-426,'school',62],
-    ['Hotel Plaza Merú',-798,113,'hotel',70],['Plaza Monumental CVG',-845,340,'park',14],
-    ['Plaza del Hierro',-50,54,'park',8],['Orinokia Mall',-1250,380,'market',22],
-    ['Torre Caura',175,107,'building',48],['Parque La Llovizna',6147,-1930,'park',18],
-    ['Parque Cachamay',3210,-1140,'park',13]])label(p,true)
-  if(zoomLevel<.48)for(const p of districts)label(p)
-  if(zoomLevel>1.9)for(const p of sortedPlaces)if(p[3]!=='building')label(p)
- }else{
-  label(['Puerto Ordaz',-840,-1900,'district'],true)
-  label(['Río Orinoco',-4600,-5310,'district'])
-  label(['Río Caroní',5350,220,'district'])
- }
- c.beginPath();c.arc(px,py,15,0,TAU);c.fillStyle='#289bf468';c.fill()
- c.beginPath();c.arc(px,py,7,0,TAU);c.fillStyle='#2085f3';c.fill()
- c.lineWidth=3;c.strokeStyle='white';c.stroke()
+  const c = mapCanvas.getContext('2d')
+  c.setTransform(dpr, 0, 0, dpr, 0, 0)
+  c.clearRect(0, 0, w, h)
+  c.textBaseline = 'middle'
+  c.textAlign = 'center'
+  c.lineJoin = 'round'
+  const lens = flightLens(),
+    [px, py] = flightProject(target().x, target().z, 1, lens)
+  hitLabels = []
+  const occupied = []
+  function reserve(x, y, width, height) {
+    occupied.push([x - width / 2, y - height / 2, x + width / 2, y + height / 2])
+  }
+  for (const id of [
+    'finder',
+    'views',
+    'mapActions',
+    'flybar',
+    'servicesMap',
+    'mapDetail',
+    'issueDesk',
+    'satellite',
+  ]) {
+    const el = $(id)
+    if (el.hidden) continue
+    const r = el.getBoundingClientRect()
+    reserve(r.x + r.width / 2, r.y + r.height / 2, r.width + 10, r.height + 10)
+  }
+  reserve(px, py, 44, 42)
+  positionIssues(c, reserve, px, py, w, h, zoomLevel)
+  const [name, gx, gz] = waypoint()
+  if (name && hyp(gx - target().x, gz - target().z) > 16 && !issueSites.includes(destination)) {
+    const [u, v] = flightProject(gx, gz, 3, lens)
+    if (u > 0 && u < w && v > 0 && v < h) {
+      reserve(u, v - 13, 35, 42)
+      c.save()
+      c.translate(u, v)
+      c.fillStyle = '#ff6a4b'
+      c.strokeStyle = '#fff'
+      c.lineWidth = 2
+      const pin = new Path2D('M0 0 Q-11 -11 -11 -18 A11 11 0 0 1 11 -18 Q11 -11 0 0')
+      c.fill(pin)
+      c.stroke(pin)
+      c.fillStyle = 'white'
+      c.beginPath()
+      c.arc(0, -18, 3.5, 0, TAU)
+      c.fill()
+      c.restore()
+    }
+  }
+  function label(point, heading = false) {
+    const [title, x, z, , height = 0] = point
+    const [u, v] = flightProject(x, z, height, lens)
+    if (u < 5 || v < 10 || u > w - 5 || v > h - 12) return
+    c.font = (heading ? '950 16px' : '850 13px') + ' Nunito,Arial'
+    const width = c.measureText(title).width + 24,
+      left = u - width / 2,
+      right = u + width / 2
+    if (
+      left < 4 ||
+      right > w - 4 ||
+      occupied.some(([l, t, r, b]) => l < right && r > left && t < v + 19 && b > v - 19)
+    )
+      return
+    reserve(u, v, width, 38)
+    c.strokeStyle = '#122029bd'
+    c.lineWidth = 4
+    c.strokeText(title, u, v)
+    c.fillStyle = heading ? '#fff3c5' : '#ffffff'
+    c.fillText(title, u, v)
+    hitLabels.push([left, v - 18, right, v + 18, point, -2])
+  }
+  if (zoomLevel > 0.115) {
+    for (const p of [
+      ['CTE Cachamay', 3714, -1843, 'park', 49],
+      ['Colegio Loyola Gumilla', 2032, -426, 'school', 62],
+      ['Hotel Plaza Merú', -798, 113, 'hotel', 70],
+      ['Plaza Monumental CVG', -845, 340, 'park', 14],
+      ['Plaza del Hierro', -50, 54, 'park', 8],
+      ['Orinokia Mall', -1250, 380, 'market', 22],
+      ['Torre Caura', 175, 107, 'building', 48],
+      ['Parque La Llovizna', 6147, -1930, 'park', 18],
+      ['Parque Cachamay', 3210, -1140, 'park', 13],
+    ])
+      label(p, true)
+    if (zoomLevel < 0.48) for (const p of districts) label(p)
+    if (zoomLevel > 1.9) for (const p of sortedPlaces) if (p[3] !== 'building') label(p)
+  } else {
+    label(['Puerto Ordaz', -840, -1900, 'district'], true)
+    label(['Río Orinoco', -4600, -5310, 'district'])
+    label(['Río Caroní', 5350, 220, 'district'])
+  }
+  c.beginPath()
+  c.arc(px, py, 15, 0, TAU)
+  c.fillStyle = '#289bf468'
+  c.fill()
+  c.beginPath()
+  c.arc(px, py, 7, 0, TAU)
+  c.fillStyle = '#2085f3'
+  c.fill()
+  c.lineWidth = 3
+  c.strokeStyle = 'white'
+  c.stroke()
 }
-function drawStats(info,kind){
- if(!info||$('perf').hidden)return
- const units=lang==='es'?['sectores','llamadas','triángulos']:['tiles','draws','tris']
- $('perf').textContent=[kind, info.tiles+' '+units[0],info.draws+' '+units[1],Math.round(info.triangles/1000)+'k '+units[2]].join(' · ')
+function drawStats(info, kind) {
+  if (!info || $('perf').hidden) return
+  const units = lang === 'es' ? ['sectores', 'llamadas', 'triángulos'] : ['tiles', 'draws', 'tris']
+  $('perf').textContent = [
+    kind,
+    info.tiles + ' ' + units[0],
+    info.draws + ' ' + units[1],
+    Math.round(info.triangles / 1000) + 'k ' + units[2],
+  ].join(' · ')
 }

@@ -1,18 +1,47 @@
-"""Create one portable, network-free HTML build using the committed game assets."""
+"""Bundle all game resources in a deterministic, offline HTML document."""
+import base64
+import re
+import sys
 from pathlib import Path
-import re,base64,sys
-base=Path(__file__).resolve().parent.parent/'game'
-def data(file,kind):
- return 'data:'+kind+';base64,'+base64.b64encode((base/file).read_bytes()).decode()
-def include(match):
- payload=(base/match[1]).read_text()
- return '<script>\n'+payload.replace('</script','<\\/script')+'\n</script>'
-page=(base/'index.html').read_text()
-css=(base/'style.css').read_text().replace('url(nunito.ttf)','url('+data('nunito.ttf','font/ttf')+')').replace('url(people.webp)','url('+data('people.webp','image/webp')+')')
-page=page.replace('<link rel="stylesheet" href="style.css">','<style>'+css+'</style>')
-page=re.sub(r'src="(textures/[a-z]+[.]webp)"',lambda m:'src="'+data(m[1],'image/webp')+'"',page)
-page=re.sub(r'<script src="([^"]+)"></script>',include,page)
-for f in ['OFL.txt','vendor/THREE-LICENSE.txt']:
- page=page.replace('</body>','<!--\n'+(base/f).read_text()+'\n-->\n</body>')
-assert '<script src=' not in page
-Path(sys.argv[1]).write_text(page)
+
+GAME = Path(__file__).resolve().parents[1] / "game"
+LIMIT = 11 * 1024 * 1024
+TYPES = {".webp": "image/webp", ".ttf": "font/ttf"}
+
+
+def data(name):
+    path = GAME / name
+    encoded = base64.b64encode(path.read_bytes()).decode("ascii")
+    return f"data:{TYPES[path.suffix]};base64,{encoded}"
+
+
+def script(match):
+    content = (GAME / match[1]).read_text(encoding="utf-8")
+    return "<script>\n" + content.replace("</script", r"<\/script") + "\n</script>"
+
+
+def build():
+    page = (GAME / "index.html").read_text(encoding="utf-8")
+    css = (GAME / "style.css").read_text(encoding="utf-8")
+    css = re.sub(r"""url\(['"]?([-\w./]+)['"]?\)""", lambda m: f"url({data(m[1])})", css)
+    page = re.sub(r'<link rel="stylesheet" href="style.css"\s*/?>', lambda _: f"<style>{css}</style>", page)
+    page = re.sub(r'src="(textures/[\w-]+\.webp)"', lambda m: f'src="{data(m[1])}"', page)
+    page = re.sub(r'<script src="([^"]+)"></script>', script, page)
+    for name in ("OFL.txt", "vendor/THREE-LICENSE.txt"):
+        license_text = (GAME / name).read_text(encoding="utf-8")
+        page = page.replace("</body>", f"<!--\n{license_text}\n-->\n</body>")
+    if '<link rel="stylesheet"' in page or re.search(r'<(?:script|img)\b[^>]*\bsrc="(?!data:)', page):
+        raise ValueError("Unbundled resource in release HTML")
+    if re.search(r"url\((?!data:)", css) or "<style>" not in page:
+        raise ValueError("Unbundled CSS resource")
+    payload = page.encode("utf-8")
+    if len(payload) > LIMIT:
+        raise ValueError(f"Offline build exceeds {LIMIT} byte budget")
+    return payload
+
+
+if __name__ == "__main__":
+    destination = Path(sys.argv[1])
+    artifact = build()
+    destination.write_bytes(artifact)
+    print(f"{destination.name}  {len(artifact):,} bytes")

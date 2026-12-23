@@ -1,64 +1,93 @@
 // Derive bays once per mapped parking polygon. Use the longest edge as its axis,
 // so adjacent tiles and both cameras agree about the orientation of each row.
 const parkingLots = new WeakMap()
-const paintColors=[0xd8d8d4,0x92969b,0xf3f2e9,0x406187,0xefefee,0xbb4341,0x546064,0xbea587]
-function parkingBays(area){
- if(parkingLots.has(area))return parkingLots.get(area)
- const [,p]=area
- const [l,t,r,b]=area.b
- const bays=[]
- parkingLots.set(area,bays)
- // Airfield aprons share the same source category as parking lots.
- if((r-l)*(b-t)>180000)return bays
- let longest=0,c=0,s=0
- for(let i=2;i<p.length;i+=2){
-  const dx=p[i]-p[i-2],dz=p[i+1]-p[i-1],d=hyp(dx,dz)
-  if(d>longest){longest=d;c=dx/d;s=dz/d}
- }
- if(longest<4)return bays
- let u0=Infinity,v0=Infinity,u1=-Infinity,v1=-Infinity
- for(let i=0;i<p.length;i+=2){
-  const u=c*p[i]+s*p[i+1],v=c*p[i+1]-s*p[i]
-  u0=Math.min(u0,u);v0=Math.min(v0,v);u1=Math.max(u1,u);v1=Math.max(v1,v)
- }
- const rows=Math.max(1,Math.floor((v1-v0)/7.5))
- const angle=atan2(s,c)
- let seed=Math.round(l*117+t*73)
- const rand=()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296
- for(let row=0;row<rows;row++){
-  const v=v0+(row+.5)*(v1-v0)/rows
-  for(let u=u0+1.8;u<u1-1.35;u+=3.25){
-   if(rand()>.57)continue
-   const x=c*u-s*v,z=s*u+c*v
-   if(!inside(x,z,p)||!inside(x-s*2.35,z+c*2.35,p)||!inside(x+s*2.35,z-c*2.35,p))continue
-   if(blocked(x,z,2)||outdoorField(x,z))continue
-   const rd=roadAt(x,z)
-   if(rd.d<rd.w/2+2.55)continue
-   if(Object.values(approaches).some(([px,pz])=>hyp(x-px,z-pz)<5))continue
-   bays.push({x,z,angle:angle+(rand()<.5?Math.PI:0),color:paintColors[Math.floor(rand()*paintColors.length)]})
+const paintColors = [0xd8d8d4, 0x92969b, 0xf3f2e9, 0x406187, 0xefefee, 0xbb4341, 0x546064, 0xbea587]
+function parkingBays(area) {
+  if (parkingLots.has(area)) return parkingLots.get(area)
+  const [, p] = area
+  const [l, t, r, b] = area.b
+  const bays = []
+  parkingLots.set(area, bays)
+  // Airfield aprons share the same source category as parking lots.
+  if ((r - l) * (b - t) > 180000) return bays
+  let longest = 0,
+    c = 0,
+    s = 0
+  for (let i = 2; i < p.length; i += 2) {
+    const dx = p[i] - p[i - 2],
+      dz = p[i + 1] - p[i - 1],
+      d = hyp(dx, dz)
+    if (d > longest) {
+      longest = d
+      c = dx / d
+      s = dz / d
+    }
   }
- }
- return bays
+  if (longest < 4) return bays
+  let u0 = Infinity,
+    v0 = Infinity,
+    u1 = -Infinity,
+    v1 = -Infinity
+  for (let i = 0; i < p.length; i += 2) {
+    const u = c * p[i] + s * p[i + 1],
+      v = c * p[i + 1] - s * p[i]
+    u0 = Math.min(u0, u)
+    v0 = Math.min(v0, v)
+    u1 = Math.max(u1, u)
+    v1 = Math.max(v1, v)
+  }
+  const rows = Math.max(1, Math.floor((v1 - v0) / 7.5))
+  const angle = atan2(s, c)
+  let seed = Math.round(l * 117 + t * 73)
+  const rand = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) | 0) >>> 0) / 4294967296
+  for (let row = 0; row < rows; row++) {
+    const v = v0 + ((row + 0.5) * (v1 - v0)) / rows
+    for (let u = u0 + 1.8; u < u1 - 1.35; u += 3.25) {
+      if (rand() > 0.57) continue
+      const x = c * u - s * v,
+        z = s * u + c * v
+      if (
+        !inside(x, z, p) ||
+        !inside(x - s * 2.35, z + c * 2.35, p) ||
+        !inside(x + s * 2.35, z - c * 2.35, p)
+      )
+        continue
+      if (blocked(x, z, 2) || outdoorField(x, z)) continue
+      const rd = roadAt(x, z)
+      if (rd.d < rd.w / 2 + 2.55) continue
+      if (Object.values(approaches).some(([px, pz]) => hyp(x - px, z - pz) < 5)) continue
+      bays.push({
+        x,
+        z,
+        angle: angle + (rand() < 0.5 ? Math.PI : 0),
+        color: paintColors[Math.floor(rand() * paintColors.length)],
+      })
+    }
+  }
+  return bays
 }
-function parkedCars(areas,ox,oz,size){
- const result=[]
- for(const area of areas){
-  if(area[0]!==3)continue
-  for(const bay of parkingBays(area)){
-   if(bay.x>=ox&&bay.z>=oz&&bay.x<ox+size&&bay.z<oz+size)result.push(bay)
+function parkedCars(areas, ox, oz, size) {
+  const result = []
+  for (const area of areas) {
+    if (area[0] !== 3) continue
+    for (const bay of parkingBays(area)) {
+      if (bay.x >= ox && bay.z >= oz && bay.x < ox + size && bay.z < oz + size) result.push(bay)
+    }
   }
- }
- return result
+  return result
 }
-function parkedAt(x,z,radius){
- for(const area of cell(x,z)[2]){
-  if(area[0]!==3||!touches(x,z,area.b,radius))continue
-  for(const bay of parkingBays(area)){
-   const dx=x-bay.x,dz=z-bay.z
-   if(Math.abs(dx)>4||Math.abs(dz)>4)continue
-   const c=cos(bay.angle),s=sin(bay.angle)
-   if(Math.abs(c*dx+s*dz)<1+radius&&Math.abs(c*dz-s*dx)<2.2+radius)return true
+function parkedAt(x, z, radius) {
+  for (const area of cell(x, z)[2]) {
+    if (area[0] !== 3 || !touches(x, z, area.b, radius)) continue
+    for (const bay of parkingBays(area)) {
+      const dx = x - bay.x,
+        dz = z - bay.z
+      if (Math.abs(dx) > 4 || Math.abs(dz) > 4) continue
+      const c = cos(bay.angle),
+        s = sin(bay.angle)
+      if (Math.abs(c * dx + s * dz) < 1 + radius && Math.abs(c * dz - s * dx) < 2.2 + radius)
+        return true
+    }
   }
- }
- return false
+  return false
 }

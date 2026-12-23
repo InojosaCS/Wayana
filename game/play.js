@@ -1,104 +1,238 @@
-let lastAngle=0,lastPrompt='',flatStamp=0,drag,timeout,elapsed=0,last=0,lastMap=0,lastHUD=0,fps=60
-function notice(s){clearTimeout(timeout);$('toast').textContent=tr(s);$('toast').className='show';timeout=setTimeout(()=>$('toast').className='',3000)}
-function render(){
- updateMapUI()
- $('stat').innerHTML=`<button onclick="stats()">${dateName(g.q)}</button><button onclick="stats()">${icon('Budget',23)} $${g.money}M</button><button onclick="goals()">${icon('Approval',22)} ${g.s[5]}%</button>`
- $('mission').innerHTML=`<button onclick="story()">${portrait(stories[g.q][1])}<span><small>${g.done?'Election':g.choice>=0?'Mayor’s office':'Council vote　·　F'}</small>${g.done?'Your results':g.choice>=0?'Quarterly report':stories[g.q][2]}</span></button>`
- $('controls').innerHTML=`<button onclick="showIssues()"><kbd>I</kbd> Issues</button><button onclick="office()"><kbd>B</kbd> City hall</button><button onclick="politics()"><kbd>P</kbd> Politics${!g.done&&g.choice<0&&initPol(g).act!==g.q?'<i class="dot"></i>':''}</button><button onclick="help()"><kbd>H</kbd> Controls</button>`
- $('mission').innerHTML+=!g.done&&g.choice<0?`<button class="field" onclick="politics()">${protest(g)?'Protest':initPol(g).visit===g.q?'Canvassed':'Campaign'} · ${sites[tours[g.q]][0]}</button>`:''
- for(let id of ['mission','stat','controls'])translate($(id))
- updateHud()
+let lastAngle = 0,
+  lastPrompt = '',
+  flatStamp = 0,
+  drag,
+  timeout,
+  elapsed = 0,
+  last = 0,
+  lastMap = 0,
+  lastHUD = 0,
+  fps = 60
+function notice(s) {
+  clearTimeout(timeout)
+  $('toast').textContent = tr(s)
+  $('toast').className = 'show'
+  timeout = setTimeout(() => ($('toast').className = ''), 3000)
 }
-function office(){
- modal('Mayor’s office · $'+g.money+'M','City hall',`<p>One optional project per quarter before the vote. Each costs $4M.</p>${sectors.map((s,i)=>`<button class="choice" data-act="project${i}"><strong>${s} · ${works[i][0]} <b>${g.s[i]}%</b></strong></button>`).join('')}`+primary('Council vote','story')+primary('Your mandate','goals')+primary('Decision log','log'),0)
+function render() {
+  updateMapUI()
+  $('stat').innerHTML =
+    `<button onclick="stats()">${dateName(g.q)}</button><button onclick="stats()">${icon('Budget', 23)} $${g.money}M</button><button onclick="goals()">${icon('Approval', 22)} ${g.s[5]}%</button>`
+  $('mission').innerHTML =
+    `<button onclick="story()">${portrait(stories[g.q][1])}<span><small>${g.done ? 'Election' : g.choice >= 0 ? 'Mayor’s office' : 'Council vote　·　F'}</small>${g.done ? 'Your results' : g.choice >= 0 ? 'Quarterly report' : stories[g.q][2]}</span></button>`
+  $('controls').innerHTML =
+    `<button onclick="showIssues()"><kbd>I</kbd> Issues</button><button onclick="office()"><kbd>B</kbd> City hall</button><button onclick="politics()"><kbd>P</kbd> Politics${!g.done && g.choice < 0 && initPol(g).act !== g.q ? '<i class="dot"></i>' : ''}</button><button onclick="help()"><kbd>H</kbd> Controls</button>`
+  $('mission').innerHTML +=
+    !g.done && g.choice < 0
+      ? `<button class="field" onclick="politics()">${protest(g) ? 'Protest' : initPol(g).visit === g.q ? 'Canvassed' : 'Campaign'} · ${sites[tours[g.q]][0]}</button>`
+      : ''
+  for (let id of ['mission', 'stat', 'controls']) translate($(id))
+  updateHud()
 }
-function help(){modal('Free roam · '+Math.round(fps)+' FPS','Street controls',`<p>W / S to move or reverse. A / D to steer. Hold Shift to run. Drag to look around.</p><p>E to enter or leave your car. Space brakes. R brings your car to a nearby road.</p><p>Meet residents on foot within 135 m of a campaign stop. Use P for your next stop and the yellow waypoint. The dashed line shows direction, not a driving route.</p><p>Press M or tap Map and Street to switch views. Search for a place or tap the map to set a waypoint. V changes the street camera.</p><p>Drag to pan. Right-drag to rotate or tilt. Q and E rotate the aerial view. Use 2D for the road map. G saves a photo. F3 shows rendering statistics.</p><p>B opens City Hall. P opens politics. F answers the council call. I shows all five city issues.</p><button class="choice" onclick="toggleView();popup.close()">Switch camera</button><button class="choice" onclick="relocate(target().x,target().z);popup.close()">Call car</button>`)}
-function toggleView(){overhead=!overhead;resize()}
-function updateHud(){
- let p=target();at=nearest(p.x,p.z)
- let r=roadAt(p.x,p.z,cell(p.x,p.z)[0],0,true);road=r.d<65?r.name:sites[at][3]
- $('street').textContent=road
- let d=waypoint()
- dist=hyp(p.x-d[1],p.z-d[2])
- let close=hyp(player.x-car.x,player.z-car.z)<6,txt=driving?'Exit car':close?'Drive car':'Call car'
- let html=`${driving?'<b>'+Math.round(Math.abs(speed)*3.6)+' km/h</b>':''}<button onclick="${driving||close?'drive()':'relocate(player.x,player.z)'}"><kbd>${driving||close?'E':'R'}</kbd>${tr(txt)}</button>`
- if(!driving&&distanceToStop()<=135&&initPol(g).visit!==g.q&&g.choice<0)html+=`<button class="meet" onclick="politics()"><kbd>P</kbd>${tr("Meet residents")}</button>`
- if(lastPrompt!==html){$('context').innerHTML=html;lastPrompt=html}
- let badge=$('waypoint')
- badge.textContent=(d[0]||tr('Car'))+' · '+metric(dist)
- badge.hidden=dist<16
- $('radar').title=destination===-3?tr('City map'):sites[at][3]+' · '+(d[0]||tr('Car'))+' '+metric(dist)
+function office() {
+  modal(
+    'Mayor’s office · $' + g.money + 'M',
+    'City hall',
+    `<p>One optional project per quarter before the vote. Each costs $4M.</p>${sectors.map((s, i) => `<button class="choice" data-act="project${i}"><strong>${s} · ${works[i][0]} <b>${g.s[i]}%</b></strong></button>`).join('')}` +
+      primary('Council vote', 'story') +
+      primary('Your mandate', 'goals') +
+      primary('Decision log', 'log'),
+    0
+  )
 }
-function resetStreet(){Object.assign(player,{x:-65,z:-24,a:1.23});Object.assign(car,{x:-61,z:-27.95,a:1.23});destination=0;customPoint=null;driving=false;stop();savePosition()}
-function savePosition(){try{localStorage.setItem('pzo.pos',JSON.stringify({car,player,driving,destination,customPoint}))}catch{}}
-try{let pos=JSON.parse(localStorage.getItem('pzo.pos'));if(pos){Object.assign(car,pos.car);Object.assign(player,pos.player);driving=pos.driving;customPoint=pos.customPoint||null;destination=pos.destination===-2&&!customPoint?0:pos.destination}}catch{}
-setInterval(savePosition,4000);addEventListener('pagehide',savePosition)
-for(let c of [$('flat'),$('world')]){
- c.onpointerdown=e=>{drag=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId)}
- c.onpointermove=e=>{if(!drag)return;let dx=e.clientX-drag[0],dy=e.clientY-drag[1];drag=[e.clientX,e.clientY]
- viewYaw-=dx*.006}
- c.onpointerup=c.onpointercancel=()=>drag=null
+function help() {
+  modal(
+    'Free roam · ' + Math.round(fps) + ' FPS',
+    'Street controls',
+    `<p>W / S to move or reverse. A / D to steer. Hold Shift to run. Drag to look around.</p><p>E to enter or leave your car. Space brakes. R brings your car to a nearby road.</p><p>Meet residents on foot within 135 m of a campaign stop. Use P for your next stop and the yellow waypoint. The dashed line shows direction, not a driving route.</p><p>Press M or tap Map and Street to switch views. Search for a place or tap the map to set a waypoint. V changes the street camera.</p><p>Drag to pan. Right-drag to rotate or tilt. Q and E rotate the aerial view. Use 2D for the road map. G saves a photo. F3 shows rendering statistics.</p><p>B opens City Hall. P opens politics. F answers the council call. I shows all five city issues.</p><button class="choice" onclick="toggleView();popup.close()">Switch camera</button><button class="choice" onclick="relocate(target().x,target().z);popup.close()">Call car</button>`
+  )
 }
-addEventListener('keydown',e=>{
- if(popup.open||e.metaKey||e.ctrlKey||e.altKey)return
- const k=e.code
- if(e.target===$('search'))return
- if(k==='Space'||k.startsWith('Arrow'))e.preventDefault()
- if(e.repeat)return
- if(k==='KeyG'){savePhoto();return}
- if(k==='F3'){e.preventDefault();$('perf').hidden=!$('perf').hidden;refreshMap();return}
- if(k==='KeyI')return full&&issueView?showMap(false):showIssues()
- if(k==='KeyM'||full&&k==='Escape')return showMap(!full)
- if(full){
-  if(inFlight()&&(k==='KeyQ'||k==='KeyE'))setHeading(k==='KeyQ'?-.3:.3)
-  if(k==='Equal'||k==='NumpadAdd')mapZoom(1.5)
-  if(k==='Minus'||k==='NumpadSubtract')mapZoom(1/1.5)
-  if(k.startsWith('Arrow'))panMap(95*((k==='ArrowRight')-(k==='ArrowLeft')),95*((k==='ArrowDown')-(k==='ArrowUp')))
-  return
- }
- keys[k]=true
- const actions={KeyE:drive,KeyH:help,KeyR:()=>relocate(target().x,target().z),KeyF:story,KeyB:office,KeyP:politics,KeyV:toggleView,Escape:settings}
- actions[k]?.()
+function toggleView() {
+  overhead = !overhead
+  resize()
+}
+function updateHud() {
+  let p = target()
+  at = nearest(p.x, p.z)
+  let r = roadAt(p.x, p.z, cell(p.x, p.z)[0], 0, true)
+  road = r.d < 65 ? r.name : sites[at][3]
+  $('street').textContent = road
+  let d = waypoint()
+  dist = hyp(p.x - d[1], p.z - d[2])
+  let close = hyp(player.x - car.x, player.z - car.z) < 6,
+    txt = driving ? 'Exit car' : close ? 'Drive car' : 'Call car'
+  let html = `${driving ? '<b>' + Math.round(Math.abs(speed) * 3.6) + ' km/h</b>' : ''}<button onclick="${driving || close ? 'drive()' : 'relocate(player.x,player.z)'}"><kbd>${driving || close ? 'E' : 'R'}</kbd>${tr(txt)}</button>`
+  if (!driving && distanceToStop() <= 135 && initPol(g).visit !== g.q && g.choice < 0)
+    html += `<button class="meet" onclick="politics()"><kbd>P</kbd>${tr('Meet residents')}</button>`
+  if (lastPrompt !== html) {
+    $('context').innerHTML = html
+    lastPrompt = html
+  }
+  let badge = $('waypoint')
+  badge.textContent = (d[0] || tr('Car')) + ' · ' + metric(dist)
+  badge.hidden = dist < 16
+  $('radar').title =
+    destination === -3
+      ? tr('City map')
+      : sites[at][3] + ' · ' + (d[0] || tr('Car')) + ' ' + metric(dist)
+}
+function resetStreet() {
+  Object.assign(player, { x: -65, z: -24, a: 1.23 })
+  Object.assign(car, { x: -61, z: -27.95, a: 1.23 })
+  destination = 0
+  customPoint = null
+  driving = false
+  stop()
+  savePosition()
+}
+function savePosition() {
+  try {
+    localStorage.setItem(
+      'pzo.pos',
+      JSON.stringify({ car, player, driving, destination, customPoint })
+    )
+  } catch {}
+}
+try {
+  let pos = JSON.parse(localStorage.getItem('pzo.pos'))
+  if (pos) {
+    Object.assign(car, pos.car)
+    Object.assign(player, pos.player)
+    driving = pos.driving
+    customPoint = pos.customPoint || null
+    destination = pos.destination === -2 && !customPoint ? 0 : pos.destination
+  }
+} catch {}
+setInterval(savePosition, 4000)
+addEventListener('pagehide', savePosition)
+for (let c of [$('flat'), $('world')]) {
+  c.onpointerdown = (e) => {
+    drag = [e.clientX, e.clientY]
+    c.setPointerCapture(e.pointerId)
+  }
+  c.onpointermove = (e) => {
+    if (!drag) return
+    let dx = e.clientX - drag[0],
+      dy = e.clientY - drag[1]
+    drag = [e.clientX, e.clientY]
+    viewYaw -= dx * 0.006
+  }
+  c.onpointerup = c.onpointercancel = () => (drag = null)
+}
+addEventListener('keydown', (e) => {
+  if (popup.open || e.metaKey || e.ctrlKey || e.altKey) return
+  const k = e.code
+  if (e.target === $('search')) return
+  if (k === 'Space' || k.startsWith('Arrow')) e.preventDefault()
+  if (e.repeat) return
+  if (k === 'KeyG') {
+    savePhoto()
+    return
+  }
+  if (k === 'F3') {
+    e.preventDefault()
+    $('perf').hidden = !$('perf').hidden
+    refreshMap()
+    return
+  }
+  if (k === 'KeyI') return full && issueView ? showMap(false) : showIssues()
+  if (k === 'KeyM' || (full && k === 'Escape')) return showMap(!full)
+  if (full) {
+    if (inFlight() && (k === 'KeyQ' || k === 'KeyE')) setHeading(k === 'KeyQ' ? -0.3 : 0.3)
+    if (k === 'Equal' || k === 'NumpadAdd') mapZoom(1.5)
+    if (k === 'Minus' || k === 'NumpadSubtract') mapZoom(1 / 1.5)
+    if (k.startsWith('Arrow'))
+      panMap(
+        95 * ((k === 'ArrowRight') - (k === 'ArrowLeft')),
+        95 * ((k === 'ArrowDown') - (k === 'ArrowUp'))
+      )
+    return
+  }
+  keys[k] = true
+  const actions = {
+    KeyE: drive,
+    KeyH: help,
+    KeyR: () => relocate(target().x, target().z),
+    KeyF: story,
+    KeyB: office,
+    KeyP: politics,
+    KeyV: toggleView,
+    Escape: settings,
+  }
+  actions[k]?.()
 })
-addEventListener('keyup',e=>keys[e.code]=false);addEventListener('blur',stop)
-document.querySelectorAll('[data-move]').forEach(b=>{
- b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[b.dataset.move]=true}
- b.onpointercancel=b.onpointerup=()=>keys[b.dataset.move]=false
+addEventListener('keyup', (e) => (keys[e.code] = false))
+addEventListener('blur', stop)
+document.querySelectorAll('[data-move]').forEach((b) => {
+  b.onpointerdown = (e) => {
+    b.setPointerCapture(e.pointerId)
+    keys[b.dataset.move] = true
+  }
+  b.onpointercancel = b.onpointerup = () => (keys[b.dataset.move] = false)
 })
-function resize(){
- $('flat').width=innerWidth;$('flat').height=innerHeight
- $('flat').hidden=!!scene3d&&!overhead
- if(scene3d)scene3d.resize()
- if(full&&issueView)fitIssues()
- refreshMap()
+function resize() {
+  $('flat').width = innerWidth
+  $('flat').height = innerHeight
+  $('flat').hidden = !!scene3d && !overhead
+  if (scene3d) scene3d.resize()
+  if (full && issueView) fitIssues()
+  refreshMap()
 }
-addEventListener('resize',resize)
-function frame(ms){
- requestAnimationFrame(frame)
- let raw=(ms-last)*.001,dt=Math.min(.06,raw);if(dt<.012)return;last=ms
- if(full||popup.open||document.hidden)return
- elapsed+=dt;fps+=.04*(1/Math.max(.001,raw)-fps)
- let sub=Math.ceil(dt/.014);for(let i=0;i<sub;i++)tick(dt/sub)
- let p=target()
- if(ms-lastHUD>160){updateHud();lastHUD=ms}
- if(ms-lastMap>85&&(moving||Math.abs(target().a-lastAngle)>.001||ms-lastMap>650)){
- lastAngle=target().a
- drawMap($('mini'),p.x,p.z,driving?.63:1.5,'mini');lastMap=ms
- }
- if(!scene3d||overhead){if(!$('perf').hidden)$('perf').textContent='2D';if(moving||ms-flatStamp>85){drawMap($('flat'),p.x,p.z,driving?3:7,'street');flatStamp=ms}}
- else {
-  scene3d.draw(dt,ms)
-  if(!$('perf').hidden&&ms===lastHUD)drawStats(scene3d.metrics(),Math.round(fps)+' FPS')
- }
+addEventListener('resize', resize)
+function frame(ms) {
+  requestAnimationFrame(frame)
+  let raw = (ms - last) * 0.001,
+    dt = Math.min(0.06, raw)
+  if (dt < 0.012) return
+  last = ms
+  if (full || popup.open || document.hidden) return
+  elapsed += dt
+  fps += 0.04 * (1 / Math.max(0.001, raw) - fps)
+  let sub = Math.ceil(dt / 0.014)
+  for (let i = 0; i < sub; i++) tick(dt / sub)
+  let p = target()
+  if (ms - lastHUD > 160) {
+    updateHud()
+    lastHUD = ms
+  }
+  if (
+    ms - lastMap > 85 &&
+    (moving || Math.abs(target().a - lastAngle) > 0.001 || ms - lastMap > 650)
+  ) {
+    lastAngle = target().a
+    drawMap($('mini'), p.x, p.z, driving ? 0.63 : 1.5, 'mini')
+    lastMap = ms
+  }
+  if (!scene3d || overhead) {
+    if (!$('perf').hidden) $('perf').textContent = '2D'
+    if (moving || ms - flatStamp > 85) {
+      drawMap($('flat'), p.x, p.z, driving ? 3 : 7, 'street')
+      flatStamp = ms
+    }
+  } else {
+    scene3d.draw(dt, ms)
+    if (!$('perf').hidden && ms === lastHUD) drawStats(scene3d.metrics(), Math.round(fps) + ' FPS')
+  }
 }
-if(typeof createWorld==='function')try{scene3d=createWorld()}catch(e){console.error(e)}
-resize();render();$('startup').remove();requestAnimationFrame(frame)
-if(scene3d?.aerial){
- showMap(true)
- const p=target()
- if(hyp(p.x+65,p.z+24)<20&&destination<=0){
-  const first=tours3D[0]
-  centerX=first.x;centerZ=first.z;azimuth=first.yaw;inclination=first.tilt
-  zoomLevel=first.scale*Math.min(1.35,innerWidth/685,innerHeight/680)
- }
+if (typeof createWorld === 'function')
+  try {
+    scene3d = createWorld()
+  } catch (e) {
+    console.error(e)
+  }
+resize()
+render()
+$('startup').remove()
+requestAnimationFrame(frame)
+if (scene3d?.aerial) {
+  showMap(true)
+  const p = target()
+  if (hyp(p.x + 65, p.z + 24) < 20 && destination <= 0) {
+    const first = tours3D[0]
+    centerX = first.x
+    centerZ = first.z
+    azimuth = first.yaw
+    inclination = first.tilt
+    zoomLevel = first.scale * Math.min(1.35, innerWidth / 685, innerHeight / 680)
+  }
 }

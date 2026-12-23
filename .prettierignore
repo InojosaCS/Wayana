@@ -1,0 +1,5 @@
+game/vendor
+game/map.js
+game/region.js
+game/places.js
+game/*.txt

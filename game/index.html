@@ -1,41 +1,139 @@
-<!doctype html><html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Puerto Ordaz • Alcalde</title><link rel="stylesheet" href="style.css"></head>
-<body>
-<div id="startup"><strong>Puerto Ordaz</strong><span>Loading the city · Cargando la ciudad</span><button onclick="location.reload()">Retry · Reintentar</button></div>
-<div hidden><img id="regional" src="textures/regional.webp" alt=""><img id="terrain" src="textures/terrain.webp" alt=""><img id="canopy" src="textures/canopy.webp" alt=""><img id="facades" src="textures/facades.webp" alt=""><img id="shops" src="textures/shops.webp" alt=""></div>
-<canvas id="world"></canvas><canvas id="flat"></canvas>
-<div id="hud">
-<header><button class="loc" onclick="showMap(true)"><span class="flag">🇻🇪</span><span><small>PUERTO ORDAZ</small><b id="street">Calle Cuchivero</b></span></button>
-<div id="stat"></div><button onclick="settings()" class="gear" aria-label="Settings">⚙</button></header>
-<section id="mission"></section>
-<button id="radar" onclick="showMap(true)"><canvas width="240" height="240" id="mini"></canvas><span><kbd>M</kbd> City map</span></button>
-<div id="waypoint" hidden></div><div id="context"></div>
-<div id="controls"></div>
-<button id="lang" onclick="changeLanguage()"></button><div id="touch"><button data-move="KeyA">◀</button><button data-move="KeyW">▲</button><button data-move="KeyD">▶</button><button data-move="KeyS">▼</button><button data-move="ShiftLeft">Run</button></div>
-</div>
-<section id="atlas" hidden>
- <canvas id="big"></canvas>
- <nav id="flybar" aria-label="Puerto Ordaz"><button onclick="flyTo(0)">Alta Vista</button><button onclick="flyTo(1)">Cachamay</button><button onclick="flyTo(2)">Loyola</button><button onclick="flyTo(3)">Caroní</button></nav>
- <div id="mapPins"></div>
- <div id="finder">
-  <div class="fieldbox"><span data-symbol="search"></span><input id="search" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search"></div>
-  <div id="matches" hidden></div>
- </div>
- <button id="servicesMap" onclick="showIssues()"><span data-symbol="alert"></span>Issues<kbd>I</kbd></button>
- <div id="mapActions">
-  <button id="orbit" onclick="setHeading(Math.PI/6)" aria-label="Rotate">↻</button>
-  <button id="tilt" onclick="toggleBuildings()" aria-pressed="true">3D</button>
-  <button id="locate" onclick="centerMap()" data-symbol="reset"></button>
-  <div><button id="zoomIn" onclick="mapZoom(1.5)" data-symbol="plus"></button><button id="zoomOut" onclick="mapZoom(1/1.5)" data-symbol="minus"></button></div>
- </div>
- <div id="mapDetail" hidden></div>
- <button id="issueDesk" onclick="story()" hidden></button>
- <a id="satellite" target="_blank" rel="noopener noreferrer"><span data-symbol="layers"></span>Satellite ↗</a>
- <span id="ruler"></span>
-</section>
-<nav id="views"><button id="toStreet" aria-pressed="true" onclick="showMap(false)"><span data-symbol="walk"></span>Street</button><button id="toMap" aria-pressed="false" onclick="showMap(true)"><span data-symbol="map"></span>Map<kbd>M</kbd></button></nav>
-<a id="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a><small id="imageryCredit" hidden>Contains modified Copernicus Sentinel data 2024</small><output id="perf" hidden></output><div id="toast"></div>
-<dialog id="popup" aria-labelledby="heading"></dialog>
-<script src="vendor/three.min.js"></script><script src="map.js"></script><script src="campaign.js"></script><script src="engine.js"></script><script src="icons.js"></script><script src="streets.js"></script><script src="ui.js"></script><script src="politics.js"></script><script src="i18n.js"></script><script src="places.js"></script><script src="region.js"></script><script src="issues.js"></script><script src="architecture.js"></script><script src="landmark-models.js"></script><script src="parking.js"></script><script src="aerial.js"></script><script src="atlas.js"></script><script src="cartography.js"></script><script src="city.js"></script><script src="play.js"></script>
-</body></html>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no" />
+    <title>Puerto Ordaz • Alcalde</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div id="startup">
+      <strong>Puerto Ordaz</strong>
+      <span>Loading the city · Cargando la ciudad</span>
+      <button onclick="location.reload()">Retry · Reintentar</button>
+    </div>
+    <div hidden>
+      <img id="regional" src="textures/regional.webp" alt="" />
+      <img id="terrain" src="textures/terrain.webp" alt="" />
+      <img id="canopy" src="textures/canopy.webp" alt="" />
+      <img id="facades" src="textures/facades.webp" alt="" />
+      <img id="shops" src="textures/shops.webp" alt="" />
+    </div>
+    <canvas id="world"></canvas>
+    <canvas id="flat"></canvas>
+    <div id="hud">
+      <header>
+        <button class="loc" onclick="showMap(true)">
+          <span class="flag">🇻🇪</span>
+          <span>
+            <small>PUERTO ORDAZ</small>
+            <b id="street">Calle Cuchivero</b>
+          </span>
+        </button>
+        <div id="stat"></div>
+        <button onclick="settings()" class="gear" aria-label="Settings">⚙</button>
+      </header>
+      <section id="mission"></section>
+      <button id="radar" onclick="showMap(true)">
+        <canvas width="240" height="240" id="mini"></canvas>
+        <span>
+          <kbd>M</kbd>
+          City map
+        </span>
+      </button>
+      <div id="waypoint" hidden></div>
+      <div id="context"></div>
+      <div id="controls"></div>
+      <button id="lang" onclick="changeLanguage()"></button>
+      <div id="touch">
+        <button data-move="KeyA">◀</button>
+        <button data-move="KeyW">▲</button>
+        <button data-move="KeyD">▶</button>
+        <button data-move="KeyS">▼</button>
+        <button data-move="ShiftLeft">Run</button>
+      </div>
+    </div>
+    <section id="atlas" hidden>
+      <canvas id="big"></canvas>
+      <nav id="flybar" aria-label="Puerto Ordaz">
+        <button onclick="flyTo(0)">Alta Vista</button>
+        <button onclick="flyTo(1)">Cachamay</button>
+        <button onclick="flyTo(2)">Loyola</button>
+        <button onclick="flyTo(3)">Caroní</button>
+      </nav>
+      <div id="mapPins"></div>
+      <div id="finder">
+        <div class="fieldbox">
+          <span data-symbol="search"></span>
+          <input
+            id="search"
+            type="search"
+            autocomplete="off"
+            spellcheck="false"
+            enterkeyhint="search"
+          />
+        </div>
+        <div id="matches" hidden></div>
+      </div>
+      <button id="servicesMap" onclick="showIssues()">
+        <span data-symbol="alert"></span>
+        Issues
+        <kbd>I</kbd>
+      </button>
+      <div id="mapActions">
+        <button id="orbit" onclick="setHeading(Math.PI/6)" aria-label="Rotate">↻</button>
+        <button id="tilt" onclick="toggleBuildings()" aria-pressed="true">3D</button>
+        <button id="locate" onclick="centerMap()" data-symbol="reset"></button>
+        <div>
+          <button id="zoomIn" onclick="mapZoom(1.5)" data-symbol="plus"></button>
+          <button id="zoomOut" onclick="mapZoom(1/1.5)" data-symbol="minus"></button>
+        </div>
+      </div>
+      <div id="mapDetail" hidden></div>
+      <button id="issueDesk" onclick="story()" hidden></button>
+      <a id="satellite" target="_blank" rel="noopener noreferrer">
+        <span data-symbol="layers"></span>
+        Satellite ↗
+      </a>
+      <span id="ruler"></span>
+    </section>
+    <nav id="views">
+      <button id="toStreet" aria-pressed="true" onclick="showMap(false)">
+        <span data-symbol="walk"></span>
+        Street
+      </button>
+      <button id="toMap" aria-pressed="false" onclick="showMap(true)">
+        <span data-symbol="map"></span>
+        Map
+        <kbd>M</kbd>
+      </button>
+    </nav>
+    <a id="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">
+      © OpenStreetMap contributors
+    </a>
+    <small id="imageryCredit" hidden>Contains modified Copernicus Sentinel data 2024</small>
+    <output id="perf" hidden></output>
+    <div id="toast"></div>
+    <dialog id="popup" aria-labelledby="heading"></dialog>
+    <script src="vendor/three.min.js"></script>
+    <script src="map.js"></script>
+    <script src="campaign.js"></script>
+    <script src="engine.js"></script>
+    <script src="icons.js"></script>
+    <script src="streets.js"></script>
+    <script src="ui.js"></script>
+    <script src="politics.js"></script>
+    <script src="i18n.js"></script>
+    <script src="places.js"></script>
+    <script src="region.js"></script>
+    <script src="issues.js"></script>
+    <script src="architecture.js"></script>
+    <script src="landmark-models.js"></script>
+    <script src="parking.js"></script>
+    <script src="aerial.js"></script>
+    <script src="atlas.js"></script>
+    <script src="cartography.js"></script>
+    <script src="city.js"></script>
+    <script src="play.js"></script>
+  </body>
+</html>

@@ -1,8 +1,13 @@
-let lang='en'
-try{lang=localStorage.getItem('pzo.language')||(/^(es)/.test(navigator.language)?'es':'en')}catch{}
-const spanish=new Map()
-function pair(a,b){spanish.set(a,b)}
-const votesES=`Apagón en Unare|Alcalde, se quemó otro transformador. En la panadería ya está creciendo la masa y las bombas de agua están paradas. ¿Cómo recuperamos la luz?|Reconstruir la subestación|Los hornos vuelven a calentar. Un circuito aparte mantiene las bombas encendidas.|Alquilar plantas eléctricas|Vuelve la luz, pero el contrato de combustible vence el próximo trimestre.|Rotar los cortes|Con un horario, los comercios pueden organizarse. Varios cierran temprano.
+let lang = 'en'
+try {
+  lang = localStorage.getItem('pzo.language') || (/^(es)/.test(navigator.language) ? 'es' : 'en')
+} catch {}
+const spanish = new Map()
+function pair(a, b) {
+  spanish.set(a, b)
+}
+const votesES =
+  `Apagón en Unare|Alcalde, se quemó otro transformador. En la panadería ya está creciendo la masa y las bombas de agua están paradas. ¿Cómo recuperamos la luz?|Reconstruir la subestación|Los hornos vuelven a calentar. Un circuito aparte mantiene las bombas encendidas.|Alquilar plantas eléctricas|Vuelve la luz, pero el contrato de combustible vence el próximo trimestre.|Rotar los cortes|Con un horario, los comercios pueden organizarse. Varios cierran temprano.
 Se rompió una tubería en Alta Vista|La avenida está inundada. Podemos abrir toda la cuadra o usar la vieja conexión mientras trabajamos.|Cambiar la tubería completa|Llega agua limpia al ambulatorio. Los autobuses se desvían para evitar la zanja.|Reparar la rotura|Se seca la avenida. En los pisos altos aún falta presión.|Pedir cisternas prestadas|Los vecinos hacen cola con tobos y las cisternas bloquean la parada.
 El último bus sobre el Caroní|Mi última vuelta sale diez minutos antes del cambio de turno. Manejo vacío y los trabajadores se van a pie.|Abrir una ruta nocturna|Ahora salen autobuses llenos al finalizar cada turno.|Retrasar la última salida|Los trabajadores alcanzan el bus. Otros pasajeros esperan un poco más.|Dejarlo en manos de las empresas|Una planta contrata una camioneta. Los contratistas siguen a pie.
 Medicinas en hielo|La nevera del ambulatorio es más vieja que mis pasantes. Otro apagón y perdemos las vacunas de un mes.|Instalar refrigeración solar|La nevera aguanta su primer apagón.|Llevar las dosis al hospital|Las dosis están a salvo, pero la camioneta pasa toda la mañana en la calle.|Confiar en la red actual|El personal vigila la temperatura toda la noche.
@@ -17,13 +22,20 @@ Colapso vial en el aeropuerto|Un camión varado en la avenida Guayana hizo que p
 El turno de noche se queda a oscuras|La entrada de emergencia está a oscuras. Mis enfermeras caminan juntas alumbrándose con los teléfonos.|Instalar alumbrado solar|Todo el recorrido se ilumina al anochecer.|Reparar el circuito del ambulatorio|La entrada tiene luz, pero el camino sigue oscuro.|Pedir lámparas prestadas|El vigilante coloca lámparas junto al portón.
 Que se queden las enfermeras|Dos de nuestras mejores enfermeras piensan irse. Se quedarían si hubiera una guardería durante los turnos.|Abrir una guardería|Las enfermeras vuelven y la guardería contrata a vecinos.|Flexibilizar los horarios|El nuevo horario permite que ambas se queden.|Traer personal de otras zonas|El servicio sigue abierto, con gente distinta cada semana.
 Un taller para Unare|Nuestros mecánicos esperan semanas por los repuestos. En un galpón vacío podría funcionar una cooperativa.|Financiar un taller de repuestos|Los aprendices envían las primeras piezas al terminal.|Organizar un intercambio|Tres autobuses vuelven a circular en una semana.|Alquilar el galpón|Entra el alquiler, pero los mecánicos siguen esperando.
-La última promesa|Los consejos comunales llegaron para la última votación del presupuesto. ¿Qué le dejamos a la próxima gestión?|Apoyar el servicio más débil|Las cuadrillas van al servicio más rezagado.|Financiar mantenimiento en toda la ciudad|Cada dependencia conserva una cuadrilla de guardia.|Hacer una auditoría pública|Los vecinos revisan las cuentas bolívar por bolívar.`.split('\n')
-stories.forEach((row,i)=>{
- const words=votesES[i].split('|')
- pair(row[2],words[0]);pair(row[3],words[1])
- row.slice(4).forEach(([n,,,r],j)=>{pair(n,words[2+2*j]);pair(r,words[3+2*j])})
+La última promesa|Los consejos comunales llegaron para la última votación del presupuesto. ¿Qué le dejamos a la próxima gestión?|Apoyar el servicio más débil|Las cuadrillas van al servicio más rezagado.|Financiar mantenimiento en toda la ciudad|Cada dependencia conserva una cuadrilla de guardia.|Hacer una auditoría pública|Los vecinos revisan las cuentas bolívar por bolívar.`.split(
+    '\n'
+  )
+stories.forEach((row, i) => {
+  const words = votesES[i].split('|')
+  pair(row[2], words[0])
+  pair(row[3], words[1])
+  row.slice(4).forEach(([n, , , r], j) => {
+    pair(n, words[2 + 2 * j])
+    pair(r, words[3 + 2 * j])
+  })
 })
-const politicsES=`Las familias de Unare trajeron la comida que se les dañó a la Plaza del Hierro. Exigen un horario para los cortes de luz.
+const politicsES =
+  `Las familias de Unare trajeron la comida que se les dañó a la Plaza del Hierro. Exigen un horario para los cortes de luz.
 Un proveedor ofrece pagar los afiches de tu campaña si le das a su primo el contrato de agua sin licitación.
 Mariela Soto, dirigente del transporte, está en la radio. Dice que el aumento del pasaje les costará una semana de sueldo a los trabajadores.
 El personal del hospital muestra cavas vacías frente a emergencia. Una emisora pregunta por qué no llega la insulina.
@@ -38,9 +50,12 @@ Los choferes trancaron la vía del terminal. Exigen tapar los huecos antes de qu
 Un contratista ofrece una camioneta para la campaña si aceptas la mitad de las lámparas que pagó la alcaldía.
 Soto te reta a un debate en vivo sobre guarderías y turnos. Las enfermeras enviaron preguntas a la emisora.
 Los mecánicos quieren usar el nuevo taller. León promete entregarlo a un solo operador si gana.
-Es la última noche de campaña. Tus dos rivales transmiten desde Alta Vista mientras los voluntarios esperan instrucciones.`.split('\n')
-topics.forEach((s,i)=>pair(s,politicsES[i]))
-const replyES=`Reunirse con los organizadores|La marcha se dispersa tras una asamblea. Soto dice que es un primer paso.
+Es la última noche de campaña. Tus dos rivales transmiten desde Alta Vista mientras los voluntarios esperan instrucciones.`.split(
+    '\n'
+  )
+topics.forEach((s, i) => pair(s, politicsES[i]))
+const replyES =
+  `Reunirse con los organizadores|La marcha se dispersa tras una asamblea. Soto dice que es un primer paso.
 Financiar una respuesta urgente|Llegan las cuadrillas. Los organizadores levantan la tranca.
 Dejar la plaza a tus rivales|Soto toma el micrófono. Los vecinos llevan sus pancartas al concejo.
 Publicar la licitación|La contraloría publica los precios y nombres de los proveedores.
@@ -51,13 +66,21 @@ Publicar las actas y dejar las contrataciones|Una junta independiente se encarga
 Negar las acusaciones|Se filtran más facturas. Ambos rivales piden una investigación.
 Debatir en la radio local|La audiencia conoce las tres propuestas y evalúa tu gestión.
 Hacer campaña en los barrios|Los voluntarios llevan tu propuesta casa por casa.
-Publicar el informe de gestión|Soto y León se reparten el tiempo al aire mientras publicas las cuentas.`.split('\n')
-;[0,1,2,3].forEach((q,j)=>{
- let state=initial();state.q=q===3?2:q;if(j===2)initPol(state).risk=60
- responses(state).forEach(([n,,,,,,,r],i)=>{let [a,b]=replyES[3*j+i].split('|');pair(n,a);pair(r,b)})
+Publicar el informe de gestión|Soto y León se reparten el tiempo al aire mientras publicas las cuentas.`.split(
+    '\n'
+  )
+;[0, 1, 2, 3].forEach((q, j) => {
+  let state = initial()
+  state.q = q === 3 ? 2 : q
+  if (j === 2) initPol(state).risk = 60
+  responses(state).forEach(([n, , , , , , , r], i) => {
+    let [a, b] = replyES[3 * j + i].split('|')
+    pair(n, a)
+    pair(r, b)
+  })
 })
 
-const dictionary=`Replace local transformers|Cambiar los transformadores
+const dictionary = `Replace local transformers|Cambiar los transformadores
 Keep refrigerators and pumps running when the grid is under strain.|Mantén las neveras y las bombas encendidas cuando se sature la red.
 Repair the pumping station|Reparar la estación de bombeo
 Replace leaking seals and bring a standby pump online.|Cambia los sellos dañados y activa una bomba de respaldo.
@@ -240,49 +263,92 @@ City engineer|Ingeniera municipal
 Bus driver|Chofer de autobús
 Physician|Médica
 Mayor|Alcalde`
-dictionary.split('\n').forEach(line=>pair(...line.split('|')))
-function tr(txt){
- if(lang!=='es'||!txt)return txt
- let s=txt.trim()
- if(spanish.has(s))return txt.replace(s,spanish.get(s))
- if(s.startsWith('“')&&s.endsWith('”'))return '“'+tr(s.slice(1,-1))+'”'
- if(s.startsWith('Our weakest service'))return 'El servicio más rezagado es '+tr(sectors[weakest(g)]).toLowerCase()+' con '+g.s[weakest(g)]+'%. Los consejos comunales están aquí. ¿Qué le dejamos a la próxima gestión?'
- if(s.startsWith('Tax revenue brings'))return 'El próximo trimestre entran $'+income(g)+'M en impuestos. La base es $3M más $1M por cada 30 puntos de empleo. El desgaste anual resta 5 puntos a cada servicio.'
- if(s.startsWith('Voting first'))return 'Si votas primero, tus rivales toman la palabra y pierdes '+s.match(/\d+/)[0]+' puntos de aprobación.'
- if(s.startsWith('Final budget'))return s.replace('Final budget','Presupuesto final').replace('Population','Población')
- if(/\s+·\s+/.test(s))return txt.split(/(\s*·\s*)/).map((v,i)=>i%2?v:tr(v)).join('')
- if(s.includes('. ')&&!s.startsWith('Dr. ')&&!s.startsWith('C.C. '))return s.split(/(?<=\.) /).map(tr).join(' ')
- if(s.startsWith('Dr. '))return s.replace('Dr. ','Dra. ')
- let out=txt.replace(/Year (\d)/,'Año $1').replace(/Q([1-4])\b/,'T$1').replace(/Quarter (\d+) of 16/,'Trimestre $1 de 16')
- .replace(/Approval falls by (\d) for services below 45%/,'Pierdes $1 puntos de aprobación por servicios bajo el 45%')
- .replace(/crews complete phase/,'termina la fase').replace('Canvassed at','Campaña en').replace('Phase ','Fase ').replace(' available',' disponibles')
- .replace('Last ','Últimos ').replace(' on foot',' a pie')
- .replace(/\b(Approval|Population|Power|Jobs|Healthcare|Water|Transit|Budget|Corruption|Reach|Campaign reach|Fast travel|Free roam|Mark on map|Sound effects|Campaign stop|Canvassed|Campaign|Protest|Council vote|Mayor’s office)\b/g,t=>spanish.get(t)||t)
- return out
+dictionary.split('\n').forEach((line) => pair(...line.split('|')))
+function tr(txt) {
+  if (lang !== 'es' || !txt) return txt
+  let s = txt.trim()
+  if (spanish.has(s)) return txt.replace(s, spanish.get(s))
+  if (s.startsWith('“') && s.endsWith('”')) return '“' + tr(s.slice(1, -1)) + '”'
+  if (s.startsWith('Our weakest service'))
+    return (
+      'El servicio más rezagado es ' +
+      tr(sectors[weakest(g)]).toLowerCase() +
+      ' con ' +
+      g.s[weakest(g)] +
+      '%. Los consejos comunales están aquí. ¿Qué le dejamos a la próxima gestión?'
+    )
+  if (s.startsWith('Tax revenue brings'))
+    return (
+      'El próximo trimestre entran $' +
+      income(g) +
+      'M en impuestos. La base es $3M más $1M por cada 30 puntos de empleo. El desgaste anual resta 5 puntos a cada servicio.'
+    )
+  if (s.startsWith('Voting first'))
+    return (
+      'Si votas primero, tus rivales toman la palabra y pierdes ' +
+      s.match(/\d+/)[0] +
+      ' puntos de aprobación.'
+    )
+  if (s.startsWith('Final budget'))
+    return s.replace('Final budget', 'Presupuesto final').replace('Population', 'Población')
+  if (/\s+·\s+/.test(s))
+    return txt
+      .split(/(\s*·\s*)/)
+      .map((v, i) => (i % 2 ? v : tr(v)))
+      .join('')
+  if (s.includes('. ') && !s.startsWith('Dr. ') && !s.startsWith('C.C. '))
+    return s
+      .split(/(?<=\.) /)
+      .map(tr)
+      .join(' ')
+  if (s.startsWith('Dr. ')) return s.replace('Dr. ', 'Dra. ')
+  let out = txt
+    .replace(/Year (\d)/, 'Año $1')
+    .replace(/Q([1-4])\b/, 'T$1')
+    .replace(/Quarter (\d+) of 16/, 'Trimestre $1 de 16')
+    .replace(
+      /Approval falls by (\d) for services below 45%/,
+      'Pierdes $1 puntos de aprobación por servicios bajo el 45%'
+    )
+    .replace(/crews complete phase/, 'termina la fase')
+    .replace('Canvassed at', 'Campaña en')
+    .replace('Phase ', 'Fase ')
+    .replace(' available', ' disponibles')
+    .replace('Last ', 'Últimos ')
+    .replace(' on foot', ' a pie')
+    .replace(
+      /\b(Approval|Population|Power|Jobs|Healthcare|Water|Transit|Budget|Corruption|Reach|Campaign reach|Fast travel|Free roam|Mark on map|Sound effects|Campaign stop|Canvassed|Campaign|Protest|Council vote|Mayor’s office)\b/g,
+      (t) => spanish.get(t) || t
+    )
+  return out
 }
-function translate(root){
- if(lang!=='es')return
- let walk=document.createTreeWalker(root,NodeFilter.SHOW_TEXT)
- for(let n=walk.nextNode();n;n=walk.nextNode())if(n.nodeValue.trim())n.nodeValue=tr(n.nodeValue)
- root.querySelectorAll('[aria-label]').forEach(b=>b.ariaLabel=tr(b.ariaLabel))
+function translate(root) {
+  if (lang !== 'es') return
+  let walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  for (let n = walk.nextNode(); n; n = walk.nextNode())
+    if (n.nodeValue.trim()) n.nodeValue = tr(n.nodeValue)
+  root.querySelectorAll('[aria-label]').forEach((b) => (b.ariaLabel = tr(b.ariaLabel)))
 }
-function changeLanguage(){
- lang=lang==='es'?'en':'es'
- try{localStorage.setItem('pzo.language',lang)}catch{}
- applyLanguage()
- lastPrompt=''
- render()
- if(popup.open)settings()
+function changeLanguage() {
+  lang = lang === 'es' ? 'en' : 'es'
+  try {
+    localStorage.setItem('pzo.language', lang)
+  } catch {}
+  applyLanguage()
+  lastPrompt = ''
+  render()
+  if (popup.open) settings()
 }
-const fixedLabels=[]
-for(let id of ['radar','touch','atlas','views']){
- const nodes=document.createTreeWalker($(id),NodeFilter.SHOW_TEXT)
- for(let node=nodes.nextNode();node;node=nodes.nextNode())if(node.nodeValue.trim())fixedLabels.push([node,node.nodeValue])
+const fixedLabels = []
+for (let id of ['radar', 'touch', 'atlas', 'views']) {
+  const nodes = document.createTreeWalker($(id), NodeFilter.SHOW_TEXT)
+  for (let node = nodes.nextNode(); node; node = nodes.nextNode())
+    if (node.nodeValue.trim()) fixedLabels.push([node, node.nodeValue])
 }
-function applyLanguage(){
- document.documentElement.lang=lang
- $('lang').textContent=lang==='es'?'EN  ·  English':'ES  ·  Español'
- for(let [node,label] of fixedLabels)node.nodeValue=tr(label)
- $('hud').querySelector('.gear').ariaLabel=tr('Settings')
+function applyLanguage() {
+  document.documentElement.lang = lang
+  $('lang').textContent = lang === 'es' ? 'EN  ·  English' : 'ES  ·  Español'
+  for (let [node, label] of fixedLabels) node.nodeValue = tr(label)
+  $('hud').querySelector('.gear').ariaLabel = tr('Settings')
 }
 applyLanguage()

@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.jpg binary
+*.webp binary
+*.ttf binary
+game/vendor/** linguist-vendored
+game/map.js linguist-generated
+game/region.js linguist-generated
+game/places.js linguist-generated
+docs/scenes.csv linguist-generated
