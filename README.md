@@ -1,51 +1,61 @@
-# Puerto Ordaz • Alcalde
+# Puerto Ordaz · Alcalde
 
-A single-player 3D mayoral role-playing game set in Ciudad Guayana. You begin on Calle Cuchivero beside Plaza del Hierro. Public services, campaign decisions and in-person visits influence your chances of winning a four-year term.
+A single-player mayoral simulation set in Ciudad Guayana, Venezuela. Walk the streets, drive between districts and govern for sixteen quarters. A power cut in Unare can stop the water pumps, put clinics under pressure and swing the election.
 
-## Play
+**[Download the game](https://github.com/InojosaCS/puerto-ordaz/releases/latest)** · [Rendering and performance](docs/architecture.md) · [Map sources](MAP-LICENSE.md) · [Visual references](docs/art-direction.md)
 
-Download the HTML file from the private Releases page and open it in Chrome. It runs offline. From a repository checkout, open `game/index.html` directly or serve the game with `python3 -m http.server 7325 --bind 127.0.0.1 --directory game`. Progress is stored locally per browser and origin. Switch between English and Spanish in the HUD or Settings. Changing language preserves the active game.
+![Aerial view of CTE Cachamay, rendered by the game](docs/images/cachamay.jpg)
 
-| Input | Action |
+## First visit
+
+Open `Puerto-Ordaz-3D.html` in Chrome. A fresh game starts above Alta Vista. Choose **Cachamay** or **Loyola**, rotate the view with the right mouse button, then select **On foot** to see the entrance. **Street** returns to your current player or car without moving it. **Fast travel** takes the car to a nearby road.
+
+Select **Issues** to see power, water, healthcare, transit and jobs across the city. Before voting, you can fund a project, respond to a protest or contractor, and visit a campaign stop on foot. Mariela Soto and Rafael León gain support from different service failures. At 50% corruption risk, the next political event becomes an audit.
+
+You win by finishing ahead of both rivals with at least 60% approval and every service at 65% or better. The candidates, events, budgets and polling model are fictional.
+
+| Map | Street |
 | --- | --- |
-| W / S and A / D | Move, reverse, turn and steer |
-| Shift / Space | Run on foot or brake in the car |
-| E / R | Enter or exit the car / call the car |
-| Drag / V | Look around / toggle overhead mode |
-| M or Street / Map | Switch between street and map at your current location |
-| I or Issues | Fit all five districts on the map, inspect a service, fund a project or review a crisis |
-| P | Answer a protest, respond to a contractor, debate rivals or canvass on foot |
-| B / F | Manage city services / review a council decision |
-| H / Esc | Controls and FPS / settings |
+| ![Alta Vista and Plaza Monumental CVG](docs/images/alta-vista.jpg) | ![Calle Cuchivero near Plaza del Hierro](docs/images/cuchivero.jpg) |
+| ![Colegio Loyola Gumilla, chapel and pitches](docs/images/loyola.jpg) | ![Approaching the chapel on foot](docs/images/chapel.jpg) |
+| ![Cachamay stadium bowl and track](docs/images/cachamay.jpg) | ![Cachamay pedestrian entrance](docs/images/stadium-gate.jpg) |
 
-Map opens at your position and pauses movement. Returning to Street keeps the same position, heading and vehicle. Drag to pan, use the wheel or pinch to zoom, and choose Locate me to return to your block. Use 3D to toggle raised buildings. Search by name, select a labeled place or tap a block at neighborhood scale to set a waypoint. Fast travel takes you to a nearby clear road. The optional Satellite link opens Google Maps in a separate tab at the current map center and requires internet access.
+These are photos exported by the renderer with the HUD hidden. The city combines mapped roads and buildings with custom landmarks, generated surface textures and estimated heights. Coverage varies by neighborhood.
 
-Before each quarterly vote you can respond to a political event, visit a campaign stop on foot within 135 m, and fund a public works project. Skipping a response gives rivals airtime. Corruption at 50% triggers a procurement audit the next quarter. Keep services at 65% or better and approval at 60% or better, then finish ahead of both other candidates. Election outcomes and named people are fictional.
+## Controls
 
-## Architecture
+| Action | Input |
+| --- | --- |
+| Map ↔ Street | **M** or the switch at the top |
+| Pan, zoom, orbit, tilt | Drag, scroll or pinch, right-drag or Shift-drag. **Q / E** rotate on the map |
+| Walk or steer | **W A S D** or arrows. Hold **Shift** to run |
+| Enter or exit, call car, brake | **E**, **R**, **Space** |
+| Look around, switch street camera | Drag, **V** |
+| Issues, City Hall, politics, council vote | **I**, **B**, **P**, **F** |
+| Help, settings | **H**, **Esc** on the street |
+| Export a JPEG, show render counters | **G**, **F3** |
 
-JavaScript runs a local simulation. It updates political support at decision time, not every frame. There is no backend, account service, or remote save. Python and Shapely prepare map data offline. On the client the JavaScript simulation shares a spatial grid between WebGL street rendering, Canvas navigation and collision detection. Touch and keyboard use the same simulation.
+English and Spanish are available from the street HUD and settings. Saves stay in browser storage. A downloaded copy and a server address can have separate saves. Gameplay runs offline. The optional Satellite link opens an external map.
 
-The street renderer batches rigid geometry, draws nearby map tiles, and reduces resolution and local shadows under load. The mini-map refreshes less often than the 3D scene and is throttled while standing still. The full-screen map and modal dialogs pause rendering of the 3D world. The map caches paths and one padded base layer for short pans. Labels and district markers follow the camera. Closing the map releases its extra canvas buffer.
+## Engineering
 
-## Implementation and limitations
+The client renders two views of a shared metric grid containing **9,451 road paths, 25,872 building footprints and 2,842 named places**. Three.js draws the street and aerial scenes on one WebGL context. Canvas handles labels, the road map and the fallback when WebGL is unavailable. Python prepares the geographic data and builds a single portable HTML file. There is no runtime server, account or API key.
 
-The map uses OpenStreetMap geometry in a local metric projection. See [map provenance](MAP-LICENSE.md). The playable area includes 9,451 road paths, 25,872 building outlines and 2,842 named places. Roads, riverbanks, parks and footprints follow OpenStreetMap coverage. Some areas have fewer mapped buildings than others. The simplified surroundings extend beyond the playable boundary. Building appearance, signs, heights, tree placement and monuments are approximations. The terrain is flat and bridges are at road level. Traffic is ambient and follows short stretches of road. Street view is a stylized third-person simulation. Waypoints show straight-line distance. Fast travel goes to a nearby road. Some sites require walking the last stretch.
+A parking pass initially submitted about 215,000 triangles in the Plaza del Hierro street view. Visibility filtering and two instanced levels of detail brought the same view to about 50,000. [Reproduce the measurement and inspect the trade-offs](docs/architecture.md#parking-experiment).
 
-Three.js renders nearby 160 m blocks with combined geometry, cached ground textures, fog and adaptive display resolution. The map and no-WebGL fallback use Canvas 2D. In the fallback an arrow represents the player. Navigation and campaign play require no network requests.
+![Driving along Carrera Churum Merú](docs/images/churum-meru.jpg)
 
-## Test and build
+## Development
 
-Run `node tests/simulation.cjs`, `node tests/language.cjs` and `node tests/atlas.cjs` with Node 18 or newer. Run `python3 tools/bundle.py Puerto-Ordaz.html` to inline the game, art, licenses and map.
-
-To rebuild the database, use Python with osmium 4.4 and Shapely 2.1. Place the [Venezuela extract](https://download.geofabrik.de/south-america/venezuela.html) at `../venezuela.osm.pbf`. From the repository root run the following commands. The committed map works without these dependencies.
+Use Node.js 18+ and Python 3.10+. The repository contains the processed city, textures, Three.js and font. Prettier is the only npm dependency.
 
 ```sh
-python3 tools/read.py ../venezuela.osm.pbf ../data.ndjson
-python3 tools/water.py ../venezuela.osm.pbf ../water.ndjson
-python3 tools/export.py
-python3 tools/places.py
-python3 tools/region.py ../venezuela.osm.pbf
+npm ci --ignore-scripts
+npm start
 ```
 
-Three.js r160 is distributed under the MIT license. Nunito uses the SIL Open Font License. Advisor portraits were generated for this game.
+Open [127.0.0.1:7325](http://127.0.0.1:7325/). In a second terminal, run `npm run check` to verify formatting, run the tests, build `Puerto-Ordaz.html` and inspect the offline artifact. Use `npm run build` for just the bundle. The [Actions template](docs/ci/verify.yml) also compares two builds byte for byte.
+
+The tests cover 5,000 seeded election runs, bilingual text, search and arrival points, pin placement, perspective picking, parking and mesh generation. [Map regeneration](MAP-LICENSE.md#regeneration) is optional.
+
+[OpenStreetMap and Copernicus credits](MAP-LICENSE.md) · [Three.js license](game/vendor/THREE-LICENSE.txt) · [Nunito license](game/OFL.txt)
