@@ -1,4 +1,4 @@
-let drag,timeout,elapsed=0,last=0,lastMap=0,lastHUD=0,fps=60
+let flatStamp=0,drag,timeout,elapsed=0,last=0,lastMap=0,lastHUD=0,fps=60
 function notice(s){clearTimeout(timeout);$('toast').textContent=s;$('toast').className='show';timeout=setTimeout(()=>$('toast').className='',3000)}
 function render(){
  $('stat').innerHTML=`<button onclick="stats()">${dateName(g.q)}</button><button onclick="stats()">${icon('Budget',23)} $${g.money}M</button><button onclick="goals()">${icon('Approval',22)} ${g.s[5]}%</button>`
@@ -22,10 +22,14 @@ function updateHud(){
  let html=`${driving?'<b>'+Math.round(Math.abs(speed)*3.6)+' km/h</b>':''}<button onclick="${driving||close?'drive()':'relocate(player.x,player.z)'}"><kbd>${driving||close?'E':'R'}</kbd>${txt}</button>`
  if(!driving&&distanceToStop()<=135&&initPol(g).visit!==g.q&&g.choice<0)html+=`<button class="meet" onclick="politics()"><kbd>P</kbd>Meet residents</button>`
  if($('context').innerHTML!==html)$('context').innerHTML=html
+ let badge=$('waypoint')
+ badge.textContent=(d[0]||'Car')+' · '+metric(dist)
+ badge.hidden=dist<16
  $('radar').title=sites[at][3]+' · '+(d[0]||'Car')+' '+metric(dist)
 }
 function refreshMap(){
  if(!full)return
+ $('travel').textContent='Fast travel · '+(sites[destination]?.[0]||sites[0][0])
  drawMap($('big'),centerX,centerZ,zoomLevel,'full')
 }
 function centerMap(){centerX=target().x;centerZ=target().z;zoomLevel=.52;refreshMap()}
@@ -37,8 +41,15 @@ function showMap(value){
  centerX=innerWidth<680?-500:-2300;centerZ=-1600;zoomLevel=clamp(Math.min((innerWidth-100)/15100,innerHeight/10800),.04,.15);resize()
 }
 function pin(i){destination=i;centerX=sites[i][1]-(innerWidth>680?110:0)/zoomLevel;centerZ=sites[i][2];[...$('places').children].forEach((b,j)=>b.classList.toggle('selected',i===j));refreshMap()}
-$('travel').onclick=()=>{if(destination<0)pin(0);relocate(sites[destination][1],sites[destination][2],true);notice(sites[destination][0])}
-function resetStreet(){Object.assign(player,{x:-65,z:-24,a:1.23});Object.assign(car,{x:-63,z:-27.6,a:1.23});destination=0;driving=false;stop();savePosition()}
+$('travel').onclick=()=>{
+ if(destination<0)pin(0)
+ const [n,x,z]=sites[destination]
+ relocate(x,z,true)
+ let left=hyp(x-car.x,z-car.z)
+ if(full)return
+ notice(n+(left>135?' · Last '+metric(left)+' on foot':''))
+ }
+function resetStreet(){Object.assign(player,{x:-65,z:-24,a:1.23});Object.assign(car,{x:-61,z:-27.95,a:1.23});destination=0;driving=false;stop();savePosition()}
 function savePosition(){try{localStorage.setItem('pzo.pos',JSON.stringify({car,player,driving,destination}))}catch{}}
 try{let pos=JSON.parse(localStorage.getItem('pzo.pos'));if(pos){Object.assign(car,pos.car);Object.assign(player,pos.player);driving=pos.driving;destination=pos.destination}}catch{}
 setInterval(savePosition,4000);addEventListener('pagehide',savePosition)
@@ -73,16 +84,16 @@ function resize(){
 addEventListener('resize',resize)
 function frame(ms){
  requestAnimationFrame(frame)
- let dt=Math.min(.06,(ms-last)*.001);if(dt<.012)return;last=ms
+ let raw=(ms-last)*.001,dt=Math.min(.06,raw);if(dt<.012)return;last=ms
  if(full||popup.open||document.hidden)return
- elapsed+=dt;fps+=.04*(1/dt-fps)
+ elapsed+=dt;fps+=.04*(1/Math.max(.001,raw)-fps)
  let sub=Math.ceil(dt/.014);for(let i=0;i<sub;i++)tick(dt/sub)
  let p=target()
  if(ms-lastHUD>160){updateHud();lastHUD=ms}
  if(ms-lastMap>85){
  drawMap($('mini'),p.x,p.z,driving?.63:1.5,'mini');lastMap=ms
  }
- if(!scene3d||overhead)drawMap($('flat'),p.x,p.z,driving?3:7,'street')
+ if(!scene3d||overhead){if(moving||ms-flatStamp>85){drawMap($('flat'),p.x,p.z,driving?3:7,'street');flatStamp=ms}}
  else scene3d.draw(dt,ms)
 }
 if(typeof createWorld==='function')try{scene3d=createWorld()}catch(e){console.error(e)}

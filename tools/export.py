@@ -5,7 +5,7 @@ def project(x,y):return ((x+62.73)*110163,(8.296-y)*110595)
 def pairs(p):return [round(c,1) for pt in p for c in pt]
 limits=(-10800,-8600,8800,6500)
 box=sh.box(*limits)
-areas=[];roads=[];blocks=[];water=[]
+areas=[];roads=[];blocks=[];water=[];details=[];shells=[]
 def parts(g):
  if g.geom_type=='Polygon': yield g
  elif hasattr(g,'geoms'):
@@ -38,6 +38,10 @@ for l in open('../data.ndjson'):
    geom=sh.Polygon([project(*a) for a in p]).simplify(.55)
    if geom.area<14:continue
    height=num(t.get('height')) or num(t.get('building:levels'))*3.2
+   if not b:
+    if height and not t.get('min_height'):details.append((geom,height))
+    continue
+   shells.append(geom)
    if not height:
     height= (30+i%7*3 if 'torre' in n.lower() else 6+i%8*3 if b in ('apartments','office','hotel') or re.search('residencias|edificio',n,re.I) else 8 if geom.area>520 else (3.5 if i%4 else 6.5))
    category=1 if b in ('commercial','industrial','retail','warehouse','supermarket') or 'C.C.' in n else 0
@@ -48,6 +52,15 @@ for l in open('../data.ndjson'):
    if cat:
     geom=sh.Polygon([project(*a) for a in p]).simplify(1.5)
     if geom.area>50:areas.append([cat,pairs(geom.exterior.coords)])
+# Avoid coplanar faces where OSM contains both a building and detailed parts.
+tree=sh.STRtree(shells)
+for geom,height in details:
+ idx=tree.query(geom.representative_point(),predicate='within')
+ if len(idx):
+  i=idx[0]
+  if geom.area>shells[i].area*.09:blocks[i][0]=max(blocks[i][0],min(85,height))
+ else:
+  blocks.append([min(85,height),0,pairs(geom.exterior.coords)])
 print(len(roads),len(blocks),len(areas),len(water))
 with open('game/map.js','w') as f:
  print('// © OpenStreetMap contributors. ODbL 1.0. See MAP-LICENSE.md.\nconst city=',file=f)

@@ -7,7 +7,7 @@ function createWorld(){
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.5,Math.sqrt(2050000/(innerWidth*innerHeight)))*quality)
   renderer.setSize(innerWidth,innerHeight,false)
  }
- scene.fog=new T.Fog(0xc6e7ed,72,293)
+ scene.fog=new T.Fog(0xc6e7ed,92,308)
  const hemi=new T.HemisphereLight(0xfffaff,0xb7b8dc,1.95),sun=new T.DirectionalLight(0xffedbf,2.28)
  sun.position.set(-55,92,42);scene.add(hemi,sun)
  const sky=new T.Mesh(new T.SphereGeometry(505,32,16),new T.ShaderMaterial({
@@ -142,7 +142,7 @@ function createWorld(){
  let data=grid.get(i*10000+j)||[[],[],[],[]],w=batch(root,walls),d=batch(root,solid)
  let seed=(100000+i*2001+j)*2+1
  function rand(){seed=Math.imul(1664525,seed)+1013904223|0;return (seed>>>0)/4294967296}
- let trees=[]
+ 
  function palm(x,z,h){
  d.pole(x,0,z,.21,h,0x775039)
  for(let n=0;n<12;n++){
@@ -179,6 +179,15 @@ function createWorld(){
  let arrays=[[x,0,z],[y,0,t],[y,h,t],[x,h,z]]
  if(kind&&L>16)d.quad(...arrays,col)
  else w.quad(...arrays,col,Math.max(1,Math.round(L/3.65)),Math.max(1,Math.round(h/3.25)))
+ if(L>5&&h>=3){
+ let dx=(y-x)/L,dz=(t-z)/L,face=(dist,height)=>[x+dist*dx-dz*.055,height,z+dist*dz+dx*.055]
+ if(inside(x+x0+dx*L/2-dz*.3,z+z0+dz*L/2+dx*.3,p))face=(dist,height)=>[x+dist*dx+dz*.055,height,z+dist*dz-dx*.055]
+ let mid=L*.5
+ d.quad(face(mid-.93,0),face(mid+.93,0),face(mid+.93,2.45),face(mid-.93,2.45),0x294257)
+ d.quad(face(mid-.06,0),face(mid+.06,0),face(mid+.06,2.45),face(mid-.06,2.45),0xe7ecdf)
+ let u1=face(mid-2,2.91),u2=face(mid+2,2.91),front=q=>[q[0]+(q[0]-x-dx*((q[0]-x)*dx+(q[2]-z)*dz))*17,2.54,q[2]+(q[2]-z-dz*((q[0]-x)*dx+(q[2]-z)*dz))*17]
+ d.quad(u1,u2,front(u2),front(u1),kind?0xe05b36:0x248586)
+ }
  d.tri([u,h,v],[x,h,z],[y,h,t],roof)
  d.quad([x,h-.34,z],[y,h-.34,t],[y,h+.08,t],[x,h+.08,z],roof)
  }}
@@ -205,6 +214,10 @@ function createWorld(){
  if(x<x0||x>=x0+tile||z<z0||z>=z0+tile||roadAt(x,z,data[0]).d<width*.49)continue
  d.pole(x-x0,0,z-z0,.085,6.25,0x475763)
  let a1=x-x0,b1=z-z0
+ if(!bridge&&width>=8){
+ let px=x-dz*2,pz=z+dx*2
+ if(roadAt(px,pz,data[0]).d>width/2+1&&!blocked(px,pz))palm(px-x0,pz-z0,8.1)
+ }
  d.quad([a1,6.25,b1],[a1+dz*1.6,6.25,b1-dx*1.6],[a1+dz*1.6,6.1,b1-dx*1.6],[a1,6.1,b1],0x455266)
  }
  }}
@@ -247,7 +260,7 @@ function createWorld(){
  star.position.set(x,y,z);star.rotation.y=a;plaza.add(star)
  }
  // Tri-color flag at the plaza.
- let flag=group(scene,-38,0,-27)
+ let flag=group(scene,-34,0,-25)
  box(flag,0x465f62,0,5,0,.12,10,.12)
  flag.rotation.y=-1.18
  ;[0xffcb15,0x214cb7,0xea372c].forEach((col,i)=>box(flag,col,1.91,9.45-.78*i,0,3.8,.79,.05))
@@ -260,6 +273,18 @@ function createWorld(){
  box(stadium,0x25607a,x+sin(a)*6,13,z+cos(a)*6,15,4,1).rotation.y=a
  }
  board(stadium,'CTE CACHAMAY',0,14,84,0,47,6,'#126599')
+ // Market awnings and hand-painted shop signs.
+ const feria=group(scene,-3097,0,2241)
+ feria.rotation.y=.19
+ for(let i=0;i<6;i++){
+ let x=i*5.4
+ let col=[0xd6492e,0xeaa534,0x2a9682][i%3]
+ for(let side of [-1,1])box(feria,0x453c2f,x+side*2.32,1.42,0,.1,2.84,.1)
+ box(feria,col,x,2.94,0,5.2,.26,3.1).rotation.x=.08
+ box(feria,0xb08052,x,.49,0,4.64,.98,1.5)
+ board(feria,['AREPAS','FRUTAS','EMPANADAS','JUGOS','CAFÉ','VERDURAS'][i],x,2.56,-1.56,Math.PI,4.78,.73,'#13595a')
+ }
+ streetSign(-3119,2217,.2,'MERCADO DE UNARE')
  board(scene,'ORINOKIA',-1400,15,459,.44,36,8,'#e5642b')
 
  const traffic=[0xe9ece1,0x195495,0xce4d32,0xfff3d9,0x499486].map(c=>vehicle(c))
@@ -267,18 +292,18 @@ function createWorld(){
  let march=group(scene,-58,0,-21)
  for(let i=0;i<7;i++){
  let part=person([0xe2654e,0x39949b,0xe4ae37][i%3],0xad6943,false)
- march.add(part);part.position.set(i*1.53,0,i%2*1.4-i*.54);part.rotation.y=-1.33
- if(i%3===0){box(part,0x986741,0,1.7,-.25,.044,1.73,.044);board(part,['¡LUZ YA!','¡AGUA!','¡BASTA!'][i/3],0,2.5,-.25,.0,1.55,.59,'#ffefbc','#36261e')}
+ march.add(part);part.position.set(i*1.53,0,i%2*1.4-i*.54);part.rotation.y=1.18
+ if(i%3===0){box(part,0x986741,0,1.7,-.25,.044,1.73,.044);board(part,['¡LUZ YA!','¡AGUA!','¡BASTA!'][i/3],0,2.5,-.25,Math.PI,1.55,.59,'#ffefbc','#36261e')}
  }
  function placeActors(p){
  let segments=[]
  for(let [name,w,,path] of near(p.x,p.z,180)[0])if(w>=7)for(let i=2;i<path.length;i+=2){
  let x=path[i-2],z=path[i-1],dx=path[i]-x,dz=path[i+1]-z,l=hyp(dx,dz)
- if(l<38)continue
+ if(l<34)continue
  let t=clamp(((p.x-x)*dx+(p.z-z)*dz)/(l*l),0,1)
- if(hyp(p.x-x-t*dx,p.z-z-t*dz)<170)segments.push({x,z,w,l,dx:dx/l,dz:dz/l})
+ if(hyp(p.x-x-t*dx,p.z-z-t*dz)<170)segments.push({x,z,w,l,dx:dx/l,dz:dz/l,dist:hyp(p.x-x-t*dx,p.z-z-t*dz)})
  }
- segments.sort((a,b)=>b.l-a.l)
+ segments.sort((a,b)=>a.dist-b.dist)
  ;[traffic,peds].forEach((arr,k)=>arr.forEach((obj,i)=>{
  obj.seg=segments[i%Math.max(1,Math.min(segments.length,6))]
  obj.visible=!!obj.seg
@@ -289,21 +314,44 @@ function createWorld(){
  }))
  }
  let origin={x:1e6,z:1e6}
+ // Consolidate each car and rigid body section into one vertex-colored mesh.
+ function mergeRigid(parent){
+ for(let obj of [...parent.children])if(obj.isGroup)mergeRigid(obj)
+ let chunks=parent.children.filter(o=>o.isMesh&&o.material.isMeshLambertMaterial)
+ if(chunks.length<2)return
+ let pos=[],color=[]
+ for(let m of chunks){
+  m.updateMatrix()
+  const attr=m.geometry.attributes.position,idx=m.geometry.index,vec=new T.Vector3()
+  for(let i=0;i<(idx?idx.count:attr.count);i++){
+   vec.fromBufferAttribute(attr,idx?idx.getX(i):i).applyMatrix4(m.matrix)
+   pos.push(vec.x,vec.y,vec.z);color.push(m.material.color.r,m.material.color.g,m.material.color.b)
+  }
+  parent.remove(m)
+ }
+ let geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('color',new T.Float32BufferAttribute(color,3));geo.computeVertexNormals()
+ parent.add(new T.Mesh(geo,solid))
+ }
+ ;[...traffic,...peds,march,auto,avatar,stadium,plaza,flag,feria].forEach(mergeRigid)
  function citizens(p,dt){
  if(hyp(origin.x-p.x,origin.z-p.z)>98){placeActors(p);origin={...p}}
  ;[traffic,peds].forEach((arr,k)=>arr.forEach((obj,i)=>{
  if(!obj.seg)return
  let {x,z,dx,dz,l}=obj.seg,s=obj.side
- obj.t+=Math.sign(s)*dt*(k?1.25:7.6+i)
+ let next=obj.t+Math.sign(s)*dt*(k?1.25:7.6+i),ox=x+dx*next-dz*s,oz=z+dz*next+dx*s
+ if(k||hyp(ox-car.x,oz-car.z)>4.6&&(driving||hyp(ox-p.x,oz-p.z)>3.3))obj.t=next
+ else obj.t=s>0?-1:l+1
  if(obj.t>l||obj.t<0)obj.t=s>0?0:l
  obj.position.set(x+dx*obj.t-dz*s,0,z+dz*obj.t+dx*s)
  obj.rotation.y=-atan2(dx,-dz)+(s<0?Math.PI:0)
+ obj.visible=hyp(obj.position.x-p.x,obj.position.z-p.z)<126
  if(k)obj.animate(elapsed*5+i,.68)
  }))
  march.visible=protest(g)
  if(march.visible){
  let i=tours[g.q],s=sites[i]
- if(!i)march.position.set(-52,0,-23)
+ if(!i)march.position.set(-51,0,-22)
  else if(march.userData.stop!==i){
  let r=roadAt(s[1],s[2],near(s[1],s[2],240)[0],5)
  if(isFinite(r.d))march.position.set(r.x+cos(r.a)*(r.w*.5+1),0,r.z+sin(r.a)*(r.w*.5+1))

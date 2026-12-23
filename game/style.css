@@ -95,3 +95,6 @@ dialog{user-select:text}
 #context .meet{background:var(--shade);color:white}#context b{display:block}
 @media(max-width:710px){#context .meet{display:none}#context b{padding:7px}#context{gap:5px}}
 @media(max-width:500px){#context{flex-direction:column}#mission .field{font-size:13px}article{padding:18px}}
+#waypoint{position:absolute;bottom:calc(52px + clamp(144px,15vw,204px));left:var(--edge);font-size:13px;font-weight:950;color:var(--gold);background:var(--shade);border-radius:7px;padding:5px 8px}
+@media(max-width:680px),(pointer:coarse){#waypoint{top:197px;bottom:auto}}
+@media(max-height:540px){#waypoint{display:none}}

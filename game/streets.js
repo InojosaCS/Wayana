@@ -48,7 +48,7 @@ function blocked(x,z,r=0){
  }
  return b.some(b=>touches(x,z,b.b,r)&&(inside(x,z,b[2])||r&&(inside(x+r,z,b[2])||inside(x-r,z,b[2])||inside(x,z+r,b[2])||inside(x,z-r,b[2]))))
 }
-const player={x:-65,z:-24,a:1.23},car={x:-63,z:-27.6,a:1.23},keys={}
+const player={x:-65,z:-24,a:1.23},car={x:-61,z:-27.95,a:1.23},keys={}
 let driving=false,speed=0,walkTime=0,viewYaw=0,destination=0,road='',at=0,dist=0,moving=false,scene3d=null,overhead=false,full=false,zoomLevel=.062,centerX=-900,centerZ=-900
 const target=()=>driving?car:player
 function nearest(x,z){let id=0,min=Infinity;sites.forEach((s,i)=>{let d=hyp(x-s[1],z-s[2]);if(d<min){min=d;id=i}});return id}
@@ -62,8 +62,17 @@ function drive(){
  stop();viewYaw=0;updateHud()
 }
 function relocate(x,z,arrive=false){
- let r=roadAt(x,z,near(x,z,450)[0],5.4)
+ let r=roadAt(x,z,near(x,z,900)[0],5.4)
  if(!isFinite(r.d))return notice('No road nearby')
+ if(!arrive&&r.d>5){
+ // Off-road recovery when called from a park or the riverbank.
+ let found=false
+ for(let a=0;a<TAU;a+=.4){
+ let u=x+3.2*sin(a),v=z+3.2*cos(a)
+ if(!blocked(u,v,1)){r.x=u;r.z=v;r.a=player.a;found=true;break}
+ }
+ if(!found)return notice('Move to an open spot to call your car.')
+ }
  Object.assign(car,{x:r.x,z:r.z,a:r.a})
  if(arrive){Object.assign(player,car);driving=true;showMap(false)}
  stop();viewYaw=0;updateHud()
