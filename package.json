@@ -7,7 +7,7 @@
     "start": "python3 -m http.server 7325 --bind 127.0.0.1 --directory game",
     "build": "python3 tools/bundle.py Puerto-Ordaz.html",
     "test": "node tests/simulation.cjs && node tests/language.cjs && node tests/atlas.cjs && node tests/flight.cjs",
-    "check": "prettier --check game tests && npm test && npm run build",
+    "check": "prettier --check game tests && npm test && npm run build && node tests/release.cjs",
     "format": "prettier --write game tests"
   },
   "engines": { "node": ">=18" },

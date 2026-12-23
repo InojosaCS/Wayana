@@ -37,6 +37,9 @@ function fitIssues() {
     0.01,
     Math.min((innerWidth - 118) / (x1 - x0), (innerHeight - top - bottom) / (z1 - z0))
   )
+  // The issue fit uses a north-up rectangle. Keep all five pins visible on
+  // large displays even when the previous landmark camera faced west.
+  if (inFlight()) zoomLevel = Math.min(zoomLevel, VERTICAL_ZOOM)
   centerX = (x1 + x0) / 2
   centerZ = (z1 + z0) / 2 + (bottom - top) / 2 / zoomLevel
 }

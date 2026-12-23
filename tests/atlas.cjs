@@ -69,23 +69,53 @@ function verify() {
     assert.equal(JSON.stringify([car, player]), start)
     assert.equal(driving, inCar)
   }
-  for (const [width, height] of [
-    [320, 640],
-    [390, 844],
-    [751, 854],
-    [1366, 768],
-    [1920, 1080],
-  ]) {
-    innerWidth = width
-    innerHeight = height
-    showIssues()
-    assert.equal(issueSites.length, 5)
-    for (const i of issueSites) {
-      const [, x, z] = sites[i],
-        [u, v] = projectMap(x, z)
-      assert(u >= 48 && u <= width - 48 && v >= 70 && v <= height - 70, sites[i][0])
+  for (const aerial of [false, true]) {
+    scene3d = aerial ? { aerial: { release() {} }, resize() {} } : null
+    azimuth = Math.PI * 0.7
+    inclination = 61
+    for (const [width, height] of [
+      [320, 640],
+      [390, 844],
+      [751, 854],
+      [1366, 768],
+      [1920, 1080],
+      [3840, 2160],
+    ]) {
+      innerWidth = width
+      innerHeight = height
+      showIssues()
+      assert.equal(issueSites.length, 5)
+      for (const i of issueSites) {
+        const [, x, z] = sites[i],
+          [u, v] = projectMap(x, z)
+        assert(u >= 48 && u <= width - 48 && v >= 70 && v <= height - 70, sites[i][0])
+      }
     }
+
+    showMap(false)
   }
+  let releases = 0
+  scene3d = {
+    aerial: {
+      release() {
+        releases++
+      },
+    },
+    resize() {},
+  }
+  for (const tour of tours3D) {
+    showMap(true)
+    flyTo(tours3D.indexOf(tour))
+    assert.equal(waypoint()[0], tour.name)
+    const [x, z] = unprojectMap(351, 275)
+    mapZoom(1.2, 351, 275)
+    const [u, v] = projectMap(x, z)
+    assert(hyp(u - 351, v - 275) < 1e-6)
+    showMap(false)
+    assert.equal(JSON.stringify([car, player]), start)
+  }
+  assert.equal(releases, tours3D.length)
+  scene3d = null
   for (const name of [
     'Calle Cuchivero',
     'Torre Caura',

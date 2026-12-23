@@ -1,0 +1,32 @@
+// Test the actual portable artifact, including inline script order and media.
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const vm = require('node:vm')
+const html = fs.readFileSync('Puerto-Ordaz.html', 'utf8')
+const source = fs.readFileSync('game/index.html', 'utf8')
+const expected = [...source.matchAll(/<script src="([^"]+)"><\/script>/g)]
+const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+assert.equal(scripts.length, expected.length)
+for (const [i, match] of scripts.entries()) {
+  const name = expected[i][1]
+  const content = fs.readFileSync('game/' + name, 'utf8')
+  assert.equal(match[1].trim(), content.replaceAll('</script', '<\\/script').trim(), name)
+}
+new vm.Script(scripts.map((m) => m[1]).join('\n;\n'))
+const images = [...html.matchAll(/data:image\/webp;base64,([A-Za-z0-9+/=]+)/g)]
+assert.equal(images.length, 6)
+for (const [, base64] of images) {
+  const bytes = Buffer.from(base64, 'base64')
+  assert.equal(bytes.toString('ascii', 8, 12), 'WEBP')
+  assert.equal(bytes.readUInt32LE(4) + 8, bytes.length)
+}
+assert(html.includes('data:font/ttf;base64,'))
+assert(html.includes('© OpenStreetMap contributors'))
+assert(html.includes('Contains modified Copernicus Sentinel data 2024'))
+console.log(
+  'Verified the offline HTML,',
+  scripts.length,
+  'inline scripts and',
+  images.length,
+  'WebP assets.'
+)

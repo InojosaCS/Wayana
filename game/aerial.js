@@ -1,6 +1,7 @@
 // Perspective projection shared by the camera, pointer picking and the label overlay.
 // At city scale the camera gradually approaches vertical to keep the pins legible.
 const AERIAL_FOV = 34
+const VERTICAL_ZOOM = 0.075
 let azimuth = -0.34,
   inclination = 54,
   aerialMode = true
@@ -8,7 +9,7 @@ function inFlight() {
   return !!scene3d?.aerial && aerialMode
 }
 function flightLens() {
-  const t = clamp((zoomLevel - 0.075) / 0.185, 0, 1)
+  const t = clamp((zoomLevel - VERTICAL_ZOOM) / 0.185, 0, 1)
   const pitch = (inclination * t * Math.PI) / 180,
     heading = azimuth * t
   const distance = innerHeight / (2 * zoomLevel * Math.tan((AERIAL_FOV * Math.PI) / 360))
