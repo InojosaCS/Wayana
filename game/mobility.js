@@ -52,7 +52,7 @@ function moveSim(point = waypoint(), enterStreet = false, preserveVehicle = fals
   driving = stayDriving
   Object.assign(target(), { x: landing.x, z: landing.z, a: landing.a })
   viewYaw = 0
-  viewPitch = name?.includes('Merú') || name?.includes('CVG') ? 0.093 : 0.045
+  viewPitch = /Torre|Hotel|CVG/.test(name) ? 0.128 : 0.035
   clearPoint()
   normalMap()
   closeSearch()

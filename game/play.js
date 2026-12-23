@@ -49,11 +49,7 @@ function help() {
 }
 function toggleView() {
   if (driving || !scene3d) overhead = !overhead
-  else if (overhead) {
-    overhead = false
-    eyeLevel = true
-  } else if (eyeLevel) eyeLevel = false
-  else overhead = true
+  else eyeLevel = !eyeLevel
   viewPitch = 0
   viewYaw = 0
   savePosition()
@@ -135,7 +131,10 @@ for (let c of [$('flat'), $('world')]) {
     if (!driving && eyeLevel && !overhead) {
       player.a += dx * 0.0045
       viewPitch = clamp(viewPitch - dy * 0.0038, -0.86, 1.12)
-    } else viewYaw -= dx * 0.006
+    } else {
+      viewYaw -= dx * 0.006
+      viewPitch = clamp(viewPitch - dy * 0.003, -0.42, 0.46)
+    }
   }
   c.onpointerup = c.onpointercancel = () => (drag = null)
 }

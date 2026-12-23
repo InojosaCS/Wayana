@@ -839,7 +839,7 @@ dialog {
   color: white;
 }
 #views button[aria-pressed='false']:hover,
-#atlas button:not(.issuePin):hover {
+#atlas button:not(.issuePin, #servicesMap, #nextVote, #moveHere):hover {
   background: #ebf2fd;
   filter: none;
 }

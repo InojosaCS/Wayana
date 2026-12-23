@@ -1186,12 +1186,16 @@ function createWorld() {
       let x = p.x - sx * t,
         z = p.z - sz * t
       if (cell(x, z)[1].some((b) => touches(x, z, b.b) && inside(x, z, b[2]))) {
-        rad = Math.max(t - 0.48, 1.25)
+        rad = Math.max(t - 1.42, 1.25)
         break
       }
     }
     cam.position.set(p.x - sx * rad, driving ? 3.48 : 2.38, p.z - sz * rad)
-    cam.lookAt(p.x + sx * 3.5, driving ? 0.98 : 1.34, p.z + sz * 3.5)
+    cam.lookAt(
+      p.x + sx * 3.5,
+      (driving ? 0.98 : 1.34) + Math.tan(viewPitch) * (rad + 3.5),
+      p.z + sz * 3.5
+    )
     if (!driving && eyeLevel) {
       const bob = moving ? 0.026 * sin(walkTime * 3.7) : 0
       cam.position.set(p.x, 1.69 + bob, p.z)

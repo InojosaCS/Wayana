@@ -50,13 +50,13 @@ function streetMaterials(T, texture) {
     c.textAlign = 'center'
     c.textBaseline = 'middle'
     shopNames.forEach(([name, kind], i) => {
-      const x = (i % 4) * 512,
-        y = Math.floor(i / 4) * 64
+      const x = (i % 8) * 256,
+        y = Math.floor(i / 8) * 64
       c.fillStyle = ['#efb73a', '#066e65', '#ab2728', '#193956'][kind]
-      c.fillRect(x, y, 512, 64)
+      c.fillRect(x, y, 256, 64)
       c.fillStyle = kind ? '#fffaf0' : '#3c231a'
       c.font = 'bold 38px Arial'
-      c.fillText(name.toLocaleUpperCase('es'), x + 256, y + 34, 465)
+      c.fillText(name.toLocaleUpperCase('es'), x + 128, y + 34, 234)
     })
   })
   const letters = new T.MeshBasicMaterial({ map: signs, side: T.DoubleSide })
@@ -74,6 +74,22 @@ const shopNames = [
 ]
 const retailByBlock = new Map()
 function indexShops() {
+  for (const [block, front] of namedFronts) {
+    front.id = shopNames.length
+    shopNames.push([front.name, /Clínica|Hospital/.test(front.name) ? 1 : 3])
+    const p = block[2]
+    // Give the approach-facing side the name plate.
+    const [x, z] = approaches[front.name]
+    let best = Infinity
+    for (let i = 0; i < p.length - 2; i += 2) {
+      const w = hyp(p[i + 2] - p[i], p[i + 3] - p[i + 1])
+      const d = hyp(x - (p[i] + p[i + 2]) * 0.5, z - (p[i + 1] + p[i + 3]) * 0.5)
+      if (w > 7 && d - w * 0.24 < best) {
+        best = d - w * 0.24
+        front.edge = i / 2
+      }
+    }
+  }
   const main = landmarks.filter((p) => ['food', 'shop', 'market', 'health', 'civic'].includes(p[3]))
   main.sort((a, b) => hyp(a[1], a[2]) - hyp(b[1], b[2]))
   for (const [name, x, z, type] of main) {
@@ -92,7 +108,7 @@ function indexShops() {
           : /market|mercado|bodeg|super|abasto/i.test(name)
             ? 2
             : 3
-    if (shopNames.length >= 128) break
+    if (shopNames.length >= 256) break
     if (!retailByBlock.has(block)) retailByBlock.set(block, [])
     retailByBlock.get(block).push(shopNames.length)
     shopNames.push([name, kind])
@@ -164,7 +180,16 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
   const school = mx > 1940 && mx < 2150 && mz > -600 && mz < -350
   const mall = hyp(mx + 623, mz - 261) < 16
   const orinokia = hyp(mx + 1266, mz - 298) < 18
-  const h = school ? 8.7 : mall ? 21 : orinokia ? 14 : street ? height : aerialHeight(height)
+  const front = namedFronts.get(block)
+  const elevation =
+    {
+      'C.C. Ciudad Alta Vista I': 16,
+      'Biblioteca Central de la UCAB': 21,
+      'C.C. Naraya': 22,
+      'C.C. Babilonia': 18,
+      'Ciudad Traki Alta Vista': 18,
+    }[front?.name] || height
+  const h = school ? 8.7 : mall ? 21 : orinokia ? 14 : street ? elevation : aerialHeight(elevation)
   const seed = Math.abs(Math.round(mx * 113 + mz * 73))
   const costa = mx > 737 && mx < 822 && mz > -1040 && mz < -900 && commercial
   const patio =
@@ -194,10 +219,11 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
   const pitched =
     height <= 6.5 && !commercial && !school && ring.length === 4 && r - l < 29 && b - t < 29
   if (pitched) {
-    const peak = [mx - ox, h + Math.min(2, (r - l) * 0.14), mz - oz]
+    const peak = [mx - ox, h + Math.min(3, (r - l) * 0.23), mz - oz]
     ring.forEach((p, i) => {
       const q = ring[(i + 1) % 4]
-      solid.tri([p.x, h, p.y], [q.x, h, q.y], peak, roof)
+      const lit = (q.x - p.x) * 0.75 + (q.y - p.y) * 0.67
+      solid.tri([p.x, h, p.y], [q.x, h, q.y], peak, lit < 0 ? roof : 0xca4826)
     })
   }
   if (!pitched)
@@ -271,9 +297,9 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
             signs,
             ...corners(base * 0.73, base * 0.998, 0.058),
             0xffffff,
-            (id % 4) / 4 + 0.001,
-            1 - (Math.floor(id / 4) + 1) / 32 + 0.001,
-            0.248,
+            (id % 8) / 8 + 0.001,
+            1 - (Math.floor(id / 8) + 1) / 32 + 0.001,
+            0.123,
             1 / 32 - 0.002
           )
         solid.quad(
@@ -321,6 +347,27 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
         }
       }
     }
+    if (front?.scheme) facadeDetail(front.scheme, panel, len, h, street)
+    if (street && front && i === front.edge && h > 5) {
+      const id = front.id,
+        w = Math.min(16, len - 0.6),
+        y = Math.min(5.9, h - 1.1)
+      const l = (len - w * side) / 2,
+        r = (len + w * side) / 2
+      uvQuad(
+        signs,
+        at(l, y - 0.95, 0.93),
+        at(r, y - 0.95, 0.93),
+        at(r, y + 0.95, 0.93),
+        at(l, y + 0.95, 0.93),
+        0xffffff,
+        (id % 8) / 8 + 0.001,
+        1 - (Math.floor(id / 8) + 1) / 32 + 0.001,
+        0.123,
+        1 / 32 - 0.002
+      )
+    }
+    if (front?.scheme) continue
     if (!street && h > 19 && len > 5 && style !== 6) {
       const glass = style === 1 || style === 7
       // Inset blue glazing, pale structural piers and the warm sunlit
@@ -419,7 +466,8 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
     const x = mx - ox,
       z = mz - oz
     prism(solid, x, z, 5.4, 4, h, h + 2, 0xbdbbb1, 0xdad5ca)
-    if (h > 30) solid.pole(x + 1, h + 2, z, 0.12, 6, 0x63676d)
+    if (['radio', 'fins'].includes(front?.scheme?.[3])) rooftopMast(solid, x, z, h + 2)
+    else if (h > 30) solid.pole(x + 1, h + 2, z, 0.12, 6, 0x63676d)
   }
 }
 function prism(batch, x, z, w, d, base, top, wall, roof = wall, angle = 0) {

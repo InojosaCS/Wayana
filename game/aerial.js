@@ -99,6 +99,34 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
     `
     )
   }
+  // Vary reflected sky over adjoining panes. This runs only on the
+  // blue-glass sections in the existing opaque tile pass.
+  const porcelain = solid.clone()
+  porcelain.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      'varying vec3 blockPosition;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nblockPosition=position;'
+      )
+    shader.fragmentShader =
+      'varying vec3 blockPosition;\n' +
+      shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `
+        if(diffuseColor.b>.29 && diffuseColor.r<.045 && diffuseColor.g>.1){
+          vec3 p=blockPosition;
+          float u=(p.x+p.z)*.19;
+          float h=p.y*.29;
+          float sparkle=fract(19.71*fract(floor(2.*u)*.067+floor(h)*.554));
+          float cloud=smoothstep(.54,1.07,sin(u*.43+h*.62)+.23*cos(u*.77-h));
+          outgoingLight*=.61+sparkle*.37+.013*p.y;
+          outgoingLight+=vec3(.14,.26,.31)*cloud*smoothstep(3.,32.,p.y);
+        }
+        #include <opaque_fragment>
+      `
+      )
+  }
   const cache = new Map()
   let overview = null
   const size = AERIAL_TILE
@@ -136,10 +164,19 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
       const land = $('regional')
       if (land.naturalWidth) c.drawImage(land, -25600, -25600, 51200, 51200)
       c.drawImage(terrain, -13000, -11000, 24000, 20000)
-      c.fillStyle = '#82cb164c'
+      c.fillStyle = '#71b4225a'
       c.fillRect(-25600, -25600, 51200, 51200)
+      // The broad city layer is rendered only once. Bake a miniature shadow
+      // for each footprint so the service overview keeps the same sun angle.
+      c.fillStyle = '#0d3041ac'
+      for (const [h, , ring] of city.blocks) {
+        c.beginPath()
+        const d = Math.max(10, h * 1.25)
+        for (let j = 0; j < ring.length; j += 2) c.lineTo(ring[j] + d, ring[j + 1] - d)
+        c.fill()
+      }
       // Keep built-up areas visible beyond the close-detail tile budget.
-      c.lineWidth = 3.8
+      c.lineWidth = 6.6
       for (const [h, commercial, ring] of city.blocks) {
         const shade = Math.abs(Math.trunc(ring[0] + ring[1])) % 3
         c.fillStyle = h <= 7 && !commercial ? ['#cf4521', '#ec7338', '#f6a666'][shade] : '#ffebca'
@@ -162,14 +199,15 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
         c.fill('evenodd')
       }
       c.lineCap = 'round'
-      for (const [, w, bridge, p] of city.roads) {
-        if (w < 9) continue
-        c.strokeStyle = bridge ? '#c8c2b1' : '#787671'
-        c.lineWidth = w
-        c.beginPath()
-        path(c, p)
-        c.stroke()
-      }
+      for (const edge of [true, false])
+        for (const [, w, bridge, p] of city.roads) {
+          if (w < 8) continue
+          c.strokeStyle = edge ? '#fbe5b5' : bridge ? '#d9d3c1' : '#585568'
+          c.lineWidth = w + (edge ? 16 : 4)
+          c.beginPath()
+          path(c, p)
+          c.stroke()
+        }
     })
     const base = plane(scene, 51200, 51200, 0, 0, -1, map)
     base.material.onBeforeCompile = (shader) => {
@@ -177,7 +215,11 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
         '#include <map_fragment>',
         `#include <map_fragment>
         vec2 riverXY=(vMapUv-.5)*51200.;
-        ${waterLight}`
+        ${waterLight}
+        if(base.g>base.r && base.g>base.b){
+          float forest=smoothstep(.002,.07,base.g-base.r);
+          diffuseColor.rgb*=mix(vec3(1.),vec3(.64,1.24,.86),forest);
+        }`
       )
     }
     return base
@@ -188,7 +230,7 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
     const data = near(ox + size / 2, oz + size / 2, size / 2 + 85)
     const group = new T.Group()
     group.position.set(ox, 0, oz)
-    const shell = batch(group, solid),
+    const shell = batch(group, porcelain),
       walls = batch(group, surfaces.wall),
       leaves = batch(group, canopy)
     let seed = (ix * 13781 + iz * 20011 + 9718) | 0

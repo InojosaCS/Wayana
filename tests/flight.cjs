@@ -13,8 +13,9 @@ const scripts = [
   'guide',
   'arrivals',
   'corridors',
-  'architecture',
   'landmark-models',
+  'elevations',
+  'architecture',
   'aerial',
   'avenues',
   'materials',
@@ -247,7 +248,7 @@ function verify() {
     }
   }
   assert(retailByBlock.size > 0)
-  assert(shopNames.length <= 128, 'Sign atlas capacity')
+  assert(shopNames.length <= 256, 'Sign atlas capacity')
   console.log(
     picks,
     'camera picks,',
