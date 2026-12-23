@@ -1,4 +1,5 @@
 """Bundle all game resources in a deterministic, offline HTML document."""
+
 import base64
 import re
 import sys
@@ -23,14 +24,24 @@ def script(match):
 def build():
     page = (GAME / "index.html").read_text(encoding="utf-8")
     css = (GAME / "style.css").read_text(encoding="utf-8")
-    css = re.sub(r"""url\(['"]?([-\w./]+)['"]?\)""", lambda m: f"url({data(m[1])})", css)
-    page = re.sub(r'<link rel="stylesheet" href="style.css"\s*/?>', lambda _: f"<style>{css}</style>", page)
-    page = re.sub(r'src="(textures/[\w-]+\.webp)"', lambda m: f'src="{data(m[1])}"', page)
+    css = re.sub(
+        r"""url\(['"]?([-\w./]+)['"]?\)""", lambda m: f"url({data(m[1])})", css
+    )
+    page = re.sub(
+        r'<link rel="stylesheet" href="style.css"\s*/?>',
+        lambda _: f"<style>{css}</style>",
+        page,
+    )
+    page = re.sub(
+        r'src="(textures/[\w-]+\.webp)"', lambda m: f'src="{data(m[1])}"', page
+    )
     page = re.sub(r'<script src="([^"]+)"></script>', script, page)
     for name in ("OFL.txt", "vendor/THREE-LICENSE.txt"):
         license_text = (GAME / name).read_text(encoding="utf-8")
         page = page.replace("</body>", f"<!--\n{license_text}\n-->\n</body>")
-    if '<link rel="stylesheet"' in page or re.search(r'<(?:script|img)\b[^>]*\bsrc="(?!data:)', page):
+    if '<link rel="stylesheet"' in page or re.search(
+        r'<(?:script|img)\b[^>]*\bsrc="(?!data:)', page
+    ):
         raise ValueError("Unbundled resource in release HTML")
     if re.search(r"url\((?!data:)", css) or "<style>" not in page:
         raise ValueError("Unbundled CSS resource")

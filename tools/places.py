@@ -1,4 +1,5 @@
 """Export named public destinations and districts from the same OSM extract as export.py."""
+
 import json
 import re
 from pathlib import Path
@@ -14,25 +15,57 @@ def category(t):
         return "district"
     if t.get("aeroway") == "aerodrome":
         return "airport"
-    if amenity in ("hospital", "clinic", "pharmacy", "doctors") or building == "hospital":
+    if (
+        amenity in ("hospital", "clinic", "pharmacy", "doctors")
+        or building == "hospital"
+    ):
         return "health"
-    if t.get("leisure") in ("garden", "park", "stadium", "sports_centre") or t.get("place") == "square":
+    if (
+        t.get("leisure") in ("garden", "park", "stadium", "sports_centre")
+        or t.get("place") == "square"
+    ):
         return "park"
     if shop in ("mall", "supermarket", "department_store") or amenity == "marketplace":
         return "market"
     if t.get("tourism") in ("hotel", "hostel", "motel") or building == "hotel":
         return "hotel"
-    if amenity in ("college", "university", "school", "library") or building in ("university", "school"):
+    if amenity in ("college", "university", "school", "library") or building in (
+        "university",
+        "school",
+    ):
         return "school"
-    if t.get("tourism") in ("museum", "artwork", "attraction", "gallery") or "historic" in t:
+    if (
+        t.get("tourism") in ("museum", "artwork", "attraction", "gallery")
+        or "historic" in t
+    ):
         return "culture"
-    if amenity in ("bank", "townhall", "courthouse", "theatre", "cinema", "police", "bus_station", "place_of_worship", "fuel"):
+    if amenity in (
+        "bank",
+        "townhall",
+        "courthouse",
+        "theatre",
+        "cinema",
+        "police",
+        "bus_station",
+        "place_of_worship",
+        "fuel",
+    ):
         return "civic"
-    if amenity in ("restaurant", "fast_food", "cafe", "ice_cream", "bar") or shop == "bakery":
+    if (
+        amenity in ("restaurant", "fast_food", "cafe", "ice_cream", "bar")
+        or shop == "bakery"
+    ):
         return "food"
     if shop and shop not in ("vacant", "no"):
         return "shop"
-    if building in ("commercial", "retail", "office", "apartments", "industrial", "public") or t.get("office"):
+    if building in (
+        "commercial",
+        "retail",
+        "office",
+        "apartments",
+        "industrial",
+        "public",
+    ) or t.get("office"):
         return "building"
 
 
@@ -43,7 +76,11 @@ def extract():
         if not points or not 2 < len(name) <= 75 or "highway" in tags:
             continue
         kind = category(tags)
-        if not kind or tags.get("access") == "private" or re.search(r"[<>@]|\d{7}", name):
+        if (
+            not kind
+            or tags.get("access") == "private"
+            or re.search(r"[<>@]|\d{7}", name)
+        ):
             continue
         if len(points) > 3 and points[0] == points[-1]:
             poly = Polygon(points)
@@ -62,9 +99,14 @@ def extract():
 if __name__ == "__main__":
     records = sorted(set(extract()))
     with Path("game/places.js").open("w") as out:
-        print("// © OpenStreetMap contributors. ODbL 1.0. See MAP-LICENSE.md.", file=out)
+        print(
+            "// © OpenStreetMap contributors. ODbL 1.0. See MAP-LICENSE.md.", file=out
+        )
         print("const landmarks=[", file=out)
         for item in records:
-            print(json.dumps(item, ensure_ascii=False, separators=(",", ":")) + ",", file=out)
+            print(
+                json.dumps(item, ensure_ascii=False, separators=(",", ":")) + ",",
+                file=out,
+            )
         print("]", file=out)
     print(len(records), "named places")

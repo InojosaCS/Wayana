@@ -1,4 +1,5 @@
 """Index Copernicus Sentinel-2 L2A scenes that intersect central Ciudad Guayana."""
+
 import csv
 import json
 import sys
@@ -24,7 +25,9 @@ def query():
             cloud = round(feature["properties"].get("eo:cloud_cover", 100), 3)
             scenes[scene] = (cloud, coverage, feature["assets"]["visual"]["href"])
         print(len(scenes), "scenes", flush=True)
-        url = next((link["href"] for link in result["links"] if link["rel"] == "next"), None)
+        url = next(
+            (link["href"] for link in result["links"] if link["rel"] == "next"), None
+        )
         if url and not url.startswith(ENDPOINT):
             raise ValueError("Unexpected pagination origin")
     return scenes
@@ -37,4 +40,3 @@ if __name__ == "__main__":
         writer.writerow(["scene", "tile_cloud_percent", "full_width", "true_colour"])
         for key, values in sorted(items.items(), key=lambda pair: pair[1][0]):
             writer.writerow([key, *values])
-
