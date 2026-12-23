@@ -24,7 +24,28 @@ The sign layer associates public names with 45 mapped blocks. Shared fallback si
 
 ![Calle Cuchivero near Plaza del Hierro](images/cuchivero.jpg)
 
-## Material assets
+## Photographed surfaces
+
+Wguayana published the following local photographs on Wikimedia Commons under CC0. The game ships resized WebP copies and [samples rectangles](../game/materials.js) into shared texture atlases. The same details repeat on multiple buildings. The names and locations of Lagar’s and Civeta come from the map. The terraces, signs and shop windows are reconstructions.
+
+| WebP | Source | Use |
+| --- | --- | --- |
+| [towers](../game/textures/towers.webp) | [Ciudad Alta Vista II 44](https://commons.wikimedia.org/wiki/File:Centro_Comercial_Ciudad_Alta_Vista_II_44.jpg) | Recessed glazing and concrete residential bays |
+| [brick](../game/textures/brick.webp) | [Orinokia Mall 13](https://commons.wikimedia.org/wiki/File:Orinokia_Mall_13.jpg) | Terracotta wall surfaces |
+| [doors](../game/textures/doors.webp) | [Ciudad Alta Vista I 13](https://commons.wikimedia.org/wiki/File:Centro_Comercial_Ciudad_Alta_Vista_I_13.jpg) | Reflections on entrance doors |
+| [gallery](../game/textures/gallery.webp) | [Ciudad Alta Vista II 36](https://commons.wikimedia.org/wiki/File:Centro_Comercial_Ciudad_Alta_Vista_II_36.jpg) | Display windows |
+| [music](../game/textures/music.webp) | [Ciudad Alta Vista I 36](https://commons.wikimedia.org/wiki/File:Centro_Comercial_Ciudad_Alta_Vista_I_36.jpg) | Retail glazing |
+
+The entrance sculpture draws on [Orinokia Mall 18](https://commons.wikimedia.org/wiki/File:Orinokia_Mall_18.jpg). The generic sky and asphalt are CC0 samples from Poly Haven’s [Kloppenheim 05 Pure Sky](https://polyhaven.com/a/kloppenheim_05_puresky) and [Asphalt 02](https://polyhaven.com/a/asphalt_02). The skyline, foliage, traffic and lighting are assembled in real time.
+
+| Costa América | Orinokia Mall |
+| --- | --- |
+| ![Lagar’s and Civeta facing the courtyard](images/costa-america.jpg) | ![Mall canopy and entrance sculpture](images/orinokia.jpg) |
+| **UCAB Guayana** | **Centro Ítalo Venezolano** |
+| ![University entrance](images/ucab.jpg) | ![Club entrance](images/italo.jpg) |
+
+
+## Generated materials
 
 The following texture sheets were produced in built-in image generation mode and encoded as WebP. The game selects regions of each sheet using texture coordinates. Sign lettering is rendered separately in Canvas. The advisor portraits in [people.webp](../game/people.webp) were created for an earlier build. The original concept map remains in the art directory for reference and is excluded from the offline game.
 

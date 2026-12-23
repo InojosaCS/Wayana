@@ -7,6 +7,7 @@ A player who marks a building from the air should find it on the same block afte
 ```mermaid
 flowchart LR
   O[OpenStreetMap] --> P[Python and Shapely]
+  D[Microsoft building detections] --> P
   P --> G[Local metric grid]
   G --> C[Movement and collisions]
   G --> B[Buildings and parking]
@@ -33,7 +34,7 @@ z = (8.296 − latitude) × 110595
 
 [The camera](../game/aerial.js) uses a 34° vertical field of view. For viewport height H and scale S in pixels per metre, the distance to the map center is H / (2 S tan(17°)). The overlay projects points analytically and inverts the transform on the ground plane for picking. Zoom compensates for the change in the pointer's ground position. At city scale the view becomes vertical so all service pins can fit even after rotation.
 
-[Projection tests](../tests/flight.cjs) compare labels at three heights against Three.js camera matrices. The 1,440 ground picks cover all four landmarks, three poses, five scales, six screen positions and four viewport sizes. [Navigation tests](../tests/atlas.cjs) exercise issue framing up to 3840 × 2160.
+[Projection tests](../tests/flight.cjs) compare labels at three heights against Three.js camera matrices. The 2,880 ground picks cover eight camera presets, three poses, five scales, six screen positions and four viewport sizes. [Navigation tests](../tests/atlas.cjs) exercise issue framing up to 3840 × 2160.
 
 ### Rendering budgets
 
@@ -49,7 +50,30 @@ z = (8.296 − latitude) × 110595
 
 [Street rendering](../game/city.js) merges rigid geometry and shares material atlases. Aerial and street landmarks reuse mesh resources. Returning to the street releases aerial detail tiles and their textures. The regional overview remains reusable. The map pauses movement. The campaign changes only on decisions, visits and quarter transitions.
 
+## Street rendering in v0.6
+
+[The traffic sampler](../game/avenues.js) accumulates distance along a road polyline. A lane’s spacing, speed and starting offset are deterministic. A vehicle keeps its phase across segment boundaries and while nearby streets are re-indexed. The tests split a straight road and compare actor IDs and coordinates in both directions. These are ambient flows. They can cross each other at junctions and do not plan trips between roads.
+
+A 36 m movement threshold triggers re-indexing. The renderer clips segments near the player and culls instances by range and heading. The two car buffers share a limit of 48 moving cars. Up to six buses use one mesh. The two pedestrian buffers share a limit of 64 people. A vertex shader animates the walking cycle. One instanced mesh supplies the contact shadows for all three groups. The protest crowd and parked vehicles have their own budgets.
+
+The following are individual F3 readings at 1280 × 720 in the in-app browser. Select the named location, choose **On foot** and leave the camera at its arrival heading. Search for Plaza del Hierro by name. Both runs used the first quarter with the protest active. Geometry varies with moving traffic.
+
+| Location | Full-detail moving actors | Distance-based detail | Draw calls before → after |
+| --- | ---: | ---: | ---: |
+| Plaza Monumental CVG | 118k triangles | 75k | 58 → 60 |
+| Plaza del Hierro | 167k | 108k | 72 → 74 |
+| C.C. Costa América | 79k | 45k | 56 → 57 |
+
+The second pass switches walking meshes at 32 m and cars at 65 m. It trades up to two additional draws for fewer triangles. The counter stayed near the 60 FPS cap in these views. These observations do not measure sustained frame time on slower devices.
+
+## Offline launch
+
+The portable HTML embeds the runtime and assets. It opens directly in Chrome. The optional [loopback launcher](../tools/Play-Puerto-Ordaz.command) serves only the packed page and [worker](../tools/preview-worker.js) on 127.0.0.1:7325. The worker caches responses tagged by that launcher. Navigation uses the current server response whenever possible and falls back to the cached page only on connection failure. Development builds stay live. Browser site data contains the save and the cached build. Both can be cleared independently of files on disk.
+
+
 ## Parking experiment
+
+This comparison uses the two v0.5 development commits below. The later traffic experiment uses a different camera and street model.
 
 The original parking implementation drew every parked car in a visible tile at full detail. This kept draw calls low but made the camera pay for vehicles hundreds of metres away. The current renderer uses a padded frustum and two instance pools. Up to 64 vehicles within 60 m get the detailed model. Up to 512 additional vehicles use a simpler mesh out to 300 m. Collision checks use the same deterministic [bay coordinates](../game/parking.js) independently of rendering.
 
@@ -75,4 +99,4 @@ Other sample frames at that viewport give a sense of the range.
 
 The map ingests all source arrays at startup. Streaming bounds GPU residency and geometry construction, while source parsing still scales with city size. The next useful measurements would be cold-start time, frame-time percentiles during long drives and texture residency on mobile hardware. Moving the renderer to native code would still leave the same GPU submission and fill costs.
 
-The model has flat terrain, simplified bridges, ambient traffic and approximate pedestrian entrances. It does not provide turn-by-turn routing. The street camera follows a third-person avatar. WebGL failure leaves a playable top-down Canvas view. Three.js is pinned to the vendored r160 classic build for the offline script loader. Its deprecation warning appears in the headless camera test. A library upgrade should include a change to the module bundling strategy.
+The model has flat terrain, simplified bridges, ambient traffic and approximate pedestrian entrances. It does not provide turn-by-turn routing. Walking starts at eye level. V cycles through the chase camera and a top-down view. WebGL failure leaves a playable top-down Canvas view. Three.js is pinned to the vendored r160 classic build for the offline script loader. Its deprecation warning appears in the headless camera test. A library upgrade should include a change to the module bundling strategy.
