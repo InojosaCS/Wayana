@@ -30,11 +30,13 @@ The reference pages below document individual views. They span different dates. 
 
 We graded the rendered exteriors by eye against the linked photographs. Each of five criteria contributes up to 20 points. The criteria cover silhouette, proportions, materials and colour, distinctive details, and surroundings. A missing feature earns zero, a partial match about 10, a recognizable match with clear differences about 16 and a very close match up to 20. Add the five components to read the score out of 100.
 
-The 100 landmarks averaged **85.98** in v0.14, up from 81.59 in v0.13. The target is 95. Scores span 82–91. The same photos informed modelling and evaluation. A difference of one point is too small to interpret reliably.
+The 100 landmarks averaged **86.05** in v0.14.1, up from 81.59 in v0.13. The target is 95. Scores span 82–91. The same photos informed modelling and evaluation. A difference of one point is too small to interpret reliably.
 
-Loyola was the original 80-point reference. Its four v0.14 estimates are 90 for the chapel, 84 for the entrance, 84 for the courtyard and 78 for the aerial view. Their mean is 84. The club and park also have four reference views each. Each of the other 97 estimates describes one selected angle. Most views leave the far side, forecourt dimensions or interior unverified.
+Loyola was the original 80-point reference. Its four v0.14.1 estimates are 90 for the chapel, 85 for the entrance, 87 for the courtyard and 78 for the aerial view. Their mean is 85. The club and park also have four reference views each. Each of the other 97 estimates describes one selected angle. Most views leave the far side, forecourt dimensions or interior unverified.
 
 The [40 district views](city-sample.md) averaged **80.25** after 65.975 in v0.13. The 20 aerial comparisons averaged 81.50 and the 20 street comparisons 79.00. 28 views reached 80 individually. This sample was used for tuning and cannot measure the accuracy of every street.
+
+The six [supplemental camera poses](../tools/extra-views.json) cover Civeta (210), Lagar’s (211), the UCAB library (212), the terminal (213), Orinokia (214) and Loyola’s courtyard (215). They help compare photos taken at an angle. The scores still use the original views. The poses are independent of player arrival points.
 
 ## Driving comparison
 
@@ -50,19 +52,21 @@ Use **Measure drive** with `--city` on the same machine. The fixture travels 114
 
 The route reached the refresh limit on this machine. The added geometry costs two median draw calls and about 4.3% more triangles. Renderer counters describe the main pass. They omit the cost of the shadow pass. Loading time, memory pressure, mobile GPUs and other routes require separate measurements.
 
+In a separate in-app browser session, a fresh run of the same fixture reached 30.5 FPS in v0.14.0 and 30.0 in v0.14.1. The respective p95 intervals were 34.3 and 34.1 ms. Both submitted 73 median draws and 90 at p95. The median triangle count went from 73,823 to 74,015. The new bundle is 12,353,267 bytes. One run per build and a different frame cadence make this a smoke test. The 120 Hz results above apply only to the earlier session.
+
 ## Places and references
 
 | In game | Visual estimate | Sources |
 | --- | ---: | --- |
 | [Centro Ítalo Venezolano](https://inojosacs.github.io/puerto-ordaz-play/#pzo-29) | 90% | [Club](<https://www.sosbrutalism.org/cms/19088773>) · [Piscinas](<https://commons.wikimedia.org/wiki/File:Centro_Italo_Venezolano_de_Guayana_-_panoramio.jpg>) · [Gradas](<https://venezuela.italiani.it/centro-italo-de-guayana-mas-de-cuatro-decadas-de-historia/>) · [Terraza](<https://www.pinterest.com/pin/432204895462346499/>) |
 | [Plaza de la Navidad](https://inojosacs.github.io/puerto-ordaz-play/#pzo-111) | 91% | [Molino](<https://es.pinterest.com/pin/fotosvideo-areo-de-venezuela-on-instagram-cuantos-conocen-este-icono-de-todos-los-guayaneses-parque-la-navidad-puerto-ordaz--707135578981148435/>) · [Acceso](<https://ecency.com/relevant/%40carminasalazarte/christmas-park-a-fantasy-in-the-middle-of-the-city-engesp>) · [Aspas](<https://soypuertoordaz.wixsite.com/website/post/parque-la-navidad-un-espacio-guayan%C3%A9s-lleno-de-magia>) · [Árbol](<https://fundaayc.com/2018/03/28/1988-parque-de-la-navidad-puerto-ordaz-estado-bolivar/>) |
-| [Colegio Loyola Gumilla](https://inojosacs.github.io/puerto-ordaz-play/#pzo-61) | 84% | [Capilla](<https://x.com/colegioloyola>) · [Portón](<https://www.studocu.com/latam/document/universidad-nacional-experimental-del-magisterio-samuel-robinson/tecnicas-basicas-del-servicio-de-policia/acuerdos-de-paz-convivencia-escolar-y-comunitaria-2019-2020/83240621>) · [Patio](<https://fundaayc.com/2020/12/13/algo-mas-sobre-la-postal-no-240/>) · [Conjunto](<https://fundaayc.com/2020/12/13/algo-mas-sobre-la-postal-no-240/>) |
+| [Colegio Loyola Gumilla](https://inojosacs.github.io/puerto-ordaz-play/#pzo-61) | 85% | [Capilla](<https://x.com/colegioloyola>) · [Portón](<https://www.studocu.com/latam/document/universidad-nacional-experimental-del-magisterio-samuel-robinson/tecnicas-basicas-del-servicio-de-policia/acuerdos-de-paz-convivencia-escolar-y-comunitaria-2019-2020/83240621>) · [Patio](<https://fundaayc.com/2020/12/13/algo-mas-sobre-la-postal-no-240/>) · [Conjunto](<https://fundaayc.com/2020/12/13/algo-mas-sobre-la-postal-no-240/>) |
 | [CTE Cachamay](https://inojosacs.github.io/puerto-ordaz-play/#pzo-28) | 90% | [alejandroudit.blogspot.com](<https://alejandroudit.blogspot.com/2012/06/cte-cachamay.html>) |
-| [Orinokia Mall](https://inojosacs.github.io/puerto-ordaz-play/#pzo-37) | 87% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Orinokia_Mall_12.jpg>) |
-| [UCAB Guayana](https://inojosacs.github.io/puerto-ordaz-play/#pzo-62) | 89% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Biblioteca_de_la_UCAB_Guayana_20.jpg>) |
-| [C.C. Costa América](https://inojosacs.github.io/puerto-ordaz-play/#pzo-40) | 85% | [cg.com.ve](<https://cg.com.ve/inauguracion-de-lagars-restobar/>) |
-| [Civeta Café](https://inojosacs.github.io/puerto-ordaz-play/#pzo-58) | 87% | [eatoutmap.com](<https://eatoutmap.com/es/venezuela/ciudad-guayana/civeta-cafe>) |
-| [Aeropuerto Internacional Manuel Carlos Piar](https://inojosacs.github.io/puerto-ordaz-play/#pzo-89) | 87% | [reallatino-tours.com](<https://www.reallatino-tours.com/venezuela-reisen/reiseziele/ciudad-guayana-94/>) |
+| [Orinokia Mall](https://inojosacs.github.io/puerto-ordaz-play/#pzo-37) | 88% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Orinokia_Mall_12.jpg>) |
+| [UCAB Guayana](https://inojosacs.github.io/puerto-ordaz-play/#pzo-62) | 90% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Biblioteca_de_la_UCAB_Guayana_20.jpg>) |
+| [C.C. Costa América](https://inojosacs.github.io/puerto-ordaz-play/#pzo-40) | 86% | [cg.com.ve](<https://cg.com.ve/inauguracion-de-lagars-restobar/>) |
+| [Civeta Café](https://inojosacs.github.io/puerto-ordaz-play/#pzo-58) | 88% | [eatoutmap.com](<https://eatoutmap.com/es/venezuela/ciudad-guayana/civeta-cafe>) |
+| [Aeropuerto Internacional Manuel Carlos Piar](https://inojosacs.github.io/puerto-ordaz-play/#pzo-89) | 89% | [reallatino-tours.com](<https://www.reallatino-tours.com/venezuela-reisen/reiseziele/ciudad-guayana-94/>) |
 | [C.C. Babilonia](https://inojosacs.github.io/puerto-ordaz-play/#pzo-46) | 85% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Babilonia_Mall_Center_03.jpg>) |
 | [C.C. Caroní](https://inojosacs.github.io/puerto-ordaz-play/#pzo-47) | 84% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Centro_Comercial_Caron%C3%AD_05.jpg>) |
 | [C.C. Chilemex](https://inojosacs.github.io/puerto-ordaz-play/#pzo-51) | 87% | [empresasmorgado.com](<https://empresasmorgado.com/inmuebles/centro-comercial-chilemex>) |

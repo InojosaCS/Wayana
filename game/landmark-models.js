@@ -492,7 +492,7 @@ function createLandmarkModels(T, parent, batch, solid, texture, board, shops, fo
     const { root, mesh, slab, arcade, planter } = frontage(x, z, yaw)
     slab(0, 2, 35, 4, 0, 0.085, 0xba9b81)
     for (let i = -17; i <= 17; i++) slab(i, 2, 0.018, 4, 0.085, 0.01, 0x876851)
-    arcade(34, 2.5, 3.34, steel, label.startsWith('Civeta'))
+    arcade(34, 2.5, 3.34, steel, true)
     for (let j = -17; j < 17; j++) slab(j + 0.5, 1.17, 0.62, 2.7, 3.56, 0.09, cedar)
     for (let j = -16; j <= 16; j++) slab(j, 0.64, 0.12, 0.13, 4.45, 4.6, cedar)
     slab(0, 0.71, 16, 0.25, 5.37, 2.81, steel)
@@ -565,15 +565,15 @@ function createLandmarkModels(T, parent, batch, solid, texture, board, shops, fo
   }
   {
     const { root, mesh, slab, arcade, planter } = frontage(2015, -100, -2.25)
-    arcade(31, 6, 4.5, white)
+    arcade(31, 3.75, 3.96, 0x80716a, true)
     windows(root, 5, 5.76, 3.86, 1.08)
-    slab(-9, 6, 11, 0.63, 4.44, 1.26, 0x145d80)
-    board(root, 'UCAB     GUAYANA', -9, 5.08, 6.36, 0, 10.86, 1.2, '#115579')
+    slab(-9, 3.72, 11, 0.63, 4, 1.26, 0x145d80)
+    board(root, 'UCAB     GUAYANA', -9, 4.64, 4.05, 0, 10.86, 1.2, '#115579')
     for (let i = -2; i <= 2; i++) {
       slab(i * 5.8, 0.8, 5.7, 0.29, 0.12, 4.18, glassBlue)
       slab(i * 5.8, 1, 0.13, 0.13, 0.12, 4.18, white)
     }
-    for (let i = -6; i <= 6; i++) slab(i * 2.5, 3, 0.24, 6, 4.68, 0.3, white)
+    for (let i = -6; i <= 6; i++) slab(i * 2.5, 1.88, 0.24, 3.76, 4.15, 0.19, 0x665d5e)
     for (const u of [-14, -5.4, 5.4, 14]) planter(u, 7.7)
     for (const side of [-1, 1]) {
       slab(side * 22, 6, 12, 0.56, 0, 0.8, white)
@@ -731,7 +731,7 @@ function addLandmarkDetails({ T, campus, solid, batch, stage, board, bowl, distr
   board(retail, 'COSTA AMÉRICA', 0, 3.2, 3.8, 0, 8, 1.5, '#163b43')
   // Parking lot light crowns and taxi rank outside Orinokia.
   const [mall, lot] = landmark(-1350, 437, 0.34)
-  for (const u of [-52, -2, 55, 104]) {
+  for (const u of [-52, 17, 55, 104]) {
     lot.pole(u, 0, 27, 0.14, 16, metal)
     for (let j = 0; j < 8; j++) {
       const a = (j * TAU) / 8

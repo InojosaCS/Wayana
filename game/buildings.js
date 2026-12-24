@@ -420,9 +420,14 @@ function buildCityEntrances({ site }) {
     const { d, box, face, surface } = site(62, 2011, -96, -2.482)
     box(0, 0.32, 29, 0.97, 0, 21, 0x923b2c)
     for (const s of [-1, 1]) {
-      box(s * 9.3, 1.08, 8.69, 1.45, 0, 21.2, 0x804234)
-      surface.wall('brick', s * 9.3, 1.811, 8.69, 0, 21.2, 5.25, 16, 0x8888b8)
-      box(s * 8.81, 1.97, 0.91, 0.33, 0.1, 21.3, 0x938f8a)
+      box(s * 9.3, 1.08, 8.69, 1.45, 0, 21.2, 0x61333c)
+      surface.wall('brick', s * 9.3, 1.83, 8.69, 0, 21.2, 5.25, 16, 0x777ee8)
+      surface.wall('brick', s * 4.29, 1.83, 1.44, 0, 21.2, 0.88, 16, 0x777ee8)
+      for (let j = 1; j < 5; j++) {
+        const y = j * 4.52
+        box(s * 8.68, 1.852, 9.8, 0.032, y, y + 0.06, 0x764954)
+      }
+      box(s * 8.81, 1.97, 0.91, 0.33, 0.1, 21.3, 0x454853)
       for (let j = 0; j < 4; j++) {
         const y = 5 * j + 0.38
         face(s * 8.81, 2.15, 0.73, y, y + 3.87, 0xa9c8e5)
@@ -435,7 +440,7 @@ function buildCityEntrances({ site }) {
       box(s * 14, 1.55, 0.84, 1.35, 0, 21.5, stone)
     }
     const point = (i, y, r = 1) => [
-      3.78 * r * sin((i * Math.PI) / 16),
+      3.69 * r * sin((i * Math.PI) / 16),
       y,
       1.04 + 3 * r * cos((i * Math.PI) / 16),
     ]
@@ -450,7 +455,7 @@ function buildCityEntrances({ site }) {
           b,
           point(i + 1, y + 4.4),
           point(i, y + 4.4),
-          [0x6598d2, 0x779fd7, 0x699cd9, 0x6592ce][(i + 8) % 4],
+          [0x4567b4, 0x6082c5, 0x4463ae, 0x486bb8][(i + 8) % 4],
           -1792.01,
           0.01,
           -0.98,
@@ -484,13 +489,13 @@ function buildCityEntrances({ site }) {
     }
     for (let i = -8; i < 8; i++) {
       d.quad(
-        point(i, 20.25, 1.28),
-        point(i + 1, 20.25, 1.28),
+        point(i, 19.84, 1.26),
+        point(i + 1, 19.84, 1.26),
         point(i + 1, 21.2, 1.28),
         point(i, 21.2, 1.28),
         0x394050
       )
-      d.tri(point(i, 20.25, 1.28), point(i + 1, 20.25, 1.28), [0, 20.25, 1], 0x242632)
+      d.tri(point(i, 19.84, 1.26), point(i + 1, 19.84, 1.26), [0, 19.84, 1], 0x242632)
     }
     box(0, 4.32, 0.34, 0.51, 0, 21, 0x937444)
     face(0, 4.59, 0.19, 0.15, 21, 0xc3a264)
@@ -730,14 +735,20 @@ function buildCityEntrances({ site }) {
   buildItalo({ site })
   {
     const { box, d, bar, windows, flat, surface, scrub } = site(37, -1347.8, 433.85, 0.344)
-    surface.floor('pavement', 0, 34.5, 67, 10.2, 0.043, 14, 3, 0xc4bab2)
+    surface.floor('pavement', 0, 34.5, 67, 10.2, 0.043, 14, 3, 0xaaabb3)
+    surface.floor('pavement', 0, 49.5, 21, 19.8, 0.043, 4, 4, 0xaaabb3)
+    for (const side of [-1, 1])
+      for (const v of [31.95, 34.6, 37.25, 47.5, 50.4, 53.3]) {
+        flat(6.19 * side, v, 4.63, 1.87, 0.05, 0x534d4b)
+        flat(6.19 * side, v, 3.94, 1.7, 0.053, 0x2b2929)
+      }
     for (let i = -4; i <= 4; i++) {
       const z = 14.09 - 0.0075 * (i * 5.74) ** 2
       box(5.74 * i, z, 5.71, 1.07, 7.81, 8.15, 0x423a37, 0x625a57, -Math.atan(0.015 * i * 5.74))
       d.pole(5.74 * i, 0, z, 0.12, 8.18, 0x675d58)
     }
     // The parking aisle points straight at the glazed doors.
-    for (const z of [34.3, 47.8]) {
+    for (const z of [38.5, 47.8]) {
       flat(0, z, 0.59, 1.9, 0.082, white)
       d.tri([-1.02, 0.082, z - 0.61], [0, 0.082, z - 2.12], [1.02, 0.082, z - 0.61], white)
     }
@@ -800,30 +811,42 @@ function buildCityEntrances({ site }) {
     box(0, 1.09, 10.21, 0.64, 3.42, 3.77, 0x302934)
     for (const s of [-1, 1]) box(4.62 * s, 1.14, 0.31, 0.57, 0.01, 3.54, 0x222628)
     face(0, 1.14, 7, 0.45, 3.36, 0x536256)
-    box(0, 0.74, 14, 0.62, 3.72, 9.51, 0x3f3231)
+    box(0, 0.74, 14, 0.62, 3.72, 10.07, 0x36242f)
     windows(0, 1.09, 9.2, 0.16, 3.54, 0x192e2c, 5, 2)
-    for (let j = 0; j < 33; j++) {
-      const y = 3.74 + 0.17 * j
+    // A fan of violet light strikes the rough split-face stone at
+    // each end of the sign. Encode it on the masonry at build time.
+    const wash = [0x302a24, 0x423039, 0x562447, 0x87366c, 0xb14093, 0xe86dc9, 0xffa4e9]
+    for (let j = 0; j < 39; j++) {
+      const y = 3.74 + 0.144 * j
       for (let k = -4; k <= 4; k++) {
-        const tone = [0x4b4642, 0x645348, 0x644751, 0x87516a, 0xab5089]
-        const x = k * 1.5
-        const c = tone[Math.max(0, Math.abs(k) - (j % 3 === 1 ? 1 : 0))]
-        const seam = 0.54 + 0.33 * sin(8 * k + j * 6.7)
+        const x = k * 1.5 - 0.75
+        const seam = 0.7 + 0.52 * sin(8 * k + j * 6.7)
         for (const [l, r] of [
-          [0, seam],
-          [seam, 1.5],
-        ])
+          [0, seam * 0.55],
+          [seam * 0.55, seam],
+          [seam, seam * 0.5 + 0.75],
+          [seam * 0.5 + 0.75, 1.5],
+        ]) {
+          const t = Math.abs(x + (l + r) / 2)
+          const light = 5.65 - (3.8 * Math.abs(5.43 - t)) / (1 + j * 0.044) - j * 0.042
+          const noise = sin(k * 49 + j * 13 + l * 62)
+          const c = wash[clamp(Math.round(light + 1.26 * noise), 0, 6)]
           d.quad(
-            [x + l, y, 1.11],
-            [x + r - 0.02, y, 1.11],
-            [x + r - 0.02, y + 0.16, 1.13 + 0.038 * sin(k * 49 + j)],
-            [x + l, y + 0.16, 1.13 + 0.033 * cos(j * 11 + k)],
+            [x + l, y, 1.08],
+            [x + r - 0.014, y, 1.08],
+            [x + r - 0.014, y + 0.14, 1.14 + 0.046 * noise],
+            [x + l, y + 0.14, 1.14 + 0.045 * cos(j * 11 + k)],
             c
           )
+        }
       }
     }
-    label('Lagar’s', 0, 6.9, 1.18, 10.4, 4.38, null, '#100d13', '900', true)
-    label('Lagar’s', 0, 2.35, 1.17, 5, 1.43, null, '#dedcc7', 'bold italic')
+    for (let j = 0; j < 5; j++) box(0, 1.4, 13.6, 0.14, 9.45 + j * 0.14, 9.53 + j * 0.14, 0x492737)
+    box(0, 1.44, 9.8, 0.18, 3.61, 3.75, 0x24272a)
+    box(0, 1.47, 9.64, 0.18, 3.51, 3.6, 0x30513c)
+    face(0, 1.24, 6.34, 0.24, 3.37, 0x465848)
+    label('Lagar’s', 0, 6.85, 1.28, 10.65, 5.21, null, '#100d13', '900', true)
+    label('Lagar’s', 0, 2.15, 1.26, 5.34, 1.78, null, '#dedcc7', 'bold italic')
     for (let i = -1; i < 2; i++) d.pole(5 + i * 0.7, 0, 1.5, 0.09, 2.4, metal)
   }
 
@@ -881,26 +904,44 @@ function buildCityEntrances({ site }) {
     windows(0, 0.58, 75, 0.18, 6.36, 0x1f292e, 61, 4)
     for (let i = -3; i <= 3; i++) box(3 + i * 11, 0.71, 1.07, 0.54, 0, 6.62, 0xd4ad58)
     box(0, 1.1, 75, 1, 6.3, 9.89, 0xe5b955)
-    box(-20, 7, 24, 16, 5.42, 7.82, white)
-    for (let k = -2; k <= 2; k++) d.pole(-19.22 + k * 4.72, 0, 13.94, 0.23, 5.45, white)
-    surface.wall('cladding', -20, 15.025, 23.99, 5.43, 7.82, 5, 1.8)
-    for (let i = 0; i < 9; i++) box(-9 - 2.73 * i, 15.04, 0.044, 0.05, 5.42, 7.82, 0x969a91)
+    box(-18, 7, 27, 16, 5.42, 7.82, 0xb5babc)
+    d.pole(-26, 0, 13.94, 0.32, 5.45, white)
+    surface.wall('cladding', -18, 15.025, 26.99, 5.43, 7.82, 5, 1.8, 0xd0d5db)
+    for (let i = 0; i < 9; i++) box(-5.1 - 3.09 * i, 15.04, 0.044, 0.05, 5.42, 7.82, 0x969a91)
+    // Short mullions sit below the fascia. Leave both lines of lettering clear.
     for (let i = -5; i <= 5; i++) {
       const x = 3 + i * 2.06
-      box(x, 1.84, 0.084, 0.42, 6.42, 9.55, 0xcc9d44)
+      box(x, 1.54, 0.042, 0.16, 6.21, 6.67, 0xcc9d44)
       scrub(x, 5.42, 0.75 + 0.27 * cos(i * 13.1), 0xb9ce69)
     }
-    for (let i = 0; i < 28; i++)
-      scrub(-15.42 + 1.28 * i, 21.88, 1.11 + cos(i * 2.36) * 0.33, 0x92af5b)
-    label('AEROPUERTO INTERNACIONAL', 4, 8.78, 1.64, 21, 1.4, null, '#1a1519')
-    label('MANUEL CARLOS PIAR', 4, 7.4, 1.64, 16.6, 1.4, null, '#1a1519')
+    for (let i = 0; i < 28; i++) {
+      scrub(-15.42 + 1.28 * i, 5.88, 1.94 + cos(i * 2.36) * 0.69, 0x98b45c)
+      if (i % 4 === 0) scrub(-15.42 + 1.28 * i, 23, 0.38, 0x84a33a)
+      if (i % 3 === 2) tree(-4 + i * 0.78, 4.91, 3.12 + sin(i) * 1.19, true)
+    }
+    box(-18.1, 7, 19, 16, 5.25, 5.45, 0x848687)
+    for (const x of [-21.4, -16.6, -11.9, -6.28]) {
+      d.pole(x, 0.18, 13.96, 0.39, 5.11, 0x999da1)
+      d.pole(x, 0, 13.96, 0.42, 0.26, 0x616362)
+    }
+    for (let i = 0; i < 4; i++)
+      box(-10.7, 13.95 - i * 0.34, 11, 0.35, 0.06, 0.145 + i * 0.13, 0x91897e)
+    box(2.5, 6.18, 18.3, 0.38, 0.11, 0.69, 0xead394, white)
+    label('AEROPUERTO INTERNACIONAL', 4, 8.86, 1.83, 19.6, 1.34, null, '#24262b')
+    label('MANUEL CARLOS PIAR', 4, 7.48, 1.83, 15.6, 1.38, null, '#24262b')
+    for (const x of [-12.1, 0.45, 10.52]) {
+      flat(x, 11.6, 4.54, 1.93, 0.072, 0x3a3432)
+      flat(x, 11.6, 3.86, 1.77, 0.075, 0x252326)
+    }
     for (const x of [-4, 13, 21, 28, 41, -38, -46]) {
       box(x, 4, 6, 3, 0.06, 0.6, 0xd1bb8a, 0x63812c)
       tree(x, 4, 6.6, true)
       tree(x + 2, 4, 2.2)
       tree(x - 2, 4, 2)
     }
-    box(0, 16, 111, 0.3, 0, 0.22, 0xe8b238)
+    box(0, 16, 111, 0.3, 0, 0.14, 0xe8b238)
+    surface.floor('soil', -2, 22.56, 41, 3.4, 0.082, 9, 2, 0xb09677)
+    surface.floor('grass', -2, 24.35, 41, 2.8, 0.086, 9, 1, 0x91a86a)
     for (let i = -10; i <= 10; i++) flat(i * 5.35, 18.7, 0.12, 4.8, 0.072, 0xe9c453)
   }
   {

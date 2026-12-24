@@ -174,7 +174,7 @@ function verify() {
   }
   for (const key of Object.keys(siteHeights))
     assert(streetViews.some(([i, b]) => i === Number(key) && b))
-  for (const bay of [...frontBays, ...terminalBuses]) {
+  for (const bay of [...frontBays, ...airportBays, ...terminalBuses]) {
     const road = roadAt(bay.x, bay.z)
     const label = 'Bay ' + bay.x + ', ' + bay.z + ' distance to edge ' + (road.d - road.w / 2)
     assert(parkedAt(bay.x, bay.z, 0.1), label)

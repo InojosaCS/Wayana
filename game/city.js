@@ -64,9 +64,9 @@ function createWorld() {
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <map_fragment>',
       `#include <map_fragment>
-      float altitude=smoothstep(.49,.735,vMapUv.y);
+      float altitude=smoothstep(.486,.676,vMapUv.y);
       float cloud=smoothstep(.28,.79,diffuseColor.r);
-      vec3 tropical=mix(vec3(.66,.82,.92),vec3(.066,.34,.73),altitude);
+      vec3 tropical=mix(vec3(.65,.8,.92),vec3(.035,.246,.648),altitude);
       diffuseColor.rgb=mix(tropical,diffuseColor.rgb*vec3(1.55,1.62,1.52),.36+cloud*.59);
       `
     )
@@ -459,6 +459,7 @@ function createWorld() {
   solid.onBeforeCompile = (shader) => {
     districtFinish(shader)
     shader.uniforms.reflection = { value: reflectedTowers }
+    shader.uniforms.reflectedSky = { value: skyTexture }
     // One reused mipmapped texture for street-scale concrete and paint wear.
     shader.uniforms.patina = { value: grit }
     shader.vertexShader =
@@ -469,7 +470,7 @@ function createWorld() {
       )
     shader.fragmentShader =
       'varying vec3 localSurface;uniform sampler2D patina;\n' + shader.fragmentShader
-    shader.fragmentShader = 'uniform sampler2D reflection;\n' + shader.fragmentShader
+    shader.fragmentShader = 'uniform sampler2D reflection, reflectedSky;\n' + shader.fragmentShader
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <opaque_fragment>',
       `
@@ -487,7 +488,13 @@ function createWorld() {
         if(facadeUV.x < -1792. && facadeUV.x > -2048.){
           vec3 bright=vec3(.32,.53,.88)*smoothstep(.03,.76,skyDir.y);
           float shine=pow(max(0.,dot(skyDir,normalize(vec3(-.4,.79,-.46)))),7.);
-          outgoingLight=diffuseColor.rgb*.44+bright*(.36+.6*abs(skyDir.x))+environment*.49+vec3(.21,.29,.37)*shine;
+          // Reuse the skydome for the curved glass bays. Its cylindrically
+          // mapped clouds move across the facets as the player walks.
+          float azimuth=atan(skyDir.z,skyDir.x)+${sky.rotation.y};
+          vec2 skyUV=vec2(fract(.5-azimuth*.159155),.5+asin(clamp(skyDir.y,-1.,1.))*.31831);
+          vec3 clouds=texture2D(reflectedSky,skyUV).rgb;
+          float head=1.-.42*smoothstep(.81,1.,fract(facadeUV.y));
+          outgoingLight=(diffuseColor.rgb*.32+bright*(.24+.42*abs(skyDir.x))+environment*.29+vec3(.16,.23,.28)*shine+clouds*vec3(.29,.33,.42))*head;
         }
       }
       float proximity=1.-smoothstep(32.,102.,length(vViewPosition));
@@ -514,15 +521,20 @@ function createWorld() {
     specular: 0x586268,
   })
   paintFinish.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader.replace(
-      '#include <color_vertex>',
-      `#include <color_vertex>
+    shader.vertexShader =
+      'varying vec3 coachwork;\n' +
+      shader.vertexShader.replace(
+        '#include <color_vertex>',
+        `#include <color_vertex>
+      coachwork=vec3(uv.x, position.y, uv.y);
       if(min(color.r,min(color.g,color.b))<.996)vColor.xyz=color.xyz;
     `
-    )
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <opaque_fragment>',
-      `
+      )
+    shader.fragmentShader =
+      'varying vec3 coachwork;\n' +
+      shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `
       float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);
       vec3 r=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
       vec3 env=mix(vec3(.035,.055,.062),vec3(.54,.71,.82),smoothstep(.05,.21,r.y));
@@ -534,10 +546,25 @@ function createWorld() {
       vec3 refl=inverseTransformDirection(reflect(-normalize(vViewPosition),face),viewMatrix);
       float skyline=.06+.074*sin(refl.x*24.)+.047*sin(refl.z*19.);
       vec3 pane=mix(vec3(.009,.016,.021),vec3(.067,.122,.16),smoothstep(skyline-.03,skyline+.09,refl.y));
-      outgoingLight*=.87+.13*smoothstep(-.42,.6,r.y);
-      outgoingLight=mix(outgoingLight,pane,glass*step(vColor.r,.024));
+      // A darker rocker panel and a reflected tree line give the clear
+      // coat its shape. Wheel spokes use axle-local coordinates so they
+      // stay attached to each parked car without extra mesh instances.
+      float h=coachwork.y;
+      float belt=smoothstep(.29,.74,h);
+      float road=smoothstep(-.14,.18,r.y-.05*sin(r.x*22.));
+      outgoingLight*=mix(.51,1.,belt)*(.77+.24*road);
+      outgoingLight+=env*(.059*road*belt);
+      outgoingLight=mix(outgoingLight,pane*(.54+.59*belt)+vec3(.086)*smoothstep(.09,.3,refl.y),glass*step(vColor.r,.024));
+      if(coachwork.x < 1.1 && length(vViewPosition)<36.){
+        float wheel=length(coachwork.xz);
+        if(wheel>.16 && wheel<.93) {
+          float spoke=smoothstep(-.16,.45,cos(6.*atan(coachwork.z,coachwork.x)));
+          float metal=max(spoke,smoothstep(.74,.88,wheel));
+          outgoingLight=mix(outgoingLight,vec3(.035,.041,.049)+outgoingLight*metal,1.-smoothstep(21.,36.,length(vViewPosition)));
+        }
+      }
       #include <opaque_fragment>`
-    )
+      )
   }
   const distantCar = new T.Group()
   profile(
@@ -1042,6 +1069,8 @@ function createWorld() {
     let pos = [],
       color = [],
       normals = []
+    // Only the near car meshes need the optional hub coordinates.
+    const wheelUV = parent === sedan || fleet.includes(parent) ? [] : null
     for (let m of chunks) {
       m.updateMatrix()
       let nm = new T.Matrix3().getNormalMatrix(m.matrix)
@@ -1049,7 +1078,12 @@ function createWorld() {
         idx = m.geometry.index,
         vec = new T.Vector3()
       for (let i = 0; i < (idx ? idx.count : attr.count); i++) {
-        vec.fromBufferAttribute(attr, idx ? idx.getX(i) : i).applyMatrix4(m.matrix)
+        vec.fromBufferAttribute(attr, idx ? idx.getX(i) : i)
+        if (wheelUV) {
+          if (m.userData.rim) wheelUV.push(vec.x, vec.z)
+          else wheelUV.push(2, 2)
+        }
+        vec.applyMatrix4(m.matrix)
         pos.push(vec.x, vec.y, vec.z)
         vec
           .fromBufferAttribute(m.geometry.attributes.normal, idx ? idx.getX(i) : i)
@@ -1063,6 +1097,7 @@ function createWorld() {
     geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
     geo.setAttribute('color', new T.Float32BufferAttribute(color, 3))
     geo.setAttribute('normal', new T.Float32BufferAttribute(normals, 3))
+    if (wheelUV) geo.setAttribute('uv', new T.Float32BufferAttribute(wheelUV, 2))
     const merged = new T.Mesh(geo, smooth)
     merged.castShadow = merged.receiveShadow = true
     parent.add(merged)
@@ -1118,7 +1153,7 @@ function createWorld() {
     let detailed = 0
     visible.sort((a, b) => a.d - b.d)
     for (const { bay, d } of visible) {
-      const style = fleetType(Math.round(bay.x * 13 + bay.z * 31))
+      const style = bay.style ?? fleetType(Math.round(bay.x * 13 + bay.z * 31))
       const radius = bay.chapel ? (z < -380 && x > 1940 ? 85 : 26) : 54
       const mesh = d < radius ** 2 && detailed < 64 ? nearCars[style] : farCars
       if (mesh !== farCars) {

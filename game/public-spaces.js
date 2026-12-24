@@ -295,6 +295,9 @@ function landmarkTools({ T, campus, batch, solid, districts, texture, foliage })
   const finishes = siteFinishes(T, texture)
   const labels = [],
     jobs = []
+  // Pack the short signs into one-row cells and give close, tall lettering
+  // a larger share of the same texture. Each column has 32 rows of 64 px.
+  const nextRow = [0, 0]
   const signs = new T.MeshBasicMaterial({ side: T.DoubleSide, alphaTest: 0.47, vertexColors: true })
   const water = new T.MeshBasicMaterial({ side: T.DoubleSide, vertexColors: true })
   water.map = texture(128, 128, (c) => {
@@ -529,8 +532,12 @@ function landmarkTools({ T, campus, batch, solid, districts, texture, foliage })
       glow = false,
       vertical = false
     ) {
-      const i = labels.push({ text, bg, fg, font, glow }) - 1
-      if (i >= 64) throw Error('Frontage atlas full')
+      const rows = glow && w / h < 4 ? 3 : 1
+      const column = nextRow[1] < nextRow[0] ? 1 : 0
+      const row = nextRow[column]
+      nextRow[column] += rows
+      if (nextRow[column] > 32) throw Error('Frontage atlas full')
+      labels.push({ text, bg, fg, font, glow, column, row, rows })
       const corners = [
         [x - w / 2, y - h / 2, z],
         [x + w / 2, y - h / 2, z],
@@ -542,10 +549,10 @@ function landmarkTools({ T, campus, batch, solid, districts, texture, foliage })
         paint,
         ...corners,
         0xffffff,
-        (i % 2) * 0.5 + 0.002,
-        1 - (1 + Math.floor(i / 2)) / 32 + 0.001,
+        column * 0.5 + 0.002,
+        1 - (row + rows) / 32 + 0.001,
         0.496,
-        0.02925
+        rows * 0.02925
       )
     }
     function tree(x, z, h, palm = false) {
@@ -590,9 +597,10 @@ function landmarkTools({ T, campus, batch, solid, districts, texture, foliage })
   }
   function finish() {
     signs.map = texture(1024, 2048, (c) => {
-      labels.forEach(({ text, bg, fg, font, glow }, i) => {
+      labels.forEach(({ text, bg, fg, font, glow, column, row, rows }) => {
         c.save()
-        c.translate(512 * (i % 2), 64 * Math.floor(i / 2))
+        c.translate(512 * column, 64 * row)
+        c.scale(1, rows)
         c.beginPath()
         c.rect(2, 2, 508, 60)
         c.clip()
@@ -602,27 +610,46 @@ function landmarkTools({ T, campus, batch, solid, districts, texture, foliage })
         }
         c.textAlign = 'center'
         c.textBaseline = 'middle'
-        c.font = font + (text === 'Lagar’s' ? ' 48px Georgia' : ' 45px Arial')
+        const bar = text === 'Lagar’s',
+          cafe = text === 'C I V E T A'
+        c.font = font + (bar ? ' 49px Georgia' : ' 45px Arial')
         c.translate(256, 0)
         c.scale(Math.min(3, 468 / c.measureText(text).width), 1)
         c.translate(-256, 0)
+        const baseline = bar ? 29 : 34
         if (glow) {
-          c.shadowColor = 'white'
-          c.shadowBlur = 9
-          c.strokeStyle = '#fff'
-          c.lineWidth = text === 'Lagar’s' ? 1.1 : 2.4
-          c.strokeText(text, 256, 34, 488)
+          c.shadowColor = bar ? '#cec4ff' : '#fff3cb'
+          c.shadowBlur = (bar ? 5 : 4) * rows
+          c.strokeStyle = bar ? '#f0eaff' : '#f9e0bb'
+          c.lineWidth = bar ? 1.4 : 1.1
+          c.strokeText(text, 256, baseline + 1, 488)
+          if (bar) c.strokeText(text, 256, baseline + 1, 488)
+          c.shadowBlur = 0
         }
         c.fillStyle = fg
-        c.fillText(text, 256, 34, 488)
-        if (text === 'C I V E T A') {
+        if (cafe || (bar && glow)) {
+          const paint = c.createLinearGradient(0, 9, 0, 52)
+          const stops = cafe
+            ? ['#b58e70', '#f2dcbc', '#896555', '#dcc1a2']
+            : ['#0e0b16', '#3f2531', '#100e1b', '#352139']
+          stops.forEach((color, i) => paint.addColorStop(i / 3, color))
+          c.fillStyle = paint
+        }
+        if (text === 'AEROPUERTO INTERNACIONAL' || text === 'MANUEL CARLOS PIAR') {
+          c.shadowColor = '#653e23'
+          c.shadowBlur = 2
+          c.shadowOffsetX = 3
+          c.shadowOffsetY = 5
+        }
+        c.fillText(text, 256, baseline, 488)
+        if (cafe) {
           c.globalCompositeOperation = 'source-atop'
           c.shadowBlur = 3
           c.fillStyle = '#fff'
           for (let x = 42; x < 476; x += 8)
             for (let y = 20; y <= 49; y += 9) {
               c.beginPath()
-              c.arc(x, y, 1.7, 0, TAU)
+              c.arc(x, y, 1.8, 0, TAU)
               c.fill()
             }
         }

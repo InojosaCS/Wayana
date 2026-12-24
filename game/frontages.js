@@ -214,22 +214,40 @@ function buildFrontages({ site }) {
   }
   {
     const { box, flat, label, d, face, bar } = site(58, 781.5, -950.8, Math.PI - 0.493, 25)
-    const wood = [0x704632, 0x784630, 0xb4875e, 0x9d5d3a, 0xa77a58, 0x493933, 0x94674d, 0xd6bc99]
-    for (let j = 0; j < 22; j++) {
-      for (let i = -7; i <= 7; i++)
-        box(
-          i * 0.64 + (j % 2) * 0.32,
-          0.41,
-          0.635,
-          0.18,
-          0.19 * j,
-          0.19 * j + 0.186,
-          wood[Math.floor(Math.abs(sin(i * 45 + j * 6.71)) * 7.99)]
+    // Reclaimed wood in staggered courses. A single backboard closes
+    // the joints. Only the exposed faces need individual colours.
+    const wood = [0x5d3525, 0x8b5335, 0x7f4328, 0x995133, 0x874227, 0x573b30, 0xb68050, 0xc79a69]
+    box(0, 0.35, 9.6, 0.16, 0.06, 4.12, 0x33221c)
+    for (let j = 0; j < 31; j++) {
+      const y = 0.13 * j + 0.09
+      let n = 0
+      for (let x = -4.8; x < 4.79; n++) {
+        const k = sin(n * 5.81 + j * 3.42)
+        const w = Math.min(4.8 - x, 0.46 + 0.24 * k + 0.16 * cos(j * 2 + n * 0.87))
+        const z = 0.457 + 0.012 * k
+        face(
+          x + w / 2,
+          z,
+          w - 0.005,
+          y,
+          y + 0.126,
+          wood[Math.abs(Math.floor(137 * sin(j * 28 + n * 11.1))) % 8]
         )
+        if ((n + j) % 2 === 0) face(x + w * 0.4, z + 0.003, w * 0.64, y + 0.04, y + 0.045, 0x724329)
+        x += w
+      }
     }
-    label('C I V E T A', -0.25, 3.02, 0.59, 4.3, 1.11, null, '#c09771', '900', true)
+    label('C I V E T A', -0.25, 2.93, 0.59, 3.96, 1.35, null, '#c09771', '900', true)
+    // Pendant bulbs terminate just below the slatted ceiling.
+    for (const x of [-2.18, 1.75, 3.22]) {
+      const y = 3.27 + 0.12 * sin(x * 2)
+      d.pole(x, y, 1.72, 0.008, 3.97 - y, ink)
+      d.pole(x, y - 0.06, 1.72, 0.031, 0.069, 0x493320)
+      d.pole(x, y - 0.16, 1.72, 0.048, 0.104, 0xfff0b6)
+    }
     // Shelving, frames, slatted canopy and table settings.
     for (let n = 0; n < 18; n++) box(-3.6 + n * 0.41, 1.26, 0.24, 2.12, 3.91, 4.04, 0xcea477)
+    for (let j = 0; j < 8; j++) box(2.85, 1.43 + j * 0.158, 1.69, 0.1, 3.59, 3.68, 0xa97846)
     for (const x of [-0.54, 1.02, 2.33]) box(x, 0.54, 0.09, 0.16, 0.1, 2.26, 0x48332b)
     for (const y of [0.91, 2.26]) box(0.93, 0.56, 2.99, 0.21, y, y + 0.082, 0x593529)
     for (let n = 0; n < 9; n++) {
@@ -250,6 +268,9 @@ function buildFrontages({ site }) {
         d.pole(u, 1.047, 1.74, 0.042, 0.022, 0xeee4d3)
         flat(u + 0.17 * side, 2, 0.021, 0.227, 0.937, 0xe1d6cc)
       }
+      box(i - 0.29, 1.78, 0.143, 0.041, 0.929, 1.16, 0x392d27)
+      face(i - 0.29, 1.805, 0.095, 1.025, 1.12, 0xf3ead3)
+      face(i - 0.29, 1.812, 0.067, 1.039, 1.11, 0x221f24)
       const x = i + 0.17
       d.pole(x, 0.929, 1.7, 0.049, 0.208, 0x996348)
       box(i, 1.72, 0.14, 0.09, 0.929, 1.12, 0xc9ad91)
@@ -257,7 +278,8 @@ function buildFrontages({ site }) {
       for (const x of [-0.58, 0.58])
         for (const z of [-0.32, 0.32]) d.pole(i + x, 0, 2 + z, 0.031, 0.85, ink)
       for (const x of [-0.95, 0.95]) {
-        box(i + x, 2, 0.5, 0.55, 0.51, 0.6, ink)
+        box(i + x, 2, 0.5, 0.55, 0.49, 0.55, ink)
+        box(i + x, 2, 0.485, 0.526, 0.55, 0.61, 0x672b23)
         for (const y of [0.79, 0.94, 1.09]) box(i + x * 1.2, 2, 0.04, 0.55, y, y + 0.08, ink)
         for (const z of [-0.23, 0.23]) d.pole(i + x * 1.2, 0, 2 + z, 0.031, 1.16, ink)
       }

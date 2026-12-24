@@ -259,10 +259,13 @@ function buildVehicle(
     add(truck ? chrome : rubber, s * w, r + 0.089, 0, 0.014, 0.052, axle * 1.47)
     if (truck) add(paint, s * (w - 0.054), belt + 0.07, 1.56, 0.126, 0.17, 1.44)
     for (const end of [-1, 1]) {
-      const wheel = (color, x, radius, t) =>
-        (piece(frame, tires, color, s * x, r, end * axle, radius, t, radius).rotation.z = Math.PI / 2)
+      const wheel = (color, x, radius, t) => {
+        const part = piece(frame, tires, color, s * x, r, end * axle, radius, t, radius)
+        part.rotation.z = Math.PI / 2
+        return part
+      }
       wheel(0x1f2023, w - 0.064, r, 0.115)
-      wheel(chrome, w + 0.049, r * 0.602, 0.019)
+      wheel(chrome, w + 0.049, r * 0.602, 0.019).userData.rim = !hero
       if (hero) {
         wheel(0x39404a, w + 0.071, r * 0.514, 0.008)
         for (let i = 0; i < 5; i++)
@@ -272,7 +275,7 @@ function buildVehicle(
       }
       const handle = (end < 0 ? -0.134 : truck ? 0.5 : 0.944) - (truck ? 0.28 : 0)
       add(chrome, s * (w - 0.009), belt - 0.145, handle, 0.046, 0.038, 0.148)
-      if (hero) add(0x374255, s * w, belt - 0.359, handle + 0.15, 0.01, 0.49, 0.012)
+      add(0x373d41, s * w, belt - 0.359, handle + 0.15, 0.01, 0.49, 0.012)
     }
     piece(frame, smallOval, paint, s * (w + 0.074), belt + 0.084, front + 0.216, 0.144, 0.075, 0.092)
     add(rubber, s * (w + 0.078), belt + 0.088, front + 0.277, 0.192, 0.091, 0.043)
