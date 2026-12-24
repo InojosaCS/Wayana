@@ -7,7 +7,7 @@ from pathlib import Path
 
 GAME = Path(__file__).resolve().parents[1] / "game"
 LIMIT = 11 * 1024 * 1024
-TYPES = {".webp": "image/webp", ".ttf": "font/ttf"}
+TYPES = {".webp": "image/webp", ".woff2": "font/woff2"}
 
 
 def data(name):

@@ -16,6 +16,8 @@ const scripts = source.filter((_, i) =>
     'district-data',
     'district',
     'streets',
+    'grounds-data',
+    'grounds',
     'parking',
     'places',
     'guide',
@@ -80,7 +82,7 @@ function measure() {
       }
     },
     null,
-    () => null,
+    () => new THREE.Texture(),
     () => {},
     null
   )

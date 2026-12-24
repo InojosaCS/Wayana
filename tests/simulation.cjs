@@ -5,12 +5,15 @@ const fs = require('node:fs'),
 const src = [
   'campaign',
   'engine',
+  'scenario',
   'politics',
   'map',
   'infill',
   'district-data',
   'district',
   'streets',
+  'grounds-data',
+  'grounds',
   'parking',
 ]
   .map((file) => fs.readFileSync('game/' + file + '.js', 'utf8'))

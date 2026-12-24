@@ -1,6 +1,6 @@
-let lang = 'en'
+let lang = 'es'
 try {
-  lang = localStorage.getItem('pzo.language') || (/^(es)/.test(navigator.language) ? 'es' : 'en')
+  if (localStorage.getItem('pzo.language') === 'en') lang = 'en'
 } catch {}
 const spanish = new Map()
 function pair(a, b) {
@@ -9,8 +9,8 @@ function pair(a, b) {
 pair('Drive Alta Vista', 'Recorrer Alta Vista')
 pair('Carrera Guri · V — Camera', 'Carrera Guri · V — Cámara')
 pair(
-  'When driving, press V to cycle through chase, hood and overhead views.',
-  'Al conducir, pulsa V para alternar entre la vista trasera, la del capó y la aérea.'
+  'When driving, press V to switch between chase and hood views.',
+  'Al conducir, pulsa V para alternar entre la vista trasera y la del capó.'
 )
 pair('Decision needed', 'Decisión pendiente')
 pair('Decide', 'Decidir')
@@ -104,7 +104,7 @@ The new routes have cut the wait, but we have a sellout tonight. Can we get fans
 The power lines are reliable now, Mayor. But we still need lights on the walk to the emergency entrance.|La red es estable, alcalde. Pero falta iluminar el camino a emergencia.
 A second blackout spoils the doses. Families have to rebook.|Otro apagón daña las dosis. Las familias deben pedir otra cita.
 The comptroller has linked city contracts to your campaign. Soto and León have called a joint press conference.|La contraloría vinculó contratos municipales con tu campaña. Soto y León convocaron una rueda de prensa conjunta.
-Soto gains when water, healthcare or transit fail. León campaigns on jobs and power. Corruption at 50% triggers an audit next quarter. Win the most votes and meet your service and approval targets.|Soto gana apoyo cuando fallan el agua, la salud o el transporte. León hace campaña por empleo y luz. Con 50% de corrupción habrá una auditoría el próximo trimestre. Obtén más votos que tus rivales y cumple las metas de servicios y aprobación.
+Soto gains when water, healthcare or transit fail. León campaigns on jobs and power. Corruption at 50% triggers an audit next quarter. Win the most votes and keep services stable.|Soto gana apoyo cuando fallan el agua, la salud o el transporte. León hace campaña por empleo y luz. Con 50% de corrupción habrá una auditoría el próximo trimestre. Consigue más votos que tus rivales y mantén los servicios estables.
 Residents marched while your rivals addressed the crowd.|Los vecinos marcharon mientras tus rivales tomaban la palabra.
 An unanswered audit dominates the news.|Una auditoría sin respuesta domina las noticias.
 Your opponents had the airwaves to themselves.|Tus rivales acapararon la radio.
@@ -141,19 +141,15 @@ Press M or tap Map and Street to switch views. Search for a place or tap the map
 Map|Mapa
 Street|Calle
 Switch views|Cambiar de vista
-Satellite ↗|Satélite ↗
-See this area in Google Maps|Ver esta zona en Google Maps
 Search Puerto Ordaz|Buscar en Puerto Ordaz
 Search for a street or place|Buscar una calle o un lugar
 No places found|No se encontraron lugares
 Show all five city issues|Ver los cinco problemas de la ciudad
 Zoom in|Acercar
 Zoom out|Alejar
-Show building heights|Mostrar altura de edificios
 On foot|A pie
-Change map layer|Cambiar capa del mapa
 Rotate view|Girar vista
-Drag to pan. Right-drag to rotate or tilt. Q and E rotate the aerial view. Use 2D for the road map. G saves a photo. F3 shows rendering statistics.|Arrastra para mover el mapa. Arrastra con el botón derecho para girar o inclinar la vista. Q y E giran la vista aérea. Usa 2D para el mapa vial. G guarda una foto. F3 muestra datos de rendimiento.
+Drag to pan. Right-drag to rotate or tilt. Q and E rotate the aerial view. G saves a photo. F3 shows rendering statistics.|Arrastra para mover el mapa. Arrastra con el botón derecho para girar o inclinar la vista. Q y E giran la vista aérea. G guarda una foto. F3 muestra datos de rendimiento.
 You are here|Estás aquí
 Marked location|Ubicación marcada
 Remove waypoint|Quitar destino
@@ -171,7 +167,6 @@ One optional project per quarter before the vote. Each costs $4M.|Puedes financi
 One optional project per quarter. Save enough for the council vote.|Una obra opcional por trimestre. Reserva fondos para la votación.
 One optional project per quarter before the vote.|Una obra opcional por trimestre antes de votar.
 Drag the map to explore. Zoom with the wheel or the + and − buttons.|Arrastra el mapa para explorar. Usa la rueda o los botones + y − para acercar o alejar la vista.
-Mayor, you have four years to turn Puerto Ordaz around. Finish with every service at 65% or higher and at least 60% approval. You must also beat both rivals in the vote. Press P before each council vote to respond to events and visit voters.|Alcalde, tienes cuatro años para recuperar Puerto Ordaz. Termina con cada servicio al 65% o más y al menos 60% de aprobación. También debes ganarles a ambos rivales. Pulsa P antes de votar para responder a los eventos y visitar a los electores.
 Each quarter, you can fund one optional project from City services before you decide the highlighted issue. Review the report to move forward.|Cada trimestre puedes financiar una obra desde la alcaldía antes de resolver el problema destacado. Revisa el informe para avanzar.
 Residents move in when average services exceed 50%. Below that, they leave.|Llegan vecinos cuando el promedio de los servicios supera el 50%. Por debajo de eso, se van.
 Each service below 45% costs one approval point per quarter. If all five meet that mark, you gain one.|Pierdes un punto de aprobación por cada servicio bajo el 45%. Si los cinco alcanzan la meta, ganas un punto.
@@ -187,8 +182,6 @@ Water shortages strain clinics. Healthcare −2.|La falta de agua afecta los amb
 Every service meets basic needs. Approval +1.|Los servicios cubren las necesidades básicas. Aprobación +1.
 Every service met its target. Voters gave you another term in Puerto Ordaz.|Todos los servicios cumplieron la meta. Puerto Ordaz te eligió por otro período.
 Your rivals took the lead or tied your vote share. You need a clear plurality.|Tus rivales te empataron o superaron. Necesitas más votos que cada rival.
-Approval fell short of 60%. The next mayor inherits your projects.|No llegaste al 60% de aprobación. La próxima gestión hereda tus proyectos.
-You held public support, but some services are still below 65%.|Conservaste el apoyo popular, pero hay servicios por debajo del 65%.
 Your first decision and its outcome will appear here.|Aquí aparecerá tu primera decisión y su resultado.
 This replaces your current campaign and decision history.|Se reemplazarán tu campaña actual y el historial de decisiones.
 Progress saves automatically in this browser.|El progreso se guarda automáticamente en este navegador.
@@ -211,7 +204,6 @@ Settings|Configuración
 Controls|Controles
 Issues|Problemas
 City services|Servicios
-100 places|100 lugares
 Parks|Parques
 Squares|Plazas
 Sports|Deporte
@@ -290,6 +282,38 @@ Find me|Ubicarme
 Drag to move your sim. Click to center.|Arrastra para mover a tu personaje. Pulsa para centrar.
 Moved here|Te moviste aquí
 Pick a point closer to land or a street|Elige un punto más cerca de tierra o de una calle
+Enable WebGL and reload to explore the city.|Activa WebGL y vuelve a cargar la página para explorar la ciudad.
+Vote share|Tus votos
+Five minutes to fix the city|Cinco minutos para salvar la ciudad
+Finish your term|Termina tu gestión
+Unare has gone dark. The water pumps have stopped. In five minutes, Puerto Ordaz goes to the polls.|Unare se quedó sin luz. Las bombas de agua se pararon. En cinco minutos, Puerto Ordaz va a las urnas.
+Keep all five services at 45% or higher.|Mantén los cinco servicios al 45% o más.
+Get more votes than both rivals. A tie loses.|Supera a ambos rivales en votos. Un empate es una derrota.
+Start · 5:00|Empezar · 5:00
+Explore first|Explorar primero
+Missed vote|Votación pendiente
+The council ran out of time. The problem got worse.|Al concejo se le acabó el tiempo. El problema empeoró.
+Stable|Estable
+In crisis|En crisis
+Reelected|Reelecto
+Lost|Derrota
+You earned another term|Ganaste otro mandato
+The city holds. You lost the vote.|La ciudad resiste. Perdiste la elección.
+Reelected in a city in crisis|Reelecto con la ciudad en crisis
+A new mayor inherits a crisis|El nuevo alcalde hereda una crisis
+Time’s up|Se acabó el tiempo
+Election night|Noche electoral
+votes cast|votaciones completadas
+Lowest service|Servicio más débil
+What could change the result?|¿Qué podría cambiar el resultado?
+Three alternate endings use your actual budget decisions and campaign record. They do not change your result.|Estos tres finales alternativos usan tus decisiones de presupuesto y de campaña. Tu resultado se mantiene.
+Another blackout|Otro apagón
+A transit strike|Un paro de transporte
+A public audit|Una auditoría pública
+Fund a project before voting|Financiar una obra antes de votar
+Swipe or tap a choice|Desliza o toca una opción
+16 rounds. Answer the public, then decide what to fund. The clock keeps running if you leave. Missed votes hurt services.|16 rondas. Responde a la gente y elige qué financiar. El reloj sigue si sales. Los votos pendientes empeoran los servicios.
+Play|Jugar
 Mayor|Alcalde`
 dictionary.split('\n').forEach((line) => pair(...line.split('|')))
 function tr(txt) {

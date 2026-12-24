@@ -300,10 +300,12 @@ function createWorld() {
   const sedan = buildVehicle(garage, 0, 0x963729, true)
   auto.add(sedan)
   shade(auto, 1.23, 2.71)
+  const createPlates = fleetPlates(T, scene, texture)
+  const parkingPlates = createPlates(64)
   const plateMat = new T.MeshBasicMaterial({ map: plateTexture(texture) })
   for (const end of [-1, 1]) {
-    const plate = new T.Mesh(new T.PlaneGeometry(0.53, 0.232), plateMat)
-    plate.position.set(0, end > 0 ? 0.69 : 0.51, end * (bodyTypes[0].length / 2 + 0.052))
+    const plate = new T.Mesh(new T.PlaneGeometry(0.3, 0.15), plateMat)
+    plate.position.set(0, end > 0 ? 0.69 : 0.695, end * (bodyTypes[0].length / 2 + 0.052))
     if (end < 0) plate.rotation.y = Math.PI
     auto.add(plate)
   }
@@ -518,6 +520,8 @@ function createWorld() {
       c.translate(-x0, -z0)
       paint(c, data, s, true)
       if (nearMall) paintAvenues(c, data[0], x0, z0)
+      paintGrounds(c, x0, z0, tile)
+      paintRepairs(c, x0, z0, data[0])
       paintParking(c, bays)
       c.fillStyle = '#ffffff13'
       for (let k = 1; k < 2600; k++)
@@ -965,18 +969,24 @@ function createWorld() {
       }
     for (const m of nearCars) m.count = 0
     farCars.count = 0
+    parkingPlates.clear()
     let detailed = 0
     visible.sort((a, b) => a.d - b.d)
     for (const { bay, d } of visible) {
       const style = fleetType(Math.round(bay.x * 13 + bay.z * 31))
       const mesh = d < 54 ** 2 && detailed < 64 ? nearCars[style] : farCars
-      if (mesh !== farCars) detailed++
+      if (mesh !== farCars) {
+        detailed++
+        if (d < 32 ** 2)
+          parkingPlates.put(bay.x, bay.z, -bay.angle, style, Math.round(bay.x * 327 + bay.z * 13))
+      }
       if (mesh.count === mesh.instanceMatrix.count) break
       transform.makeRotationY(-bay.angle).setPosition(bay.x, 0, bay.z)
       mesh.setMatrixAt(mesh.count, transform)
       mesh.setColorAt(mesh.count, tint.set(bay.color))
       mesh.count++
     }
+    parkingPlates.flush()
     for (const mesh of [...nearCars, farCars]) {
       mesh.visible = mesh.count > 0
       if (mesh.visible) {
@@ -986,6 +996,7 @@ function createWorld() {
     }
   }
   const avenues = createAvenues({
+    plates: createPlates(54),
     T,
     scene,
     pool,

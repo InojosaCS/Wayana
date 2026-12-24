@@ -6,6 +6,8 @@
 
 The export selects roads, water, land use and building outlines, simplifies shapes, projects coordinates onto a local grid, rounds positions and estimates missing widths and heights. It uses published height or floor counts when available. The playable rectangle spans 19.6 km east to west and 15.1 km north to south. Public place names come from the same extract. Business signs are matched to containing polygons where possible. Their position on a particular wall is approximate.
 
+The [six site database](game/grounds-data.js) uses projected OSM ways and the Orinokia Mall multipolygon. It is covered by the same ODbL terms. Run `python3 tools/grounds.py ../venezuela.osm.pbf` after generating `game/map.js` from the same extract. The importer reads `../data.ndjson` and uses the road widths in the game to leave crossing gaps. See [the site notes](docs/grounds.md) for source IDs and limitations.
+
 ## Alta Vista
 
 The [district profiles](game/district-data.js), the projected boundaries and both audit inventories are distributed as part of the ODbL 1.0 database. © OpenStreetMap contributors. The supplementary outlines carry the Microsoft notice below. Source identifiers, geometric transformations, coverage rules and gaps appear in the [district notes](docs/alta-vista.md).

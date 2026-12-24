@@ -2,7 +2,17 @@
 // No renderer is involved. Use the same collision math as the shipped game.
 const fs = require('node:fs')
 const vm = require('node:vm')
-const scripts = ['engine', 'map', 'infill', 'district-data', 'district', 'streets', 'guide']
+const scripts = [
+  'engine',
+  'map',
+  'infill',
+  'district-data',
+  'district',
+  'streets',
+  'grounds-data',
+  'grounds',
+  'guide',
+]
 const source = scripts.map((file) => fs.readFileSync('game/' + file + '.js', 'utf8')).join('\n')
 vm.runInNewContext(source + ';' + '\n(' + generate.toString() + ')()', { console, fs })
 function generate() {

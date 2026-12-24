@@ -4,6 +4,17 @@ const fs = require('node:fs')
 const vm = require('node:vm')
 const html = fs.readFileSync('Puerto-Ordaz.html', 'utf8')
 const source = fs.readFileSync('game/index.html', 'utf8')
+for (const removed of [
+  'id="flat"',
+  'id="tilt"',
+  'id="satellite"',
+  'id="flybar"',
+  'id="directory"',
+  'toggleBuildings()',
+  'basemap=satellite',
+])
+  assert(!html.includes(removed), removed)
+assert(html.includes('id="termClock"'))
 const expected = [...source.matchAll(/<script src="([^"]+)"><\/script>/g)]
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
 assert.equal(scripts.length, expected.length)
@@ -21,7 +32,7 @@ for (const [, base64] of images) {
   assert.equal(bytes.toString('ascii', 8, 12), 'WEBP')
   assert.equal(bytes.readUInt32LE(4) + 8, bytes.length)
 }
-assert(html.includes('data:font/ttf;base64,'))
+assert(html.includes('data:font/woff2;base64,'))
 assert(html.includes('© OpenStreetMap contributors'))
 assert(html.includes('Contains modified Copernicus Sentinel data 2024'))
 console.log(

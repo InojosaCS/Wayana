@@ -145,7 +145,6 @@ let driving = false,
   dist = 0,
   moving = false,
   scene3d = null,
-  overhead = false,
   full = false,
   zoomLevel = 0.062,
   centerX = -900,
@@ -239,7 +238,7 @@ function relocate(x, z, arrive = false) {
   updateHud()
 }
 function obstructed(x, z, radius) {
-  return blocked(x, z, radius) || parkedAt(x, z, radius)
+  return blocked(x, z, radius) || groundsBlock(x, z, radius) || parkedAt(x, z, radius)
 }
 function tick(dt) {
   const p = target(),
@@ -347,7 +346,7 @@ function paint(c, items, s, real = false) {
   c.setLineDash([])
 }
 const metric = (d) => (d >= 1000 ? (d / 1000).toFixed(1) + ' km' : Math.round(d) + ' m')
-function drawMap(canvas, x, z, s, kind) {
+function drawRadar(canvas, x, z, s) {
   let c = canvas.getContext('2d'),
     w = canvas.width,
     h = canvas.height
@@ -356,7 +355,7 @@ function drawMap(canvas, x, z, s, kind) {
   c.fillRect(0, 0, w, h)
   c.save()
   c.translate(w / 2, h / 2)
-  if (kind === 'mini') c.rotate(-target().a)
+  c.rotate(-target().a)
   c.scale(s, s)
   c.translate(-x, -z)
   paint(c, near(x, z, hyp(w, h) / 2 / s), s)

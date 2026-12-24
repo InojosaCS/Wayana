@@ -18,19 +18,21 @@ Search for **Torre Maxys**, **Torre Guayana** or **Residencias Grand Palms** and
 | --- | --- |
 | ![Stepped residential towers near Calle Los Raudales](docs/images/grand-palms.jpg) | ![Walking toward Torre Maxys](docs/images/torre-maxys.jpg) |
 
-## First visit
+## Five minutes to election night
 
-Choose **Drive Alta Vista** to start on Carrera Guri. Follow the signs toward Avenida Las Américas and pass under the walkway between the malls. Press **V** for the view over the hood. **M** returns to the map.
+The game opens in Spanish above Alta Vista. Select **EN** to switch to English. Explore for as long as you want. **Jugar → Empezar** starts a five-minute clock that keeps running across tab changes and reloads.
+
+Each of 16 rounds has two cards. Answer a protest, campaign challenge or contract offer, then decide how to spend the municipal budget. Tap a choice, swipe **← ↑ →**, or use **1 / 2 / 3**. The next card shows what happened. **Historial** keeps the details. Public works and campaign visits are optional. At 50% corruption risk, the next political event becomes an audit.
+
+On election night, **every service must reach 45%** and **you must beat each rival**. A tie loses. Missed votes harm services. Explore how a blackout, strike or audit could have changed the result. The candidates, events, budgets and polls are fictional.
+
+## Explore the city
+
+Open `Puerto-Ordaz-3D.html` in Chrome with WebGL enabled, or use the public game link. Search for a landmark or street. Choose **A pie** to walk, **En carro** to drive, or **Mover aquí** to move on the map. You can also drag your portrait. Press **M** to switch views without changing your position.
+
+Try **Carrera Guri** by car, **Costa América** on foot between Lagar’s and Civeta, or **Piscinas del Ítalo** for the pool terraces. See [six landmark sites and the evidence behind their models](docs/grounds.md).
 
 ![The walkway between the two malls on Carrera Guri](docs/images/carrera-guri.jpg)
-
-The offline edition opens in Chrome as `Puerto-Ordaz-3D.html`. A fresh game starts above Alta Vista. Choose **Alta Vista** and **On foot** for the avenue facing Hotel Plaza Merú. Choose **Costa América** to walk between Lagar’s and Civeta. Additional shortcuts take you to Colegio Loyola Gumilla, UCAB Guayana, Orinokia, CTE Cachamay and El Ítalo. **Street** returns to your current player or car without moving it. **Drive** takes the car to a nearby road.
-
-Drag your portrait to move without leaving the map. Select **100 places** to browse by category and distance. Select a location and **Move here** to arrive on foot while staying in the map. The main search also includes streets and other places. The interface is available in English and Spanish.
-
-Select the current decision below the map or **City services** to see power, water, healthcare, transit and jobs across the city. Before voting, you can fund a project, respond to a protest or contractor, and visit a campaign stop on foot. Mariela Soto and Rafael León gain support from different service failures. At 50% corruption risk, the next political event becomes an audit.
-
-You win by finishing ahead of both rivals with at least 60% approval and every service at 65% or better. The candidates, events, budgets and polling model are fictional.
 
 | Map | Street |
 | --- | --- |
@@ -48,22 +50,22 @@ The game exports these views directly from the renderer. Five local photographs 
 | Pan, zoom, orbit, tilt | Drag, scroll or pinch, right-drag or Shift-drag. **Q / E** rotate on the map |
 | Walk or steer | **W A S D** or arrows. Hold **Shift** to run |
 | Enter or exit, call car, brake | **E**, **R**, **Space** |
-| Look around, switch street camera | Drag to look. **V** switches between third person and eye level on foot, or between chase, hood and overhead views in a car |
+| Look around, switch street camera | Drag to look. **V** switches between third person and eye level on foot, or between chase and hood views in a car |
 | Issues, City Hall, politics, council vote | **I**, **B**, **P**, **F** |
 | Help, settings | **H**, **Esc** on the street |
 | Export a JPEG, show render counters | **G**, **F3** |
 
-English and Spanish are available from the map, street HUD and settings. Saves stay in browser storage. A downloaded copy and a server address can have separate saves. Gameplay runs offline. The optional Satellite link opens an external map.
+English and Spanish are available from the map, street HUD and settings. Saves stay in browser storage. A downloaded copy and a server address can have separate saves. Gameplay runs offline.
 
 On macOS the optional preview ZIP includes a launcher for the original address. Extract it, keep the three files together and open **Play-Puerto-Ordaz.command** with Python 3 installed. The first successful load caches the build in that browser when service workers are available. Use the HTML directly for a first launch without a server.
 
 ## Engineering
 
-The client renders two views of a shared metric grid containing **9,451 road paths, 33,892 building footprints and 2,842 named places**. Three.js draws the street and aerial scenes on one WebGL context. Canvas handles labels, the road map and the fallback when WebGL is unavailable. Python prepares the geographic data and builds a single portable HTML file. The simulation runs locally without an account or API key.
+The client renders two views of a shared metric grid containing **9,451 road paths, 33,892 building footprints and 2,842 named places**. Three.js draws the street and aerial scenes on one WebGL context. Canvas draws labels, ground textures and the street GPS. Python prepares the geographic data and builds a single portable HTML file. The simulation runs locally without an account or API key.
 
 [Moving traffic](game/avenues.js) uses shared geometry and distance-based detail. At Plaza Monumental CVG the second level of detail cut a sampled frame from 118,000 to 75,000 triangles at the cost of two draw calls. [See the measurements, limits and test setup](docs/architecture.md#street-rendering-in-v06).
 
-[The current driving benchmark](docs/architecture.md#driving-alta-vista-in-v08) follows 800 metres of Calle Cuchivero. The release build sustained 60 FPS with a 17.1 ms 95th-percentile frame interval at 1280 × 720 in the test browser.
+[The current driving benchmark](docs/architecture.md#driving-alta-vista-in-v08) follows 800 metres of Calle Cuchivero. The v0.10 candidate sustained 60.1 FPS with a 17.0 ms 95th-percentile frame interval at 1280 × 720 in the test browser.
 
 ![The approach from the driver's seat](docs/images/hood.jpg)
 
@@ -77,6 +79,8 @@ npm start
 ```
 
 Open [127.0.0.1:7325](http://127.0.0.1:7325/). In a second terminal, run `npm run check` to verify formatting, run the tests, build `Puerto-Ordaz.html` and inspect the offline artifact. Use `npm run build` for just the bundle. The [Actions template](docs/ci/verify.yml) also compares two builds byte for byte.
+
+`npm run serve` builds a local copy at [127.0.0.1:7330](http://127.0.0.1:7330/) with a Node.js scenario endpoint. The public and portable editions run the same model in a browser worker. [Clock, saves and scenario transport](docs/architecture.md#campaign-and-scenario-execution) describe both paths.
 
 The tests cover 5,000 seeded election runs, bilingual text, search and arrival points, pin placement, perspective picking, parking, moving traffic budgets, sign placement, mesh generation and offline recovery. [Map regeneration](MAP-LICENSE.md#regeneration) is optional.
 

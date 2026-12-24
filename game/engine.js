@@ -12,7 +12,8 @@ const initial = () => ({
 const clamp = (n, min = 0, max = 100) => Math.min(max, Math.max(min, n))
 const dateName = (q) => 'Year ' + (Math.floor(q / 4) + 1) + ' · Q' + ((q % 4) + 1)
 const levels = (g) => g.s.slice(0, 5)
-const wins = (g) => Math.min(...levels(g)) >= 65 && g.s[5] >= 60 && elected(g)
+const stableCity = (g) => Math.min(...levels(g)) >= 45
+const wins = (g) => stableCity(g) && elected(g)
 const income = (g) => 3 + Math.floor(g.s[4] / 30)
 const weakest = (g) => g.s.indexOf(Math.min(...levels(g)))
 const delta = (i, n, a = 0) => [0, 1, 2, 3, 4].map((j) => (j === i ? n : 0)).concat(a)

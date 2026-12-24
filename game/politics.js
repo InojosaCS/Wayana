@@ -63,15 +63,7 @@ function protest(s) {
   )
 }
 function shares(s) {
-  let p = initPol(s),
-    a = s.s
-  let you = Math.max(12, 18 + a[5] * 0.48 + p.reach * 0.8 - p.risk * 0.63)
-  let left = Math.max(18, 40 + (100 - (a[1] + a[2] + a[3]) / 3) * 0.25 + p.mariela)
-  let right = Math.max(18, 41 + (100 - (a[0] + a[4]) / 2) * 0.25 + p.rafael)
-  let sum = you + left + right,
-    u = Math.round((you * 100) / sum),
-    m = Math.round((left * 100) / sum)
-  return [u, m, 100 - u - m]
+  return electionVotes(s.s, initPol(s))
 }
 function elected(s) {
   const [u, m, r] = shares(s)
@@ -255,6 +247,7 @@ function distanceToStop() {
   return hyp(target().x - x, target().z - z)
 }
 function tour() {
+  if (checkDeadline() || !g.deadline) return
   const p = initPol(g),
     place = sites[tours[g.q]]
   if (g.choice >= 0 || g.done || p.visit === g.q) return
@@ -286,20 +279,13 @@ function tour() {
   politics()
 }
 function politics() {
+  if (checkDeadline()) return
+  if (!g.deadline && !g.done) return mandateIntro()
   let p = initPol(g),
     closed = g.done || g.choice >= 0,
     s = sites[tours[g.q]],
     nearby = distanceToStop() <= 135
-  let title = {
-    march: 'Street protest',
-    deal: 'A private offer',
-    debate: 'Campaign trail',
-    audit: 'Corruption investigation',
-  }[incident(g)]
-  let msg =
-    incident(g) === 'audit'
-      ? 'The comptroller has linked city contracts to your campaign. Soto and León have called a joint press conference.'
-      : topics[g.q]
+  const [title, msg] = debatePrompt(g)
   const val = (n, label) => (n ? ' ' + label + ' ' + (n > 0 ? '+' : '') + n : '')
   modal(
     dateName(g.q) + ' · Mayoral race',
@@ -310,13 +296,27 @@ function politics() {
         : `<p>${msg}</p>${responses(g)
             .map(
               ([n, c, a, r, h], i) =>
-                `<button class="choice" ${c > g.money ? 'disabled' : ''} onclick="if(respond(g,${i})){save();render();politics()}"><strong>${n} <b>${money(c)}</b></strong><small>${val(a, 'Approval')} ${val(r, ' · Corruption')} ${val(h, ' · Reach')}</small></button>`
+                `<button class="choice" ${c > g.money ? 'disabled' : ''} onclick="if(!checkDeadline()&&respond(g,${i})){save();render();politics()}"><strong>${n} <b>${money(c)}</b></strong><small>${val(a, 'Approval')} ${val(r, ' · Corruption')} ${val(h, ' · Reach')}</small></button>`
             )
             .join('')}`) +
       (!closed
         ? `<h3>Campaign stop · ${s[0]}</h3>${p.visit === g.q ? '<p>Visit complete. Reach +5, approval +2, corruption −2.</p>' : `<button class="primary wide" onclick="tour()">${nearby ? (driving ? 'Step out to campaign' : 'Meet residents here') : 'Mark on map · ' + metric(distanceToStop())}</button>`}`
         : '') +
-      `<p class="hint">Soto gains when water, healthcare or transit fail. León campaigns on jobs and power. Corruption at 50% triggers an audit next quarter. Win the most votes and meet your service and approval targets.</p>` +
+      `<p class="hint">Soto gains when water, healthcare or transit fail. León campaigns on jobs and power. Corruption at 50% triggers an audit next quarter. Win the most votes and keep services stable.</p>` +
       primary(g.done ? 'Results' : 'Council desk', 'story')
   )
+}
+
+function debatePrompt(state) {
+  const title = {
+    march: 'Street protest',
+    deal: 'A private offer',
+    debate: 'Campaign trail',
+    audit: 'Corruption investigation',
+  }[incident(state)]
+  const msg =
+    incident(state) === 'audit'
+      ? 'The comptroller has linked city contracts to your campaign. Soto and León have called a joint press conference.'
+      : topics[state.q]
+  return [title, msg]
 }

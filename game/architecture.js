@@ -146,6 +146,7 @@ function plant(batch, x, z, h, palm = false, angle = 0) {
   }
 }
 function outdoorField(x, z) {
+  if (isPlayingSurface(x, z) || hyp((x - 2247) / 35, (z - 1743) / 34) < 1) return true
   return (
     hyp((x - 3714) / 116, (z + 1843) / 156) < 1 ||
     (x > 1870 && x < 2160 && z > -352 && z < -173) ||
@@ -276,6 +277,7 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
       h >= 3.3 &&
       (retail || commercial) &&
       !school &&
+      hyp(mx - 2273, mz - 1546) > 39 &&
       !orinokia &&
       (!mall || central)
     const base = storefront ? Math.min(widthOfFront, h - 0.12) : 0

@@ -11,7 +11,7 @@ flowchart LR
   P --> G[Local metric grid]
   G --> C[Movement and collisions]
   G --> B[Buildings and parking]
-  G --> M[Canvas road map]
+  G --> M[GPS and label overlay]
   B --> S[Street camera]
   B --> A[Aerial camera]
   T[Sentinel-2] --> R[GDAL and WebP]
@@ -49,6 +49,20 @@ z = (8.296 − latitude) × 110595
 | Release | 11 MiB maximum | Keep a portable download with all runtime assets embedded |
 
 [Street rendering](../game/city.js) merges rigid geometry and shares material atlases. Aerial and street landmarks reuse mesh resources. Returning to the street releases aerial detail tiles and their textures. The regional overview remains reusable. The map stops ongoing vehicle motion. Explicit input can move the player on the map. The campaign changes only on decisions, visits and quarter transitions.
+
+## Campaign and scenario execution
+
+[The decision UI](../game/feed.js) derives its next card from the current quarter and last political response. Swipes use a distance threshold and a dominant axis. Cancelled touches, ambiguous diagonals and disabled options leave state unchanged. Pointer capture starts after a drag threshold so ordinary taps keep their button target. Keyboard input follows the visible order.
+
+[The clock](../game/term.js) persists one absolute deadline with the browser save. Every action checks expiry, including the first action after a suspended tab resumes. At zero, completed votes stand. Each missing vote costs five points in the affected service and two approval points, in addition to ordinary political and economic consequences. The simulation runs at most sixteen remaining steps. The local clock and storage belong to the player. These outcomes are unsuitable for a competitive leaderboard.
+
+[The model](../game/scenario.js) returns a baseline and three independent projections from the same service scores, project counts, campaign reach, corruption and rival modifiers. On GitHub Pages and in the offline file a short-lived worker runs those calculations. A blocked or unresponsive worker falls back to the same pure function. With `npm run serve`, [the loopback server](../tools/server.cjs) accepts `POST /api/scenarios` and validates numeric ranges and body size. The browser sends aggregates and falls back to the worker after two seconds. No account, remote database or networked gameplay is required.
+
+## Landmark rendering in v0.10
+
+[The site importer](../tools/grounds.py) clips the six perimeter models against projected road widths. A 160 m index limits fence and water collision queries. Both cameras paint courts, steps, lane markings and pools into existing tile textures. The street pass adds seeded curb wear and road repairs. A repeating alpha-tested material keeps rail pickets in one mesh per property. Cars within 32 metres share a plate atlas in two instanced draws, one for moving traffic and one for parking. The embedded WOFF2 is a lossless conversion of Nunito using fontTools 4.65.0 with timestamp recalculation disabled.
+
+The [Calle Cuchivero benchmark](#repeatable-drive) sampled 400 frames after warmup at 1280 × 720 in the in-app browser. The updated scene averaged 60.1 FPS with a 17.0 ms p95 interval. Draw counts were 77 at the median and 86 at p95. Triangle counts were 79,649 and 100,220 respectively. This run covers one route on one machine. It does not establish mobile frame rates or loading time.
 
 ## Street rendering in v0.6
 

@@ -10,8 +10,7 @@ const unprojectMap = (u, v) =>
 const mapCanvas = $('big'),
   search = $('search'),
   matches = $('matches')
-let raised = true,
-  redraw = 0,
+let redraw = 0,
   hitLabels = [],
   searchIndex,
   highlight = -1
@@ -19,12 +18,10 @@ const mapPointers = new Map()
 const mapLabels = {
   views: 'Switch views',
   locate: 'Locate me',
-  tilt: 'Change map layer',
   orbit: 'Rotate view',
   zoomIn: 'Zoom in',
   zoomOut: 'Zoom out',
   search: 'Search for a street or place',
-  satellite: 'See this area in Google Maps',
   servicesMap: 'Show all five city issues',
   big: 'City map',
 }
@@ -43,35 +40,11 @@ function refreshMap() {
     if (!full) return
     const flight = inFlight()
     $('big').classList.toggle('flight', flight)
-    for (const [i, button] of [...$('flybar').children].entries()) {
-      const p = tours3D[i]
-      if (!p) continue
-      button.setAttribute('aria-pressed', flight && hyp(centerX - p.x, centerZ - p.z) < 2)
-    }
     $('imageryCredit').hidden = !flight
-    $('orbit').hidden = !flight
-    $('tilt').hidden = !scene3d?.aerial
-    $('tilt').textContent = flight ? '2D' : '3D'
-    $('flat').hidden = true
-    if (flight) {
-      drawStats(scene3d.aerial.render(), '3D')
-      aerialOverlay()
-    } else {
-      drawAtlas()
-      $('perf').textContent = '2D'
-    }
+    if (!flight) return
+    drawStats(scene3d.aerial.render(), '3D')
+    aerialOverlay()
     positionSim()
-    const latitude = (8.296 - centerZ / 110595).toFixed(6),
-      longitude = (-62.73 + centerX / 110163).toFixed(6)
-    const zoom = clamp(Math.round(Math.log2(154800 * zoomLevel)), 11, 21)
-    $('satellite').href =
-      'https://www.google.com/maps/@?api=1&map_action=map&center=' +
-      latitude +
-      '%2C' +
-      longitude +
-      '&zoom=' +
-      zoom +
-      '&basemap=satellite'
     const scale = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000]
       .filter((d) => d * zoomLevel <= 110)
       .pop()
@@ -80,10 +53,6 @@ function refreshMap() {
   })
 }
 function showMap(value) {
-  if (!value) {
-    overhead = false
-    $('flat').hidden = !!scene3d
-  }
   if (full === value) {
     if (value) centerMap()
     return
@@ -106,10 +75,6 @@ function showMap(value) {
     issueView = false
     $('imageryCredit').hidden = true
     scene3d?.aerial?.release()
-    if (mapLayer) {
-      mapLayer.canvas.width = 0
-      mapLayer = null
-    }
     updateHud()
     savePosition()
   }
@@ -125,12 +90,6 @@ function centerMap() {
   centerX = target().x
   centerZ = target().z
   zoomLevel = inFlight() ? clamp(innerWidth / 890, 1.05, 1.68) : driving ? 0.87 : 1.38
-  refreshMap()
-}
-function toggleBuildings() {
-  aerialMode = !aerialMode
-  if (!aerialMode) scene3d?.aerial?.release()
-  $('tilt').setAttribute('aria-pressed', aerialMode)
   refreshMap()
 }
 function limitMap() {
@@ -240,6 +199,7 @@ function driveAltaVista() {
 }
 function travelToPoint() {
   const [name, x, z] = waypoint()
+  if (name === 'Alta Vista' || name === 'Carrera Guri') return driveAltaVista()
   relocate(x, z, true)
   if (full) return
   const left = hyp(x - car.x, z - car.z)
@@ -277,19 +237,26 @@ function foldName(s) {
 }
 function findPlaces(query) {
   const aliases = {
+    ucab: 'ucab guayana',
+    loyola: 'colegio loyola gumilla',
     'el italo': 'centro italo venezolano',
+    'piscina del italo': 'piscinas del italo',
+    'club italo': 'centro italo venezolano',
+    'colegio loyola gumila': 'colegio loyola gumilla',
+    'estadio cachamay': 'cte cachamay',
     'centro comercial costa america': 'cc costa america',
     lagars: "lagar's",
     'universidad catolica andres bello': 'ucab guayana',
   }
   const key = foldName(query)
   const q = Object.hasOwn(aliases, key) ? aliases[key] : key
-  if (!q) return sites.map((p, i) => [p, i])
+  if (!q) return []
   if (!searchIndex) {
     const entries = sites
       .map((p, i) => [p, i])
       .concat(
         highlights.map((p) => [p, -2]),
+        [[['Piscinas del Ítalo', 2232, 1743, 'park'], -2]],
         [...districtModels]
           .filter(([, m]) => m.name)
           .map(([block, m]) => [districtPoint(block, m), -2]),
@@ -348,8 +315,9 @@ function closeSearch() {
 }
 function showMatches() {
   highlight = -1
-  matches.hidden = false
   matches.replaceChildren()
+  matches.hidden = !search.value.trim()
+  if (matches.hidden) return
   for (const [p, id, , , distance] of findPlaces(search.value)) {
     const [name, , , kind] = p,
       btn = document.createElement('button')
@@ -455,8 +423,8 @@ mapCanvas.onwheel = (e) => {
 // Encode only on request. Reading the WebGL canvas in the render turn avoids
 // keeping a full-resolution drawing buffer alive during normal gameplay.
 function savePhoto() {
-  const source =
-    full && !inFlight() ? mapCanvas : !full && (overhead || !scene3d) ? $('flat') : scene3d.capture()
+  if (!scene3d) return
+  const source = scene3d.capture()
   const canvas = document.createElement('canvas')
   canvas.width = source.width
   canvas.height = source.height
@@ -478,7 +446,7 @@ function savePhoto() {
   )
   c.fillStyle = '#fff'
   c.fillText(credit, 10, canvas.height - size * 0.6, canvas.width - 20)
-  const tag = full ? (inFlight() ? 'aerial' : 'map') : 'street'
+  const tag = full ? 'aerial' : 'street'
   canvas.toBlob(
     (blob) => {
       if (!blob) return
@@ -491,42 +459,4 @@ function savePhoto() {
     'image/jpeg',
     0.93
   )
-}
-
-// Explore by neighbourhood landmark while keeping the campaign destination
-// unchanged until a specific place is selected.
-function browseCity() {
-  closeSearch()
-  modal('Puerto Ordaz', '100 places', '<div class="groups"></div><div class="placeList"></div>')
-  const groups = popup.querySelector('.groups'),
-    list = popup.querySelector('.placeList')
-  const sections = new Set(highlights.map((p) => p[4]))
-  function select(group) {
-    for (const button of groups.children)
-      button.setAttribute('aria-pressed', button.dataset.group === group)
-    list.replaceChildren()
-    const chosen = highlights.filter((p) => p[4] === group)
-    const distance = ([, x, z]) => hyp(x - target().x, z - target().z)
-    for (const point of chosen.sort((a, b) => distance(a) - distance(b))) {
-      const row = document.createElement('button')
-      row.innerHTML = icon('location', 20) + '<span></span><small></small>'
-      row.querySelector('span').textContent = point[0]
-      row.querySelector('small').textContent = metric(distance(point))
-      row.title = tr('View on map')
-      row.onclick = () => {
-        popup.close()
-        markPoint(point)
-      }
-      list.appendChild(row)
-    }
-    list.scrollTop = 0
-  }
-  for (const group of sections) {
-    const button = document.createElement('button')
-    button.dataset.group = group
-    button.textContent = tr(group)
-    button.onclick = () => select(group)
-    groups.appendChild(button)
-  }
-  select('Shopping')
 }

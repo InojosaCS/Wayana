@@ -1,5 +1,5 @@
 // These are original silhouettes, in metres. All models point down local -Z.
-// Colour-coded panels share a material, including the plates on traffic.
+// Body panels share a material. Nearby plates use two instanced draws.
 const bodyTypes = [
   { length: 4.42, width: 1.76, roof: 1.48, glassBack: 1.53, roofBack: 0.98, axle: 1.32 },
   { length: 3.79, width: 1.68, roof: 1.47, glassBack: 1.81, roofBack: 1.56, axle: 1.21 },
@@ -8,45 +8,98 @@ const bodyTypes = [
 function fleetType(seed) {
   return [0, 1, 0, 2, 0, 1, 0, 1, 0, 2, 0][Math.abs(seed) % 11]
 }
+// Fictional registrations only. The same car keeps its code when
+// visibility changes or the parking instancer sorts its visible slots.
+function plateNumber(id) {
+  const serial = String((Math.abs(id) * 157 + 108) % 1000).padStart(3, '0')
+  return 'PZ' + serial + 'AV'
+}
+function paintPlate(c, serial) {
+  c.fillStyle = '#fffdf4'
+  c.fillRect(0, 0, 384, 168)
+  c.strokeStyle = '#192531'
+  c.lineWidth = 9
+  c.strokeRect(3, 3, 378, 162)
+  for (const [i, hue] of ['#f9ce23', '#2367bb', '#db2934'].entries()) {
+    const y = 29 + 24 * i
+    c.beginPath()
+    c.moveTo(7, y)
+    c.bezierCurveTo(101, y + 72, 232, y - 42, 377, y + 12)
+    c.lineTo(377, y + 37)
+    c.bezierCurveTo(232, y - 17, 101, y + 97, 7, y + 25)
+    c.fillStyle = hue
+    c.fill()
+  }
+  c.textAlign = 'center'
+  c.fillStyle = '#163e75'
+  c.font = 'bold 20px Arial'
+  c.fillText('REPÚBLICA BOLIVARIANA DE VENEZUELA', 192, 26, 351)
+  c.font = '900 89px Arial'
+  c.lineWidth = 4
+  c.strokeStyle = '#ffffffd9'
+  c.strokeText(serial, 192, 122, 333)
+  c.fillStyle = '#10161e'
+  c.fillText(serial, 192, 122, 333)
+  c.font = 'bold 25px Arial'
+  c.fillText('BOLÍVAR', 192, 151)
+}
 function plateTexture(texture) {
-  return texture(384, 168, (c) => {
-    c.fillStyle = '#fffdf4'
-    c.fillRect(0, 0, 384, 168)
-    c.strokeStyle = '#192531'
-    c.lineWidth = 9
-    c.strokeRect(3, 3, 378, 162)
-    for (const [i, hue] of ['#f9ce23', '#2367bb', '#db2934'].entries()) {
-      const y = 29 + 24 * i
-      c.beginPath()
-      c.moveTo(7, y)
-      c.bezierCurveTo(101, y + 72, 232, y - 42, 377, y + 12)
-      c.lineTo(377, y + 37)
-      c.bezierCurveTo(232, y - 17, 101, y + 97, 7, y + 25)
-      c.fillStyle = hue
-      c.fill()
-    }
-    c.textAlign = 'center'
-    c.fillStyle = '#163e75'
-    c.font = 'bold 20px Arial'
-    c.fillText('REPÚBLICA BOLIVARIANA DE VENEZUELA', 192, 26, 351)
-    c.font = '900 89px Arial'
-    c.lineWidth = 4
-    c.strokeStyle = '#ffffffd9'
-    c.strokeText('PZ 08 AVF', 192, 122, 333)
-    c.fillStyle = '#10161e'
-    c.fillText('PZ 08 AVF', 192, 122, 333)
-    c.font = 'bold 25px Arial'
-    c.fillText('BOLÍVAR', 192, 151)
+  return texture(384, 192, (c) => {
+    c.scale(1, 192 / 168)
+    paintPlate(c, plateNumber(0))
   })
 }
-function addTrafficPlates(root, box, depth, y) {
-  for (const s of [-1, 1]) {
-    const bar = (col, h, z, w, t) => box(root, col, 0, h, s * (depth + z), w, t, 0.012)
-    bar(0x141f29, y, 0.004, 0.49, 0.229)
-    bar(0xece9da, y, 0.013, 0.45, 0.2)
-    for (const [i, col] of [0xffc21f, 0x1955ba, 0xcd252a].entries())
-      bar(col, y + 0.073 - i * 0.054, 0.021, 0.43, 0.056)
-    bar(0x242531, y, 0.029, 0.32, 0.044)
+function fleetPlates(T, scene, texture) {
+  const atlas = texture(1536, 768, (c) => {
+    for (let i = 0; i < 64; i++) {
+      c.setTransform(0.5, 0, 0, 96 / 168, (i % 8) * 192, Math.floor(i / 8) * 96)
+      paintPlate(c, plateNumber(i + 1))
+    }
+  })
+  const material = new T.MeshBasicMaterial({ map: atlas })
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      'attribute vec2 plateOffset;\n' +
+      shader.vertexShader.replace(
+        '#include <uv_vertex>',
+        '#include <uv_vertex>\n vMapUv = (vMapUv * .97 + .015 + plateOffset) / 8.;'
+      )
+  }
+  return function createPool(capacity) {
+    const geo = new T.PlaneGeometry(0.3, 0.15)
+    const offset = new T.InstancedBufferAttribute(new Float32Array(capacity * 4), 2)
+    geo.setAttribute('plateOffset', offset)
+    const plates = new T.InstancedMesh(geo, material, capacity * 2)
+    plates.frustumCulled = false
+    plates.count = 0
+    scene.add(plates)
+    const pose = new T.Matrix4()
+    return {
+      clear() {
+        plates.count = 0
+      },
+      put(x, z, yaw, type, id) {
+        if (plates.count >= capacity * 2) return
+        const depth = type === 3 ? 4.908 : bodyTypes[type].length / 2
+        const height = type === 3 ? 0.92 : type === 2 ? 0.9 : 0.695
+        const cell = Math.abs(id) % 64
+        for (const end of [-1, 1]) {
+          const d = end * (depth + 0.061)
+          pose
+            .makeRotationY(yaw + (end < 0 ? Math.PI : 0))
+            .setPosition(x + sin(yaw) * d, height, z + cos(yaw) * d)
+          offset.setXY(plates.count, cell % 8, 7 - Math.floor(cell / 8))
+          plates.setMatrixAt(plates.count++, pose)
+        }
+      },
+      flush() {
+        plates.visible = plates.count > 0
+        if (plates.visible) {
+          plates.instanceMatrix.needsUpdate = true
+          offset.needsUpdate = true
+        }
+      },
+    }
   }
 }
 function buildVehicle(
@@ -176,6 +229,6 @@ function buildVehicle(
     add(0x364557, 0, r - 0.061, d - 0.026, 1.53, 0.087, 0.11)
     piece(frame, tires, chrome, 0.542, 0.194, d - 0.012, 0.059, 0.114, 0.059).rotation.x = Math.PI / 2
     piece(frame, tires, rubber, 0.542, 0.194, d + 0.108, 0.043, 0.006, 0.043).rotation.x = Math.PI / 2
-  } else addTrafficPlates(frame, box, d, belt - 0.229)
+  }
   return frame
 }

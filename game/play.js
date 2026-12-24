@@ -1,6 +1,5 @@
 let lastAngle = 0,
   lastPrompt = '',
-  flatStamp = 0,
   drag,
   timeout,
   elapsed = 0,
@@ -20,10 +19,13 @@ function render() {
     `<button onclick="stats()">${dateName(g.q)}</button><button onclick="stats()">${icon('Budget', 23)} $${g.money}M</button><button onclick="goals()">${icon('Approval', 22)} ${g.s[5]}%</button>`
   $('mission').innerHTML =
     `<button onclick="story()">${portrait(stories[g.q][1])}<span><small>${g.done ? 'Election' : g.choice >= 0 ? 'Mayor’s office' : 'Council vote　·　F'}</small>${g.done ? 'Your results' : g.choice >= 0 ? 'Quarterly report' : stories[g.q][2]}</span></button>`
+  if (!g.deadline && !g.done)
+    $('mission').innerHTML =
+      `<button onclick="story()">${portrait(1)}<span><small>05:00 · F</small>${tr('Five minutes to fix the city')}</span></button>`
   $('controls').innerHTML =
     `<button onclick="showIssues()"><kbd>I</kbd> Issues</button><button onclick="office()"><kbd>B</kbd> City hall</button><button onclick="politics()"><kbd>P</kbd> Politics${!g.done && g.choice < 0 && initPol(g).act !== g.q ? '<i class="dot"></i>' : ''}</button><button onclick="toggleView()"><kbd>V</kbd> Camera</button><button onclick="help()"><kbd>H</kbd> Controls</button>`
   $('mission').innerHTML +=
-    !g.done && g.choice < 0
+    g.deadline && !g.done && g.choice < 0
       ? `<button class="field" onclick="politics()">${protest(g) ? 'Protest' : initPol(g).visit === g.q ? 'Canvassed' : 'Campaign'} · ${sites[tours[g.q]][0]}</button>`
       : ''
   for (let id of ['mission', 'stat', 'controls']) translate($(id))
@@ -44,16 +46,12 @@ function help() {
   modal(
     'Free roam · ' + Math.round(fps) + ' FPS',
     'Street controls',
-    `<p>W / S to move or reverse. A / D to steer. Hold Shift to run. Drag to look around.</p><p>E to enter or leave your car. Space brakes. R brings your car to a nearby road.</p><p>Meet residents on foot within 135 m of a campaign stop. Use P for your next stop and the yellow waypoint. The dashed line shows direction, not a driving route.</p><p>Press M or tap Map and Street to switch views. Search for a place or tap the map to set a waypoint. V changes the street camera.</p><p>Drag to pan. Right-drag to rotate or tilt. Q and E rotate the aerial view. Use 2D for the road map. G saves a photo. F3 shows rendering statistics.</p><p>B opens City Hall. P opens politics. F answers the council call. I shows all five city issues.</p><p>When driving, press V to cycle through chase, hood and overhead views.</p><button class="choice" onclick="toggleView();popup.close()">Switch camera</button><button class="choice" onclick="relocate(target().x,target().z);popup.close()">Call car</button>`
+    `<p>W / S to move or reverse. A / D to steer. Hold Shift to run. Drag to look around.</p><p>E to enter or leave your car. Space brakes. R brings your car to a nearby road.</p><p>Meet residents on foot within 135 m of a campaign stop. Use P for your next stop and the yellow waypoint. The dashed line shows direction, not a driving route.</p><p>Press M or tap Map and Street to switch views. Search for a place or tap the map to set a waypoint. V changes the street camera.</p><p>Drag to pan. Right-drag to rotate or tilt. Q and E rotate the aerial view. G saves a photo. F3 shows rendering statistics.</p><p>B opens City Hall. P opens politics. F answers the council call. I shows all five city issues.</p><p>When driving, press V to switch between chase and hood views.</p><button class="choice" onclick="toggleView();popup.close()">Switch camera</button><button class="choice" onclick="relocate(target().x,target().z);popup.close()">Call car</button>`
   )
 }
 function toggleView() {
-  if (!scene3d) overhead = !overhead
-  else if (driving) {
-    const nextHood = !overhead && !hoodView
-    overhead = hoodView
-    hoodView = nextHood
-  } else eyeLevel = !eyeLevel
+  if (driving) hoodView = !hoodView
+  else eyeLevel = !eyeLevel
   viewPitch = 0
   viewYaw = 0
   savePosition()
@@ -122,7 +120,8 @@ try {
 } catch {}
 setInterval(savePosition, 4000)
 addEventListener('pagehide', savePosition)
-for (let c of [$('flat'), $('world')]) {
+{
+  const c = $('world')
   c.onpointerdown = (e) => {
     drag = [e.clientX, e.clientY]
     c.setPointerCapture(e.pointerId)
@@ -132,7 +131,7 @@ for (let c of [$('flat'), $('world')]) {
     let dx = e.clientX - drag[0],
       dy = e.clientY - drag[1]
     drag = [e.clientX, e.clientY]
-    if (!driving && eyeLevel && !overhead) {
+    if (!driving && eyeLevel) {
       player.a += dx * 0.0045
       viewPitch = clamp(viewPitch - dy * 0.0038, -0.86, 1.12)
     } else {
@@ -161,6 +160,9 @@ addEventListener('keydown', (e) => {
   if (k === 'KeyI') return full && issueView ? showMap(false) : showIssues()
   if (k === 'KeyM' || (full && k === 'Escape')) return showMap(!full)
   if (full) {
+    if (k === 'KeyF') return story()
+    if (k === 'KeyB') return office()
+    if (k === 'KeyP') return politics()
     if (k === 'Enter' && e.target === document.body && !$('mapDetail').hidden) {
       e.preventDefault()
       moveSim()
@@ -200,9 +202,6 @@ document.querySelectorAll('[data-move]').forEach((b) => {
   b.onpointercancel = b.onpointerup = () => (keys[b.dataset.move] = false)
 })
 function resize() {
-  $('flat').width = innerWidth
-  $('flat').height = innerHeight
-  $('flat').hidden = !!scene3d && !overhead
   if (scene3d) scene3d.resize()
   if (full && issueView) fitIssues()
   refreshMap()
@@ -230,16 +229,10 @@ function frame(ms) {
     (moving || Math.abs(target().a - lastAngle) > 0.001 || ms - lastMap > 650)
   ) {
     lastAngle = target().a
-    drawMap($('mini'), p.x, p.z, driving ? 0.63 : 1.5, 'mini')
+    drawRadar($('mini'), p.x, p.z, driving ? 0.63 : 1.5)
     lastMap = ms
   }
-  if (!scene3d || overhead) {
-    if (!$('perf').hidden) $('perf').textContent = '2D'
-    if (moving || ms - flatStamp > 85) {
-      drawMap($('flat'), p.x, p.z, driving ? 3 : 7, 'street')
-      flatStamp = ms
-    }
-  } else {
+  if (scene3d) {
     scene3d.draw(dt, ms)
     if (!$('perf').hidden && ms === lastHUD) drawStats(scene3d.metrics(), Math.round(fps) + ' FPS')
   }
@@ -256,7 +249,11 @@ $('startup').remove()
 requestAnimationFrame(frame)
 if (scene3d?.aerial) {
   showMap(true)
+} else {
+  $('unavailable').hidden = false
+  $('unavailable').textContent = tr('Enable WebGL and reload to explore the city.')
 }
+resumeTerm()
 
 // Only the packaged loopback preview has an offline worker. Opening the HTML
 // directly needs neither an HTTP server nor service-worker support.

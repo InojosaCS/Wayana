@@ -9,6 +9,8 @@ const source = [
   'district-data',
   'district',
   'streets',
+  'grounds-data',
+  'grounds',
   'parking',
   'places',
   'guide',
@@ -76,7 +78,6 @@ function verify() {
     panMap(150, -40)
     showMap(false)
     assert.equal($('toStreet')['aria-pressed'], 'true')
-    assert.equal($('flat').hidden, false)
     assert.equal(JSON.stringify([car, player]), start)
     assert.equal(driving, inCar)
   }
@@ -158,6 +159,11 @@ function verify() {
     ['civeta', 'Civeta Café'],
     ['universidad catolica andres bello', 'UCAB Guayana'],
     ['el italo', 'Centro Ítalo Venezolano'],
+    ['club italo', 'Centro Ítalo Venezolano'],
+    ['piscinas del italo', 'Piscinas del Ítalo'],
+    ['ucab', 'UCAB Guayana'],
+    ['colegio loyola gumila', 'Colegio Loyola Gumilla'],
+    ['estadio cachamay', 'CTE Cachamay'],
     ['centro comercial costa america', 'C.C. Costa América'],
   ]) {
     assert.equal(findPlaces(query)[0][0][0], name)
@@ -186,6 +192,7 @@ function verify() {
   console.log(entrances, 'named buildings with walkable approaches')
   assert.equal(findPlaces('plaza bolivar')[0][0][0], 'Plaza Bolívar')
   assert.equal(findPlaces('nosuchplace000').length, 0)
+  assert.equal(findPlaces('   ').length, 0)
   clearPoint()
   assert.equal(waypoint()[1], target().x)
   assert(region.rivers.length > 100)
@@ -222,7 +229,7 @@ function verify() {
     assert(hyp(player.x - x, player.z - z) < 205, name)
     assert(arrivalRoad(x, z), name)
   }
-  console.log('100 directory entries verified for search, landing, street access and return')
+  console.log('100 destinations verified for search, landing, street access and return')
   console.log('Sim movement, view preference and invalid landings verified')
   console.log(
     'Walking and driving round trips, anchored zoom, issue pins, bilingual search and',

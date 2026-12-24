@@ -3,10 +3,9 @@
 const AERIAL_FOV = 34
 const VERTICAL_ZOOM = 0.075
 let azimuth = -0.34,
-  inclination = 58,
-  aerialMode = true
+  inclination = 58
 function inFlight() {
-  return !!scene3d?.aerial && aerialMode
+  return !!scene3d?.aerial
 }
 function flightLens() {
   const t = clamp((zoomLevel - VERTICAL_ZOOM) / 0.185, 0, 1)
@@ -41,8 +40,6 @@ function setHeading(delta, tilt = 0) {
 function flyTo(i) {
   const poi = tours3D[i]
   if (!full) showMap(true)
-  aerialMode = true
-  $('tilt').setAttribute('aria-pressed', 'true')
   normalMap()
   closeSearch()
   markPoint(sites[poi.site], poi.site, false)
@@ -362,6 +359,7 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
         }
       }
       c.setLineDash([])
+      paintGrounds(c, ox, oz, size)
       c.fillStyle = c.createPattern(grain, 'repeat')
       c.fillRect(ox, oz, size, size)
       // Draw roof silhouettes and walls into the ground texture once for long shadows.
@@ -600,6 +598,10 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
       skyline.scale.y = clamp((0.155 - zoomLevel) / 0.095, 0.12, 1)
     }
     for (const object of landmarks3D) {
+      if (object.userData.perimeter) {
+        object.visible = zoomLevel > 0.6
+        continue
+      }
       const stadium = object.position.x > 3500
       const extra = wide ? clamp((0.145 - zoomLevel) * 10, 0, 1) : 0
       const size = 1 + extra * (stadium ? 1.8 : 0.58)
@@ -656,13 +658,13 @@ function aerialOverlay() {
     'finder',
     'views',
     'mapActions',
-    'flybar',
+    'mapLang',
     'servicesMap',
     'mapStats',
     'mapDetail',
     'moveHint',
     'issueDesk',
-    'satellite',
+    'termClock',
   ]) {
     const el = $(id)
     if (el.hidden) continue
@@ -673,6 +675,16 @@ function aerialOverlay() {
   positionIssues(c, reserve, px, py, w, h, zoomLevel)
   const [name, gx, gz] = waypoint()
   if (name && hyp(gx - target().x, gz - target().z) > 16 && !issueSites.includes(destination)) {
+    const building = districtSelection(waypoint())
+    if (building && zoomLevel > 0.55) {
+      const ring = building[2]
+      c.beginPath()
+      for (let i = 0; i < ring.length; i += 2)
+        c.lineTo(...flightProject(ring[i], ring[i + 1], 0.1, lens))
+      c.strokeStyle = '#ffd34f'
+      c.lineWidth = 3
+      c.stroke()
+    }
     const [u, v] = flightProject(gx, gz, 3, lens)
     if (u > 0 && u < w && v > 0 && v < h) {
       reserve(u, v - 13, 35, 42)

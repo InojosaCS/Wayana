@@ -1,20 +1,20 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no" />
     <title>Puerto Ordaz · Alcalde</title>
     <meta
       name="description"
-      content="Explore Alta Vista on foot or behind the wheel. Govern Puerto Ordaz for four years and face the vote. Juega en español o en inglés."
+      content="Explore Alta Vista on foot or behind the wheel. Five minutes, sixteen decisions and one election. Juega en español o en inglés."
     />
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
     <div id="startup">
       <strong>Puerto Ordaz</strong>
-      <span>Loading the city · Cargando la ciudad</span>
-      <button onclick="location.reload()">Retry · Reintentar</button>
+      <span>Cargando la ciudad · Loading the city</span>
+      <button onclick="location.reload()">Reintentar · Retry</button>
     </div>
     <div hidden>
       <img id="sky" src="textures/sky.webp" alt="" />
@@ -32,7 +32,8 @@
       <img id="shops" src="textures/shops.webp" alt="" />
     </div>
     <canvas id="world"></canvas>
-    <canvas id="flat"></canvas>
+    <div id="unavailable" hidden></div>
+    <button hidden id="termClock" onclick="story()" data-clock></button>
     <div id="hud">
       <header>
         <button class="loc" onclick="showMap(true)">
@@ -67,19 +68,7 @@
     </div>
     <section id="atlas" hidden>
       <canvas id="big"></canvas>
-      <nav id="flybar" aria-label="Puerto Ordaz">
-        <button onclick="flyTo(0)">Alta Vista</button>
-        <button onclick="flyTo(1)">Cachamay</button>
-        <button onclick="flyTo(2)">Loyola</button>
-        <button onclick="flyTo(3)">Orinokia</button>
-        <button onclick="flyTo(4)">Costa América</button>
-        <button onclick="flyTo(5)">UCAB</button>
-        <button onclick="flyTo(6)">El Ítalo</button>
-        <button onclick="flyTo(7)">Caroní</button>
-        <button id="directory" onclick="browseCity()">100 places</button>
-        <button id="driveAlta" onclick="driveAltaVista()">Drive Alta Vista</button>
-        <button id="mapLang" onclick="changeLanguage()"></button>
-      </nav>
+      <button id="mapLang" onclick="changeLanguage()"></button>
       <button id="simPin">
         <span class="simRing"><canvas width="144" height="144" id="simFace"></canvas></span>
         <b id="simTag">You</b>
@@ -111,7 +100,6 @@
       </button>
       <div id="mapActions">
         <button id="orbit" onclick="setHeading(Math.PI/6)" aria-label="Rotate">↻</button>
-        <button id="tilt" onclick="toggleBuildings()" aria-pressed="true">3D</button>
         <button id="locate" onclick="centerMap()" data-symbol="reset"></button>
         <div>
           <button id="zoomIn" onclick="mapZoom(1.5)" data-symbol="plus"></button>
@@ -120,10 +108,6 @@
       </div>
       <div id="mapDetail" hidden></div>
       <button id="issueDesk" onclick="story()" hidden></button>
-      <a id="satellite" target="_blank" rel="noopener noreferrer">
-        <span data-symbol="layers"></span>
-        Satellite ↗
-      </a>
       <span id="ruler"></span>
     </section>
     <nav id="views">
@@ -155,7 +139,10 @@
     <script src="engine.js"></script>
     <script src="icons.js"></script>
     <script src="streets.js"></script>
+    <script src="grounds-data.js"></script>
+    <script src="grounds.js"></script>
     <script src="ui.js"></script>
+    <script src="scenario.js"></script>
     <script src="politics.js"></script>
     <script src="i18n.js"></script>
     <script src="places.js"></script>
@@ -177,6 +164,8 @@
     <script src="avenues.js"></script>
     <script src="city.js"></script>
     <script src="mobility.js"></script>
+    <script src="feed.js"></script>
+    <script src="term.js"></script>
     <script src="play.js"></script>
   </body>
 </html>

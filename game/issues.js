@@ -9,6 +9,8 @@ function updateIssues() {
   const next = $('nextVote')
   const decision = !g.done && g.choice < 0
   next.innerHTML = `${portrait(stories[g.q][1])}<span><small>${tr(decision ? 'Decision needed' : dateName(g.q))}</small>${tr(current)}</span><b>${tr(decision ? 'Decide' : 'Review')}</b>`
+  if (!g.deadline && !g.done)
+    next.innerHTML = `${portrait(1)}<span><small>${tr('Puerto Ordaz · 05:00')}</small>${tr('Five minutes to fix the city')}</span><b>${tr('Play')}</b>`
   $('mapStats').innerHTML = [
     ['Budget', '$' + g.money + 'M'],
     ['Population', g.pop.toLocaleString(lang === 'es' ? 'es-VE' : 'en-US')],
@@ -22,7 +24,7 @@ function updateIssues() {
   $('mapPins').innerHTML = sectors
     .map((s, i) => {
       const hot = hotIssue(i),
-        good = g.s[i] >= 65
+        good = g.s[i] >= 45
       return `<button class="issuePin ${hot ? 'urgent' : ''}" onclick="issue(${i})" aria-label="${works[i][0]} · ${tr(s)} ${g.s[i]}%"><span>${icon(s, 24)}${hot ? '<b>!</b>' : good ? '<b class="good">✓</b>' : ''}</span><strong>${works[i][0]}</strong></button>`
     })
     .join('')

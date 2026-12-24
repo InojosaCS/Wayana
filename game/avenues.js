@@ -71,6 +71,7 @@ function sampleFlow(way, time, pedestrian, sign, visit) {
 }
 
 function createAvenues({
+  plates,
   T,
   scene,
   pool,
@@ -147,7 +148,6 @@ function createAvenues({
         )
     }
   }
-  addTrafficPlates(bus, box, 4.908, 0.92)
   mergeRigid(bus)
   function pedestrian(detail) {
     const shape = detail ? smallOval : new T.SphereGeometry(1, 5, 3)
@@ -251,6 +251,7 @@ function createAvenues({
       lastX = p.x
       lastZ = p.z
     }
+    plates?.clear()
     clock.value = time
     const sx = sin(yaw),
       sz = -cos(yaw)
@@ -269,7 +270,12 @@ function createAvenues({
       if (along < -14 || Math.abs(dx * sz - dz * sx) > 16 + (along + 12) * aspect * 0.71) return
       const range = dx * dx + dz * dz
       if (range > (walking ? 95 * 95 : 157 * 157) || range < (walking ? 1 : bus ? 45 : 14)) return
-      if (walking ? blocked(x, z) : hyp(x - car.x, z - car.z) < (bus ? 7 : 4.8)) return
+      if (
+        walking
+          ? blocked(x, z) || groundsBlock(x, z, 0.25)
+          : hyp(x - car.x, z - car.z) < (bus ? 7 : 4.8)
+      )
+        return
       const mesh = walking
         ? range < 32 ** 2
           ? people
@@ -279,6 +285,7 @@ function createAvenues({
           : range < 65 ** 2
             ? cars[fleetType(id)]
             : distantCars
+      if (!walking && range < 32 ** 2) plates?.put(x, z, a, bus ? 3 : fleetType(id), id)
       if (!walking && !bus) carCount++
       const scale = walking ? 0.93 + (id % 15) * 0.01 : 1
       matrix
@@ -308,6 +315,7 @@ function createAvenues({
         }
       }
     }
+    plates?.flush()
     for (const m of groups)
       if (m.count) {
         m.instanceMatrix.needsUpdate = true

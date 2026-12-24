@@ -10,6 +10,8 @@ const scripts = [
   'district-data',
   'district',
   'streets',
+  'grounds-data',
+  'grounds',
   'parking',
   'places',
   'guide',
@@ -147,11 +149,37 @@ function verify() {
     scene,
     () => ({ ...sink, finish() {} }),
     null,
-    () => null,
+    () => new THREE.Texture(),
     recordSign,
     null
   )
   assert.equal(models.length, scene.children.length)
+  const inventory = Object.values(grounds).flatMap((s) => s.features)
+  assert.equal(inventory.filter((f) => f[1] === 'swimming_pool').length, 6)
+  assert.equal(inventory.filter((f) => f[1] === 'pitch').length, 29)
+  assert.equal(new Set(inventory.map((f) => f[0])).size, inventory.length)
+  assert(groundsBlock(2232, 1743, 0.3))
+  assert(!groundsBlock(1893, -448, 0.4))
+  for (const site of Object.values(grounds)) {
+    assert(site.runs.length)
+    for (const p of site.runs) {
+      vector(p)
+      assert(groundsBlock(p[0], p[1], 0.3))
+    }
+  }
+  const codes = Array.from({ length: 65 }, (_, i) => plateNumber(i))
+  assert(codes.every((code) => /^[A-Z]{2}\d{3}[A-Z]{2}$/.test(code)))
+  assert.equal(new Set(codes).size, 65)
+  const parked = new THREE.Scene()
+  const plates = fleetPlates(THREE, parked, () => new THREE.Texture())(3)
+  for (let i = 0; i < 4; i++) plates.put(5, 4, 0.71, i, i)
+  plates.flush()
+  const mesh = parked.children[0]
+  assert.equal(mesh.count, 6)
+  vector(mesh.instanceMatrix.array)
+  plates.clear()
+  plates.flush()
+  assert(!mesh.visible)
   for (const keyword of ['Lagar', 'Civeta', 'Orinokia', 'UCAB', 'Ítalo', 'LOYOLA', 'CACHAMAY']) {
     assert(
       signNames.some((name) => name.includes(keyword)),

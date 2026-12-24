@@ -64,8 +64,8 @@ const tours3D = [
     short: 'El Ítalo',
     name: 'Centro Ítalo Venezolano',
     x: 2262,
-    z: 1582,
-    scale: 1.72,
+    z: 1642,
+    scale: 1.44,
     yaw: -0.37,
     tilt: 53,
     site: 17,
@@ -96,6 +96,7 @@ const approaches = {
   "Lagar's Restobar": [803, -950, 798, -966],
   'Civeta Café': [807, -957, 788, -947],
   'UCAB Guayana': [1989, -129, 2020, -91],
+  'Piscinas del Ítalo': [2215, 1748, 2262, 1755],
   'Centro Ítalo Venezolano': [2250, 1618, 2262, 1573],
   'Plaza del Hierro': [-66, -39, 0, -105],
 }
@@ -233,7 +234,6 @@ function createLandmarkModels(T, parent, batch, solid, texture, board, shops) {
   prism(d, -120, 0, 36, 80, 0.024, 0.09, 0xbdb9b0)
   d.finish()
   board(bowl, 'CTE CACHAMAY', 0, 14, 145, 0, 42, 5.7, '#124568')
-  board(bowl, 'CTE CACHAMAY', -106, 14, 0, -Math.PI / 2, 29, 4.6, '#124568')
 
   const loyola = campus(1971, -446)
   const school = batch(loyola, solid)
@@ -249,6 +249,17 @@ function createLandmarkModels(T, parent, batch, solid, texture, board, shops) {
   chapel([6, 14], [6, 16.5], 0x837961)
   chapel([6.6, 16.5], [0, 16.5], 0xf4dfbe)
   school.pole(0, 16.5, 0, 0.16, 5, 0x494642)
+  prism(school, 0, 0, 0.35, 3, 19.8, 20.1, 0x494642)
+  // Vertical fins around the chapel glazing and shaded threshold.
+  for (let j = 0; j < 96; j++) {
+    const a = (j * TAU) / 96
+    if (sin(a) < -0.91) continue
+    prism(school, 21.5 * sin(a), 21.5 * cos(a), 0.19, 1.15, 0, 10.58, 0xe2ceaa, 0xf9ead1, -a)
+  }
+  for (const z of [-8, 8]) {
+    for (let j = 0; j < 4; j++)
+      prism(school, -25 - j * 0.52, z, 1.6, 3.2, 0, 1 - j * 0.2, 0xb7a488, 0xe4d7bd)
+  }
   prism(school, 0, 0, 3, 0.3, 19.8, 20.1, 0x494642)
   // Shaded walks connect the auditorium, chapel, classrooms and sports pavilion.
   function walk(x, z, x2, z2) {
@@ -275,20 +286,6 @@ function createLandmarkModels(T, parent, batch, solid, texture, board, shops) {
         i % 2 ? 0xa9bcbd : 0xbecdc9
       )
   }
-  ground(loyola, -46, 178, 89, 146, (c) => {
-    c.fillStyle = '#bb7049'
-    c.fillRect(-45, -73, 90, 146)
-    pitch(c)
-  })
-  ground(loyola, 97, 206, 70, 102, (c) => {
-    c.scale(0.94, 0.91)
-    pitch(c)
-  })
-  for (let i = 0; i < 42; i++) {
-    const x = -71 + i * 5
-    school.pole(x, 0, -149, 0.09, 2.8, 0x536956)
-    for (const y of [0.4, 2.5]) prism(school, x + 2.5, -149, 5, 0.07, y, y + 0.07, 0x4e7057)
-  }
   // Chapel portico and pedestrian gate on the Vía Colombia side.
   prism(school, -20, 0, 3.8, 11, 0, 5.8, 0x47382b)
   for (let k = -2; k <= 2; k++) prism(school, -22, 2 * k, 1.1, 1.83, 0.04, 4.5, 0x473020)
@@ -304,7 +301,6 @@ function createLandmarkModels(T, parent, batch, solid, texture, board, shops) {
   for (let z of [-4.5, 4.5]) school.pole(-43, 0, z, 0.15, 5.4, 0x214635)
   board(loyola, 'COLEGIO LOYOLA GUMILLA', -43.2, 4.72, 0, -Math.PI / 2, 13.2, 1.5, '#174333')
   school.finish()
-  board(loyola, 'COLEGIO LOYOLA GUMILLA', 19, 3.35, -150, Math.PI, 17, 1.65, '#184335')
   board(loyola, 'COLEGIO LOYOLA GUMILLA', -114, 3.3, -8, -Math.PI / 2, 17, 1.7, '#184335')
 
   const meru = campus(-798, 113)
@@ -441,22 +437,45 @@ function createLandmarkModels(T, parent, batch, solid, texture, board, shops) {
   // Reuse the same photographed glass door bays used along the streets.
   function windows(root, count, width, height, z) {
     const parts = batch(root, shops)
+    const panes = batch(root, solid)
     for (let i = 0; i < count; i++) {
       const l = (i - count / 2) * width,
         r = l + width
+      const middle = Math.abs(i - (count - 1) / 2)
+      const mullion = 0x819296
+      for (let j = 0; j < 4; j++)
+        prism(panes, l + (width * j) / 4, z + 0.04, 0.065, 0.08, 0.03, height, mullion)
+      prism(panes, (l + r) / 2, z + 0.075, width, 0.06, height * 0.76, height * 0.76 + 0.07, mullion)
+      if (middle > 0.5) {
+        const tint = [0x2a4d52, 0x356070, 0x284455][i % 3]
+        prism(panes, (l + r) / 2, z - 0.02, width, 0.04, 0, height, tint)
+        for (let j = 0; j < 4; j++) {
+          const x = l + (j * width) / 4
+          panes.quad(
+            [x, height * 0.42, 0.01 + z],
+            [x + width / 4, height * 0.5, z + 0.01],
+            [x + width / 4, height, z + 0.01],
+            [x, height, z + 0.01],
+            i % 2 ? 0x477487 : 0x496c75
+          )
+        }
+        prism(panes, (l + r) / 2, z + 0.05, width, 0.025, 1.06, 1.14, 0xe4e0ce)
+        continue
+      }
       uvQuad(
         parts,
         [l, 0.1, z],
         [r, 0.1, z],
         [r, height, z],
         [l, height, z],
-        0xffffff,
-        0.504,
+        i % 2 ? 0xcee0e2 : 0xffffff,
+        i % 2 ? 0.996 : 0.504,
         0.755,
-        0.492,
+        i % 2 ? -0.492 : 0.492,
         0.24
       )
     }
+    panes.finish()
     parts.finish()
   }
   const white = 0xf1e6cc,
@@ -546,6 +565,7 @@ function createLandmarkModels(T, parent, batch, solid, texture, board, shops) {
     }
     for (let i = -2; i <= 2; i++) slab(i * 7.5, 0.82, 7.44, 0.23, 0.05, 5.62, glassBlue)
     slab(0, 8, 40, 0.25, 5.7, 0.15, steel)
+    for (const x of [-11, -5, 5, 11]) slab(x, 7.8, 0.34, 0.54, 7.33, 2.48, steel)
     slab(0, 8, 26, 0.3, 8.1, 3.88, 0x155a47)
     board(root, 'Orinokia   MALL', 0, 10, 8.2, 0, 25.5, 3.6, '#155a47')
     for (const u of [-18, -11, 11, 18]) planter(u, 8.7)
@@ -599,10 +619,171 @@ function createLandmarkModels(T, parent, batch, solid, texture, board, shops) {
     }
     board(root, 'Centro Ítalo Venezolano', 0, 6, 0.91, 0, 26, 2.9, '#185043')
     for (const u of [-15, -6, 6, 15]) planter(u, 7.66)
-    slab(49, 29, 21, 40, 0.03, 0.1, white)
-    slab(49, 29, 18, 37, 0.13, 0.02, 0x149bb2)
-    for (let u = -6; u <= 6; u += 3) slab(49 + u, 29, 0.14, 35, 0.15, 0.04, 0x165b77)
     mesh.finish()
   }
+  const rails = perimeterMaterial(T, texture)
+  for (const site of Object.values(grounds)) {
+    const fences = campus(0, 0)
+    fences.userData.perimeter = true
+    buildPerimeter(site, batch(fences, rails), batch(fences, solid))
+    districts.push(fences)
+  }
+  addLandmarkDetails({ T, campus, solid, batch, stage, board, bowl, districts })
   return [bowl, loyola, meru, cvg, ...districts]
+}
+
+// Proportions from public exterior views, tied to the same OSM frame as
+// the fields. Structural detailing is illustrative. See docs/grounds.md.
+function addLandmarkDetails({ T, campus, solid, batch, stage, board, bowl, districts }) {
+  function landmark(x, z, yaw = 0) {
+    const group = campus(x, z)
+    group.rotation.y = yaw
+    districts.push(group)
+    return [group, batch(group, solid)]
+  }
+  const chalk = 0xf4f1e6,
+    metal = 0x586571
+  const west = batch(bowl, solid)
+  // West grandstand, yellow stair drums and scalloped canopy.
+  for (const end of [-1, 1]) {
+    const drum = (a, r, y) => [-91 + r * cos(a), y, end * 74 + r * sin(a)]
+    const wrap = stage(west, drum, 36)
+    for (let i = 0; i < 5; i++) {
+      wrap([18, i * 6], [18, i * 6 + 5.32], 0xf3ac29)
+      wrap([17.78, i * 6 + 5.3], [17.78, (i + 1) * 6], 0x534333)
+    }
+    for (let i = 0; i < 36; i++) {
+      const a = (i * TAU) / 36,
+        b = ((i + 1) * TAU) / 36
+      const top = (t) => 33 - 3.3 * cos(t)
+      west.quad(drum(a, 18, 30), drum(b, 18, 30), drum(b, 18, top(b)), drum(a, 18, top(a)), 0xffbf38)
+      west.tri(drum(a, 18, top(a)), drum(b, 18, top(b)), [-91, 33, end * 74], 0xb4bec1)
+    }
+  }
+  for (let bay = -4; bay <= 4; bay++) {
+    const z = bay * 10
+    prism(west, -106, z, 4, 9.95, 8, 24, 0x354956)
+    for (let level = 0; level < 3; level++) {
+      const h = 8 + level * 5
+      prism(west, -109, z, 4, 10, h, h + 0.54, 0x969d9b, chalk)
+      for (let j = -4; j <= 4; j += 2) prism(west, -110, z + j, 0.1, 0.1, h + 0.54, h + 1.7, metal)
+      prism(west, -110, z, 0.12, 10, h + 1.7, h + 1.8, chalk)
+    }
+    west.pole(-111, 0, z - 5, 0.31, 25.8, chalk)
+    for (let i = 0; i < 10; i++) {
+      const roof = (x, t) => [x, 25.8 + 2.9 * sin((Math.PI * t) / 10), z - 5 + t]
+      west.quad(roof(-113, i), roof(-78, i), roof(-78, i + 1), roof(-113, i + 1), chalk)
+      west.quad(
+        roof(-113, i),
+        roof(-113, i + 1),
+        [-113, 25, z - 4 + i],
+        [-113, 25, z - 5 + i],
+        0xdfdfda
+      )
+    }
+  }
+  prism(west, -111.28, 0, 4, 12, 0, 29, 0x2d5668)
+  for (const z of [-6, 6]) prism(west, -113, z, 1.3, 1.6, 0, 29.5, chalk)
+  for (let j = 0; j <= 6; j++) prism(west, -113.36, 0, 0.24, 12, 4 * j, 4 * j + 0.22, metal)
+  for (let j = 0; j < 10; j++)
+    prism(west, -123 - j * 0.64, 0, 0.65, 78, 0, 1.56 - j * 0.15, 0x9d9284, 0xe1d6be)
+  west.finish()
+  board(bowl, 'C T E    C A C H A M A Y', -114, 21, 0, -Math.PI / 2, 41, 3.75, '#1b4254')
+  // El Ítalo. The long pool runs obliquely to north. Terraces, a steel
+  // stair tower and two helical flumes sit beside the competition lanes.
+  const [, pool] = landmark(2232.2, 1743.2, 0.235)
+  for (let i = 0; i < 8; i++)
+    prism(pool, 14 + i * 0.81, 0, 0.83, 47, 0, 0.37 * (i + 1), 0xa25339, 0xd69262)
+  for (const x of [-10.8, 10.8]) for (const z of [-25.4, 25.4]) pool.pole(x, 0, z, 0.105, 4.5, metal)
+  for (let k = -4; k <= 4; k++) {
+    prism(pool, k * 2.12, -25.46, 0.55, 0.57, 0, 0.54, 0x2f6883, chalk)
+    prism(pool, k * 2.12, 25.46, 0.55, 0.57, 0, 0.54, 0x2f6883, chalk)
+  }
+  const [, slide] = landmark(2237.56, 1765.57, 0.235)
+  for (const x of [23, 27]) for (const z of [-12, -8]) slide.pole(x, 0, z, 0.155, 14, 0x32667b)
+  for (let j = 0; j < 5; j++) {
+    prism(slide, 25, -10, 4.4, 4.4, 2.6 * j, 2.6 * j + 0.2, metal)
+    for (let step = 0; step < 13; step++)
+      prism(
+        slide,
+        24 + 2 * (j % 2),
+        -10 + (step - 6) * 0.29 * (j % 2 ? -1 : 1),
+        1.82,
+        0.3,
+        2.6 * j + 0.2 * step,
+        2.6 * j + 0.2 * step + 0.18,
+        0x879392
+      )
+  }
+  prism(slide, 25, -10, 4.8, 4.8, 14, 14.28, 0xb55238)
+  for (const [h, r] of [
+    [13, 6],
+    [10.6, 4.86],
+  ]) {
+    const lip = (i, side, y) => [
+      25 + (r + side) * sin(i * 0.15),
+      h - ((h - 1.05) * i) / 104 + y,
+      -2 - (r + side) * cos(i * 0.15),
+    ]
+    for (let i = 0; i < 104; i++) {
+      slide.quad(
+        lip(i, -0.65, 0),
+        lip(i, 0.65, 0),
+        lip(i + 1, 0.65, 0),
+        lip(i + 1, -0.65, 0),
+        0x398ec0
+      )
+      for (const s of [-0.65, 0.65])
+        slide.quad(lip(i, s, 0), lip(i + 1, s, 0), lip(i + 1, s, 0.67), lip(i, s, 0.67), 0x8accda)
+      if (i % 18 === 0) {
+        const [x, y, z] = lip(i, 0, 0)
+        slide.pole(x, 0, z, 0.105, y, metal)
+      }
+    }
+  }
+  prism(slide, 22, 4, 10, 4.85, 0.05, 0.21, chalk)
+  prism(slide, 22, 4, 9.5, 4.35, 0.21, 0.26, 0x229cbe)
+  slide.finish()
+  pool.finish()
+  // Red brick and blue glazing on the diagonal UCAB library elevation.
+  const [library, wall] = landmark(2011, -96, 0.66)
+  prism(wall, 0, 0, 28.4, 1.1, 0, 20.6, 0x953f2b)
+  for (const side of [-1, 1]) {
+    prism(wall, side * 14, -0.58, 1.08, 2.7, 0, 21.6, 0xd1c7ac)
+    prism(wall, side * 9, -0.95, 5.7, 1.25, 0.3, 20.7, 0x517f9d)
+    for (let i = -2; i <= 2; i++)
+      prism(wall, side * 9 + i * 1.39, -1.6, 0.055, 0.075, 0.3, 20.7, metal)
+    for (let i = 0; i < 13; i++)
+      prism(wall, side * 9, -1.6, 5.7, 0.085, 0.3 + i * 1.67, 0.36 + i * 1.67, metal)
+  }
+  prism(wall, 0, 0, 29, 2.8, 20.6, 21.65, 0xcfc6b4)
+  wall.finish()
+  board(library, 'BIBLIOTECA    •    UCAB', 0, 14, -0.65, Math.PI, 10, 1.75, '#823f31')
+  // Service frontage along Avenida Las Américas.
+  const [retail, walk] = landmark(826, -978, 1.17)
+  for (let i = 0; i < 6; i++) {
+    prism(walk, 0, -1, 19, 9, 0.23 * i, 0.23 * i + 0.18, 0xc5a88d)
+    prism(walk, 0, 3.7 + i * 0.32, 19, 0.34, 0, 1.29 - 0.21 * i, 0x987e6e, 0xcdb49c)
+  }
+  for (const u of [-8, -4, 4, 8]) {
+    walk.pole(u, 1.2, 3.5, 0.09, 2.98, metal)
+    prism(walk, u, 3.5, 2.7, 1.27, 4.14, 4.35, 0x773e31)
+    for (let j = -3; j <= 3; j++) prism(walk, u + j * 0.37, 3.5, 0.12, 1.37, 4.32, 4.44, 0xb98458)
+  }
+  walk.finish()
+  board(retail, 'COSTA AMÉRICA', 0, 3.2, 3.8, 0, 8, 1.5, '#163b43')
+  // Parking lot light crowns and taxi rank outside Orinokia.
+  const [mall, lot] = landmark(-1350, 437, 0.34)
+  for (const u of [-52, -2, 55, 104]) {
+    lot.pole(u, 0, 27, 0.14, 16, metal)
+    for (let j = 0; j < 8; j++) {
+      const a = (j * TAU) / 8
+      prism(lot, u + cos(a), 27 + sin(a), 1, 0.55, 15.42, 15.72, metal, chalk, a)
+    }
+  }
+  for (const u of [6, 17]) lot.pole(u, 0, 11, 0.13, 3.35, metal)
+  prism(lot, 11.5, 11, 12.3, 2.45, 3.3, 3.56, 0x9da09c, chalk)
+  prism(lot, 11.5, 11, 10, 0.58, 0.39, 0.52, 0xaa9977)
+  board(mall, 'TAXI    •    ORINOKIA', 11.5, 3.3, 12.3, 0, 6.45, 0.93, '#ffc530', '#183044')
+  lot.finish()
 }
