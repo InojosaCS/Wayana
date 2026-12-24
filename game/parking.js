@@ -163,7 +163,97 @@ const airportBays = [-12.1, 0.45, 10.52].map((u, i) => ({
   color: [0x25282a, 0x1b1c20, 0x989aa3][i],
   style: [1, 0, 0][i],
 }))
-const fixedBays = chapelBays.concat(frontBays, palmarBays, airportBays)
+// Parallel curbside bays near commercial frontages. These are estimated
+// positions, checked against the road and building outlines in flight.cjs.
+// [landmark, east, south, heading]. Keep them out of the lot generator so
+// neither tile order nor occupancy changes a pedestrian's collision shape.
+const curbBays = [
+  [47, 1161.1, -2211.8, 1.512],
+  [49, 1276.4, -1296.6, 0.725],
+  [49, 1287, -1308.5, 0.725],
+  [83, -355.3, 271.9, 1.224],
+  [83, -360.5, 261.3, 1.226],
+  [83, -345.5, 255.9, 1.226],
+  [108, -327.7, 45.4, -1.916],
+  [108, -348.4, 52.8, -1.916],
+  [108, -322, 43.3, -1.916],
+  [110, 442.7, 183.6, 1.25],
+  [110, 443.6, 205.1, -1.921],
+  [110, 428.6, 210.6, -1.921],
+  [127, 99, 222.1, 2.791],
+  [127, 102.8, 232.3, 2.791],
+  [144, 1146.2, -1872.5, 2.036],
+  [144, 1160.5, -1865.4, 2.036],
+  [159, 1673.4, -2364.5, -1.133],
+  [159, 1678.9, -2362, -1.133],
+  [153, 1676.6, -2453, -1.073],
+  [153, 1666.1, -2458.8, -1.073],
+  [39, -618.3, 320.3, 1.229],
+  [39, -612.6, 318.3, 1.229],
+  [41, -810.8, 4.6, 1.22],
+  [41, -795.8, -0.9, 1.22],
+  [41, -784.6, -5, 1.22],
+  [44, -24.2, -117.4, 2.802],
+  [46, 69.4, 256.9, -1.915],
+  [46, 58.1, 261, -1.915],
+  [80, 483, 140.4, -1.919],
+  [80, 479.6, 150.6, 1.228],
+  [95, 1728.9, -1438.7, 2.313],
+  [102, 40.6, -167.8, -0.348],
+  [102, 32.1, -136.1, -0.349],
+  [104, -684.5, 174.5, -1.913],
+  [104, -675.1, 183, -1.915],
+  [107, -491.7, 117.2, -1.915],
+  [107, -497.4, 119.2, -1.915],
+  [123, -696.3, 178.7, -1.913],
+  [123, -711.3, 184, -1.913],
+  [123, -717, 186.1, -1.913],
+  [124, -408.8, 87.4, -1.915],
+  [124, -403.1, 85.4, -1.915],
+  [128, 165.3, 222.5, -1.915],
+  [128, 150.3, 227.9, -1.915],
+  [128, 144.6, 230, -1.915],
+  [130, -21.1, 464, 1.226],
+  [130, -6, 458.6, 1.226],
+  [130, -0.3, 456.6, 1.226],
+  [142, -5971.3, 2831, -0.792],
+  [142, -5982.7, 2819.8, -0.792],
+  [143, 1532.9, -2262.9, -2.698],
+  [143, 1526, -2248.5, -2.698],
+  [145, 1668.4, -2035.2, -1.123],
+  [145, 1654, -2042.1, -1.123],
+  [146, 1578.5, -1665.6, 2.084],
+  [146, 1592.4, -1657.7, 2.084],
+  [151, 1522, -1292.5, -2.42],
+  [151, 1511.4, -1280.5, -2.42],
+  [156, 1307.8, 1592.3, 2.591],
+  [156, 1316.1, 1606, 2.591],
+].map(([landmark, x, z, angle], i) => ({
+  x,
+  z,
+  angle,
+  landmark,
+  curb: true,
+  style: i % 5 === 2 ? 1 : 0,
+  color: paintColors[(landmark + i * 3) % paintColors.length],
+}))
+// Bucket the full vehicle envelope with room for the player's radius.
+// Checking for a collision should never scan every curb in the city.
+const curbIndex = new Map()
+for (const bay of curbBays) {
+  for (let i = Math.floor((bay.x - 5) / 64); i <= Math.floor((bay.x + 5) / 64); i++)
+    for (let j = Math.floor((bay.z - 5) / 64); j <= Math.floor((bay.z + 5) / 64); j++) {
+      const key = i * 10000 + j
+      if (!curbIndex.has(key)) curbIndex.set(key, [])
+      curbIndex.get(key).push(bay)
+    }
+}
+function curbOccupied(x, z, radius) {
+  const local = curbIndex.get(entranceBucket(x, z))
+  if (local) for (const bay of local) if (inBay(x, z, radius, bay, 1, 2.25)) return true
+  return false
+}
+const fixedBays = chapelBays.concat(frontBays, palmarBays, airportBays, curbBays)
 function parkedCars(areas, ox, oz, size) {
   const result = fixedBays.filter((b) => b.x >= ox && b.x < ox + size && b.z >= oz && b.z < oz + size)
   for (const area of areas) {
@@ -182,6 +272,7 @@ function inBay(x, z, radius, b, s, l) {
   return Math.abs(c * dx + sn * dz) < s + radius && Math.abs(c * dz - sn * dx) < l + radius
 }
 function parkedAt(x, z, radius) {
+  if (curbOccupied(x, z, radius)) return true
   if (Math.abs(x + 3254) < 18 && Math.abs(z - 1069) < 12)
     for (const bay of airportBays) if (inBay(x, z, radius, bay, 1, 2.25)) return true
   if (palmarApron(x, z))

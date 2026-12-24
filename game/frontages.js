@@ -10,6 +10,21 @@ function buildFrontages({ site }) {
       box(x - 0.1, z + 0.325, 0.74, 0.046, y + 0.098 + j * 0.1, y + 0.137 + j * 0.1, c)
     box(x + 0.36, z + 0.06, 0.061, 0.06, y - 0.45, y, 0x656461)
   }
+  // Slot 9 retains the actual height of each parapet for vertical rain trails.
+  function weathered(d, x, z, w, b, t, c, bays) {
+    uvQuad(
+      d,
+      [x - w / 2, b, z],
+      [x + w / 2, b, z],
+      [x + w / 2, t, z],
+      [x - w / 2, t, z],
+      c,
+      -2304.01,
+      0.002,
+      -bays + 0.02,
+      0.996
+    )
+  }
   function lintel(box, x, z, w, y, tint) {
     box(x, z, w, 0.39, y, y + 0.19, tint)
     box(x, z - 0.08, w, 0.23, y - 0.079, y, 0x544e4c)
@@ -53,7 +68,69 @@ function buildFrontages({ site }) {
     }
   }
   {
-    const { box, scrub, flat, bar } = site(45, 178, 289, 1.05)
+    const { box, scrub, flat, bar, d, face } = site(45, 178, 289, 1.05)
+    // Naraya's low walls wrap the chamfer before the two uphill façades.
+    for (const [x, z, tx, tz] of [
+      [-0.87, 0.73, -0.754, -0.657],
+      [3.56, 0.68, 0.655, -0.756],
+    ]) {
+      const side = Math.sign(tx)
+      const edge = (u, h, v) => [x + tx * u - side * tz * v, h, z + tz * u + side * tx * v]
+      const run = 28
+      const span = (b, t, depth, c) =>
+        d.quad(edge(0, b, depth), edge(run, b, depth), edge(run, t, depth), edge(0, t, depth), c)
+      span(3.15, 9.4, 0.13, 0x27282b)
+      for (const [bottom, top] of [
+        [3.15, 4.33],
+        [5.78, 6.86],
+        [7.95, 9.39],
+      ]) {
+        span(bottom, top, 0.48, 0xafada4)
+        d.quad(
+          edge(0, bottom, 0.48),
+          edge(run, bottom, 0.48),
+          edge(run, bottom, -4),
+          edge(0, bottom, -4),
+          0x76716b
+        )
+        d.quad(
+          edge(0, top, 0.48),
+          edge(run, top, 0.48),
+          edge(run, top, -4),
+          edge(0, top, -4),
+          0xb4afa7
+        )
+        for (const u of [0, run])
+          d.quad(
+            edge(u, bottom, 0.48),
+            edge(u, top, 0.48),
+            edge(u, top, -4),
+            edge(u, bottom, -4),
+            0xa39e95
+          )
+      }
+      for (const y of [6.9, 7.15, 9.42]) bar(edge(0, y, 0.53), edge(run, y, 0.53), 0.044, 0x676460)
+      for (let i = 0; i <= 6; i++) {
+        const u = (i * run) / 6
+        bar(edge(u, 0.03, 0.56), edge(u, 9.39, 0.56), 0.126, 0xb7b4ab)
+        for (let j = 1; j < 4 && i < 6; j++) {
+          const q = u + (j * run) / 24
+          bar(edge(q, 4.34, 0.18), edge(q, 5.78, 0.18), 0.035, 0x5c5d5c)
+        }
+      }
+    }
+    box(1.32, 0.52, 5.02, 1.23, 3.15, 9.39, 0xb2b0a5)
+    for (const [b, t] of [
+      [4.33, 5.78],
+      [6.86, 7.95],
+    ])
+      face(1.32, 1.16, 4.84, b, t, 0x242c32)
+    for (const x of [-1.17, 3.81]) box(x, 0.96, 0.39, 0.83, 0.08, 9.39, 0xbab7aa)
+    for (const x of [-9.55, 12.44]) {
+      d.pole(x, 0.08, 3.93, 0.081, 7.25, 0xcca654)
+      box(x, 3.94, 0.83, 0.17, 4.24, 7.27, 0x9f3634)
+      for (let j = 0; j < 5; j++) face(x, 4.04, 0.52, 4.94 + j * 0.32, 5.02 + j * 0.32, 0xe7d7c8)
+    }
     flat(-4.3, 2.83, 23, 5.05, 0.097, 0x988e80)
     for (let j = 0; j < 8; j++) {
       const x = 4.7 - j * 2.44
@@ -64,7 +141,7 @@ function buildFrontages({ site }) {
       box(x, 4.2, 0.21, 0.24, 0, 1.2, 0xcc8732)
       box(x, 4.2, 0.22, 0.25, 0.83, 1.01, 0xdad1bf)
     }
-    for (const y of [2.8, 3.12]) bar([-11, y, 1.47], [2, y, 1.47], 0.061, 0x645f58)
+    for (const x of [-11, -6, -1]) box(x, 2.71, 4.88, 0.43, 0.05, 0.56, 0x9d907b)
   }
   // Babilonia's external gallery runs across the glass podium.
   {
@@ -387,22 +464,61 @@ function buildFrontages({ site }) {
     d.pole(x, y + h - 0.1, z, 0.053, 2.1, ink)
   }
   {
-    const { box, windows, tree } = site(83, -324, 264, -2.799)
-    // Colón's dark shopfront and silver piers turn the corner below the tower.
-    box(0, 2, 32, 6, 0, 6.95, 0x424b56)
-    windows(0, 5.13, 31, 0.31, 6.62, 0x23445a, 18, 3)
-    for (const x of [-13, -4, 4, 13]) box(x, 5.1, 1.16, 0.73, 0, 7, 0xc9c3b0)
-    box(0, 5.26, 10, 3.7, 3.47, 3.75, 0xaab4b8)
-    box(-2.5, -8, 19, 6, 6.21, 38, 0x26546e)
-    windows(-2.5, -4.86, 18.96, 6.92, 37, 0x24638b, 10, 10)
-    for (const x of [-12, 7]) box(x, -5.48, 2.27, 2.57, 6.2, 38.79, 0xbab6ab)
-    box(-2.5, -5.44, 21.26, 2.49, 36.96, 38.79, 0xa8b1b7)
-    for (let k = 0; k < 10; k++) {
-      const h = 7.34 + k * 2.98
-      lintel(box, -2.5, -4.78, 18.91, h, 0x41627b)
-      if (k % 3) condenser(box, 8.44, h, -4.01)
+    const { d, box, face, windows, bar, tree } = site(83, -324, 264, -2.799)
+    // The retail plinth projects past the upper floors. Split the dark return
+    // at the entrance and span the glass doors with a stepped slab.
+    box(0, 1, 37, 4, 0, 6.95, 0x192c36)
+    windows(0, 3.12, 36.9, 0.19, 6.79, 0x182f43, 24, 3)
+    for (const x of [-17, -8, 1, 9, 17]) box(x, 3.14, 0.39, 0.41, 0, 6.95, 0x848b88)
+    box(4, 4.14, 11, 2.62, 5.72, 7.33, 0xbab7ac)
+    face(4, 5.47, 10.93, 5.64, 5.84, 0x333531)
+    for (const x of [-1.3, 9.3]) box(x, 5.18, 0.51, 0.49, 0, 5.76, 0xb3b5b3)
+    for (const x of [0.1, 2, 3.9, 5.8, 7.7]) {
+      box(x, 3.47, 0.12, 0.41, 0, 3.87, 0xb8bfc0)
+      bar([x + 0.6, 1.05, 3.21], [x + 0.6, 1.67, 3.21], 0.04, 0xd1cebf)
     }
-    for (let i = -4; i <= 4; i++) box(i * 3.58, 5.32, 0.09, 0.17, 0.22, 6.85, 0xaab3b2)
+    lintel(box, 4, 3.49, 10.3, 3.83, 0xd6d3c8)
+    // Continuous blue arc between the two concrete blades. Only the
+    // bearings change across the bays, so reflections turn with the wall.
+    const arc = (i, y) => {
+      const a = (i / 12 - 0.5) * 1.81
+      return [4.1 + 12.4 * sin(a), y, -12.84 + 12.4 * cos(a)]
+    }
+    for (let i = 0; i < 12; i++) {
+      uvQuad(
+        d,
+        arc(i, 7),
+        arc(i + 1, 7),
+        arc(i + 1, 36.41),
+        arc(i, 36.41),
+        i === 7 ? 0x123046 : 0x12618b,
+        -768.01,
+        0.01,
+        -0.98,
+        10.98
+      )
+      d.quad(arc(i, 36.41), arc(i + 1, 36.41), arc(i + 1, 38.95), arc(i, 38.95), 0xc2bfaf)
+      d.tri(arc(i, 38.95), arc(i + 1, 38.95), [4.1, 38.95, -12.84], 0xbeb9ae)
+      if (i > 0 && i < 12) bar(arc(i, 7), arc(i, 36.41), 0.042, 0x385465)
+    }
+    box(-5.9, -4.63, 3.28, 3.96, 7, 38.14, 0xbfbcb1)
+    box(14.26, -3.93, 2.29, 4.37, 7, 37, 0xbdb9ad)
+    box(-10, -6.83, 6.64, 5.57, 7, 38.84, 0x234f67)
+    windows(-10, -3.99, 6.56, 7, 38.72, 0x155782, 5, 11)
+    face(-11.71, -3.92, 0.93, 7, 34.11, 0x18354c)
+    box(-13.47, -4.69, 1.17, 1.73, 7, 35.25, 0xc3bdae)
+    // Paired circular openings in the raised parapet.
+    for (const i of [2, 3, 9, 10]) {
+      const [x, y, z] = arc(i, 37.64),
+        a = (i / 12 - 0.5) * 1.81
+      const edge = (j) => [
+        x + 0.56 * cos((j * TAU) / 14) * cos(a),
+        y + 0.56 * sin((j * TAU) / 14),
+        z + 0.045 - 0.56 * cos((j * TAU) / 14) * sin(a),
+      ]
+      for (let j = 0; j < 14; j++) d.tri([x, y, z + 0.045], edge(j), edge(j + 1), 0x235675)
+    }
+    windows(4.1, -0.34, 8.01, 37.09, 38.02, 0x334c5c, 9, 1)
     tree(-18, 6, 8)
     tree(17, 5, 6)
   }
@@ -525,13 +641,35 @@ function buildFrontages({ site }) {
     tree(17, 7, 11)
   }
   {
-    const { box, face, label, windows, flat, scrub, tree } = site(114, -5073, 2151.35, 0.354, 86)
+    const { d, box, face, label, windows, flat, scrub, tree } = site(114, -5073, 2151.35, 0.354, 86)
+    // Two shallow folded wings frame the deeper central portal.
     for (let j = -1; j <= 1; j++) {
-      const x = j * 14
-      box(x, 1.76, 14, 3.4, 0, 37, 0x8d959d)
-      windows(x, 3.52, 10.72, 2, 34.14, 0x12323c, 9, 12)
-      for (const s of [-1, 1]) box(x + 5.7 * s, 3.5, 0.97, 2.75, 0, 36.3, 0xb1bcbe)
-      face(x, 4.91, 14, 33.71, 37.1, 0x8c9397)
+      const x = j * 14,
+        z = j ? 3.35 : 5.1,
+        top = j ? 35 : 37.1
+      box(x, z / 2, 14, z, 0, top, 0x899297)
+      windows(x, z + 0.067, 10.72, 0.72, top - 3.08, 0x0b3136, 6, 10)
+      for (const s of [-1, 1]) {
+        const u = x + s * 5.72
+        box(u, z, 2.45, 3.51, 0, top, 0x829397)
+        uvQuad(
+          d,
+          [u - 1.23, 0.12, z + 1.78],
+          [u + 1.23, 0.12, z + 1.78],
+          [u + 1.23, top, z + 1.78],
+          [u - 1.23, top, z + 1.78],
+          j ? 0x8b9597 : 0xb0bbbe,
+          -2560.01,
+          0,
+          -0.98,
+          1
+        )
+        box(u, z + 2.11, 0.56, 0.51, 0.08, 0.32, 0x5399b3)
+        if (j === 0) box(u + s * 1.15, z + 0.18, 0.18, 3.4, 0.15, top, 0x535f63)
+      }
+      face(x, z + 1.796, 14, top - 3.27, top, 0x939b9f)
+      box(x, z + 0.24, 14, 3.19, top - 0.17, top + 0.08, 0xbccbcf)
+      for (let i = -4; i <= 4; i++) face(x + i * 1.55, z + 1.808, 0.03, top - 3.24, top, 0x606c73)
     }
     flat(0, 8, 46, 12, 0.09, 0x6e6b63)
     for (let i = -4; i <= 4; i++) {
@@ -544,9 +682,7 @@ function buildFrontages({ site }) {
         if (i % 2) tree(x, 7.55, 5.58, true)
       }
     }
-    for (const x of [-19.66, -8.29, -5.69, 5.69, 8.29, 19.66])
-      box(x, 4.96, 0.23, 0.36, 3.1, 36.71, 0xd4e8e9)
-    label('ROSA  ✽  BELA', 0, 35.4, 4.95, 12, 1.91, null, '#e8f3ed')
+    label('ROSA  ✽  BELA', 0, 35.4, 6.95, 12, 1.91, null, '#e8f3ed')
   }
 
   {
@@ -557,12 +693,17 @@ function buildFrontages({ site }) {
       const y = 4.51 + i * 2.44,
         z = 3.86 + i * 0.46
       const q = (x, v, r) => [x, v, r]
-      d.quad(
+      uvQuad(
+        d,
         q(-16.3, y, z),
         q(-4.7, y, z),
         q(-4.7, y + 2.44, z + 0.46),
         q(-16.3, y + 2.44, z + 0.46),
-        i % 2 ? 0x836c4c : 0x8e7453
+        i % 2 ? 0x896645 : 0x9d7d52,
+        -768.01,
+        0.01,
+        -5.98,
+        1.98
       )
       for (const x of [-16.3, -4.7])
         d.quad(q(x, y, 3.42), q(x, y, z), q(x, y + 2.44, z + 0.46), q(x, y + 2.44, 3.42), 0x67573d)
@@ -570,17 +711,40 @@ function buildFrontages({ site }) {
         bar([-16.3 + j * 1.91, y, z + 0.02], [-16.3 + j * 1.91, y + 2.44, z + 0.48], 0.027, 0xbdb098)
       bar([-16.3, y, z + 0.024], [-4.7, y, z + 0.024], 0.033, 0x4e453d)
     }
-    for (let i = 0; i < 4; i++) {
-      const h = 6.94 + i * 2.68
-      // External stairs on the end of the bronze wing.
-      const x = i % 2 ? 13 : 17
-      const end = i % 2 ? 17 : 13
-      box(x, 3.94, 2.27, 3.6, h, h + 0.28, 0x777162)
-      for (const u of [0, 1])
-        bar([x, h + 0.21 + u, 5.43], [end, h + 2.89 + u, 5.43], u ? 0.057 : 0.21, u ? ink : 0x857f6f)
-      for (let j = 0; j < 12; j++)
-        box(x + ((end - x) * j) / 12, 4.16, 0.47, 1.34, h + j * 0.222, h + 0.13 + j * 0.222, 0x746e67)
+    // Landings and stringers tie each flight back to the frame.
+    for (const x of [12.35, 17.65]) box(x, 4.22, 0.33, 0.36, 4.16, 17.89, 0x645e53)
+    for (let i = 0; i <= 4; i++) {
+      const h = 6.94 + i * 2.68,
+        x = i % 2 ? 13 : 17,
+        end = i % 2 ? 17 : 13
+      box(x, 2.89, 2.27, 5.61, h, h + 0.28, 0x777162)
+      for (const y of [h + 0.81, h + 1.22]) bar([x - 1.13, y, 5.61], [x + 1.13, y, 5.61], 0.043, ink)
+      for (const u of [-1, 0, 1]) bar([x + u, h + 0.27, 5.61], [x + u, h + 1.23, 5.61], 0.046, ink)
+      if (i === 4) break
+      for (const z of [3.27, 5.12]) bar([x, h + 0.02, z], [end, h + 2.7, z], 0.169, 0x756f5c)
+      for (const y of [0.72, 1.22]) bar([x, h + y, 5.11], [end, h + 2.68 + y, 5.11], 0.047, ink)
+      for (let j = 0; j < 12; j++) {
+        const u = x + ((end - x) * j) / 12,
+          y = h + (j * 2.68) / 12
+        box(u, 4.18, 0.451, 1.91, y - 0.064, y + 0.216, 0x746e67)
+        if (j % 2 === 0) bar([u, y + 0.14, 5.11], [u, y + 1.24, 5.11], 0.039, ink)
+      }
     }
+    // The light triangle folds back into the bronze skin at its base.
+    d.tri([-4.71, 19.16, 6.67], [1.57, 19.16, 6.67], [-1.52, 4.49, 3.88], 0xd7cec0)
+    for (const x of [-4.7, 1.56]) {
+      d.quad([x, 19.16, 6.64], [x, 19.16, 1.08], [-1.52, 4.49, 1.08], [-1.52, 4.49, 3.87], 0x806348)
+      bar([x, 19.17, 6.67], [-1.52, 4.49, 3.9], 0.05, 0xb29268)
+    }
+    box(7.3, 0.54, 11.48, 1.91, 4.41, 19.11, 0x8d7758)
+    windows(7.3, 1.54, 11.45, 4.41, 19, 0xaf9161, 6, 9)
+    for (const x of [1.72, 8.51, 10.07]) {
+      box(x, 1.89, 1.04, 0.96, 13.82, 13.95, 0x463422)
+      face(x, 1.57, 1.02, 13.97, 14.43, 0x3f3325)
+    }
+    label('C.C.', -1.55, 16.81, 6.43, 1.84, 0.89, null, '#284263')
+    label('D O Ñ A', -1.55, 15.83, 6.21, 3.94, 0.95, null, '#284263')
+    label('DELIA', -1.55, 12.04, 5.38, 0.84, 5.72, null, '#284263', 'bold', false, 'stacked', 0.189)
     flat(-10.5, 4.72, 11.6, 4, 19.15, stone)
     windows(-9.7, 3.52, 13.37, 4.54, 19.16, 0x8b724b, 9, 5)
     box(10, 1.5, 8, 3, 4.47, 17.8, 0x847050)
@@ -592,12 +756,19 @@ function buildFrontages({ site }) {
       face(x, 4.01, 5.47, 2.27, 2.72, 0x365181)
       box(x - 2.7, 2, 0.21, 0.35, 0, 4.4, paper)
     }
-    box(0, 3, 34, 2.73, 3.19, 4.39, 0x605f5a)
-    label('C.C.  DOÑA  DELIA', 0, 3.73, 4.43, 12, 1.12, null)
+    box(0, 3, 34, 2.73, 3.19, 4.39, 0x716a56)
+    for (let i = 0; i < 4; i++)
+      bar([-16.99, 4.43 + i * 0.21, 4.36], [16.99, 4.43 + i * 0.21, 4.36], 0.032, 0x352f29)
+    for (let i = -5; i <= 5; i++) d.pole(i * 3.27, 4.39, 4.36, 0.039, 0.76, 0x433931)
+    label('C.C.  DOÑA  DELIA', 2.28, 3.73, 4.43, 12, 1.12, null)
+    for (const x of [-12.37, -9.12, -6]) {
+      face(x, 4.42, 2.88, 3.27, 4.26, 0xcbbfa9)
+      for (const h of [3.69, 3.95]) face(x, 4.45, 2.31, h, h + 0.13, h > 3.79 ? 0x425675 : 0xa26455)
+    }
     for (const x of [7, 12, 17]) {
       box(x, 4.12, 4.97, 2.4, 2.78, 3.11, 0x14548b)
       face(x, 5.37, 4.97, 2.36, 2.97, 0x1e5987)
-      for (let j = 0; j < 6; j++) face(x + j * 0.71 - 1.87, 5.39, 0.24, 2.54, 2.67, 0xbac4cc)
+      face(x, 5.39, 4.91, 2.36, 2.42, 0x7cb4da)
     }
     d.pole(-13.7, 0.01, 7.1, 0.113, 14.87, steel)
     for (const h of [10.61, 12.54]) {
@@ -635,6 +806,15 @@ function buildFrontages({ site }) {
       }
     }
     railing(a, 11, 22, 2.43, ink, 2)
+    for (const s of [-1, 1]) {
+      box(12 * s, 11, 19.78, 0.31, 0.05, 0.64, 0x9b8975)
+      box(12 * s, 11, 19.78, 0.39, 0.63, 0.74, 0xc4aa88)
+      for (let k = 1; k < 8; k++) {
+        const x = s * (k * 2.67 + 1.37)
+        bar([x, 0.8, 11], [x, 2.56, 11], 0.074, 0x3c3e39)
+        bar([x, 2.41, 11], [x + s * 1.99, 0.7, 11], 0.032, 0x505149)
+      }
+    }
     box(0, 11, 43, 0.52, 0.08, 0.52, stone)
     flat(0, 6, 46, 15, 0.097, 0xadaba4)
     for (const s of [-1, 1]) bar([0, 5.1, 8.14], [s * 5.24, 4.31, 8.14], 0.13, stone)
@@ -665,7 +845,21 @@ function buildFrontages({ site }) {
     label('ALOHA', -6.5, 2.63, 1.37, 6, 0.94, '#294970')
   }
   {
-    const { box, face, windows, tree } = site(144, 1148.55, -1854.65, 2.71)
+    const { box, face, windows, tree, d, bar } = site(144, 1148.55, -1854.65, 2.71)
+    // Amaral has two deep window recesses between massive concrete blades.
+    for (const x of [-5.06, 5.06]) {
+      box(x, 1.67, 7.71, 1.92, 5.13, 15.84, 0x514641)
+      for (let j = 0; j < 3; j++) {
+        const y = 5.31 + j * 3.46
+        windows(x, 2.67, 6.82, y + 0.16, y + 2.76, 0x5e5852, 6, 1)
+        weathered(d, x, 2.83, 7.09, y + 2.74, y + 3.47, 0xb6a694, 7)
+        for (let k = -7; k <= 7; k++) face(x + k * 0.46, 2.89, 0.049, y, y + 1.12, 0xb4a998)
+        face(x, 2.9, 7.11, y + 1.09, y + 1.17, 0x817669)
+      }
+    }
+    box(0, 2.6, 2.55, 1.8, 5.23, 16.27, 0xe1d9c7)
+    box(0, 2.42, 27.15, 1.89, 15.74, 16.38, 0xd7cdbb)
+    for (const x of [-10, 10]) bar([x, 3.8, 2.82], [x, 16.36, 2.82], 0.19, 0x9c9583)
     box(0, -3, 19, 12, 18.85, 19.44, 0x6c4636)
     box(0, -5, 6.88, 6, 19.44, 22.65, 0xc3ac90)
     box(0, -5, 8, 7, 22.62, 22.98, 0x684d3f)
@@ -675,7 +869,7 @@ function buildFrontages({ site }) {
     for (const x of [-13, -6, -0.45, 6, 13]) box(x, 1.09, 1.27, 2.13, 5, 16.7, paper)
     box(0, 0.57, 27, 1.85, 15.81, 18.8, 0xddd4c5)
     windows(0, 1.67, 25, 16.52, 18.11, 0x525358, 15, 1)
-    for (const x of [-9, 0, 9]) {
+    for (const x of [-9, 9]) {
       box(x, 2.44, 1.59, 0.49, 5, 15.58, 0x3f3a39)
       for (let h = 6; h <= 14; h += 3.53) {
         lintel(box, x, 2.79, 1.8, h, 0xd2bfae)
@@ -746,7 +940,7 @@ function buildFrontages({ site }) {
     tree(9, 8, 11.5)
   }
   {
-    const { box, windows, label } = site(151, 1521.25, -1283.45, -2.328)
+    const { box, windows, label, d } = site(151, 1521.25, -1283.45, -2.328)
     for (let j = -2; j <= 2; j++) {
       box(j * 6, 1.14, 5.95, 2.54, 2.46, 3.52, j === 2 ? 0xb5a14b : 0x842d35)
       for (let i = 0; i < 4; i++)
@@ -769,6 +963,14 @@ function buildFrontages({ site }) {
           for (let i = -7; i <= 7; i++)
             box(x + i * 0.28, 2.95, 0.054, 0.065, y + 0.21, y + 1.06, steel)
         }
+      }
+    }
+    weathered(d, 0, 1.5, 30.5, 14.86, 15.82, 0xbfb7ab, 17)
+    for (const x of [-12, 0, 12]) {
+      for (let k = 0; k < 4; k++) {
+        const y = 3.58 + 3.01 * k
+        weathered(d, x, 1.67, 5.18, y, y + 0.61, 0xb49273, 3)
+        if (k % 2 === 0) condenser(box, x - 1.44, y + 0.54, 1.8)
       }
     }
     label('Edificio París', -3, 3, 2.46, 7.25, 0.93, null, '#f0e5bd')
@@ -804,35 +1006,40 @@ function buildFrontages({ site }) {
   }
 
   {
-    const { box, windows, tree, d } = site(149, 1278.9, -1348.4, -0.705)
-    box(0, 1.14, 6, 2.8, 4.6, 19.9, 0x95583b)
-    // Rain streaks are baked into the same opaque mesh as the parapet.
-    for (let j = 0; j < 63; j++) {
-      const x = 15.2 * cos(j * 7.13)
-      if (Math.abs(x) > 3.5)
-        box(x, 2.08, 0.08, 0.055, 18.97 - 1.43 * Math.abs(sin(j * 5)), 20.18, 0x8c8978)
-    }
+    const { box, windows, face, tree, d, bar } = site(149, 1278.9, -1348.4, -0.705)
+    box(0, 1.14, 6, 2.8, 4.6, 20.46, 0x824831)
+    for (let i = -11; i <= 11; i++)
+      box(0.262 * i, 2.57, 0.098, 0.19, 4.65, 20.48, i % 4 ? 0xd99569 : 0xb7794e)
+    lintel(box, 0, 2.56, 37.8, 4.47, 0x564f43)
     for (const x of [-11.23, -3.15, 3.15, 11.23]) {
-      box(x, 2.38, 0.46, 1.28, 0.11, 21.41, 0x675f53)
-      box(x, 3.04, 0.43, 0.13, 4.01, 21.27, 0x807969)
-      for (let k = 0; k < 4; k++) {
-        const y = 4.73 + k * 3.79
-        box(x - 0.49, 2.31, 0.073, 0.61, y, y + 2.4, steel)
-        if (k % 2) condenser(box, x + 1.01, y + 1.49, 2.26)
-      }
+      box(x, 2.38, 0.46, 1.28, 0.11, 20.94, 0x696444)
+      weathered(d, x, 3.035, 0.45, 4.45, 20.94, 0x888161, 1)
     }
-    lintel(box, 0, 2.56, 36.9, 4.47, 0x837864)
-    for (let i = -9; i <= 9; i++) box(0.31 * i, 2.57, 0.055, 0.15, 4.65, 19.84, 0xce8860)
     for (const s of [-1, 1]) {
-      for (const x of [7.3, 15.2]) {
-        box(x * s, 0.94, 7.69, 2, 4.42, 20.33, 0xb1ae99)
-        for (let j = 0; j < 4; j++)
-          windows(x * s, 1.99, 6.98, 6.22 + j * 3.83, 7.84 + j * 3.83, 0x484049, 4, 1)
-        box(x * s, 1.2, 0.97, 0.97, 0.1, 4.6, stone)
+      for (const x of [7.3 * s, 15.2 * s]) {
+        box(x, 0.94, 7.69, 2, 4.42, 20.63, 0xaba883)
+        for (let j = 0; j < 4; j++) {
+          const y = 6.05 + j * 3.83
+          const tint = j === 2 ? 0xb3a998 : j === 0 && x > 0 ? 0x643742 : 0x302c37
+          weathered(d, x, 1.97, 7.68, y - 1.56, y, 0xbcb998, 4)
+          windows(x, 2, 6.98, y, y + 1.96, tint, j === 2 ? 6 : 2, 1)
+          for (const yy of [y, y + 1.95]) {
+            face(x, 2.06, 7.13, yy, yy + 0.075, 0xc5bfa9)
+            face(x, 2.07, 7.13, yy - 0.04, yy, 0x393633)
+          }
+          for (const u of [-3.52, 0, 3.52]) box(x + u, 2.05, 0.082, 0.109, y, y + 2, 0xcbc8b6)
+          for (const h of [-0.77, -0.61]) box(x, 2.01, 0.11, 0.047, y + h, y + h + 0.092, 0x524e47)
+          if (j === 3) lintel(box, x, 2.23, 7.49, y + 2.01, 0x4a4236)
+        }
+        weathered(d, x, 2, 7.68, 19.62, 20.62, 0x9d997d, 4)
+        box(x, 1.2, 0.97, 0.97, 0.1, 4.6, stone)
+        windows(x, 0.71, 6.59, 0.39, 3.79, 0x242c2e, 3, 1)
       }
     }
-    d.pole(-5, 0, 8, 0.22, 23, steel)
-    tree(-2, 4, 4, true)
+    // The mast and palm sit to the left of the ventilation screen.
+    d.pole(-9.2, 0, 6.3, 0.19, 23, 0x998d75)
+    for (const y of [2.4, 5, 11.5, 17.7]) bar([-9.2, y, 6.3], [-9.2, y + 0.12, 6.3], 0.23, steel)
+    tree(-2.6, 4.82, 4.32, true)
   }
   {
     const { box, d, windows, tree, flat } = site(153, 1680.7, -2461.5, -0.443)
@@ -852,15 +1059,27 @@ function buildFrontages({ site }) {
         condenser(box, x + (j % 2 ? 0.82 : -0.44), y + 0.36, 2.38)
       }
     }
-    box(-18, 1, 6, 2.42, 0, 20.39, 0xddd7c7)
-    box(10, 2, 14, 4, 3.46, 3.77, 0x2e6046)
-    windows(10, 2.1, 13.5, 0.1, 3.46, 0x344e47, 8, 1)
+    box(-18, 1, 6, 2.42, 0, 20.39, 0xbebbb1)
+    for (let i = 0; i < 22; i++) {
+      const y = 4.23 + i * 0.73
+      weathered(d, -18, 2.23, 5.98, y, y + 0.69, 0xd0cebc, 8)
+    }
+    for (let j = 0; j < 4; j++) {
+      const y = 4.13 + j * 3.78
+      weathered(d, 2.12, 1.99, 34.1, y, y + 1.47, 0xb7a088, 6)
+      windows(2.12, 1.24, 34.1, y + 1.48, y + 3.03, 0x647369, 24, 1)
+      lintel(box, 2.12, 2.16, 34.2, y + 3.08, 0xc3c9bc)
+    }
+    for (let j = 0; j < 7; j++) box(-15 + j * 5.68, 2.12, 0.3, 0.87, 4.29, 20.39, 0xc2b9a4)
+    box(10, 3.49, 14, 2.67, 3.46, 3.77, 0x2e6046)
+    box(10, 4.73, 14, 0.24, 3.09, 3.79, 0x256956)
+    windows(10, 3.32, 13.5, 0.1, 3.46, 0x233830, 8, 1)
     for (const x of [4, 16]) d.pole(x, 0, 3.87, 0.068, 3.46, 0x296647)
     tree(19, 2, 6)
     flat(0, 3, 46, 6, 0.062, stone)
   }
   {
-    const { box, label, windows, tree } = site(159, 1681.18, -2372.9, -0.451)
+    const { box, d, face, bar, scrub, label, windows, tree } = site(159, 1681.18, -2372.9, -0.451)
     box(0, -6, 11, 10, 25.5, 28.6, 0xcab17b)
     box(0.5, 1.5, 16, 3.5, 0.03, 6.51, 0xb59c63)
     windows(0, 3.31, 13.7, 3.35, 6.14, 0x2a3439, 11, 1)
@@ -875,9 +1094,44 @@ function buildFrontages({ site }) {
       for (let i = -4; i <= 4; i++) box(i * 1.73, 1.17, 0.17, 0.39, y - 0.01, y + 2.56, 0xb6a071)
       if (j % 2 === 1) condenser(box, -5.57, y, 1.68)
     }
-    tree(-13, 6, 13.9)
-    label('TORRE ROYAL', 4.5, 7.34, 1.39, 6.2, 1.17, '#718b76')
-    tree(-9, 4, 13.21)
+    // Exposed yellow corner spine and a dark, finned return along the side.
+    box(-6.92, -1.07, 2.49, 5.54, 5.84, 26.36, 0xb79e61)
+    box(7, 0, 1.8, 3.3, 5.84, 25.64, 0xc4ad75)
+    for (let j = 0; j < 5; j++) {
+      const y = 7.76 + j * 3.45
+      uvQuad(
+        d,
+        [-8.13, y, -23.9],
+        [-8.13, y, -3.79],
+        [-8.13, y + 2.54, -3.79],
+        [-8.13, y + 2.54, -23.9],
+        0x19232c,
+        -768.01,
+        0.01,
+        -11.98,
+        0.98
+      )
+      box(-7.93, -13.74, 1.26, 20.36, y - 0.82, y, 0xb29b64)
+      for (let i = 0; i <= 12; i++)
+        box(-8.45, -23.83 + i * 1.67, 0.79, 0.137, y - 0.07, y + 2.64, 0x73684b)
+    }
+    windows(0.25, 1.08, 10.68, 24.15, 25.12, 0x585349, 7, 1)
+    tree(-17, 4.41, 11.35)
+    label('TORRE ROYAL', 4, 7.31, 1.75, 5.36, 0.84, '#456056')
+    // Front planter, grated alley gate and roadside panel.
+    box(-10.26, 4.24, 6.35, 0.46, 0.06, 0.46, 0xbc9142)
+    for (let i = 0; i < 12; i++) scrub(-13.15 + i * 0.53, 3.98, 0.85 + 0.28 * sin(i), 0x738344)
+    for (let i = 0; i < 19; i++) box(-7.3 + i * 0.179, 3.73, 0.058, 0.089, 0.05, 2.74, 0xc0bdb0)
+    for (const y of [0.38, 2.51]) bar([-7.32, y, 3.73], [-4, y, 3.73], 0.041, 0xaea998)
+    d.pole(5.52, 0, 6.09, 0.108, 6.81, 0xada99c)
+    box(5.52, 6.09, 3.84, 0.22, 5.44, 6.77, 0x638b78)
+    label('FUNERARIA', 5.52, 6.38, 6.24, 3.68, 0.64, null, '#edf1e3')
+    label('24 HORAS', 5.52, 5.82, 6.24, 3.43, 0.63, null, '#edd2bc')
+    for (const x of [4.68, 6.36]) {
+      bar([x, 6.75, 6.11], [x, 7.13, 6.34], 0.04, steel)
+      box(x, 6.34, 0.56, 0.17, 7.05, 7.42, 0x424a49)
+      face(x, 6.44, 0.44, 7.13, 7.36, 0xb2b6aa)
+    }
     box(3, 2, 9, 4, 0.4, 3.8, 0xb2aa87)
     windows(3, 4.12, 8.81, 0.17, 2.74, 0x566365, 5, 1)
   }

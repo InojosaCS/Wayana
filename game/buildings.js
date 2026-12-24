@@ -91,8 +91,28 @@ function buildCityEntrances({ site }) {
     }
   }
   {
-    const { box, windows, d, tree, flat } = site(47, 1166, -2232, -0.448)
-    box(0, -1, 27, 23, 8, 24, 0xd6d0b8)
+    const { box, windows, d, tree, flat, face, bar } = site(47, 1166, -2232, -0.448)
+    box(0, -1, 27, 23, 8, 24, 0xc9c8b9)
+    box(0, -1, 27.8, 23.8, 23.87, 24.27, 0x85978c)
+    // Ground level runs back behind the projection of the pavement kiosk.
+    box(-7.23, 16.17, 16.4, 1.09, 5.15, 7.23, 0x5c7d8a)
+    face(-7.23, 16.73, 16.1, 5.34, 7, 0x436779)
+    for (let i = 0; i < 16; i++) face(-14.3 + i * 0.89, 16.75, 0.46, 5.76, 6.51, 0xbdc3b6)
+    for (let j = 0; j < 4; j++) {
+      const y = 10.1 + j * 3.18
+      for (let i = 0; i < 6; i++) {
+        const x = (i - 2.5) * 4.27
+        if ((i + j) % 3) continue
+        box(x + 0.43, 11.06, 0.92, 0.59, y, y + 0.51, 0x9b9992)
+        face(x + 0.43, 11.37, 0.7, y + 0.071, y + 0.44, 0x535553)
+        for (const h of [0.14, 0.26, 0.38]) face(x + 0.43, 11.38, 0.7, y + h, y + h + 0.032, 0xb5b1a3)
+      }
+    }
+    // Overhead lamp arm and amber signal case above the kiosk.
+    bar([-15.5, 7.03, 22], [-7, 7.29, 22], 0.092, 0xb18d43)
+    bar([-15.5, 6.25, 22], [-10, 7.18, 22], 0.056, 0x906d3d)
+    box(-7.13, 22, 0.6, 0.5, 5.55, 7.39, 0xb38632)
+    for (const y of [5.91, 6.46, 7]) box(-7.13, 22.31, 0.4, 0.35, y - 0.18, y + 0.18, 0x262a2b)
     for (let i = -2; i <= 2; i++) {
       d.pole(i * 5.1, 0, 16.39, 0.078, 6.01, 0x8c7356)
       box(i * 5.1, 16.39, 4.97, 0.094, 5.91, 6.08, 0xdfd7bd)
@@ -121,8 +141,8 @@ function buildCityEntrances({ site }) {
     }
     for (let i = 0; i < 6; i++) {
       const x = (i - 2.5) * 4.27
-      box(x, 10.6, 2.17, 0.32, 8, 24, i % 2 ? 0xc18669 : 0xba785c)
-      windows(x, 10.82, 2.17, 9, 23.7, 0x686869, 2, 6)
+      box(x, 10.6, 2.17, 0.32, 8, 24, i % 2 ? 0xb9927d : 0xae846b)
+      windows(x, 10.82, 2.17, 9, 23.7, 0x647371, 2, 6)
       for (let j = 0; j < 6; j++)
         box(x, 10.9, 2.25, 0.46, 10.41 + j * 2.45, 11.4 + j * 2.45, 0xb9795f)
     }
@@ -146,9 +166,20 @@ function buildCityEntrances({ site }) {
     box(-1.1, 9, 0.46, 0.46, 0, 1.24, 0x706e60)
     bar([-1.1, 10, 9], [-1.1, 11.55, 9], 0.053, stone)
     bar([-2.21, 10.5, 9], [0.01, 10.5, 9], 0.074, stone)
-    for (let j = 0; j < 3; j++)
-      face(3.65 + j * 5.25, 4.54, 4.86, 2.63, 3.68, [0x445275, 0xccc3a3, 0xdd9237][j])
+    // Set the stair behind a glazed entrance instead of a blank plinth.
     box(-6, 0.25, 12, 1.45, 0, 18, limestone)
+    windows(-5.06, 1.04, 9.92, 0.11, 4.42, 0x253343, 8, 2)
+    box(-4.68, 2.3, 11.36, 4.61, 3.74, 4.31, 0x6d6556)
+    for (const x of [-9.9, -6.42, -2.85, 0.49]) d.pole(x, 0, 4.31, 0.17, 3.95, 0xbcb7ac)
+    box(-6.06, 4.41, 7.8, 0.73, 3.72, 4.32, 0x847665)
+    for (const y of [3.84, 4.18]) face(-6.06, 4.79, 7.75, y, y + 0.061, 0xd4cabc)
+    for (let i = 0; i < 3; i++) {
+      const x = 3.65 + 5.25 * i
+      box(x, 4.43, 5.13, 0.21, 2.51, 3.58, [0x3b6683, 0xbca883, 0xd1a942][i])
+      face(x, 4.56, 4.86, 3.36, 3.44, 0xe1c8a3)
+      face(x, 4.56, 4.86, 2.63, 2.72, 0xb1a790)
+      windows(x, 4.51, 4.32, 0.37, 2.42, 0x24313a, 4, 1)
+    }
     windows(-5, 0.99, 9, 4.8, 17.9, 0x435167, 6, 6)
     box(-11.7, 0.87, 3.35, 3.1, 0.08, 20.4, limestone)
     for (let i = -2; i <= 2; i++) {
@@ -189,6 +220,30 @@ function buildCityEntrances({ site }) {
       d.pole(x, 8.75, 9, 0.25, 0.56, white)
     }
     for (let j = -2; j <= 2; j++) d.pole(j * 4.9 + 10.66, 0, 2.03, 0.14, 11.1, stone)
+    for (const [x, y] of [
+      [1.1, 4.58],
+      [9, 8.11],
+      [1.1, 11.64],
+    ]) {
+      box(x, 4.02, 1.86, 2.21, y - 0.36, y, 0xa29584)
+      box(x + 0.78, 4.82, 0.26, 0.36, 0.04, y, 0xada08c)
+      bar([x - 0.9, y + 1.09, 5.11], [x + 0.9, y + 1.09, 5.11], 0.055, metal)
+      for (const u of [-0.89, 0.89]) bar([x + u, y, 5.11], [x + u, y + 1.09, 5.11], 0.043, metal)
+    }
+    for (let j = 0; j < 2; j++) {
+      const y = 4.58 + j * 3.53,
+        start = j ? 9 : 1.1,
+        end = j ? 1.1 : 9
+      bar([start, y, 4.59], [end, y + 3.53, 4.59], 0.22, 0x997d65)
+      for (const h of [0.41, 0.74, 1.08])
+        bar([start, y + h, 4.68], [end, y + h + 3.53, 4.68], 0.036, metal)
+      for (let k = 0; k < 12; k++) {
+        const x = start + ((end - start) * k) / 12,
+          step = y + (3.53 * k) / 12
+        box(x, 4.37, 0.72, 0.86, step - 0.17, step + 0.08, 0x988574)
+        bar([x, step, 4.7], [x, step + 1.07, 4.7], 0.035, metal)
+      }
+    }
   }
   {
     const { d, box, tree, band, windows, flat, label } = site(54, 1272, 812, -2.055)

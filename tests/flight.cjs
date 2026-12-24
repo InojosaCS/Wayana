@@ -48,6 +48,18 @@ const cameras = JSON.parse(fs.readFileSync('tools/city-views.json', 'utf8'))
 vm.runInNewContext(source + '\n(' + verify.toString() + ')()', { assert, console, THREE, cameras })
 
 function verify() {
+  // The reflection field must be repeatable offline and small enough to
+  // share with low-power devices. Guard against flat or saturated output.
+  const clouds = cloudDensity(THREE)
+  const density = clouds.image.data
+  assert.equal(density.byteLength, 65536)
+  assert.equal(clouds.format, THREE.RedFormat)
+  assert(clouds.generateMipmaps)
+  assert.equal(clouds.wrapS, THREE.RepeatWrapping)
+  assert.equal(clouds.wrapT, THREE.RepeatWrapping)
+  assert.deepEqual(density, cloudDensity(THREE).image.data)
+  assert(density.some((v) => v < 88) && density.some((v) => v > 170))
+  clouds.dispose()
   // Aerial roof colours use a low-resolution sample of the bundled scene.
   // Exercise the classifier directly so the fallback needs no canvas in Node.
   assert.equal(classifyCover(63, 99, 66), 1)
@@ -180,6 +192,18 @@ function verify() {
     assert(parkedAt(bay.x, bay.z, 0.1), label)
     assert(!blocked(bay.x, bay.z, 1), label)
     assert(road.d > road.w / 2 + 1, label)
+  }
+  for (const b of curbBays) {
+    const name = 'Curb at ' + b.landmark + ' near ' + b.x + ', ' + b.z
+    assert(!nearEntrance(b.x, b.z, 5), name)
+    for (const offset of [-2, 0, 2]) {
+      const x = b.x + sin(b.angle) * offset,
+        z = b.z - cos(b.angle) * offset
+      const r = roadAt(x, z)
+      assert(r.d > r.w / 2 + 1 && !blocked(x, z, 1), name)
+      assert(parkedAt(x, z, 0), name)
+      assert(!fixedBays.some((other) => b !== other && inBay(x, z, 0.95, other, 1, 2.25)), name)
+    }
   }
   // Material sinks validate each vertex while discarding triangle buffers immediately.
   let vehicles = 0

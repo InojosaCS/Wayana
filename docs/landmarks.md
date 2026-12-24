@@ -30,29 +30,33 @@ The reference pages below document individual views. They span different dates. 
 
 We graded the rendered exteriors by eye against the linked photographs. Each of five criteria contributes up to 20 points. The criteria cover silhouette, proportions, materials and colour, distinctive details, and surroundings. A missing feature earns zero, a partial match about 10, a recognizable match with clear differences about 16 and a very close match up to 20. Add the five components to read the score out of 100.
 
-The 100 landmarks averaged **86.05** in v0.14.1, up from 81.59 in v0.13. The target is 95. Scores span 82–91. The same photos informed modelling and evaluation. A difference of one point is too small to interpret reliably.
+The 100 landmarks averaged **86.57** in v0.15.0, compared with 86.05 in v0.14.1 and 81.59 in v0.13. The target is 95. Scores span 82–91. The same photos informed modelling and evaluation. A difference of one point is too small to interpret reliably.
 
-Loyola was the original 80-point reference. Its four v0.14.1 estimates are 90 for the chapel, 85 for the entrance, 87 for the courtyard and 78 for the aerial view. Their mean is 85. The club and park also have four reference views each. Each of the other 97 estimates describes one selected angle. Most views leave the far side, forecourt dimensions or interior unverified.
+Loyola was the original 80-point reference. Its four v0.15.0 estimates are 90 for the chapel, 85 for the entrance, 87 for the courtyard and 78 for the aerial view. Their mean is 85. The club and park also have four reference views each. Each of the other 97 estimates describes one selected angle. Most views leave the far side, forecourt dimensions or interior unverified.
 
-The [40 district views](city-sample.md) averaged **80.25** after 65.975 in v0.13. The 20 aerial comparisons averaged 81.50 and the 20 street comparisons 79.00. 28 views reached 80 individually. This sample was used for tuning and cannot measure the accuracy of every street.
+The [40 district views](city-sample.md) averaged **80.25** in both v0.14.1 and v0.15.0, up from 65.975 in v0.13. The 20 aerial comparisons averaged 81.50 and the 20 street comparisons 79.00. 28 views reached 80 individually. This sample was used for tuning and cannot measure the accuracy of every street.
 
 The six [supplemental camera poses](../tools/extra-views.json) cover Civeta (210), Lagar’s (211), the UCAB library (212), the terminal (213), Orinokia (214) and Loyola’s courtyard (215). They help compare photos taken at an angle. The scores still use the original views. The poses are independent of player arrival points.
 
+### Street changes in v0.15
+
+Torre Colón’s glass now wraps a curved bay between concrete piers. The glass and the sky sample the same small density texture. Window bars use pixel coverage to keep thin lines visible at a distance. General de Seguros and Yocoima have separate stained concrete panels. At Doña Delia the sign and the switchback stairs follow the folded façade.
+
+The 60 parallel parking positions are estimates. Tests check the middle and both ends of each vehicle against road widths, wall outlines and other bays. The footprint index is shared with pedestrian and driving collisions. The separate 40-view urban sample retained its previous ratings. The new sky affects many of those views but did not materially change our assessment of the streets. Urban reference 334 remains a link to the source article.
+
 ## Driving comparison
 
-Use **Measure drive** with `--city` on the same machine. The fixture travels 114 m through Alta Vista at 1280 × 720 and pixel ratio 1. It discards 60 warm-up frames and records 400 intervals. Each table entry gives the median result of three runs per release in the same Chromium-based browser on a Mac with a 120 Hz display.
+Use **Measure drive** with `--city`. The fixture covers 114 m in Alta Vista at 1280 × 720 and pixel ratio 1. It discards 60 warm-up frames and records 400 frames. These are individual runs in the same in-app browser on the same Mac.
 
-| Metric | v0.13.0 | v0.14.0 |
+| Metric | v0.14.1 | v0.15.0 |
 | --- | ---: | ---: |
-| Frames per second | 120 | 120 |
-| Frame interval, p95 | 9.1 ms | 9.3 ms |
-| Draw calls, median / p95 | 71 / 86 | 73 / 90 |
-| Triangles, median / p95 | 70,774 / 76,905 | 73,823 / 79,154 |
-| Offline HTML, bytes | 12,016,871 | 12,343,876 |
+| Frames per second | 30.0 | 30.0 |
+| Frame interval, p95 | 34.2 ms | 34.2 ms |
+| Draw calls, median / p95 | 73 / 90 | 73 / 90 |
+| Triangles, median / p95 | 74,015 / 79,346 | 74,483 / 79,814 |
+| Offline HTML, bytes | 12,353,267 | 12,375,722 |
 
-The route reached the refresh limit on this machine. The added geometry costs two median draw calls and about 4.3% more triangles. Renderer counters describe the main pass. They omit the cost of the shadow pass. Loading time, memory pressure, mobile GPUs and other routes require separate measurements.
-
-In a separate in-app browser session, a fresh run of the same fixture reached 30.5 FPS in v0.14.0 and 30.0 in v0.14.1. The respective p95 intervals were 34.3 and 34.1 ms. Both submitted 73 median draws and 90 at p95. The median triangle count went from 73,823 to 74,015. The new bundle is 12,353,267 bytes. One run per build and a different frame cadence make this a smoke test. The 120 Hz results above apply only to the earlier session.
+The revised route submits 468 more triangles at the median, with the same number of draw calls. Frame pacing around 30 Hz can hide differences in GPU time. The counters cover the main pass and exclude the shadow pass. These runs do not establish performance on mobile, on other routes, or during loading. The [v0.14 study](https://github.com/InojosaCS/puerto-ordaz/blob/v0.14.1/docs/landmarks.md#driving-comparison) includes separate high-refresh measurements.
 
 ## Places and references
 
@@ -67,47 +71,47 @@ In a separate in-app browser session, a fresh run of the same fixture reached 30
 | [C.C. Costa América](https://inojosacs.github.io/puerto-ordaz-play/#pzo-40) | 86% | [cg.com.ve](<https://cg.com.ve/inauguracion-de-lagars-restobar/>) |
 | [Civeta Café](https://inojosacs.github.io/puerto-ordaz-play/#pzo-58) | 88% | [eatoutmap.com](<https://eatoutmap.com/es/venezuela/ciudad-guayana/civeta-cafe>) |
 | [Aeropuerto Internacional Manuel Carlos Piar](https://inojosacs.github.io/puerto-ordaz-play/#pzo-89) | 89% | [reallatino-tours.com](<https://www.reallatino-tours.com/venezuela-reisen/reiseziele/ciudad-guayana-94/>) |
-| [C.C. Babilonia](https://inojosacs.github.io/puerto-ordaz-play/#pzo-46) | 85% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Babilonia_Mall_Center_03.jpg>) |
-| [C.C. Caroní](https://inojosacs.github.io/puerto-ordaz-play/#pzo-47) | 84% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Centro_Comercial_Caron%C3%AD_05.jpg>) |
+| [C.C. Babilonia](https://inojosacs.github.io/puerto-ordaz-play/#pzo-46) | 86% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Babilonia_Mall_Center_03.jpg>) |
+| [C.C. Caroní](https://inojosacs.github.io/puerto-ordaz-play/#pzo-47) | 86% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Centro_Comercial_Caron%C3%AD_05.jpg>) |
 | [C.C. Chilemex](https://inojosacs.github.io/puerto-ordaz-play/#pzo-51) | 87% | [empresasmorgado.com](<https://empresasmorgado.com/inmuebles/centro-comercial-chilemex>) |
 | [C.C. Ciudad Alta Vista I](https://inojosacs.github.io/puerto-ordaz-play/#pzo-38) | 84% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Centro_Comercial_Ciudad_Alta_Vista_I_01.jpg>) |
 | [C.C. Ciudad Alta Vista II](https://inojosacs.github.io/puerto-ordaz-play/#pzo-39) | 87% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Centro_Comercial_Ciudad_Alta_Vista_II_01.jpg>) |
-| [C.C. Doña Delia](https://inojosacs.github.io/puerto-ordaz-play/#pzo-140) | 84% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Centro_Comercial_Do%C3%B1a_Delia_02.jpg>) |
-| [C.C. Gran Sabana](https://inojosacs.github.io/puerto-ordaz-play/#pzo-142) | 86% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Centro_Comercial_Gran_Sabana_04.jpg>) |
+| [C.C. Doña Delia](https://inojosacs.github.io/puerto-ordaz-play/#pzo-140) | 87% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Centro_Comercial_Do%C3%B1a_Delia_02.jpg>) |
+| [C.C. Gran Sabana](https://inojosacs.github.io/puerto-ordaz-play/#pzo-142) | 87% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Centro_Comercial_Gran_Sabana_04.jpg>) |
 | [C.C. La Churuata](https://inojosacs.github.io/puerto-ordaz-play/#pzo-43) | 86% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Centro_Comercial_La_Churuata_27.jpg>) |
-| [C.C. Mamy](https://inojosacs.github.io/puerto-ordaz-play/#pzo-44) | 85% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Centro_Comercial_Mamy_02.jpg>) |
-| [C.C. Naraya](https://inojosacs.github.io/puerto-ordaz-play/#pzo-45) | 84% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Centro_Comercial_Naraya_05.jpg>) |
+| [C.C. Mamy](https://inojosacs.github.io/puerto-ordaz-play/#pzo-44) | 86% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Centro_Comercial_Mamy_02.jpg>) |
+| [C.C. Naraya](https://inojosacs.github.io/puerto-ordaz-play/#pzo-45) | 88% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Centro_Comercial_Naraya_05.jpg>) |
 | [C.C. Plaza Atlántico Mall](https://inojosacs.github.io/puerto-ordaz-play/#pzo-42) | 88% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Centro_Comercial_Plaza_Atl%C3%A1ntico_01.jpg>) |
-| [C.C. Torre Loreto](https://inojosacs.github.io/puerto-ordaz-play/#pzo-49) | 84% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Centro_Comercial_Torre_Loreto_05.jpg>) |
+| [C.C. Torre Loreto](https://inojosacs.github.io/puerto-ordaz-play/#pzo-49) | 87% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Centro_Comercial_Torre_Loreto_05.jpg>) |
 | [Central Santo Tomé III](https://inojosacs.github.io/puerto-ordaz-play/#pzo-54) | 87% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Central_Santo_Tom%C3%A9_III_(01).jpg>) |
 | [Centro Cívico](https://inojosacs.github.io/puerto-ordaz-play/#pzo-15) | 87% | [correodelcaroni.com](<https://correodelcaroni.com/region/ciudad-guayana/centro-de-puerto-ordaz-entre-el-olvido-y-proyectos-de-reactivacion-sin-respuesta/>) |
-| [Ciudad Traki Alta Vista](https://inojosacs.github.io/puerto-ordaz-play/#pzo-41) | 85% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Ciudad_Traki_Alta_Vista_01.jpg>) |
+| [Ciudad Traki Alta Vista](https://inojosacs.github.io/puerto-ordaz-play/#pzo-41) | 86% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Ciudad_Traki_Alta_Vista_01.jpg>) |
 | [Club Náutico Caroní](https://inojosacs.github.io/puerto-ordaz-play/#pzo-34) | 82% | [culturaminiteka.com](<https://culturaminiteka.com/archivo/templos/club-nautico-caroni>) |
 | [Clínica Chilemex](https://inojosacs.github.io/puerto-ordaz-play/#pzo-96) | 86% | [confirmado.com.ve](<https://confirmado.com.ve/en-puerto-ordaz-roban-pacientes-en-una-clinica/>) |
-| [Clínica Puerto Ordaz](https://inojosacs.github.io/puerto-ordaz-play/#pzo-95) | 86% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Cl%C3%ADnica_Puerto_Ordaz_01.jpg>) |
+| [Clínica Puerto Ordaz](https://inojosacs.github.io/puerto-ordaz-play/#pzo-95) | 87% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Cl%C3%ADnica_Puerto_Ordaz_01.jpg>) |
 | [Ecomuseo del Caroní](https://inojosacs.github.io/puerto-ordaz-play/#pzo-4) | 88% | [megaconstrucciones.net](<https://megaconstrucciones.net/?construccion=ciudad-guayana>) |
-| [Edificio Aloha](https://inojosacs.github.io/puerto-ordaz-play/#pzo-143) | 85% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Edificio_Aloha.jpg>) |
-| [Edificio Altamira](https://inojosacs.github.io/puerto-ordaz-play/#pzo-107) | 85% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Edificio_Altamira_02.jpg>) |
-| [Edificio Amaral](https://inojosacs.github.io/puerto-ordaz-play/#pzo-144) | 84% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Edificio_Amaral_02.jpg>) |
-| [Edificio Araguaney](https://inojosacs.github.io/puerto-ordaz-play/#pzo-110) | 84% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Edificio_Araguaney_02.jpg>) |
-| [Edificio Banvenez](https://inojosacs.github.io/puerto-ordaz-play/#pzo-145) | 85% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Edificio_Banvenez.jpg>) |
-| [Edificio Budapest](https://inojosacs.github.io/puerto-ordaz-play/#pzo-146) | 85% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Edificio_Budapest_01.jpg>) |
+| [Edificio Aloha](https://inojosacs.github.io/puerto-ordaz-play/#pzo-143) | 86% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Edificio_Aloha.jpg>) |
+| [Edificio Altamira](https://inojosacs.github.io/puerto-ordaz-play/#pzo-107) | 86% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Edificio_Altamira_02.jpg>) |
+| [Edificio Amaral](https://inojosacs.github.io/puerto-ordaz-play/#pzo-144) | 88% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Edificio_Amaral_02.jpg>) |
+| [Edificio Araguaney](https://inojosacs.github.io/puerto-ordaz-play/#pzo-110) | 85% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Edificio_Araguaney_02.jpg>) |
+| [Edificio Banvenez](https://inojosacs.github.io/puerto-ordaz-play/#pzo-145) | 87% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Edificio_Banvenez.jpg>) |
+| [Edificio Budapest](https://inojosacs.github.io/puerto-ordaz-play/#pzo-146) | 86% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Edificio_Budapest_01.jpg>) |
 | [Edificio Camino Real](https://inojosacs.github.io/puerto-ordaz-play/#pzo-132) | 85% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Edificio_Camino_Real_02.jpg>) |
 | [Edificio Coronado Plaza](https://inojosacs.github.io/puerto-ordaz-play/#pzo-147) | 88% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Edificio_Coronado_Plaza_03.jpg>) |
 | [Edificio El Yagual](https://inojosacs.github.io/puerto-ordaz-play/#pzo-130) | 90% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Edificio_El_Yagual_02.jpg>) |
-| [Edificio General de Seguros](https://inojosacs.github.io/puerto-ordaz-play/#pzo-149) | 82% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Edificio_General_de_Seguros_05.jpg>) |
-| [Edificio Majo](https://inojosacs.github.io/puerto-ordaz-play/#pzo-123) | 85% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Edificio_Majo_02.jpg>) |
+| [Edificio General de Seguros](https://inojosacs.github.io/puerto-ordaz-play/#pzo-149) | 87% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Edificio_General_de_Seguros_05.jpg>) |
+| [Edificio Majo](https://inojosacs.github.io/puerto-ordaz-play/#pzo-123) | 86% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Edificio_Majo_02.jpg>) |
 | [Edificio Mediterráneo](https://inojosacs.github.io/puerto-ordaz-play/#pzo-129) | 87% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Edificio_Mediterr%C3%A1neo.jpg>) |
 | [Edificio Mimu](https://inojosacs.github.io/puerto-ordaz-play/#pzo-128) | 86% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Edificio_Mimu_02.jpg>) |
 | [Edificio Monterrey](https://inojosacs.github.io/puerto-ordaz-play/#pzo-133) | 84% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Edificio_Monterrey_02.jpg>) |
-| [Edificio Paris](https://inojosacs.github.io/puerto-ordaz-play/#pzo-151) | 86% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Edificio_Paris_01.jpg>) |
+| [Edificio Paris](https://inojosacs.github.io/puerto-ordaz-play/#pzo-151) | 88% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Edificio_Paris_01.jpg>) |
 | [Edificio Provincial](https://inojosacs.github.io/puerto-ordaz-play/#pzo-106) | 89% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Edificio_del_Provincial_02.jpg>) |
 | [Edificio Tamanaco I](https://inojosacs.github.io/puerto-ordaz-play/#pzo-108) | 84% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Edificio_Tamanaco_I_02.jpg>) |
 | [Edificio Tamanaco II](https://inojosacs.github.io/puerto-ordaz-play/#pzo-124) | 84% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Edificio_Tamanaco_II_02.jpg>) |
 | [Edificio Tibidabo](https://inojosacs.github.io/puerto-ordaz-play/#pzo-127) | 84% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Edificio_Tibidabo_02.jpg>) |
 | [Edificio Urimán I](https://inojosacs.github.io/puerto-ordaz-play/#pzo-131) | 86% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Edificio_Urim%C3%A1n_I_01.jpg>) |
 | [Edificio Urimán II](https://inojosacs.github.io/puerto-ordaz-play/#pzo-109) | 86% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Edificio_Urim%C3%A1n_II_01.jpg>) |
-| [Edificio Yocoima](https://inojosacs.github.io/puerto-ordaz-play/#pzo-153) | 83% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Edificio_Yocoima.jpg>) |
+| [Edificio Yocoima](https://inojosacs.github.io/puerto-ordaz-play/#pzo-153) | 86% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Edificio_Yocoima.jpg>) |
 | [Hospital Uyapar](https://inojosacs.github.io/puerto-ordaz-play/#pzo-93) | 89% | [cronica.uno](<https://cronica.uno/medicos-y-enfermeros-quieren-mostrar-a-la-onu-crisis-en-hospitales-de-guayana/>) |
 | [Hospital de Ferrominera](https://inojosacs.github.io/puerto-ordaz-play/#pzo-94) | 88% | [ferrominera.com](<https://www.ferrominera.com/publicaciones/arribamos-al-66-aniversario-de-la-clinica-piar-y-el-hospital-dr-americo-babo/>) |
 | [Hotel Embajador](https://inojosacs.github.io/puerto-ordaz-play/#pzo-78) | 89% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Hotel_Embajador_03.jpg>) |
@@ -134,7 +138,7 @@ In a separate in-app browser session, a fresh run of the same fixture reached 30
 | [Residencias Monte Carmel](https://inojosacs.github.io/puerto-ordaz-play/#pzo-121) | 87% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Edificio_Montecarmel.jpg>) |
 | [Residencias Parque Caroní I](https://inojosacs.github.io/puerto-ordaz-play/#pzo-156) | 86% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Residencias_Parque_Caron%C3%AD_I_02.jpg>) |
 | [Residencias Villa Verde](https://inojosacs.github.io/puerto-ordaz-play/#pzo-135) | 85% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Residencias_Villa_Verde.jpg>) |
-| [Rosa Bela Hotel & Convention Center](https://inojosacs.github.io/puerto-ordaz-play/#pzo-114) | 82% | [stayoverhere.com](<https://www.stayoverhere.com/es/pernoctar/rosa-bela-hotel-convention-center~emcmnvzoth>) |
+| [Rosa Bela Hotel & Convention Center](https://inojosacs.github.io/puerto-ordaz-play/#pzo-114) | 86% | [stayoverhere.com](<https://www.stayoverhere.com/es/pernoctar/rosa-bela-hotel-convention-center~emcmnvzoth>) |
 | [Sala de Arte Sidor](https://inojosacs.github.io/puerto-ordaz-play/#pzo-113) | 87% | [primicia.com.ve](<https://primicia.com.ve/guayana/ciudad/sala-de-arte-sidor-un-exito-desde-su-reapertura/>) |
 | [Salto La Llovizna](https://inojosacs.github.io/puerto-ordaz-play/#pzo-0) | 86% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Parque_La_Llovizna_(2014-01)_066.jpg>) |
 | [Sede de la CVG](https://inojosacs.github.io/puerto-ordaz-play/#pzo-98) | 87% | [correodelcaroni.com](<https://correodelcaroni.com/laboral-economia/falta-de-autonomia-de-los-presidentes-impedira-mejoras-en-la-produccion-y-beneficios-en-las-filiales-de-cvg/>) |
@@ -145,7 +149,7 @@ In a separate in-app browser session, a fresh run of the same fixture reached 30
 | [Torre Bell](https://inojosacs.github.io/puerto-ordaz-play/#pzo-82) | 88% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Torre_Bell_06.jpg>) |
 | [Torre CEM](https://inojosacs.github.io/puerto-ordaz-play/#pzo-105) | 85% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Torre_CEM.jpg>) |
 | [Torre Caura](https://inojosacs.github.io/puerto-ordaz-play/#pzo-79) | 84% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Torre_Caura_01.jpg>) |
-| [Torre Colón](https://inojosacs.github.io/puerto-ordaz-play/#pzo-83) | 82% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Torre_Col%C3%B3n_01.jpg>) |
+| [Torre Colón](https://inojosacs.github.io/puerto-ordaz-play/#pzo-83) | 88% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Torre_Col%C3%B3n_01.jpg>) |
 | [Torre Continental](https://inojosacs.github.io/puerto-ordaz-play/#pzo-125) | 84% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Torre_Continental.jpg>) |
 | [Torre Edelca](https://inojosacs.github.io/puerto-ordaz-play/#pzo-80) | 85% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Torre_Edelca_01.jpg>) |
 | [Torre El Alférez](https://inojosacs.github.io/puerto-ordaz-play/#pzo-85) | 88% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Torre_El_Alf%C3%A9rez_05.jpg>) |
@@ -155,6 +159,6 @@ In a separate in-app browser session, a fresh run of the same fixture reached 30
 | [Torre Maxys](https://inojosacs.github.io/puerto-ordaz-play/#pzo-100) | 84% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Torre_Maxis.jpg>) |
 | [Torre Movistar](https://inojosacs.github.io/puerto-ordaz-play/#pzo-84) | 84% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Torre_Movistar_(Puerto_Ordaz)_03.jpg>) |
 | [Torre Nekuima](https://inojosacs.github.io/puerto-ordaz-play/#pzo-101) | 85% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Torre_Nekuima.jpg>) |
-| [Torre Royal](https://inojosacs.github.io/puerto-ordaz-play/#pzo-159) | 83% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Torre_Royal_01.jpg>) |
+| [Torre Royal](https://inojosacs.github.io/puerto-ordaz-play/#pzo-159) | 87% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Torre_Royal_01.jpg>) |
 | [U.E. Colegio Loefling](https://inojosacs.github.io/puerto-ordaz-play/#pzo-67) | 86% | [primicia.com.ve](<https://primicia.com.ve/guayana/ciudad/colegio-loefling-celebra-su-38-aniversario/>) |
 | [UNEXPO](https://inojosacs.github.io/puerto-ordaz-play/#pzo-63) | 89% | [poz.unexpo.org](<https://poz.unexpo.org/prensa/index.php/es/712-hace-47-anos-se-creo-el-politecnico-de-guayana>) |

@@ -16,7 +16,11 @@ A single-player mayoral simulation set in Ciudad Guayana, Venezuela. Walk the st
 | --- | --- |
 | ![Deep overhang and fins above the club entrance](docs/images/italo-front.jpg) | ![Multicoloured blades above the playground](docs/images/navidad.jpg) |
 
-[Compare the 100 landmarks](docs/Puerto-Ordaz-100.csv) and [40 urban views](docs/city-sample.md) with v0.13. On the same subjective five-part scale the landmarks went from 81.59 to 86.05 and the city sample from 65.98 to 80.25. These estimates describe the chosen views. The separate [roof audit](docs/alta-vista.md) measures geometric coverage.
+The [100 landmark comparisons](docs/Puerto-Ordaz-100.csv) average 86.57/100 in v0.15, up from 81.59 in v0.13. The [40 urban views](docs/city-sample.md) went from 65.98 to 80.25. These are visual estimates from the same viewpoints used during modelling. The separate [roof audit](docs/alta-vista.md) measures geometric coverage.
+
+| [Torre Colón](https://inojosacs.github.io/puerto-ordaz-play/#pzo-83) | [General de Seguros](https://inojosacs.github.io/puerto-ordaz-play/#pzo-149) |
+| --- | --- |
+| ![Curved blue façade with circular parapet openings](docs/images/colon.jpg) | ![Weathered concrete panels and timber-coloured ventilation slats](docs/images/seguros.jpg) |
 
 ## Alta Vista
 
@@ -80,7 +84,7 @@ The client renders two views of a shared metric grid containing **9,451 road pat
 
 [Moving traffic](game/avenues.js) uses shared geometry and distance-based detail. At Plaza Monumental CVG the second level of detail cut a sampled frame from 118,000 to 75,000 triangles at the cost of two draw calls. [See the measurements, limits and test setup](docs/architecture.md#street-rendering-in-v06).
 
-[The v0.14 driving comparison](docs/landmarks.md#driving-comparison) measured 73 median draw calls and a 9.3 ms p95 frame interval over 114 m in Alta Vista. The v0.13 and v0.14.0 builds reached the test Mac’s 120 Hz display limit. A separate in-app browser run measured 30.5 FPS on v0.14.0 and 30.0 FPS on v0.14.1. The draw count stayed the same. The [earlier 800 m route](docs/architecture.md#driving-alta-vista-in-v08) uses different display conditions.
+The [v0.15 driving comparison](docs/landmarks.md#driving-comparison) covers 114 m in Alta Vista. In the same in-app browser, both builds averaged 30 FPS with 73 median draw calls and a 34.2 ms p95 frame interval. A separate [800 m route](docs/architecture.md#driving-alta-vista-in-v08) uses different display conditions.
 
 ![The approach from the driver's seat](docs/images/hood.jpg)
 

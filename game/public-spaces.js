@@ -530,20 +530,24 @@ function landmarkTools({ T, campus, batch, solid, districts, texture, foliage })
       fg = '#fff',
       font = 'bold',
       glow = false,
-      vertical = false
+      vertical = false,
+      slope = 0
     ) {
       const rows = glow && w / h < 4 ? 3 : 1
       const column = nextRow[1] < nextRow[0] ? 1 : 0
       const row = nextRow[column]
       nextRow[column] += rows
       if (nextRow[column] > 32) throw Error('Frontage atlas full')
-      labels.push({ text, bg, fg, font, glow, column, row, rows })
+      labels.push({ text, bg, fg, font, glow, column, row, rows, stacked: vertical === 'stacked' })
       const corners = [
         [x - w / 2, y - h / 2, z],
         [x + w / 2, y - h / 2, z],
         [x + w / 2, y + h / 2, z],
         [x - w / 2, y + h / 2, z],
       ]
+      // Some signs are mounted on a sloping parapet. Tilt the physical
+      // corners before changing glyph direction so both share the same plane.
+      if (slope) for (const p of corners) p[2] += (p[1] - y) * slope
       if (vertical) corners.push(corners.shift())
       uvQuad(
         paint,
@@ -597,7 +601,7 @@ function landmarkTools({ T, campus, batch, solid, districts, texture, foliage })
   }
   function finish() {
     signs.map = texture(1024, 2048, (c) => {
-      labels.forEach(({ text, bg, fg, font, glow, column, row, rows }) => {
+      labels.forEach(({ text, bg, fg, font, glow, column, row, rows, stacked }) => {
         c.save()
         c.translate(512 * column, 64 * row)
         c.scale(1, rows)
@@ -613,6 +617,22 @@ function landmarkTools({ T, campus, batch, solid, districts, texture, foliage })
         const bar = text === 'Lagar’s',
           cafe = text === 'C I V E T A'
         c.font = font + (bar ? ' 49px Georgia' : ' 45px Arial')
+        if (stacked) {
+          // Vertical UVs run from the foot to the top of a sign. Put the
+          // first glyph at the right edge and keep each letter upright.
+          c.fillStyle = fg
+          const pitch = 480 / text.length
+          for (let i = 0; i < text.length; i++) {
+            c.save()
+            c.translate(496 - (i + 0.5) * pitch, 32)
+            c.rotate(Math.PI / 2)
+            c.scale(1, 1.38)
+            c.fillText(text[i], 0, 2, 52)
+            c.restore()
+          }
+          c.restore()
+          return
+        }
         c.translate(256, 0)
         c.scale(Math.min(3, 468 / c.measureText(text).width), 1)
         c.translate(-256, 0)

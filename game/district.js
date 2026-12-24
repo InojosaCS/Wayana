@@ -40,7 +40,10 @@ function districtFinish(shader) {
       '#include <color_fragment>',
       `
  #include <color_fragment>
- vec2 avScale=fwidth(facadeUV);
+ // A frame may cover only part of a pixel. Keep its coverage through
+ // lighting so the glass reflection doesn't paint over the metal.
+ float frameCoverage=0.;
+ vec2 avScale=max(fwidth(facadeUV),vec2(.0001));
  if(facadeUV.x< -1.0){
    vec2 st=vec2(-facadeUV.x,facadeUV.y);
    float surface=floor(st.x/256.);
@@ -49,7 +52,23 @@ function districtFinish(shader) {
    vec2 q=abs(p-.5);
    float detail=1.-smoothstep(.04,.42,max(avScale.x,avScale.y));
    vec3 paint=diffuseColor.rgb;
-   if(surface==7.){
+   if(surface==10.){
+     // Brushed aluminium. The uplight is applied after diffuse lighting.
+     paint*=.76+.21*sin(p.x*3.14159)-.095*detail*step(.97,fract(st.y*9.));
+   }else if(surface==9.){
+     #ifdef STREET_FINISH
+     // Runoff from a roof or sill. A full panel is one unit high, and
+     // the horizontal repeat is set in metres by the frontage builder.
+     vec2 wall=vec2(st.x-2304.,st.y);
+     float stain=texture2D(patina,wall*vec2(.103,.39)).r;
+     float wash=texture2D(patina,wall*vec2(.037,.19)).r;
+     float drip=smoothstep(.47,.63,stain*.65+wash*.35);
+     float wet=smoothstep(.64,.985,wall.y+drip*.26);
+     float joint=1.-smoothstep(.0,.018+avScale.x, min(p.x,1.-p.x));
+     paint*=1.-.17*joint*detail;
+     paint=mix(paint,paint*vec3(.14,.16,.12),wet*(.19+.72*drip));
+     #endif
+   }else if(surface==7.){
      // Individually framed clear blue curtain wall units.
      paint*=.78+.11*fract(st.x*.57)+.09*p.y;
      paint*=mix(vec3(1.),vec3(.76,.88,1.),.45+.45*p.x);
@@ -60,7 +79,8 @@ function districtFinish(shader) {
      paint*=1.-detail*(.24*fold+.18*join);
      if(surface>5.5)paint*=mix(.74,1.1,fract(floor(st.y)*.731));
    }else{
-     float rand=fract(dot(floor(st),vec2(.3751,.6237)));
+     vec2 cell=floor(st);
+     float rand=fract(dot(cell,vec2(.3751,.6237))+.0713*cell.x*cell.y);
      bool glass=surface==3.;
      bool metal=surface==4.;
      bool brick=surface==2.;
@@ -85,11 +105,20 @@ function districtFinish(shader) {
        if(!glass && off>.75 && p.x>.5)pane*=.49;
        if(!glass && off<.24 && p.x<.46)pane=mix(pane,vec3(.41,.41,.39),.36);
        if(!glass && max(q.x*1.08,q.y*1.28)>.301)pane*=.49;
-       if(glass && p.y>.88)pane*=.68;
-       float mullion=glass?.485:.302;
-       if(q.x>mullion || q.y>(glass?.47:.235) || q.x<.012)pane=vec3(.31,.32,.30);
-       if(!glass && p.y>.7)pane*=.54;
+       // Integrate three thin bars across the pixel footprint. A single
+       // threshold loses subpixel bars on every other scanline in perspective.
+       vec3 gap=vec3(.5-q,q.x);
+       vec3 halfWidth=glass?vec3(.011,.014,.007):vec3(.014,.016,.011);
+       if(!glass)gap.xy=abs(vec2(.316,.251)-q);
+       vec3 span=avScale.xyx;
+       vec3 cover=clamp((halfWidth-gap)/span+.5,0.,1.)-
+                  clamp((-halfWidth-gap)/span+.5,0.,1.);
+       frameCoverage=max(cover.x,max(cover.y,cover.z))*detail;
+       vec3 trim=glass?mix(paint,vec3(.29,.31,.32),.39):vec3(.27,.25,.22);
+       float reveal=glass?smoothstep(.71,1.,p.y):smoothstep(.61,.76,p.y);
+       pane*=1.-.45*reveal;
        paint=mix(glass?paint:paint*.66,pane,detail);
+       paint=mix(paint,trim,frameCoverage);
      }else if(!metal){
        paint*=.76+.24*shade;
        if(p.y<.03)paint*=1.15;

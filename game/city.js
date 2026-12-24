@@ -55,12 +55,21 @@ function createWorld() {
   shadowPlane.rotation.x = -Math.PI / 2
   shadowPlane.receiveShadow = true
   scene.add(shadowPlane)
+  const density = cloudDensity(T)
   const skyTexture = surfaceImage(T, 'sky')
   const sky = new T.Mesh(
     new T.SphereGeometry(510, 48, 32),
     new T.MeshBasicMaterial({ map: skyTexture, side: T.BackSide, depthWrite: false, fog: false })
   )
   sky.material.onBeforeCompile = (shader) => {
+    skyLighting(shader, density)
+    shader.vertexShader =
+      'varying vec3 skyRay;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nskyRay=mat3(modelMatrix)*position;'
+      )
+    shader.fragmentShader = 'varying vec3 skyRay;\n' + shader.fragmentShader
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <map_fragment>',
       `#include <map_fragment>
@@ -68,6 +77,10 @@ function createWorld() {
       float cloud=smoothstep(.28,.79,diffuseColor.r);
       vec3 tropical=mix(vec3(.65,.8,.92),vec3(.035,.246,.648),altitude);
       diffuseColor.rgb=mix(tropical,diffuseColor.rgb*vec3(1.55,1.62,1.52),.36+cloud*.59);
+      vec3 ray=normalize(skyRay);
+      float clouds=cloudCover(ray);
+      vec3 bank=mix(vec3(.45,.548,.68),vec3(1.,.976,.938),clouds);
+      diffuseColor.rgb=mix(diffuseColor.rgb,bank,.94*clouds);
       `
     )
   }
@@ -457,7 +470,9 @@ function createWorld() {
   // Sky variation on glazed panels without another render target.
   const reflectedTowers = surfaceImage(T, 'towers')
   solid.onBeforeCompile = (shader) => {
+    shader.fragmentShader = '#define STREET_FINISH 1\n' + shader.fragmentShader
     districtFinish(shader)
+    skyLighting(shader, density)
     shader.uniforms.reflection = { value: reflectedTowers }
     shader.uniforms.reflectedSky = { value: skyTexture }
     // One reused mipmapped texture for street-scale concrete and paint wear.
@@ -478,12 +493,19 @@ function createWorld() {
       if(curtain || (facadeUV.x > -2048. && diffuseColor.b>diffuseColor.r*1.68 && diffuseColor.b>.055 && diffuseColor.b>diffuseColor.g*1.18)){
         vec3 skyDir=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
         float horizon=smoothstep(-.15,.21,skyDir.y);
-        float haze=.05*smoothstep(.3,.9,sin(skyDir.x*18.+skyDir.y*9.)+.3*cos(skyDir.z*11.));
+        vec3 frameLight=outgoingLight;
         vec2 streetUV=vec2(abs(fract((skyDir.x-skyDir.z)*1.23)*2.-1.),clamp(.5+skyDir.y*.99,.19,.88));
         vec3 street=texture2D(reflection,streetUV).rgb;
-        vec3 environment=street*vec3(.32,.34,.39)+vec3(.072,.154,.245)*horizon+vec3(haze);
+        vec3 environment=street*vec3(.36,.39,.41)+vec3(.076,.145,.209)*horizon;
         float fresnel=pow(1.-max(0.,dot(normal,normalize(vViewPosition))),3.);
-        float pane=mix(.105,1.01,smoothstep(.031,.19,diffuseColor.g));
+        float pane=mix(.142,.94,smoothstep(.031,.19,diffuseColor.g));
+        if(curtain){
+          // Keep the tint of smoked and bronze panes under the sky reflection.
+          float cloud=cloudCover(skyDir);
+          vec3 tint=normalize(max(vColor.rgb,vec3(.006)));
+          environment=(environment+vec3(.26,.212,.162)*cloud)*(.46+.91*tint);
+          pane=mix(.235,.83,smoothstep(.024,.21,vColor.g));
+        }
         outgoingLight=outgoingLight*.69+environment*(.68+fresnel)*pane;
         if(facadeUV.x < -1792. && facadeUV.x > -2048.){
           vec3 bright=vec3(.32,.53,.88)*smoothstep(.03,.76,skyDir.y);
@@ -496,6 +518,7 @@ function createWorld() {
           float head=1.-.42*smoothstep(.81,1.,fract(facadeUV.y));
           outgoingLight=(diffuseColor.rgb*.32+bright*(.24+.42*abs(skyDir.x))+environment*.29+vec3(.16,.23,.28)*shine+clouds*vec3(.29,.33,.42))*head;
         }
+        outgoingLight=mix(outgoingLight,frameLight,frameCoverage);
       }
       float proximity=1.-smoothstep(32.,102.,length(vViewPosition));
       if (proximity>0.) {
@@ -508,6 +531,14 @@ function createWorld() {
         float streak=abs(n.y)>.75 ? .39 : .56;
         float patinaMix=1.+grain*.26+rain*streak-base*(.40+.38*rain);
         outgoingLight*=mix(1.,patinaMix,proximity*(curtain?.22:1.));
+      }
+      if(facadeUV.x < -2560. && facadeUV.x > -2816.){
+        // Narrow pools at the base of the Rosa Bela piers. Baking the cone
+        // profile into their UVs avoids a shadow map per ground fixture.
+        float side=abs(fract(-facadeUV.x)-.5);
+        float beam=(1.-smoothstep(.01,.58,facadeUV.y))*
+                   (1.-smoothstep(.04,.28+.5*facadeUV.y,side));
+        outgoingLight+=vec3(.08,.47,.65)*beam;
       }
       #include <opaque_fragment>
     `
@@ -590,10 +621,18 @@ function createWorld() {
   box(distantCar, 0xffffff, 0, 1.48, 0.08, 1.38, 0.05, 1.98)
   function paintParking(c, bays) {
     c.fillStyle = '#eee0ae'
-    for (const { x, z, angle } of bays) {
+    for (const { x, z, angle, curb } of bays) {
       c.save()
       c.translate(x, z)
       c.rotate(angle)
+      if (curb) {
+        c.fillStyle = '#665e55'
+        c.fillRect(-1.34, -2.89, 2.68, 5.78)
+        c.fillStyle = '#dfc9a591'
+        for (const end of [-2.79, 2.69]) c.fillRect(-1.19, end, 2.38, 0.104)
+        c.restore()
+        continue
+      }
       c.fillRect(-1.62, -2.56, 0.115, 5.12)
       c.fillRect(1.53, -2.56, 0.115, 5.12)
       c.fillRect(-1.62, -2.56, 3.26, 0.115)
@@ -687,6 +726,7 @@ function createWorld() {
           clearApproach(x, z) ||
           outdoorField(x, z) ||
           rd.d < rd.w / 2 + 1.7 ||
+          curbOccupied(x, z, 0.71) ||
           blocked(x, z, 0.5)
         )
           continue
@@ -738,6 +778,7 @@ function createWorld() {
               z < z0 ||
               z >= z0 + tile ||
               bahiaAccess(x, z) ||
+              curbOccupied(x, z, 0.92) ||
               palmarApron(x, z) ||
               roadAt(x, z, data[0]).d < width * 0.49
             )
@@ -754,6 +795,7 @@ function createWorld() {
               if (
                 roadAt(px, pz, data[0]).d > width / 2 + 1 &&
                 !blocked(px, pz) &&
+                !curbOccupied(px, pz, 0.75) &&
                 !outdoorField(px, pz) &&
                 !clearApproach(px, pz)
               )

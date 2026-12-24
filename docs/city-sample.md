@@ -30,20 +30,20 @@ Se consultaron metadatos de Wikimedia Commons en torno a 16 puntos de la región
 
 Cada comparación de vista tiene cinco criterios de 0 a 20. En plantas se juzgan forma de las manzanas, entorno, elementos distintivos, tonos de las superficies y ubicación relativa. En calles se observan además la sección vial, los frentes, los cierres y los postes. Una ausencia completa vale 0. Alrededor de 5 hay escasos indicios, 10 indica coincidencia parcial, 12 indica que aún hay diferencias grandes en una escena reconocible, 16 equivale al nivel de referencia de Loyola propuesto por el usuario y 20 exigiría coincidencia muy estrecha. Los vehículos, la meteorología y los peatones cambian y no deben coincidir uno por uno. Cada vista pesa lo mismo. Se separan planos, calles y las 14 vistas de contraste. Las cifras no son independientes y no justifican intervalos de confianza.
 
-Se mantuvieron los mismos 40 encuadres y criterios en la versión 0.14. Las dos series ya se habían visto al ajustar el modelo. La columna `anterior_pct` del CSV corresponde a la versión 0.13 y `actual_pct` a la 0.14.
+Se mantuvieron los mismos 40 encuadres y criterios en las versiones 0.14.1 y 0.15.0. Las dos series ya se habían visto al ajustar el modelo. La columna `anterior_pct` del CSV corresponde a la versión 0.14.1 y `actual_pct` a la 0.15.0. Las notas urbanas se mantuvieron estables. La vista 334 remite al artículo original.
 
 | Serie | Planos | Calle | Media |
 | --- | ---: | ---: | ---: |
 | 26 iniciales · 0.13 | 72,000 | 62,615 | 67,308 |
-| 26 iniciales · 0.14 | 82,462 | 79,154 | 80,808 |
+| 26 iniciales · 0.14.1 y 0.15.0 | 82,462 | 79,154 | 80,808 |
 | 14 adicionales · 0.13 | 68,286 | 58,714 | 63,500 |
-| 14 adicionales · 0.14 | 79,714 | 78,714 | 79,214 |
+| 14 adicionales · 0.14.1 y 0.15.0 | 79,714 | 78,714 | 79,214 |
 | 40 en conjunto · 0.13 | 70,700 | 61,250 | 65,975 |
-| 40 en conjunto · 0.14 | 81,500 | 79,000 | 80,250 |
+| 40 en conjunto · 0.14.1 y 0.15.0 | 81,500 | 79,000 | 80,250 |
 
-En 28 de los 40 encuadres se alcanzaron al menos 80 puntos. Las calles aún presentan diferencias de relieve, sombras, retiros y fachadas vecinas. Las notas evalúan lo visible en el encuadre. Los resultados de la versión anterior se conservan en [el informe de la 0.13](https://github.com/InojosaCS/puerto-ordaz/blob/v0.13.0/docs/city-sample.md).
+En 28 de los 40 encuadres se alcanzaron al menos 80 puntos. Las calles aún presentan diferencias de relieve, sombras, retiros y fachadas vecinas. Las notas evalúan lo visible en el encuadre. Los resultados iniciales se conservan en [el informe de la 0.13](https://github.com/InojosaCS/puerto-ordaz/blob/v0.13.0/docs/city-sample.md).
 
-| Sector | Vistas | 0.13 | 0.14 |
+| Sector | Vistas | 0.13 | 0.14.1 y 0.15.0 |
 | --- | ---: | ---: | ---: |
 | Oeste industrial | 5 | 60,20 | 78,20 |
 | Suroeste | 4 | 70,00 | 80,00 |

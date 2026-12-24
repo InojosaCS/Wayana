@@ -195,3 +195,56 @@ function addStreetDetails(solid, lanes, ox, oz, roads) {
     }
   }
 }
+
+// Bake a periodic density field once, shared by the sky and glazed façades.
+// The mip chain limits shimmer at the horizon. A full chain occupies 85 KiB.
+function cloudDensity(T) {
+  const size = 256
+  const field = new Float32Array(size * size)
+  let state = 17104
+  for (let n = 4, amplitude = 0.52; n <= 128; n *= 2, amplitude *= 0.64) {
+    const lattice = new Float32Array(n * n)
+    for (let i = 0; i < lattice.length; i++) {
+      state = (Math.imul(1664525, state) + 1013904223) >>> 0
+      lattice[i] = (state / 4294967296 - 0.5) * amplitude
+    }
+    const smooth = (r) => r * r * (3 - 2 * r)
+    for (let y = 0; y < size; y++) {
+      const v = (y * n) / size,
+        row = Math.floor(v),
+        a = row * n,
+        b = ((row + 1) % n) * n
+      const fy = smooth(v - row)
+      for (let x = 0; x < size; x++) {
+        const u = (x * n) / size,
+          l = Math.floor(u),
+          r = (l + 1) % n
+        const fx = smooth(u - l)
+        const low = lattice[a + l] * (1 - fx) + lattice[a + r] * fx
+        const high = lattice[b + l] * (1 - fx) + lattice[b + r] * fx
+        field[y * size + x] += low * (1 - fy) + high * fy
+      }
+    }
+  }
+  const data = Uint8Array.from(field, (v) => Math.max(0, Math.min(255, 128 + v * 255)))
+  const texture = new T.DataTexture(data, size, size, T.RedFormat)
+  texture.wrapS = texture.wrapT = T.RepeatWrapping
+  texture.magFilter = T.LinearFilter
+  texture.minFilter = T.LinearMipmapLinearFilter
+  texture.generateMipmaps = texture.needsUpdate = true
+  return texture
+}
+
+function skyLighting(shader, density) {
+  shader.uniforms.density = { value: density }
+  shader.fragmentShader =
+    `
+    uniform sampler2D density;
+    float cloudCover(vec3 ray) {
+      vec2 uv=ray.xz*.162/max(.12,ray.y+.105);
+      float field=texture2D(density,uv).r;
+      field+=.35*(texture2D(density,uv*3.43+.31).r-.5);
+      return smoothstep(.508,.661,field)*smoothstep(.01,.18,ray.y);
+    }
+  ` + shader.fragmentShader
+}

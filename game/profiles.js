@@ -148,7 +148,7 @@ function drawProfile(
       glass(0x98805c, 5)
       edges(0.36, cream, 0.48)
       podium(dark, 0xaaa694, 4)
-      if (w > 12) {
+      if (w > 12 && w < 36) {
         mesh.tri(at(w * 0.28, t, 0.67), at(w * 0.65, t, 0.67), at(w * 0.47, 6, 0.67), ivory)
         for (let i = 0; i < 4; i++)
           panel(0.46 * w, 0.48 * w, t - 1.4 - i * 1.1, t - 0.9 - i * 1.1, dark, 0.69)
