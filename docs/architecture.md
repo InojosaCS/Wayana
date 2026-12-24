@@ -103,8 +103,35 @@ The selected 100 places have precomputed pedestrian poses. A build step samples 
 
 At 1280 × 720 on the in-app browser, Alta Vista used 66 draws and about 153k triangles after the tiles settled. Costa América used 40 draws and about 64k triangles. The Plaza Monumental street view showed 60 FPS at 74 draws and about 90k triangles in one settled sample. The denser aerial geometry costs more triangles than v0.6. The tile cap and idle redraw rule are unchanged.
 
+## Driving Alta Vista in v0.8
+
+Each mapped shop is assigned to the nearest available outdoor bay in its building, ordered by distance across all candidates. A name can occupy only one bay per building. This puts 189 names on the central streets. Tenant coordinates can refer to an indoor shop. The exterior presentation, doors and ten roadside directories are design choices. The texture atlas has 256 cells and each tile submits one lettering batch regardless of its shop count.
+
+Three nearby vehicle shapes share a total of 48 moving cars across all levels of detail. The parked fleet has a separate limit of 64 detailed cars. Above 65 m for moving cars and 54 m for parking, one simplified car shape handles the distance. Each close mesh has a fixed cost per instance, including tricolor plate strips. The player's licence plate is drawn once. Street glazing samples the existing tower photograph in reflection space. Each streamed mesh is culled against opaque fog using its own bounding sphere so the edge of a shopping centre can extend across several tiles.
+
+At city scale two additional batches depict trees and towers without loading the close-up grid. The wide view exaggerates the landmarks around their ground anchors. Above the area overview, close aerial towers gain 68% of the portion over 12 m. The orbit and pointer projection share a lens, with a 37° tilt from vertical at wide zoom.
+
+### Repeatable drive
+
+Build the fixture in a separate directory and serve on a different port to isolate saves.
+
+```sh
+mkdir -p /tmp/puerto-ordaz-bench
+python3 tools/bundle.py /tmp/puerto-ordaz-bench/index.html --benchmark
+python3 -m http.server 7336 --bind 127.0.0.1 --directory /tmp/puerto-ordaz-bench
+```
+
+Select **Drive benchmark** at 1280 × 720 in the foreground. The fixture warms up for 48 frames, then steps the car west by two metres per frame for 400 intervals. Ambient actors keep their own clock. The test stresses tile streaming at an accelerated speed. It reports presentation intervals, draw calls and triangles, including shadow passes.
+
+| In-app browser | FPS | p95 interval | Draws p50 / p95 | Triangles p50 / p95 |
+| --- | ---: | ---: | ---: | ---: |
+| 0.7 baseline | 60.0 | 17.1 ms | 74 / 171 | 79,648 / 108,247 |
+| 0.8 release | 60.0 | 17.6 ms | 80 / 167 | 76,692 / 101,105 |
+
+An intermediate build ran at 30 FPS before the final culling and detail changes. The cause of that run was not isolated. The test has a 60 FPS cap and measures one browser. It does not establish performance on mobile GPUs.
+
 ### Limits and next measurements
 
-The map ingests all source arrays at startup. Streaming bounds GPU residency and geometry construction, while source parsing still scales with city size. The next useful measurements would be cold-start time, frame-time percentiles during long drives and texture residency on mobile hardware. Moving the renderer to native code would still leave the same GPU submission and fill costs.
+The map ingests all source arrays at startup. Streaming bounds GPU residency and geometry construction, while source parsing still scales with city size. The next useful measurements would be cold-start time and texture residency on mobile hardware. Moving the renderer to native code would still leave the same GPU submission and fill costs.
 
-The model has flat terrain, simplified bridges, ambient traffic and approximate pedestrian entrances. It does not provide turn-by-turn routing. Walking starts at eye level. V cycles through the chase camera and a top-down view. WebGL failure leaves a playable top-down Canvas view. Three.js is pinned to the vendored r160 classic build for the offline script loader. Its deprecation warning appears in the headless camera test. A library upgrade should include a change to the module bundling strategy.
+The model has flat terrain, simplified bridges, ambient traffic and approximate pedestrian entrances. It does not provide turn-by-turn routing. Walking starts in third person. V changes the walking camera or cycles through chase, hood and overhead views while driving. WebGL failure leaves a playable top-down Canvas view. Three.js is pinned to the vendored r160 classic build for the offline script loader. Its deprecation warning appears in the headless camera test. A library upgrade should include a change to the module bundling strategy.

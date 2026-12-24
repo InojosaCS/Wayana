@@ -2,7 +2,7 @@
 
 A single-player mayoral simulation set in Ciudad Guayana, Venezuela. Walk the streets, drive between districts and govern for sixteen quarters. A power cut in Unare can stop the water pumps, put clinics under pressure and swing the election.
 
-**[Download the game](https://github.com/InojosaCS/puerto-ordaz/releases/latest)** · [Rendering and performance](docs/architecture.md) · [Map sources](MAP-LICENSE.md) · [Visual references](docs/art-direction.md)
+**[Play in your browser](https://inojosacs.github.io/puerto-ordaz-play/)** · [Download the game](https://github.com/InojosaCS/puerto-ordaz/releases/latest) · [Rendering and performance](docs/architecture.md) · [Map sources](MAP-LICENSE.md) · [Visual references](docs/art-direction.md)
 
 ![The 3D map above Chilemex, including Costa América and its palm-lined avenues](docs/images/chilemex.jpg)
 
@@ -10,7 +10,11 @@ A single-player mayoral simulation set in Ciudad Guayana, Venezuela. Walk the st
 
 ## First visit
 
-Open `Puerto-Ordaz-3D.html` in Chrome. A fresh game starts above Alta Vista. Choose **Alta Vista** and **On foot** for the avenue facing Hotel Plaza Merú. Choose **Costa América** to walk between Lagar’s and Civeta. Additional shortcuts take you to Colegio Loyola Gumilla, UCAB Guayana, Orinokia, CTE Cachamay and El Ítalo. **Street** returns to your current player or car without moving it. **Drive** takes the car to a nearby road.
+Choose **Drive Alta Vista** to start on Carrera Guri. Follow the signs toward Avenida Las Américas and pass under the walkway between the malls. Press **V** for the view over the hood. **M** returns to the map.
+
+![The walkway between the two malls on Carrera Guri](docs/images/carrera-guri.jpg)
+
+The offline edition opens in Chrome as `Puerto-Ordaz-3D.html`. A fresh game starts above Alta Vista. Choose **Alta Vista** and **On foot** for the avenue facing Hotel Plaza Merú. Choose **Costa América** to walk between Lagar’s and Civeta. Additional shortcuts take you to Colegio Loyola Gumilla, UCAB Guayana, Orinokia, CTE Cachamay and El Ítalo. **Street** returns to your current player or car without moving it. **Drive** takes the car to a nearby road.
 
 Drag your portrait to move without leaving the map. Select **100 places** to browse by category and distance. Select a location and **Move here** to arrive on foot while staying in the map. The main search also includes streets and other places. The interface is available in English and Spanish.
 
@@ -34,12 +38,12 @@ The game exports these views directly from the renderer. Five local photographs 
 | Pan, zoom, orbit, tilt | Drag, scroll or pinch, right-drag or Shift-drag. **Q / E** rotate on the map |
 | Walk or steer | **W A S D** or arrows. Hold **Shift** to run |
 | Enter or exit, call car, brake | **E**, **R**, **Space** |
-| Look around, switch street camera | Drag to look. **V** switches between third person and eye level on foot, or overhead and chase view in a car |
+| Look around, switch street camera | Drag to look. **V** switches between third person and eye level on foot, or between chase, hood and overhead views in a car |
 | Issues, City Hall, politics, council vote | **I**, **B**, **P**, **F** |
 | Help, settings | **H**, **Esc** on the street |
 | Export a JPEG, show render counters | **G**, **F3** |
 
-English and Spanish are available from the street HUD and settings. Saves stay in browser storage. A downloaded copy and a server address can have separate saves. Gameplay runs offline. The optional Satellite link opens an external map.
+English and Spanish are available from the map, street HUD and settings. Saves stay in browser storage. A downloaded copy and a server address can have separate saves. Gameplay runs offline. The optional Satellite link opens an external map.
 
 On macOS the optional preview ZIP includes a launcher for the original address. Extract it, keep the three files together and open **Play-Puerto-Ordaz.command** with Python 3 installed. The first successful load caches the build in that browser when service workers are available. Use the HTML directly for a first launch without a server.
 
@@ -49,7 +53,9 @@ The client renders two views of a shared metric grid containing **9,451 road pat
 
 [Moving traffic](game/avenues.js) uses shared geometry and distance-based detail. At Plaza Monumental CVG the second level of detail cut a sampled frame from 118,000 to 75,000 triangles at the cost of two draw calls. [See the measurements, limits and test setup](docs/architecture.md#street-rendering-in-v06).
 
-![Civeta and Lagar’s at Costa América](docs/images/costa-america.jpg)
+[The current driving benchmark](docs/architecture.md#driving-alta-vista-in-v08) follows 800 metres of Calle Cuchivero. The release build sustained 60 FPS with a 17.6 ms 95th-percentile frame interval at 1280 × 720 in the test browser.
+
+![The approach from the driver's seat](docs/images/hood.jpg)
 
 ## Development
 

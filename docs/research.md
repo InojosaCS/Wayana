@@ -27,3 +27,16 @@ python3 tools/catalog.py ../References
 The [scene list](scenes.csv) records the source rasters. The exporter reads the same 36 full-width scenes, scores brightness near each centre and writes 2,500 georeferenced selections plus a coverage CSV. The indexer verifies 25 dates per location and validates the thumbnails against the checked-in digests. Clear previously generated tiles before changing the selection.
 
 Contains modified Copernicus Sentinel data 2017–2026. See the [Sentinel-2 archive](https://registry.opendata.aws/sentinel-2-l2a-cogs/), [CC0 dedication](https://creativecommons.org/publicdomain/zero/1.0/) and [map attribution](../MAP-LICENSE.md).
+
+## Additional street references in v0.8
+
+The [street index](streets.csv) adds 888 CC0 photos from Wikimedia Commons. The two manifests have 1,268 distinct page IDs and thumbnail digests. The archive for the additional images is [Puerto-Ordaz-Street-References.zip](https://github.com/InojosaCS/puerto-ordaz/releases/tag/v0.8.0). Its images are grouped by source series in the CSV. The HTML game has no dependency on this archive.
+
+The photo audit checks file digests and licensing metadata, tests for a 2:1 frame or GPano marker and measures colour proportions and luminance percentiles. It scanned all 1,268 files. No panorama candidates were detected. KartaView queries near the city centre and the Panoramax search over the playable bounds returned no photos. There is no defensible percentage for Google Maps photo spheres. The fallback was a larger conventional photo sample and visual review of selected frames. It includes interiors, older views and overlapping angles. The programmatic scan does not identify businesses or reconstruct facades.
+
+With NumPy and Pillow installed, run the audit on the extracted photo directories.
+
+```sh
+python3 tools/photo_audit.py ../References/photos docs/references.csv
+python3 tools/photo_audit.py ../Street-References/photos docs/streets.csv
+```
