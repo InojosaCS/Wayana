@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 GAME = Path(__file__).resolve().parents[1] / "game"
-LIMIT = 11 * 1024 * 1024
+LIMIT = 12 * 1024 * 1024
 TYPES = {".webp": "image/webp", ".woff2": "font/woff2"}
 
 

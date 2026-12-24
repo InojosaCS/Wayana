@@ -106,8 +106,11 @@ const forecourts = [
 ]
 function clearApproach(x, z) {
   if (
-    hyp(x + 844, z - 338) < 54 ||
+    hyp(x + 844, z - 338) < 70 ||
+    hyp(x + 5078, z - 1868) < 32 ||
     hyp(x + 52, z - 53) < 14 ||
+    navidadGround(x, z) ||
+    recreationGround(x, z) ||
     nearEntrance(x, z, 11) ||
     acrossEntrance(x, z)
   )

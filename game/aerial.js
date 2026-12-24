@@ -160,6 +160,10 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
       float depth=.42+.13*sin(2.85*area.y+.75*sin(area.x*3.7))+.12*sin(area.x*2.33-area.y*1.27+sin(area.y*3.5)*2.);
       depth+=.14*sin(area.x*1.7+sin(area.y*.94)*3.9);
       vec3 flow=mix(vec3(.001,.108,.172),vec3(.001,.454,.48),depth);
+      // The sediment-rich Orinoco enters from the west. Keep the lower
+      // Caroní cool and blend the currents approaching their confluence.
+      float silt=1.-smoothstep(-5900.,-2600.,riverXY.x);
+      flow=mix(flow,mix(vec3(.16,.121,.077),vec3(.52,.43,.215),depth),silt*.84);
       vec2 line=floor(riverXY*vec2(.062,.34));
       float sparkle=fract(sin(dot(line,vec2(15.2452,7.793)))*2763.91);
       flow+=.009*floor(sparkle*4.)+smoothstep(.988,1.,sparkle)*.29;
@@ -319,12 +323,16 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
       c.scale(640 / size, 640 / size)
       c.translate(-ox, -oz)
       c.drawImage(terrain, -13000, -11000, 24000, 20000)
-      c.fillStyle = '#a4ca3bd5'
+      // Evaluate the same colour ramp on both sides of every tile boundary.
+      const undergrowth = c.createRadialGradient(0, 0, 1650, 0, 0, 4100)
+      undergrowth.addColorStop(0, '#a4ca3bd5')
+      undergrowth.addColorStop(1, '#a4ca3b3d')
+      c.fillStyle = undergrowth
       c.fillRect(ox, oz, size, size)
       for (const [k, p] of data[2].sort(
         (a, b) => (b[0] === 3 ? -1 : b[0]) - (a[0] === 3 ? -1 : a[0])
       )) {
-        c.fillStyle = ['', '#398227f5', '#7bbb33f7', '#858077ed', '#c59c6055', '#c7ac6270'][k]
+        c.fillStyle = ['', '#398227f5', '#7bbb33f7', '#858077ed', '#c59c6055', '#be956544'][k]
         c.beginPath()
         path(c, p)
         c.fill()
@@ -339,11 +347,13 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
       c.lineCap = 'round'
       c.lineJoin = 'round'
       for (let pass = 0; pass < 3; pass++) {
-        for (const [, w, bridge, p] of data[0]) {
+        for (const [name, w, bridge, p] of data[0]) {
           if ((w < 4 && pass !== 1) || (pass === 2 && w < 7)) continue
           c.strokeStyle =
             pass === 0
-              ? '#eee3c6'
+              ? name === 'Autopista Guayana' && !bridge
+                ? '#8d8b53'
+                : '#eee3c6'
               : pass === 2
                 ? '#e7e2c6cd'
                 : w < 4
@@ -362,6 +372,7 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
       }
       c.setLineDash([])
       paintGrounds(c, ox, oz, size)
+      paintStreetscape(c, data, ox, oz, size, shell)
       c.fillStyle = c.createPattern(grain, 'repeat')
       c.fillRect(ox, oz, size, size)
       // Draw roof silhouettes and walls into the ground texture once for long shadows.
@@ -416,7 +427,7 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
           0.492
         )
         const palm = kind === 2
-        c.fillStyle = palm ? '#123629a3' : '#073528bc'
+        c.fillStyle = palm ? '#123629a3' : '#09332076'
         c.beginPath()
         c.ellipse(
           x + h * 0.37,
@@ -434,8 +445,8 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
       }
       // Chainage is measured from the start of the way. Changing tile
       // ownership cannot reset spacing along a curved avenue.
-      for (const [, w, bridge, p] of data[0]) {
-        if (w < 8 || bridge || w >= 18) continue
+      for (const [name, w, bridge, p] of data[0]) {
+        if (w < 8 || bridge || w >= 18 || name === 'Autopista Guayana') continue
         let next = 10
         for (let k = 2; k < p.length; k += 2) {
           const ax = p[k - 2],
@@ -470,6 +481,7 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
         const rd = roadAt(x, z, roads)
         if (rd.d < rd.w / 2 + (rd.w >= 8 ? 6 : 2.6)) continue
         const green = areas.some(([k, p]) => k === 1 && inside(x, z, p))
+        if (!green && random() > streetCanopy(x, z)) continue
         if (!green && rd.d > rd.w / 2 + 8 && random() < 0.26) continue
         if (areas.some(([k, p]) => (k === 2 || k === 3) && inside(x, z, p))) continue
         const v = random()
@@ -766,7 +778,7 @@ function aerialOverlay() {
         label(p)
     if (zoomLevel < 0.48) for (const p of districts) label(p)
     if (zoomLevel > 0.6)
-      for (const p of highlights) {
+      for (const p of [...highlights, ...extraDestinations.values()]) {
         const [name, x, z] = p
         if (
           !tours3D.some((t) => t.name === name) &&

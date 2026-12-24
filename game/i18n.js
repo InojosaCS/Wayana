@@ -382,16 +382,26 @@ function translate(root) {
   root.querySelectorAll('[aria-label]').forEach((b) => (b.ariaLabel = tr(b.ariaLabel)))
 }
 function languageLabel() {
-  const name = lang === 'es' ? 'English' : 'Español'
-  const code = lang === 'es' ? 'en' : 'es'
-  return `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M3 12h18"/></svg><span lang="${code}">${name}</span>`
+  const globe = `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M3 12h18"/></svg>`
+  return (
+    globe +
+    ['es', 'en']
+      .map((code) => {
+        const name = code === 'es' ? 'Español' : 'English'
+        return `<button class="languageSwitch" type="button" onclick="changeLanguage('${code}')" lang="${code}" aria-label="${name}" title="${name} (L)" aria-pressed="${code === lang}">${code.toUpperCase()}</button>`
+      })
+      .join('')
+  )
 }
-function changeLanguage() {
-  lang = lang === 'es' ? 'en' : 'es'
+function changeLanguage(next = lang === 'es' ? 'en' : 'es') {
+  if (next === lang) return
+  const refocus = $('lang').contains(document.activeElement)
+  lang = next
   try {
     localStorage.setItem('pzo.language', lang)
   } catch {}
   applyLanguage()
+  if (refocus) $('lang').querySelector('[aria-pressed=true]')?.focus({ preventScroll: true })
   lastPrompt = ''
   render()
   if (!$('mapDetail').hidden) renderPoint(waypoint(), destination)
@@ -402,7 +412,7 @@ function changeLanguage() {
     refreshDialog()
     if (expanded) popup.querySelector('details')?.setAttribute('open', '')
     popup.scrollTop = scroll
-    popup.querySelector('.languageSwitch')?.focus({ preventScroll: true })
+    popup.querySelector('.languageSwitch[aria-pressed=true]')?.focus({ preventScroll: true })
   }
 }
 const fixedLabels = []
@@ -414,6 +424,7 @@ for (let id of ['radar', 'touch', 'atlas', 'views']) {
 function applyLanguage() {
   document.documentElement.lang = lang
   $('lang').innerHTML = languageLabel()
+  $('lang').ariaLabel = lang === 'es' ? 'Idioma' : 'Language'
   $('lang').title = lang === 'es' ? 'Cambiar a inglés (L)' : 'Switch to Spanish (L)'
   for (let [node, label] of fixedLabels) node.nodeValue = tr(label)
   $('hud').querySelector('.gear').ariaLabel = tr('Settings')

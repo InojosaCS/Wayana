@@ -1,57 +1,125 @@
 // Map and street cameras share the same landmarks. The numeric key is a
 // stable share URL, independent of translations and search ranking.
 // key, block (when the site owns a facade), eye x/z, aim x/z, walking pitch.
+const extraDestinations = new Map([
+  [113, ['Sala de Arte Sidor', -102, 302, 'building']],
+  [114, ['Rosa Bela Hotel & Convention Center', -5090, 2138, 'building']],
+  [140, ['C.C. Doña Delia', 1926, -2075, 'building']],
+  [142, ['C.C. Gran Sabana', -6042, 2891, 'building']],
+  [143, ['Edificio Aloha', 1507, -2261, 'building']],
+  [144, ['Edificio Amaral', 1145, -1848, 'building']],
+  [145, ['Edificio Banvenez', 1675, -2052, 'building']],
+  [146, ['Edificio Budapest', 1566, -1642, 'building']],
+  [147, ['Edificio Coronado Plaza', 1411, -2482, 'building']],
+  [149, ['Edificio General de Seguros', 1285, -1356, 'building']],
+  [151, ['Edificio Paris', 1532, -1274, 'building']],
+  [153, ['Edificio Yocoima', 1686, -2473, 'building']],
+  [156, ['Residencias Parque Caroní I', 1294, 1611, 'building']],
+  [159, ['Torre Royal', 1687, -2384, 'building']],
+
+  [111, ['Plaza de la Navidad', 502, -494, 'park']],
+])
 const streetViews = [
   [0, 0, 5694, -1564, 5646, -1544, 0.077], // Parque La Llovizna
   [2, 0, 3597, -1441, 3627, -1429, 0.051], // Parque Cachamay
-  [3, 0, 3014, 176, 2998, 186, 0.022], // Parque Loefling
-  [4, 24068, 6612, -1061, 6608, -1041, 0.092], // Ecomuseo del Caroní
-  [13, 0, -60, 34, -50, 54, 0.044], // Plaza del Hierro
+  [3, 0, 3014, 176, 2998, 186, 0.031], // Parque Loefling
+  [4, 24068, 6619.37, -1069.57, 6609.23, -1040.15, 0.095], // Ecomuseo del Caroní
+  [13, 0, -58, 31, -54, 47, 0.045], // Plaza del Hierro
   [14, 0, -824, 391, -844, 338, 0.02], // Plaza Monumental CVG
-  [15, 24964, 964, -2234, 991, -2254, 0.056], // Centro Cívico
-  [26, 0, -5022, 1883, -5078, 1868, 0.086], // Redoma La Piña (Bauxilum)
+  [15, 24964, 945.92, -2251.81, 974.44, -2258.61, 0.068], // Centro Cívico
+  [26, 0, -5017, 1885, -5078, 1868, 0.078], // Redoma La Piña (Bauxilum)
   [28, 0, 3513, -1839, 3714, -1843, 0.05], // CTE Cachamay
-  [29, 0, 2297, 1607, 2263, 1576, 0.112], // Centro Ítalo Venezolano
-  [37, 0, -1332, 478, -1346, 437, 0.1], // Orinokia Mall
+  [29, 0, 2294, 1605, 2268.8, 1573.8, 0.221], // Centro Ítalo Venezolano
+  [37, 0, -1331, 481, -1346, 437, 0.114], // Orinokia Mall
   [38, 25407, -369, 81, -331, 106, 0.113], // C.C. Ciudad Alta Vista I
   [39, 25408, -581, 355, -648, 318, 0.11], // C.C. Ciudad Alta Vista II
   [40, 0, 800, -953, 799, -963, 0.282], // C.C. Costa América
   [41, 25429, -825, -12, -793, 9, 0.216], // Ciudad Traki Alta Vista
   [42, 320, -4607, 3654, -4614, 3674, 0.13], // C.C. Plaza Atlántico Mall
-  [43, 24230, 725, 1086, 743, 1087, 0.104], // C.C. La Churuata
-  [44, 31, -41, -118, -14, -126, 0.093], // C.C. Mamy
+  [43, 24230, 727, 1082, 743, 1087, 0.136], // C.C. La Churuata
+  [44, 31, -41, -118, -17, -128, 0.179], // C.C. Mamy
   [45, 25614, 202, 302, 169, 282, 0.153], // C.C. Naraya
-  [46, 25624, 87, 263, 66, 248, 0.196], // C.C. Babilonia
-  [47, 24212, 1155, -2188, 1167, -2220, 0.149], // C.C. Caroní
-  [49, 25519, 1306, -1293, 1274, -1306, 0.193], // C.C. Torre Loreto
+  [46, 25624, 91, 266, 70, 252, 0.318], // C.C. Babilonia
+  [47, 24212, 1138, -2191, 1162, -2222, 0.233], // C.C. Caroní
+  [49, 25519, 1303, -1298, 1274, -1306, 0.269], // C.C. Torre Loreto
   [54, 24180, 1249, 793, 1271, 815, 0.061], // Central Santo Tomé III
-  [55, 0, -3018, 2292, -3018, 2274, 0.059], // Mercado de Unare
-  [62, 0, 1999, -112, 2011, -96, 0.34], // UCAB Guayana
-  [63, 24760, -14, 1810, 7, 1750, 0.094], // UNEXPO
-  [70, 24, 842, -139, 869, -94, 0.083], // Parroquia Catedral San Juan Pablo II
+  [55, 0, -3019, 2289, -3016, 2274, 0.026], // Mercado de Unare
+  [62, 0, 2003, -108, 2011, -96, 0.38], // UCAB Guayana
+  [63, 24760, 20.4, 1803, 13.24, 1753.98, 0.14], // UNEXPO
+  [70, 24, 794, -108, 869, -72, 0.069], // Parroquia Catedral San Juan Pablo II
   [75, 0, -700, 130, -798, 113, 0.196], // Hotel Plaza Merú
-  [76, 25102, 4557, -2182, 4577, -2170, 0.081], // Hotel Venetur Orinoco
-  [77, 24641, 974, -2181, 944, -2199, 0.105], // Hotel Rasil
-  [78, 24198, 2064, -2241, 2030, -2198, 0.223], // Hotel Embajador
-  [79, 25702, 151, 196, 175, 107, 0.186], // Torre Caura
-  [80, 25680, 328, 153, 410, 96, 0.188], // Torre Edelca
-  [82, 25752, -1325, 644, -1268, 562, 0.188], // Torre Bell
-  [85, 25729, -306, 401, -373, 379, 0.323], // Torre El Alférez
-  [87, 25439, -571, 47, -496, 60, 0.214], // Torre Empresarial Atlantis
+  [76, 25102, 4562.38, -2187.69, 4576.48, -2167.09, 0.089], // Hotel Venetur Orinoco
+  [77, 24641, 975.89, -2184.54, 953.14, -2196.1, 0.11], // Hotel Rasil
+  [78, 24198, 2059.83, -2248.06, 2034.54, -2204.72, 0.258], // Hotel Embajador
+  [79, 25702, 158, 200, 174, 109, 0.225], // Torre Caura
+  [80, 25680, 499, 157, 412, 107, 0.208], // Torre Edelca
+  [82, 25752, -1334, 499, -1268, 561, 0.254], // Torre Bell
+  [85, 25729, -271, 340, -374, 378, 0.252], // Torre El Alférez
+  [87, 25439, -547, 96, -496, 60, 0.283], // Torre Empresarial Atlantis
   [89, 71, -3250, 1088, -3259, 1059, 0.075], // Aeropuerto Internacional Manuel Carlos Piar
-  [90, 55, -1886, 893, -1875, 863, 0.061], // Terminal de Pasajeros de Puerto Ordaz
-  [93, 57, -678, 1222, -663, 1249, 0.106], // Hospital Uyapar
-  [95, 24913, 1730, -1425, 1760, -1474, 0.145], // Clínica Puerto Ordaz
-  [100, 27, 255, 143, 279, 68, 0.157], // Torre Maxys
-  [101, 25630, -164, 253, -120, 201, 0.204], // Torre Nekuima
-  [102, 25488, 31, -115, 76, -179, 0.237], // Torre Guayana
-  [104, 25422, -695, 103, -678, 148, 0.268], // Torre Belear
-  [105, 25728, -417, 263, -395, 334, 0.166], // Torre CEM
-  [106, 25625, 18, 112, 26, 163, 0.131], // Edificio Provincial
-  [107, 25440, -484, 148, -476, 90, 0.261], // Edificio Altamira
-  [108, 25441, -322, 93, -341, 33, 0.183], // Edificio Tamanaco I
-  [109, 43, 102, 379, 171, 418, 0.215], // Edificio Urimán II
-  [110, 28, 439, 239, 438, 167, 0.204], // Edificio Araguaney
+  [90, 55, -1900, 904, -1875, 863, 0.05], // Terminal de Pasajeros de Puerto Ordaz
+  [93, 57, -675.61, 1224.79, -670.56, 1241.37, 0.151], // Hospital Uyapar
+  [95, 24913, 1711.1, -1430.72, 1749.5, -1469.87, 0.13], // Clínica Puerto Ordaz
+  [100, 27, 256, 155, 279, 68, 0.251], // Torre Maxys
+  [101, 25630, -169, 250, -120, 201, 0.242], // Torre Nekuima
+  [102, 25488, 28, -120, 79, -181, 0.284], // Torre Guayana
+  [104, 25422, -663, 196, -679, 151, 0.325], // Torre Belear
+  [105, 25728, -438, 279, -402, 342, 0.177], // Torre CEM
+  [106, 25625, 49, 114, 26, 163, 0.148], // Edificio Provincial
+  [107, 25440, -488, 157, -476, 90, 0.246], // Edificio Altamira
+  [108, 25441, -322, 93, -341, 33, 0.223], // Edificio Tamanaco I
+  [109, 43, 142, 339, 171, 418, 0.257], // Edificio Urimán II
+  [110, 28, 432, 232, 438, 167, 0.271], // Edificio Araguaney
+  [111, 0, 501, -517, 502, -494, 0.27], // Plaza de la Navidad
+  [5, 0, 5918.9, -2051.62, 5909, -2081, 0.03], // Teatro de Piedras
+  [24, 0, -185.58, 251.32, -190, 239, 0.056], // Monumento de Las Grapas
+  [30, 0, 1422, -1915, 1390, -1894, 0.054], // Polideportivo de Ferrominera
+  [31, 0, -3631.9, 3094.1, -3631.08, 3088.3, 0.076], // Polideportivo Venalum
+  [34, 0, 3898, -2663, 3902, -2717, 0.018], // Club Náutico Caroní
+  [51, 24221, 543, -1262, 546, -1222, 0.146], // C.C. Chilemex
+  [56, 24588, 1509, -2481, 1520, -2472, 0.085], // Mercado de Puerto Ordaz
+  [58, 24334, 783.7, -955.2, 781.5, -950.8, 0.071], // Civeta Café
+  [61, 0, 2003, -399, 1965, -440, 0.1], // Colegio Loyola Gumilla
+  [67, 0, 456, 1497, 462, 1482, 0.089], // U.E. Colegio Loefling
+  [71, 24492, 1815, 1250, 1778, 1299, 0.191], // Parroquia Nuestra Señora de Coromoto
+  [83, 25727, -387, 231, -320, 282, 0.225], // Torre Colón
+  [84, 25460, 246, -225, 295, -190, 0.38], // Torre Movistar
+  [86, 24169, 1555, -1503, 1611, -1575, 0.209], // Torre Angi
+  [88, 25458, 185, -34, 148, -150, 0.221], // Torre Latina
+  [94, 24224, 1348, -2686, 1335.3, -2703, 0.081], // Hospital de Ferrominera
+  [96, 24808, 604, -829, 614, -839, 0.182], // Clínica Chilemex
+  [98, 25703, 349, -314, 372, -231, 0.153], // Sede de la CVG
+  [113, 32, -94, 326, -90.5, 310.8, 0.121], // Sala de Arte Sidor
+  [114, 564, -5047, 2189, -5073, 2151, 0.378], // Rosa Bela Hotel & Convention Center
+  [120, 23, 1052, 3, 1052, 101, 0.189], // Residencias Arivana Plaza
+  [121, 29, 206, 218, 201, 152, 0.278], // Residencias Monte Carmel
+  [122, 45, 751, 119, 780, 198, 0.178], // Residencias Arivana Suites
+  [123, 25421, -695, 219, -711, 159, 0.195], // Edificio Majo
+  [124, 25443, -430, 125, -412, 58, 0.23], // Edificio Tamanaco II
+  [125, 25459, 160, -243, 237, -179, 0.264], // Torre Continental
+  [126, 25499, -68, -487, 3, -417, 0.286], // Residencias Angostura
+  [127, 25620, 87, 269, 116, 218, 0.296], // Edificio Tibidabo
+  [128, 25621, 186, 249, 138, 209, 0.252], // Edificio Mimu
+  [129, 25629, -135, 285, -105, 232, 0.231], // Edificio Mediterráneo
+  [130, 25631, -33, 416, -3, 481, 0.233], // Edificio El Yagual
+  [131, 25634, 22, 392, 89, 448, 0.255], // Edificio Urimán I
+  [132, 25639, -386, 700, -379, 618, 0.248], // Edificio Camino Real
+  [133, 25726, -414, 289, -349, 294, 0.311], // Edificio Monterrey
+  [134, 25756, -778, 547, -895, 502, 0.247], // Parque Habitania
+  [135, 25760, -1371, 903, -1395, 868, 0.39], // Residencias Villa Verde
+  [136, 25761, -1404, 911, -1464, 861, 0.235], // Residencias Braga Park
+  [140, 24193, 1902, -2048, 1920, -2067, 0.272], // C.C. Doña Delia
+  [142, 477, -5963, 2810, -6001, 2848, 0.061], // C.C. Gran Sabana
+  [143, 24899, 1549, -2250, 1507, -2261, 0.135], // Edificio Aloha
+  [144, 24387, 1161, -1886, 1148.5, -1854.65, 0.241], // Edificio Amaral
+  [145, 24954, 1643, -2026, 1675, -2052, 0.109], // Edificio Banvenez
+  [146, 24586, 1602, -1674, 1566, -1642, 0.171], // Edificio Budapest
+  [147, 24393, 1383, -2420, 1406, -2472, 0.23], // Edificio Coronado Plaza
+  [149, 24300, 1245, -1343, 1279, -1348, 0.291], // Edificio General de Seguros
+  [151, 24186, 1491, -1302, 1521, -1283, 0.176], // Edificio Paris
+  [153, 24457, 1680, -2411, 1686, -2473, 0.132], // Edificio Yocoima
+  [156, 24172, 1343, 1582, 1294, 1611, 0.162], // Residencias Parque Caroní I
+  [159, 24202, 1652, -2355, 1687, -2384, 0.285], // Torre Royal
 ]
 const landmarkLinks = new Map()
 const landmarkPitch = new Map()
@@ -60,7 +128,8 @@ for (const [key, index, x, z, tx, tz, pitch] of streetViews) {
   const block = city.blocks[index]
   // Stop 0 frames the falls. Index 0 in the guide is the separate park entrance.
   const point =
-    key < 100 ? highlights[key === 0 ? 1 : key] : districtPoint(block, districtModels.get(block))
+    extraDestinations.get(key) ??
+    (key < 100 ? highlights[key === 0 ? 1 : key] : districtPoint(block, districtModels.get(block)))
   landmarkLinks.set('#pzo-' + key, point)
   landmarkPitch.set(point[0], pitch)
   approaches[point[0]] = [x, z, tx, tz]
@@ -71,6 +140,9 @@ approaches['Terminal de pasajeros'] = approaches['Terminal de Pasajeros de Puert
 // Exceptions where the area centroid or the district tour misses the entrance.
 // Center x/z, short-axis extent in metres, azimuth, and camera inclination.
 const landmarkFraming = new Map([
+  ['Club Náutico Caroní', [3897, -2607, 265, -1.91, 58]],
+
+  ['Plaza de la Navidad', [498, -392, 285, 0.08, 44]],
   ['Salto La Llovizna', [5646, -1544, 178, 1.966, 54]],
   ['Parque Cachamay', [3627, -1429, 160, -1.96, 51]],
   ['Plaza Monumental CVG', [-844, 345, 148, 0.345, 36]],
@@ -79,7 +151,7 @@ const landmarkFraming = new Map([
   ['C.C. Costa América', [799, -963, 141, 0.072, 53]],
   ['CTE Cachamay', [3714, -1843, 296, -1.05, 56]],
   ['UCAB Guayana', [2020, -91, 158, -2.48, 58]],
-  ['Centro Ítalo Venezolano', [2264, 1578, 165, 0.43, 53]],
+  ['Centro Ítalo Venezolano', [2248, 1639, 350, 0.2, 49]],
   ['Terminal de pasajeros', [-1878, 864, 163, -0.39, 54]],
 ])
 

@@ -2060,33 +2060,47 @@ article:has(.decision) .intro {
   }
 }
 
-/* The same control stays attached to the view switch in both modes. */
+/* Preserve the same target order on the map, on foot and in decision cards. */
 #views #lang,
-.dialogMeta .languageSwitch {
+.dialogMeta .languages {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 14px;
-  line-height: 1;
-  font-weight: 900;
+  background: #fff;
+  color: #183c5d;
+  padding: 3px 4px 3px 10px;
+  gap: 2px;
   border-radius: 24px;
   white-space: nowrap;
 }
 #views #lang {
-  background: #fff;
-  color: #183c5d;
-  padding: 0 13px;
-  height: 36px;
   position: absolute;
-  top: calc(100% + 9px);
   right: 0;
+  top: calc(100% + 8px);
   box-shadow: var(--lift);
 }
-#views #lang svg {
+#views #lang svg,
+.languages svg {
   display: block;
+  margin-right: 3px;
 }
-#views #lang:hover,
-.dialogMeta .languageSwitch:hover {
+#views #lang button,
+.dialogMeta .languageSwitch {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: 36px;
+  height: 33px;
+  border-radius: 18px;
+  font-size: 14px;
+  font-weight: 900;
+  color: #183c5d;
+}
+#views #lang button[aria-pressed='true'],
+.languages button[aria-pressed='true'] {
+  background: #183c5d;
+  color: white;
+}
+.languages button[aria-pressed='false']:hover {
   background: #dfeeff;
 }
 .dialogTitle {
@@ -2100,36 +2114,24 @@ article:has(.decision) .intro {
   gap: 7px;
   flex-wrap: wrap;
 }
-.dialogMeta .languageSwitch {
-  align-self: center;
-  padding: 8px 12px;
+.dialogMeta .languages {
   background: #e7eff8;
-  color: #164572;
 }
 @media (min-width: 1450px) {
   #views #lang {
     position: static;
     box-shadow: none;
     background: #e9f2fc;
-    height: 40px;
   }
 }
 @media (max-width: 540px) {
-  #views button:not(#lang) {
+  #views > button {
     padding: 0 8px;
   }
-  #views button:not(#lang) svg {
+  #views > button svg {
     display: none;
-  }
-  #views #lang {
-    font-size: 13px;
-    height: 34px;
   }
   .intro {
     gap: 8px;
-  }
-  .dialogMeta .languageSwitch {
-    padding: 7px 9px;
-    font-size: 13px;
   }
 }

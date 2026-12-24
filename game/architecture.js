@@ -120,6 +120,7 @@ for (const [block, model] of districtModels) {
   const existing = shopNames.findIndex(([name]) => name === model.name)
   model.sign = existing >= 0 ? existing : shopNames.push([model.name, 3]) - 1
 }
+const bahiaSign = shopNames.push(['Ferretería', 0]) - 1
 const signRows = Math.ceil(shopNames.length / 8)
 
 function uvQuad(batch, a, b, c, d, color, u, v, w, h) {
@@ -146,8 +147,15 @@ function plant(batch, x, z, h, palm = false, angle = 0, tint = 0xd6dfca) {
   }
 }
 function outdoorField(x, z) {
-  if (isPlayingSurface(x, z) || hyp((x - 2247) / 35, (z - 1743) / 34) < 1) return true
+  if (
+    facilitiesGround(x, z) ||
+    streetClearance(x, z) ||
+    isPlayingSurface(x, z) ||
+    hyp((x - 2247) / 35, (z - 1743) / 34) < 1
+  )
+    return true
   return (
+    hyp(x - 354, z + 285) < 28 ||
     hyp((x - 3714) / 116, (z + 1843) / 156) < 1 ||
     (x > 1870 && x < 2160 && z > -352 && z < -173) ||
     (Math.abs(x + 3018) < 9 && Math.abs(z - 2274) < 19) ||
@@ -157,6 +165,7 @@ function outdoorField(x, z) {
     (Math.abs(x + 3259) < 21 && Math.abs(z - 1065) < 12) ||
     (Math.abs(x - 5646) < 36 && Math.abs(z + 1544) < 47) ||
     (Math.abs(x - 3627) < 31 && Math.abs(z + 1429) < 37) ||
+    italoPaving(x, z) ||
     loyolaPaving(x, z)
   )
 }
@@ -167,6 +176,12 @@ function signatureBuilding(block) {
   return (
     hyp((x - 3714) / 115, (z + 1843) / 150) < 1 ||
     hyp(x - 1971, z + 446) < 9 ||
+    openPlazaObjects.has(block) ||
+    block === city.blocks[0] ||
+    // The Caroní I podium and unfinished cathedral have custom geometry.
+    block === city.blocks[24847] ||
+    block === city.blocks[24] ||
+    italoWings.has(block) ||
     loyolaWings.has(block) ||
     hyp(x + 798, z - 113) < 9
   )
@@ -206,6 +221,14 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
     }[front?.name] || height
   const district = districtModels.get(block)
   const site = facadeSites.get(block)
+  const unare = unareColours.get(block)
+  const warehouse =
+    mx < -3400 &&
+    !front &&
+    !site &&
+    !district &&
+    !retailByBlock.has(block) &&
+    cell(mx, mz)[2].some(([kind, ring]) => kind === 4 && inside(mx, mz, ring))
   const h = district
     ? street
       ? district.podium
@@ -238,8 +261,9 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
                 ? 0
                 : 2
   const tint = [0xf3e5d6, 0xe1ebee, 0xf8f5e8, 0xf5e1bf, 0xe1d8cb][seed % 5]
-  const roof =
-    h <= 7 && !commercial
+  const roof = unare
+    ? 0x969696
+    : h <= 7 && !commercial && !warehouse
       ? [0xe76534, 0xdd4c26, 0xf77c39, 0xed9163][seed % 4]
       : [0xf2e5cf, 0xfff1db, 0xc0d3dc, 0xf3dfc4][seed % 4]
   const ring = []
@@ -248,7 +272,13 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
   if (!district && !roofCache.has(block))
     roofCache.set(block, THREE.ShapeUtils.triangulateShape(ring.slice(), []))
   const pitched =
-    height <= 6.5 && !commercial && !school && ring.length === 4 && r - l < 29 && b - t < 29
+    height <= 6.5 &&
+    !warehouse &&
+    !commercial &&
+    !school &&
+    ring.length === 4 &&
+    r - l < 29 &&
+    b - t < 29
   if (!district && pitched) {
     const peak = [mx - ox, h + Math.min(3, (r - l) * 0.23), mz - oz]
     ring.forEach((p, i) => {
@@ -280,6 +310,14 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
     const at = (d, y, f = 0) => [a.x + ux * d - uz * f * side, y, a.y + uz * d + ux * f * side]
     const panel = (from, to, y1, y2, f, col) =>
       solid.quad(at(from, y1, f), at(to, y1, f), at(to, y2, f), at(from, y2, f), col)
+    if (unare) {
+      unareEdge(panel, len, h, unare, height / 3, street)
+      continue
+    }
+    if (warehouse) {
+      warehouseEdge(panel, len, h, seed, street)
+      continue
+    }
     const storefront =
       street &&
       len >= 6 &&

@@ -10,17 +10,17 @@ A single-player mayoral simulation set in Ciudad Guayana, Venezuela. Walk the st
 
 ## A tour of Puerto Ordaz
 
-[Visit 50 landmarks](docs/landmarks.md#places-and-references) with direct links and a photographic reference for each. Open [CTE Cachamay](https://inojosacs.github.io/puerto-ordaz-play/#pzo-28) from the air, walk up to [Orinokia](https://inojosacs.github.io/puerto-ordaz-play/#pzo-37) or see the blue library façade at [UCAB Guayana](https://inojosacs.github.io/puerto-ordaz-play/#pzo-62). The map and street cameras share the same exterior models. The geometry is approximate.
+[Visit 100 landmarks](docs/landmarks.md#places-and-references) with direct links and a photographic reference for each. Open [CTE Cachamay](https://inojosacs.github.io/puerto-ordaz-play/#pzo-28) from the air, walk up to [Orinokia](https://inojosacs.github.io/puerto-ordaz-play/#pzo-37) or see the blue library façade at [UCAB Guayana](https://inojosacs.github.io/puerto-ordaz-play/#pzo-62). The map and street cameras share the same exterior models. See the [scores and limitations](docs/landmarks.md#visual-review) for the selected views and [40 comparisons across seven sectors](docs/city-sample.md).
 
-| [Centro Ítalo Venezolano](https://inojosacs.github.io/puerto-ordaz-play/#pzo-29) | [Orinokia Mall](https://inojosacs.github.io/puerto-ordaz-play/#pzo-37) |
+| [Centro Ítalo Venezolano](https://inojosacs.github.io/puerto-ordaz-play/#pzo-29) | [Plaza de la Navidad](https://inojosacs.github.io/puerto-ordaz-play/#pzo-111) |
 | --- | --- |
-| ![The brick screens of the clubhouse](docs/images/italo-front.jpg) | ![Entrance canopy, taxi lane and parking](docs/images/orinokia-front.jpg) |
+| ![Deep overhang and fins above the club entrance](docs/images/italo-front.jpg) | ![Multicoloured blades above the playground](docs/images/navidad.jpg) |
 
 ## Alta Vista
 
 [How the 3D coverage was measured](docs/alta-vista.md) · [Building inventory](docs/alta-vista.csv)
 
-Search for **Torre Maxys**, **Torre Guayana** or **Residencias Grand Palms** and select **On foot** to see the building from the street. The map and driving view use 1,079 footprints across Alta Vista, including 216 recovered from a second inventory. A geometric check compares the rendered roofs with two local inventories. It found at least half of each reference outline covered for 492 of 498 OpenStreetMap buildings and 721 of 895 Microsoft detections.
+Search for **Torre Maxys**, **Torre Guayana** or **Residencias Grand Palms** and select **On foot** to see the building from the street. The map and driving view use 1,079 footprints across Alta Vista, including 216 recovered from a second inventory. A geometric check compares the rendered roofs with two local inventories. It found at least half of each reference outline covered for 489 of 498 OpenStreetMap buildings and 718 of 895 Microsoft detections. The counts include four open-air features that have no roof in the scene.
 
 | Alta Vista Norte | Torre Maxys |
 | --- | --- |
@@ -28,7 +28,7 @@ Search for **Torre Maxys**, **Torre Guayana** or **Residencias Grand Palms** and
 
 ## Five minutes to election night
 
-The game opens in Spanish above Alta Vista. Select **English** or press **L** to switch languages from the map, street or a decision card. Explore for as long as you want. **Jugar → Empezar** starts a five-minute clock that keeps running across tab changes and reloads.
+The game opens in Spanish above Alta Vista. Select **EN** or press **L** to switch languages from the map, street or a decision card. Explore for as long as you want. **Jugar → Empezar** starts a five-minute clock that keeps running across tab changes and reloads.
 
 Each of 16 rounds has two cards. Answer a protest, campaign challenge or contract offer, then decide how to spend the municipal budget. Tap a choice, swipe **← ↑ →**, or use **1 / 2 / 3**. The next card shows what happened. **Historial** keeps the details. Public works and campaign visits are optional. At 50% corruption risk, the next political event becomes an audit.
 
@@ -64,20 +64,21 @@ The game exports these views directly from the renderer. Five local photographs 
 | Enter or exit, call car, brake | **E**, **R**, **Space** |
 | Look around, switch street camera | Drag to look. **V** switches between third person and eye level on foot, or between chase and hood views in a car |
 | Issues, City Hall, politics, council vote | **I**, **B**, **P**, **F** |
-| Switch language | **L** or the globe button |\n| Help, settings | **H**, **Esc** on the street |
+| Switch language | **L** or **ES / EN** |
+| Help, settings | **H**, **Esc** on the street |
 | Export a JPEG, show render counters | **G**, **F3** |
 
-The globe button switches between English and Spanish. The same decision stays open and its deadline keeps running. Saves stay in browser storage. A downloaded copy and a server address can have separate saves. Gameplay runs offline.
+Use **ES / EN** on the map, on foot, while driving or in an open dialog. The browser remembers your preference. The same decision stays open and its deadline keeps running. Saves stay in browser storage. A downloaded copy and a server address can have separate saves. Gameplay runs offline.
 
 On macOS the optional preview ZIP includes a launcher for the original address. Extract it, keep the three files together and open **Play-Puerto-Ordaz.command** with Python 3 installed. The first successful load caches the build in that browser when service workers are available. Use the HTML directly for a first launch without a server.
 
 ## Engineering
 
-The client renders two views of a shared metric grid containing **9,451 road paths, 33,892 building footprints and 2,842 named places**. Three.js draws the street and aerial scenes on one WebGL context. Canvas draws labels, ground textures and the street GPS. Python prepares the geographic data and builds a single portable HTML file. The simulation runs locally without an account or API key.
+The client renders two views of a shared metric grid containing **9,451 road paths, 55,549 building footprints and 2,842 named places**. Three.js draws the street and aerial scenes on one WebGL context. Canvas draws labels, ground textures and the street GPS. Python prepares the geographic data and builds a single portable HTML file. The simulation runs locally without an account or API key.
 
 [Moving traffic](game/avenues.js) uses shared geometry and distance-based detail. At Plaza Monumental CVG the second level of detail cut a sampled frame from 118,000 to 75,000 triangles at the cost of two draw calls. [See the measurements, limits and test setup](docs/architecture.md#street-rendering-in-v06).
 
-[The v0.12 driving comparison](docs/landmarks.md#driving-comparison) recorded two extra median draw calls and 2,554 more median triangles on a 114 m route through Alta Vista. Both versions reached the 120 Hz display limit on the test Mac. The [earlier 800 m route](docs/architecture.md#driving-alta-vista-in-v08) uses different display conditions.
+[The v0.13 driving comparison](docs/landmarks.md#driving-comparison) recorded the same 71 median draw calls and 1,696 fewer median triangles on a 114 m route through Alta Vista. Both releases reached the 120 Hz display limit on the test Mac. The [earlier 800 m route](docs/architecture.md#driving-alta-vista-in-v08) uses different display conditions.
 
 ![The approach from the driver's seat](docs/images/hood.jpg)
 

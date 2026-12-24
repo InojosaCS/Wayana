@@ -20,6 +20,12 @@ def load(name):
 
 def rendered():
     mesh = json.loads(subprocess.check_output(["node", "tools/measure-buildings.cjs"]))
+    # Retain the full reference denominator, including the tree and plaza.
+    # Require an explicit audit if the set of expected roof meshes changes.
+    with open("docs/alta-vista.csv") as catalog:
+        records = {r["block"] for r in csv.DictReader(catalog)}
+    if records - mesh.keys() != {"48", "49", "50", "31216"} or mesh.keys() - records:
+        raise ValueError("Unexpected roof inventory change")
     polygons = {}
     for n, (ring, tris) in mesh.items():
         g = sh.union_all(

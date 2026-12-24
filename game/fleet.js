@@ -8,52 +8,122 @@ const bodyTypes = [
 function fleetType(seed) {
   return [0, 1, 0, 2, 0, 1, 0, 1, 0, 2, 0][Math.abs(seed) % 11]
 }
-// Fictional registrations only. The same car keeps its code when
-// visibility changes or the parking instancer sorts its visible slots.
+// Seven fictional characters. Numbers remain stable when an instance leaves
+// the view or switches level of detail. Reserve the last atlas row for cargo.
 function plateNumber(id) {
-  const serial = String((Math.abs(id) * 157 + 108) % 1000).padStart(3, '0')
-  return 'PZ' + serial + 'AV'
+  const number = (Math.abs(id) * 157 + 628) % 1000
+  return 'P' + String(number).padStart(3, '0').slice(0, 2) + 'ZO' + (number % 10) + 'V'
 }
-function paintPlate(c, serial) {
-  c.fillStyle = '#fffdf4'
-  c.fillRect(0, 0, 384, 168)
-  c.strokeStyle = '#192531'
-  c.lineWidth = 9
-  c.strokeRect(3, 3, 378, 162)
-  for (const [i, hue] of ['#f9ce23', '#2367bb', '#db2934'].entries()) {
-    const y = 29 + 24 * i
-    c.beginPath()
-    c.moveTo(7, y)
-    c.bezierCurveTo(101, y + 72, 232, y - 42, 377, y + 12)
-    c.lineTo(377, y + 37)
-    c.bezierCurveTo(232, y - 17, 101, y + 97, 7, y + 25)
-    c.fillStyle = hue
-    c.fill()
+function plateCell(id, type) {
+  return type === 2 ? 56 + (Math.abs(id) % 8) : Math.abs(id) % 56
+}
+const plateWidth = 0.36,
+  plateHeight = 0.15
+// Canvas artwork is shared at startup. No plate or code from a real vehicle
+// is copied. The square in the corner is just a decorative stipple.
+function platePainter(canvas) {
+  const base = canvas.ownerDocument.createElement('canvas')
+  base.width = 768
+  base.height = 336
+  const p = base.getContext('2d')
+  p.scale(2, 2)
+  const rect = (x, y, w, h, r, fill) => {
+    p.beginPath()
+    p.roundRect(x, y, w, h, r)
+    p.fillStyle = fill
+    p.fill()
   }
-  c.textAlign = 'center'
-  c.fillStyle = '#163e75'
-  c.font = 'bold 20px Arial'
-  c.fillText('REPÚBLICA BOLIVARIANA DE VENEZUELA', 192, 26, 351)
-  c.font = '900 89px Arial'
-  c.lineWidth = 4
-  c.strokeStyle = '#ffffffd9'
-  c.strokeText(serial, 192, 122, 333)
-  c.fillStyle = '#10161e'
-  c.fillText(serial, 192, 122, 333)
-  c.font = 'bold 25px Arial'
-  c.fillText('BOLÍVAR', 192, 151)
+  rect(0, 0, 384, 168, 10, '#a4adb9')
+  rect(2, 2, 380, 164, 9, '#15161d')
+  rect(6, 6, 372, 156, 6, '#edf1f7')
+  p.clip()
+  for (const [i, hue] of ['#fff075', '#3275df', '#e83b44'].entries()) {
+    const y = 54 + 40 * i
+    p.fillStyle = hue
+    p.beginPath()
+    p.moveTo(0, y + 9)
+    p.bezierCurveTo(56, y + 5, 147, y - 34, 184, y - 9)
+    p.bezierCurveTo(216, y + 14, 279, y - 27, 384, y - 6)
+    p.lineTo(384, 168)
+    p.lineTo(0, 168)
+    p.fill()
+  }
+  for (let i = 0; i < 8; i++) {
+    const a = (i - 3.5) * 0.18
+    p.beginPath()
+    for (let j = 0; j < 10; j++) {
+      const t = (Math.PI * j) / 5 + a,
+        r = j % 2 ? 2.7 : 6.3
+      p.lineTo(192 + 110 * sin(a) + r * sin(t), 202 - 110 * cos(a) - r * cos(t))
+    }
+    p.fillStyle = '#f8f9fc'
+    p.fill()
+  }
+  const wash = p.createRadialGradient(0, 0, 0.43, 0, 0, 1)
+  wash.addColorStop(0, '#dde4ecbf')
+  wash.addColorStop(0.86, '#dfe7eeaa')
+  wash.addColorStop(1, '#ffffff00')
+  p.save()
+  p.translate(192, 79)
+  p.scale(211, 100)
+  p.fillStyle = wash
+  p.fillRect(-1, -1, 2, 2)
+  p.restore()
+  for (const x of [70, 288])
+    for (const y of [10, 147]) {
+      rect(x - 1, y - 1, 29, 9, 5, '#eef2f2')
+      rect(x, y, 27, 7, 4, '#1a1e29')
+      rect(x + 2, y + 3, 23, 3, 2, '#5b6574')
+    }
+  p.textAlign = 'center'
+  p.fillStyle = '#145db5'
+  p.font = 'bold 13px Arial'
+  p.fillText('REPÚBLICA BOLIVARIANA DE VENEZUELA', 192, 31, 323)
+  p.fillStyle = '#101018'
+  rect(333, 125, 28, 28, 1, '#eeeef1')
+  p.fillStyle = '#292539'
+  for (let i = 0; i < 13; i++)
+    for (let j = 0; j < 13; j++)
+      if ((i * 7 + j * 17 + i * j) % 11 < 6) p.fillRect(334 + i * 2, 126 + j * 2, 2, 2)
+  // Stretch the glyphs vertically into separate embossed cells so narrow
+  // digits and wide letters have the same advance on every platform.
+  return (c, code, cargo = false) => {
+    c.save()
+    c.drawImage(base, 0, 0, 384, 168)
+    c.fillStyle = '#171922'
+    c.textAlign = 'center'
+    c.font = '900 22px Arial'
+    c.fillText(cargo ? 'BARINAS' : 'BOLÍVAR', 192, 152, 90)
+    if (cargo) {
+      c.font = 'bold 19px Arial'
+      for (let i = 0; i < 5; i++) c.fillText('CARGA'[i], 21, 52 + i * 17, 16)
+    }
+    const start = cargo ? 34 : 16,
+      step = (366 - start) / 7
+    c.translate(start + step / 2, 117)
+    c.scale(1, 1.55)
+    c.font = '900 68px Arial'
+    for (const [i, ch] of [...code].entries()) {
+      c.fillStyle = '#fffefa'
+      c.fillText(ch, i * step + 1.1, 1.55, step * 0.8)
+      c.fillStyle = '#15171a'
+      c.fillText(ch, i * step, 0, step * 0.8)
+    }
+    c.restore()
+  }
 }
 function plateTexture(texture) {
-  return texture(384, 192, (c) => {
-    c.scale(1, 192 / 168)
-    paintPlate(c, plateNumber(0))
+  return texture(768, 336, (c) => {
+    c.scale(2, 2)
+    platePainter(c.canvas)(c, plateNumber(0))
   })
 }
 function fleetPlates(T, scene, texture) {
   const atlas = texture(1536, 768, (c) => {
+    const paintPlate = platePainter(c.canvas)
     for (let i = 0; i < 64; i++) {
       c.setTransform(0.5, 0, 0, 96 / 168, (i % 8) * 192, Math.floor(i / 8) * 96)
-      paintPlate(c, plateNumber(i + 1))
+      paintPlate(c, plateNumber(i + 1), i >= 56)
     }
   })
   const material = new T.MeshBasicMaterial({ map: atlas })
@@ -66,7 +136,7 @@ function fleetPlates(T, scene, texture) {
       )
   }
   return function createPool(capacity) {
-    const geo = new T.PlaneGeometry(0.3, 0.15)
+    const geo = new T.PlaneGeometry(plateWidth, plateHeight)
     const offset = new T.InstancedBufferAttribute(new Float32Array(capacity * 4), 2)
     geo.setAttribute('plateOffset', offset)
     const plates = new T.InstancedMesh(geo, material, capacity * 2)
@@ -82,7 +152,7 @@ function fleetPlates(T, scene, texture) {
         if (plates.count >= capacity * 2) return
         const depth = type === 3 ? 4.908 : bodyTypes[type].length / 2
         const height = type === 3 ? 0.92 : type === 2 ? 0.9 : 0.695
-        const cell = Math.abs(id) % 64
+        const cell = plateCell(id, type)
         for (const end of [-1, 1]) {
           const d = end * (depth + 0.061)
           pose

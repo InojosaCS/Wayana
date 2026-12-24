@@ -9,20 +9,38 @@ const siteHeights = {
   49: 18,
   54: 9,
   63: 15.8,
-  76: 18,
+  76: 9,
   77: 34,
   78: 31,
   89: 9.75,
   90: 5.6,
   93: 18,
   95: 24,
+  51: 14.4,
+  71: 9,
+  86: 41,
+  94: 6.8,
+  96: 39,
+  114: 37,
+  140: 19,
+  142: 8.9,
+  143: 13.5,
+  144: 19.8,
+  145: 11,
+  146: 18.8,
+  147: 29,
+  149: 20,
+  151: 15.5,
+  153: 19.5,
+  156: 22,
+  159: 25.6,
 }
 const shopArcades = new Set([38, 39, 41, 43, 44, 45, 46, 47, 49, 54, 100, 101, 105, 108])
 
 // Work in metres along one existing footprint edge. Glazing, brick and louvres
 // use the same UV convention and shader as the rest of the district. Recesses
 // and overhangs go in the tile's existing buffer, with no per-window objects.
-function drawElevation(id, mesh, at, width, base, top, levels, street) {
+function drawElevation(id, mesh, at, width, base, top, levels, street, nextWidth) {
   const h = top - base
   const chalk = 0xe4dfd4,
     shadow = 0x24303a,
@@ -80,8 +98,49 @@ function drawElevation(id, mesh, at, width, base, top, levels, street) {
     ribs(p, 0.34, c)
     cap(chalk)
   }
+  if (skylineTowers.has(id)) {
+    drawTower(id, {
+      mesh,
+      at,
+      width,
+      base,
+      top,
+      levels,
+      street,
+      nextWidth,
+      panel,
+      field,
+      ribbon,
+      shelf,
+      pier,
+      cap,
+    })
+    return
+  }
   if (width < 1.25 || h < 0.9) {
     field(id === 38 || id === 39 ? 0xa3634c : concrete)
+    return
+  }
+  if (easternProfiles.has(id)) {
+    drawProfile(id, {
+      mesh,
+      at,
+      width,
+      base,
+      top,
+      street,
+      panel,
+      field,
+      ribbon,
+      shelf,
+      pier,
+      ribs,
+      bands,
+      glass,
+      edges,
+      middle,
+      cap,
+    })
     return
   }
   switch (id) {
@@ -164,8 +223,14 @@ function drawElevation(id, mesh, at, width, base, top, levels, street) {
       break
     case 46:
       if (base >= 10) {
-        field(0x938475, 4)
-        ribs(5, 0.34, concrete)
+        bands(0x9d958a, 0x343738, 3, 0.61)
+        for (let j = 0; j < 3; j++) {
+          const y = base + (j * h) / 3
+          shelf(y + 0.11, 0.41, 1.57, 0xa49a8b)
+          if (street)
+            for (let n = 0; n < 3; n++) ribbon(y + 0.62 + n * 0.19, y + 0.69 + n * 0.19, steel, 1.62)
+        }
+        ribs(5, 0.62, concrete, 1.25)
         break
       }
       glass(0x487a90, 5)
@@ -179,134 +244,6 @@ function drawElevation(id, mesh, at, width, base, top, levels, street) {
       ribbon(base + 3, top, 0x958679, 0.055, 4, Math.ceil(width / 5))
       ribs(4, 0.47, concrete, 0.43)
       shelf(base + 2.9, 0.36, 0.61, concrete)
-      break
-    case 79: // Caura's separate stepped volumes share a chocolate brown skin.
-      if (top <= 11) {
-        bands(0xd2cfc4, 0x34414a, Math.ceil(h / 4.6))
-        break
-      }
-      field(0x846754, 1, Math.ceil(width / 3.1))
-      if (width > 7) {
-        edges(0.74, 0x705140, 0.46)
-        middle(0.33, 0x58463a, 0.27)
-      }
-      cap(0x665042)
-      break
-    case 80:
-      glass(0x263337)
-      ribs(width > 13 ? 5.8 : 2, 0.58, 0x837367, 0.66)
-      edges(0.78, 0x6e5e55, 0.72)
-      if (top > 34) ribbon(top - 2.8, top, 0xada79b, 0.78)
-      break
-    case 82: {
-      // Bell: full-height cobalt glazing cut by white asymmetric fins.
-      glass(0x163570, Math.max(1, Math.round(h / 1.7)))
-      edges(Math.min(1.64, width * 0.14), 0xf6f4ed, 0.46)
-      if (width > 9) {
-        pier(width * 0.31, width * 0.092, base, top, chalk, 0.52)
-        pier(width * 0.66, width * 0.19, base, top, 0xf4f1ea, 0.61)
-        panel(0.64 * width, 0.66 * width, base, top, 0x24437c, 0.64)
-      }
-      cap(chalk, 0.6)
-      break
-    }
-    case 85:
-      if (top < 13) {
-        bands(chalk, shadow, 2)
-        break
-      }
-      if (width < 5) {
-        field(0x9c7360)
-        break
-      }
-      field(0xb58a70, 1, Math.ceil(width / 3.3))
-      edges(width * 0.18, 0xe1c6a0, 0.64)
-      middle(width * 0.18, 0xdec59d, 0.43)
-      if (top >= 59) ribbon(top - 4, top, 0x805941, 0.78)
-      break
-    case 87:
-      if (top <= 11) {
-        bands(0xe5dfce, 0x367683, 2, 0.71)
-        break
-      }
-      field(0xe3dfd5)
-      panel(width * 0.37, width * 0.63, base, top, 0x2a3e5b, 0.07, 3, 2, levels)
-      if (width > 8)
-        for (let i = 1; i < levels; i++) {
-          const y = base + (i * h) / levels
-          for (const x of [0, width]) pier(x, 4, y, y + 0.23, chalk, 1.18)
-          panel(width * 0.34, width * 0.66, y, y + 0.47, 0xb0ada7, 0.28)
-        }
-      edges(0.48, 0xfaf6ec, 0.51)
-      break
-
-    case 100: // Maxys
-      bands(0xb46a58, 0x3d4d51, Math.max(1, Math.round(h / 4.1)), 0.38, 0.18)
-      edges(1.18, 0xbd7365, 0.38)
-      if (width > 20) middle(2.2, 0xa6584e, 0.41)
-      break
-    case 101: // Nekuima
-      field(0xe2ded1, 1, Math.ceil(width / 2.87))
-      edges(0.46, 0xc9bfb1, 0.41)
-      cap(chalk)
-      if (top <= 6) ribbon(top - 1.4, top, 0x9a4037, 0.28)
-      break
-    case 102: // Guayana
-      field(0x9c927c, 1)
-      if (width < 4) middle(width * 0.52, 0xbbad94, 0.22)
-      else {
-        ribs(4.7, 0.5, 0xc2b496, 0.42)
-        edges(0.43, 0xd2c4aa, 0.44)
-      }
-      if (top > 41) ribbon(top - 1.2, top, 0x544b43, 0.52)
-      break
-    case 104: // Belear
-      if (top <= 11.1) {
-        glass(0x627e98, 6)
-        cap(concrete)
-        break
-      }
-      bands(0xaaa39b, 0x313642, levels, 0.52, 0.45)
-      middle(Math.min(width * 0.2, 3.7), 0x657e9c, 0.62)
-      edges(0.45, chalk, 0.57)
-      break
-    case 105: // CEM
-      bands(0xd6cdc3, 0x42617b, levels, 0.61)
-      edges(0.93, 0xe3dacf, 0.65)
-      middle(0.21, 0x787474, 0.31)
-      break
-    case 106: // Provincial
-      glass(0x82a2a8, 9)
-      edges(0.36, 0xa69785, 0.35)
-      if (width < 6) middle(0.41, 0x343d3f, 0.48)
-      break
-    case 107: // Altamira
-      if (top <= 10) {
-        glass(0x316d69, 4)
-        break
-      }
-      field(0xf4e5cc, 1)
-      if (width > 6) {
-        middle(width * 0.17, 0x38867d, 0.25)
-        for (const k of [0.24, 0.76]) pier(width * k, 0.74, base, top, 0xfbedd6, 0.26)
-      }
-      edges(0.74, chalk, 0.28)
-      break
-    case 108: // Tamanaco
-      field(0xe6d9c4, 1)
-      middle(width * 0.24, 0xb99181, 0.19)
-      edges(0.43, 0xf0e4d0, 0.26)
-      if (top <= 9) midrise(0xe8dcd0, 0x373b45, 7, 2)
-      break
-    case 109: // Urimán
-      if (width < 3.4) field(0xd3c8b7)
-      else bands(0xbba592, 0x343538, levels, 0.51)
-      edges(0.23, 0xe0d6c5, 0.35)
-      break
-    case 110: // Araguaney
-      field(0xcfbe9d, 1, Math.round(width / 2.6))
-      if (width >= 6) ribs(4, 0.36, 0xe9dabc, 0.55)
-      cap(0x695844)
       break
     case 4:
       field(0x9c4239, 4, Math.ceil(width / 12))

@@ -28,6 +28,16 @@ for (const [i, match] of scripts.entries()) {
   const content = fs.readFileSync('game/' + name, 'utf8')
   assert.equal(match[1].trim(), content.replaceAll('</script', '<\\/script').trim(), name)
 }
+// Classic scripts share a realm but have separate declaration passes.
+// In particular a block function can leak a var into the next script.
+const globals = vm.createContext({})
+for (const [i, [, code]] of scripts.entries()) {
+  const path = expected[i][1]
+  if (path === 'engine.js') break
+  if (['map.js', 'infill.js', 'district-data.js', 'district.js', 'outskirts.js'].includes(path))
+    vm.runInContext(code, globals, { filename: path })
+}
+vm.runInContext(fs.readFileSync('game/engine.js', 'utf8'), globals, { filename: 'engine.js' })
 new vm.Script(scripts.map((m) => m[1]).join('\n;\n'))
 const images = [...html.matchAll(/data:image\/webp;base64,([A-Za-z0-9+/=]+)/g)]
 assert.equal(images.length, 1 + [...source.matchAll(/<img\b/g)].length)

@@ -304,7 +304,7 @@ function createWorld() {
   const parkingPlates = createPlates(64)
   const plateMat = new T.MeshBasicMaterial({ map: plateTexture(texture) })
   for (const end of [-1, 1]) {
-    const plate = new T.Mesh(new T.PlaneGeometry(0.3, 0.15), plateMat)
+    const plate = new T.Mesh(new T.PlaneGeometry(plateWidth, plateHeight), plateMat)
     plate.position.set(0, end > 0 ? 0.69 : 0.695, end * (bodyTypes[0].length / 2 + 0.052))
     if (end < 0) plate.rotation.y = Math.PI
     auto.add(plate)
@@ -539,6 +539,7 @@ function createWorld() {
       paintGrounds(c, x0, z0, tile)
       paintRepairs(c, x0, z0, data[0])
       paintParking(c, bays)
+      paintStreetscape(c, data, x0, z0, tile, d, signs)
       c.fillStyle = '#ffffff13'
       for (let k = 1; k < 2600; k++)
         c.fillRect(x0 + ((k * 3.38) % 160), z0 + ((k * k * 1.91) % 160), 0.28, 0.21)
@@ -558,7 +559,8 @@ function createWorld() {
           rd = roadAt(x, z, data[0])
         if (clearApproach(x, z) || outdoorField(x, z) || rd.d < rd.w / 2 + 1.7 || blocked(x, z, 0.5))
           continue
-        if (data[2].some(([k, p]) => k === 3 && inside(x, z, p))) continue
+        if (rd.name === 'Autopista Guayana' && rd.d < rd.w / 2 + 8) continue
+        if (data[2].some(([k, p]) => (k === 2 || k === 3 || k === 4) && inside(x, z, p))) continue
         let close = rd.d < rd.w / 2 + 7
         if (!close && rand() < (nearMall ? 0.77 : 0.61)) continue
 
@@ -568,7 +570,7 @@ function createWorld() {
           (Math.abs(x + 799) < 13 && z < 307 && z > 122)
         )
           continue
-        let tall = close && rand() > 0.25
+        let tall = close && rand() > (nearMall ? 0.36 : 0.8)
         if (tall) palm(x - x0, z - z0, 6 + rand() * 5)
         else tree(x - x0, z - z0)
         c.fillStyle = '#132d408c'
@@ -581,7 +583,7 @@ function createWorld() {
         c.fill()
       }
       for (let [name, width, bridge, p] of data[0]) {
-        if (width < 7) continue
+        if (width < 7 || name === 'Autopista Guayana') continue
         for (let a = 2; a < p.length; a += 2) {
           let dx = p[a] - p[a - 2],
             dz = p[a + 1] - p[a - 1],
@@ -597,6 +599,7 @@ function createWorld() {
               x >= x0 + tile ||
               z < z0 ||
               z >= z0 + tile ||
+              bahiaAccess(x, z) ||
               roadAt(x, z, data[0]).d < width * 0.49
             )
               continue
@@ -606,7 +609,7 @@ function createWorld() {
               streetFurniture(d, x - x0, z - z0, dx, dz, Math.round(m + length), false)
             let a1 = x - x0,
               b1 = z - z0
-            if (!bridge && width >= 8) {
+            if (!bridge && width >= 8 && (nearMall || width >= 10)) {
               let px = x - dz * 2,
                 pz = z + dx * 2
               if (
@@ -657,8 +660,11 @@ function createWorld() {
     root.add(ground)
     addStreetDetails(d, lanes, x0, z0, data[0])
     // Lane stripes are geometry, so they stay sharp up close without larger ground textures.
-    for (let [, width, , p, oneWay] of data[0]) {
+    for (let [name, width, , p, oneWay] of data[0]) {
       if (width < 7) continue
+      // Two lanes and paved shoulders per carriageway on Autopista Guayana.
+      const motorway = name === 'Autopista Guayana'
+      const edgeLine = motorway ? 3.82 : width / 2 - 0.39
       let offset = 0
       for (let a = 2; a < p.length; a += 2) {
         const x = p[a - 2] - x0,
@@ -671,7 +677,7 @@ function createWorld() {
         if (L > 16 && width < 18) {
           let [px, , pz] = vertex(L / 2, 0)
           if (px >= 0 && px < tile && pz >= 0 && pz < tile) {
-            for (let edge of [-width / 2 + 0.34, width / 2 - 0.45]) {
+            for (let edge of [-edgeLine - 0.05, edgeLine - 0.05]) {
               lanes.quad(
                 vertex(0.1, edge),
                 vertex(0.1, edge + 0.1),
@@ -680,7 +686,7 @@ function createWorld() {
                 0xd2c7a4
               )
             }
-            if (width >= 9 && L < 145) {
+            if (!motorway && width >= 9 && L < 145) {
               for (const side of [-1, 1]) {
                 const edge = side * (width * 0.5 + 0.074)
                 const edgePoint = (t, v, h) => {
@@ -713,7 +719,7 @@ function createWorld() {
           if (l >= h) continue
           let [u, , v] = vertex((l + h) * 0.5, 0)
           if (u < 0 || v < 0 || u >= tile || v >= tile) continue
-          if (oneWay && width >= 13)
+          if (oneWay && width >= 13 && !motorway)
             for (const e of [-width / 4, width / 4]) {
               lanes.quad(
                 vertex(l, e - 0.061),

@@ -15,11 +15,18 @@ const scripts = source.filter((_, i) =>
     'infill',
     'district-data',
     'district',
+    'outskirts',
     'streets',
+    'streetscape-data',
+    'streetscape',
     'grounds-data',
     'grounds',
     'loyola',
+    'italo',
+    'navidad',
+    'recreation',
     'parking',
+    'facilities',
     'places',
     'guide',
     'arrivals',
@@ -27,6 +34,9 @@ const scripts = source.filter((_, i) =>
     'landmark-models',
     'city-views',
     'facades',
+    'towers',
+    'profiles',
+    'frontages',
     'public-spaces',
     'buildings',
     'elevations',
@@ -46,6 +56,9 @@ function measure() {
   const empty = { tri() {}, quad() {}, pole() {}, finish() {} }
   for (const [i] of districtSites) {
     const b = city.blocks[i]
+    // No roof mesh for the tree or the open plaza. These footprints remain
+    // in the reference sets so absent roofs still lower measured coverage.
+    if (openPlazaObjects.has(b)) continue
     const roofs = []
     const sink = {
       ...empty,
@@ -63,20 +76,23 @@ function measure() {
     }
     data[i] = [b[2], roofs]
   }
-  // Include only the ground podium of the custom hotel, excluding secondary
-  // canopies. It has no procedural roof UVs and is drawn as a separate group.
+  // Only count the full podiums of the hotel and unfinished cathedral.
+  // Exclude small shades and galleries without hardcoding projected areas.
   createLandmarkModels(
     THREE,
     new THREE.Scene(),
     (group) => {
-      if (group.position.x !== -798 || group.position.z !== 113) return empty
+      const { x, z } = group.position
+      const deck =
+        x === -798 && z === 113 ? [hotel, 10.6] : x === 869 && z === -72 ? [24, 4.13] : null
+      if (!deck) return empty
       group.updateMatrix()
       return {
         ...empty,
         quad(...args) {
           const points = args.slice(0, 4)
-          if (points.every((p) => p[1] === 10.6)) {
-            data[hotel][1].push(
+          if (points.every((p) => p[1] === deck[1])) {
+            data[deck[0]][1].push(
               points.flatMap((p) => {
                 const v = new THREE.Vector3(...p).applyMatrix4(group.matrix)
                 return [v.x, v.z]

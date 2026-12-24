@@ -1,7 +1,7 @@
 source,id,sector,rendered_share,covered
 OSM,140413043,Alta Vista,1.0,1
 OSM,523734689,Alta Vista Sur,0.997457,1
-OSM,523734691,Alta Vista,0.99866,1
+OSM,523734691,Alta Vista,0.916651,1
 OSM,523744554,Alta Vista,1.0,1
 OSM,523744555,Alta Vista,1.0,1
 OSM,523761123,Alta Vista,1.0,1
@@ -25,9 +25,9 @@ OSM,524187086,Alta Vista Sur,0.999106,1
 OSM,524189706,Alta Vista Sur,0.999514,1
 OSM,524189711,Alta Vista Sur,1.0,1
 OSM,524189716,Alta Vista Sur,0.998986,1
-OSM,524198396,Alta Vista,0.963765,1
-OSM,524198397,Alta Vista,1.0,1
-OSM,524240703,Alta Vista,0.994946,1
+OSM,524198396,Alta Vista,0.0,0
+OSM,524198397,Alta Vista,0.0,0
+OSM,524240703,Alta Vista,0.0,0
 OSM,524400087,Alta Vista,0.999734,1
 OSM,524400088,Alta Vista,1.0,1
 OSM,524400474,Alta Vista,0.999998,1
@@ -690,7 +690,7 @@ Microsoft,189,Alta Vista Sur,0.994699,1
 Microsoft,190,Alta Vista Sur,1.0,1
 Microsoft,191,Alta Vista Norte (UD-228),0.468754,0
 Microsoft,192,Alta Vista Sur,1.0,1
-Microsoft,193,Alta Vista,0.904707,1
+Microsoft,193,Alta Vista,0.894808,1
 Microsoft,194,Alta Vista Norte (UD-269),1.0,1
 Microsoft,195,Alta Vista Sur,0.996149,1
 Microsoft,196,Alta Vista Norte (UD-269),0.964584,1
@@ -1122,7 +1122,7 @@ Microsoft,621,Alta Vista,0.882643,1
 Microsoft,622,Alta Vista Sur,1.0,1
 Microsoft,623,Alta Vista Sur,1.0,1
 Microsoft,624,Alta Vista Sur,0.956991,1
-Microsoft,625,Alta Vista,0.576972,1
+Microsoft,625,Alta Vista,0.0,0
 Microsoft,626,Alta Vista Sur,0.758344,1
 Microsoft,627,Alta Vista Sur,1.0,1
 Microsoft,628,Alta Vista Sur,0.970169,1
@@ -1208,7 +1208,7 @@ Microsoft,707,Alta Vista Sur,1.0,1
 Microsoft,708,Alta Vista Sur,1.0,1
 Microsoft,709,Alta Vista Sur,0.999999,1
 Microsoft,710,Alta Vista,0.64978,1
-Microsoft,711,Alta Vista,1.0,1
+Microsoft,711,Alta Vista,0.0,0
 Microsoft,712,Alta Vista Sur,1.0,1
 Microsoft,713,Alta Vista Sur,0.775808,1
 Microsoft,714,Alta Vista,0.0,0
@@ -1370,7 +1370,7 @@ Microsoft,869,Alta Vista Sur,0.7071,1
 Microsoft,870,Alta Vista Sur,0.998871,1
 Microsoft,871,Alta Vista Norte (UD-269),1.0,1
 Microsoft,872,Alta Vista,0.800373,1
-Microsoft,873,Alta Vista,0.505674,1
+Microsoft,873,Alta Vista,0.0,0
 Microsoft,874,Alta Vista,0.999998,1
 Microsoft,875,Alta Vista,0.978328,1
 Microsoft,876,Alta Vista Sur,1.0,1

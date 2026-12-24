@@ -261,6 +261,12 @@ function findPlaces(query) {
   const aliases = {
     ucab: 'ucab guayana',
     loyola: 'colegio loyola gumilla',
+    'plaza de los tubos': 'monumento de las grapas',
+    'plaza benvenuto barsanti': 'monumento de las grapas',
+    'plaza navidad': 'plaza de la navidad',
+    'plaza la navidad': 'plaza de la navidad',
+    'parque la navidad': 'plaza de la navidad',
+    'parque de la navidad': 'plaza de la navidad',
     'el italo': 'centro italo venezolano',
     'piscina del italo': 'piscinas del italo',
     'club italo': 'centro italo venezolano',
@@ -277,6 +283,7 @@ function findPlaces(query) {
     const entries = sites
       .map((p, i) => [p, i])
       .concat(
+        [...extraDestinations.values()].map((p) => [p, -2]),
         highlights.map((p) => [p, -2]),
         [
           [['Patio del Loyola', 2004, -437, 'school'], -2],

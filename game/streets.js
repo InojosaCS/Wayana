@@ -48,7 +48,17 @@ function index(item, p, kind, pad = 0) {
     }
 }
 city.roads.forEach((r) => index(r, r[3], 0, r[1] / 2 + 5))
-city.blocks.forEach((b) => index(b, b[2], 1, 1))
+// The automatic footprint layer classified the aluminum Christmas tree as a
+// house. The Ferrominera grandstand also has open space under its roof.
+// Keep source indices stable but use each object's custom collider.
+const treeFootprint = city.blocks.find((b) => b[2][0] === 531.7 && b[2][1] === -273.3)
+// Open paths at the CVG monument and the metal tree have no building roof.
+// Keep these records in the source inventory and out of the solid-wall grid.
+const openPlazaObjects = new Set([treeFootprint, city.blocks[48], city.blocks[49], city.blocks[50]])
+city.blocks.forEach((b) => {
+  if (openPlazaObjects.has(b) || b === city.blocks[0]) b.b = bounds(b[2])
+  else index(b, b[2], 1, 1)
+})
 city.areas.forEach((a) => index(a, a[1], 2))
 city.water.forEach((w) => index(w, w[0], 3))
 function cell(x, z) {
@@ -198,12 +208,12 @@ function arrivalRoad(x, z) {
   const roads = near(x, z, 1250)[0]
   const r = roadAt(x, z, roads, 5.4)
   if (!isFinite(r.d) || r.d > 1250) return null
-  if (!blocked(r.x, r.z, 1)) return r
+  if (!obstructed(r.x, r.z, 1)) return r
   // For a gate or a building crossing a road, walk out along the road in both directions.
   for (let offset = 3; offset < 90; offset += 3) {
     for (const sign of [-1, 1]) {
       const probe = roadAt(r.x + offset * sign * sin(r.a), r.z - offset * sign * cos(r.a), roads, 5.4)
-      if (probe.d < 5 && !blocked(probe.x, probe.z, 1)) return probe
+      if (probe.d < 5 && !obstructed(probe.x, probe.z, 1)) return probe
     }
   }
   return null
@@ -241,6 +251,10 @@ function obstructed(x, z, radius) {
   return (
     blocked(x, z, radius) ||
     loyolaBarrier(x, z, radius) ||
+    navidadBarrier(x, z, radius) ||
+    recreationBarrier(x, z, radius) ||
+    facilitiesBarrier(x, z, radius) ||
+    streetBarrier(x, z, radius) ||
     groundsBlock(x, z, radius) ||
     parkedAt(x, z, radius)
   )
@@ -329,7 +343,7 @@ function paint(c, items, s, real = false) {
       c.beginPath()
       path(c, p)
       if (pass === 0) {
-        c.strokeStyle = '#b9b4a3'
+        c.strokeStyle = n === 'Autopista Guayana' && !b ? '#8d8b53' : '#b9b4a3'
         c.lineWidth = w + 2.9
       }
       if (pass === 1) {

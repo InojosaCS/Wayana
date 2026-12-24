@@ -99,8 +99,8 @@ const approaches = {
   "Lagar's Restobar": [803, -950, 798, -966],
   'Civeta Café': [807, -957, 788, -947],
   'UCAB Guayana': [1989, -129, 2020, -91],
-  'Piscinas del Ítalo': [2215, 1748, 2262, 1755],
-  'Centro Ítalo Venezolano': [2250, 1618, 2262, 1573],
+  'Piscinas del Ítalo': [2244, 1731, 2214, 1753],
+  'Centro Ítalo Venezolano': [2294, 1605, 2268.8, 1573.8],
   'Plaza del Hierro': [-66, -39, 0, -105],
 }
 function visitOnFoot() {
@@ -445,10 +445,11 @@ function createLandmarkModels(T, parent, batch, solid, texture, board, shops, fo
     root.rotation.y = yaw
     const mesh = batch(root, solid)
     const slab = (x, z, w, d, base, h, col) => prism(mesh, x, z, w, d, base, base + h, col)
-    function arcade(span, depth, height, colour = steel) {
+    function arcade(span, depth, height, colour = steel, openCenter = false) {
       slab(0, depth / 2, span, depth, height, 0.22, colour)
       slab(0, depth, span, 0.21, height - 0.27, 0.4, colour)
       for (let j = -2; j <= 2; j++) {
+        if (!j && openCenter) continue
         const x = (j * (span - 1)) / 4
         for (const v of [-0.18, 0.18]) mesh.pole(x + v, 0, depth - 0.44, 0.088, height, colour)
         slab(x, depth / 2, 0.18, depth, height - 0.22, 0.24, colour)
@@ -476,7 +477,7 @@ function createLandmarkModels(T, parent, batch, solid, texture, board, shops, fo
     const { root, mesh, slab, arcade, planter } = frontage(x, z, yaw)
     slab(0, 2, 35, 4, 0, 0.085, 0xba9b81)
     for (let i = -17; i <= 17; i++) slab(i, 2, 0.018, 4, 0.085, 0.01, 0x876851)
-    arcade(34, 2.5, 3.34)
+    arcade(34, 2.5, 3.34, steel, label.startsWith('Civeta'))
     for (let j = -17; j < 17; j++) slab(j + 0.5, 1.17, 0.62, 2.7, 3.56, 0.09, cedar)
     for (let j = -16; j <= 16; j++) slab(j, 0.64, 0.12, 0.13, 4.45, 4.6, cedar)
     slab(0, 0.71, 16, 0.25, 5.37, 2.81, steel)
@@ -565,19 +566,6 @@ function createLandmarkModels(T, parent, batch, solid, texture, board, shops, fo
     }
     mesh.finish()
   }
-  {
-    const { root, mesh, slab, arcade, planter } = frontage(2265, 1573.2, -0.264)
-    arcade(32, 6.9, 4.4, white)
-    windows(root, 4, 7.5, 3.94, 1.4)
-    for (const [i, col] of [0x198959, white, 0xc13b36].entries()) {
-      slab((i - 1) * 10.6, 7, 10.6, 0.22, 4.11, 0.61, col)
-      mesh.pole(-19 + i * 2.6, 0, 9, 0.066, 9.7, steel)
-      slab(-18 + i * 2.6, 9, 2, 0.07, 8, 1.45, col)
-    }
-    board(root, 'Centro Ítalo Venezolano', 10.3, 6, 1.48, 0, 8.7, 1.24, '#185043')
-    for (const u of [-15, -6, 6, 15]) planter(u, 7.66)
-    mesh.finish()
-  }
   const rails = perimeterMaterial(T, texture)
   for (const site of Object.values(grounds)) {
     const fences = campus(0, 0)
@@ -588,6 +576,10 @@ function createLandmarkModels(T, parent, batch, solid, texture, board, shops, fo
   addLandmarkDetails({ T, campus, solid, batch, stage, board, bowl, districts })
   const builders = landmarkTools({ T, campus, batch, solid, districts, texture, foliage })
   buildPublicSpaces(builders)
+  buildNavidad(builders)
+  buildRecreation(builders)
+  buildFrontages(builders)
+  buildFacilities(builders)
   buildCityEntrances(builders)
   builders.finish()
   return [bowl, loyola, meru, ...districts]
@@ -679,62 +671,6 @@ function addLandmarkDetails({ T, campus, solid, batch, stage, board, bowl, distr
     prism(west, -123 - j * 0.64, 0, 0.65, 78, 0, 1.56 - j * 0.15, 0x9d9284, 0xe1d6be)
   west.finish()
   board(bowl, 'C T E    C A C H A M A Y', -114, 21, 0, -Math.PI / 2, 41, 3.75, '#1b4254')
-  // El Ítalo. The long pool runs obliquely to north. Terraces, a steel
-  // stair tower and two helical flumes sit beside the competition lanes.
-  const [, pool] = landmark(2232.2, 1743.2, 0.235)
-  for (let i = 0; i < 8; i++)
-    prism(pool, 14 + i * 0.81, 0, 0.83, 47, 0, 0.37 * (i + 1), 0xa25339, 0xd69262)
-  for (const x of [-10.8, 10.8]) for (const z of [-25.4, 25.4]) pool.pole(x, 0, z, 0.105, 4.5, metal)
-  for (let k = -4; k <= 4; k++) {
-    prism(pool, k * 2.12, -25.46, 0.55, 0.57, 0, 0.54, 0x2f6883, chalk)
-    prism(pool, k * 2.12, 25.46, 0.55, 0.57, 0, 0.54, 0x2f6883, chalk)
-  }
-  const [, slide] = landmark(2237.56, 1765.57, 0.235)
-  for (const x of [23, 27]) for (const z of [-12, -8]) slide.pole(x, 0, z, 0.155, 14, 0x32667b)
-  for (let j = 0; j < 5; j++) {
-    prism(slide, 25, -10, 4.4, 4.4, 2.6 * j, 2.6 * j + 0.2, metal)
-    for (let step = 0; step < 13; step++)
-      prism(
-        slide,
-        24 + 2 * (j % 2),
-        -10 + (step - 6) * 0.29 * (j % 2 ? -1 : 1),
-        1.82,
-        0.3,
-        2.6 * j + 0.2 * step,
-        2.6 * j + 0.2 * step + 0.18,
-        0x879392
-      )
-  }
-  prism(slide, 25, -10, 4.8, 4.8, 14, 14.28, 0xb55238)
-  for (const [h, r] of [
-    [13, 6],
-    [10.6, 4.86],
-  ]) {
-    const lip = (i, side, y) => [
-      25 + (r + side) * sin(i * 0.15),
-      h - ((h - 1.05) * i) / 104 + y,
-      -2 - (r + side) * cos(i * 0.15),
-    ]
-    for (let i = 0; i < 104; i++) {
-      slide.quad(
-        lip(i, -0.65, 0),
-        lip(i, 0.65, 0),
-        lip(i + 1, 0.65, 0),
-        lip(i + 1, -0.65, 0),
-        0x398ec0
-      )
-      for (const s of [-0.65, 0.65])
-        slide.quad(lip(i, s, 0), lip(i + 1, s, 0), lip(i + 1, s, 0.67), lip(i, s, 0.67), 0x8accda)
-      if (i % 18 === 0) {
-        const [x, y, z] = lip(i, 0, 0)
-        slide.pole(x, 0, z, 0.105, y, metal)
-      }
-    }
-  }
-  prism(slide, 22, 4, 10, 4.85, 0.05, 0.21, chalk)
-  prism(slide, 22, 4, 9.5, 4.35, 0.21, 0.26, 0x229cbe)
-  slide.finish()
-  pool.finish()
   // Red brick and blue glazing on the diagonal UCAB library elevation.
   const [library, wall] = landmark(2011, -96, 0.66)
   prism(wall, 0, 0, 28.4, 1.1, 0, 20.6, 0x953f2b)

@@ -24,7 +24,7 @@ const plazaWalks = [
 ]
 function localWays(p, roads, radius = 200) {
   const nearby = []
-  function add(w, points, walk, direction = 0) {
+  function add(w, points, walk, direction = 0, motorway = false) {
     let chainage = 0
     const seed = Math.abs(Math.round(points[0] * 137 + points[1] * 79))
     for (let i = 2; i < points.length; i += 2) {
@@ -46,6 +46,7 @@ function localWays(p, roads, radius = 200) {
           dz,
           w,
           walk,
+          motorway,
           direction,
           seed,
           chainage,
@@ -57,14 +58,25 @@ function localWays(p, roads, radius = 200) {
     }
   }
   for (const path of plazaWalks) add(0, path, true)
-  for (const [, width, , path, direction] of roads)
-    if (width >= 7 && width < 18) add(width, path, false, direction)
+  for (const [name, width, , path, direction] of roads)
+    if (width >= 7 && width < 18) add(width, path, false, direction, name === 'Autopista Guayana')
   return nearby.sort((a, b) => a.dist - b.dist)
 }
 function sampleFlow(way, time, pedestrian, sign, visit) {
   const { walk, w, seed, chainage, lo, hi, dx, dz, x, z } = way
+  if (pedestrian && way.motorway) return
   if (!pedestrian && (walk || (way.direction && sign !== way.direction))) return
-  const step = pedestrian ? (walk ? 10 : 15) : way.direction ? 22 : w >= 9 ? 32 : 42
+  const step = way.motorway
+    ? 52
+    : pedestrian
+      ? walk
+        ? 10
+        : 15
+      : way.direction
+        ? 22
+        : w >= 9
+          ? 32
+          : 42
   const speed = pedestrian ? 1.18 + (seed % 4) * 0.09 : 6.8 + (seed % 5) * 0.72
   const phase = sign * speed * time + (seed % step) + (sign === 1 ? step * 0.42 : 0) - chainage
   const verge = walk ? 0.49 : w * 0.5 + 1.44
@@ -73,7 +85,13 @@ function sampleFlow(way, time, pedestrian, sign, visit) {
       id = Math.abs(seed + k * 17 + (sign < 0 ? 11 : 0))
     const bus = !pedestrian && w >= 9 && id % 7 === 0
     const lane = way.direction && !bus && id % 2 ? -1 : 1
-    const laneDistance = way.direction && w >= 13 ? (id % 3 === 0 ? 0.375 : 0.125) : 0.23
+    const laneDistance = way.motorway
+      ? 1.88 / w
+      : way.direction && w >= 13
+        ? id % 3 === 0
+          ? 0.375
+          : 0.125
+        : 0.23
     const offset = sign * (pedestrian ? verge : w * laneDistance * lane)
     visit(x + dx * t - dz * offset, z + dz * t + dx * offset, -atan2(dx * sign, -dz * sign), id, bus)
   }

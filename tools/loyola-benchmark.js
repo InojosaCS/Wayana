@@ -42,7 +42,7 @@
         azimuth = yaw
         inclination = tilt
         zoomLevel = innerHeight / (2 * distance * Math.tan((17 * Math.PI) / 180))
-        for (let i = 0; i < 20; i++) if (scene3d.aerial.render()?.pending === false) break
+        for (let i = 0; i < 40; i++) if (scene3d.aerial.render()?.pending === false) break
       } else {
         const [x, y, z, tx, ty, tz, fov] = pose
         Object.assign(player, { x, z, a: Math.atan2(tx - x, z - tz) })

@@ -96,6 +96,8 @@ function parkingBays(area) {
       // Leave the hotel's porte-cochère and the market aisle open.
       if (Math.abs(x - 4574) < 19 && Math.abs(z + 2176) < 18) continue
       if (Math.abs(x + 3018) < 7 && Math.abs(z - 2274) < 17) continue
+      // The plaza and the flag court are paved but pedestrian only.
+      if (hyp(x + 844, z - 338) < 57 || hyp(x - 357, z + 276) < 37) continue
       if (nearEntrance(x, z, 5)) continue
       bays.push({
         x,

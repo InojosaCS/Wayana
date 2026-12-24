@@ -246,7 +246,17 @@ function drawDistrict(block, model, ox, oz, { solid, walls }, street) {
           h,
           z + a.y + d * dz + dx * f * winding,
         ]
-        drawElevation(site, solid, face, len, low, eaves, levels, street)
+        drawElevation(
+          site,
+          solid,
+          face,
+          len,
+          low,
+          eaves,
+          levels,
+          street,
+          ring[(i + 2) % ring.length].distanceTo(b)
+        )
         continue
       }
       if (len < 1.9 || eaves - low < 2.1) solid.quad(...corners, wall)

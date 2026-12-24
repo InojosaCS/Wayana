@@ -8,10 +8,16 @@ const scripts = [
   'infill',
   'district-data',
   'district',
+  'outskirts',
   'streets',
+  'streetscape-data',
+  'streetscape',
   'grounds-data',
   'grounds',
   'loyola',
+  'italo',
+  'navidad',
+  'recreation',
   'guide',
 ]
 const source = scripts.map((file) => fs.readFileSync('game/' + file + '.js', 'utf8')).join('\n')

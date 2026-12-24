@@ -8,11 +8,18 @@ const source = [
   'infill',
   'district-data',
   'district',
+  'outskirts',
   'streets',
+  'streetscape-data',
+  'streetscape',
   'grounds-data',
   'grounds',
   'loyola',
+  'italo',
+  'navidad',
+  'recreation',
   'parking',
+  'facilities',
   'places',
   'guide',
   'arrivals',
@@ -20,6 +27,9 @@ const source = [
   'landmark-models',
   'city-views',
   'facades',
+  'towers',
+  'profiles',
+  'frontages',
   'public-spaces',
   'buildings',
   'elevations',
@@ -163,6 +173,8 @@ function verify() {
     ['Lagar’s', "Lagar's Restobar"],
     ['civeta', 'Civeta Café'],
     ['universidad catolica andres bello', 'UCAB Guayana'],
+    ['parque la navidad', 'Plaza de la Navidad'],
+    ['plaza navidad', 'Plaza de la Navidad'],
     ['el italo', 'Centro Ítalo Venezolano'],
     ['club italo', 'Centro Ítalo Venezolano'],
     ['piscinas del italo', 'Piscinas del Ítalo'],
@@ -248,7 +260,10 @@ function verify() {
     const parking = arrivalRoad(point[1], point[2])
     assert(parking && !obstructed(parking.x, parking.z, 1), hash)
   }
-  console.log('50 linked pedestrian arrivals, camera bearings and road placements verified')
+  console.log(
+    landmarkLinks.size,
+    'linked pedestrian arrivals, camera bearings and road placements verified'
+  )
   console.log('100 destinations verified for search, landing, street access and return')
   console.log('Sim movement, view preference and invalid landings verified')
   console.log(

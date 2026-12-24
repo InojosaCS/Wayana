@@ -13,15 +13,46 @@ function buildCityEntrances({ site }) {
     for (const s of [-1, 1]) d.pole(s * 10.4, 0, 1.58, 0.08, 21.4, 0x777772)
   }
   {
-    const { box, label, d } = site(43, 743.7, 1088, -1.535)
+    const { box, label, d, windows, face, bar } = site(43, 743.7, 1088, -1.535)
     box(0, 1.1, 32, 2.4, 3.43, 4.38, 0xaba195)
     for (let i = -3; i <= 3; i++) d.pole(i * 5, 0, 1.96, 0.29, 3.55, 0xcebc95)
-    label('C.C. LA CHURUATA', 0, 3.92, 2.33, 7.8, 0.88, '#c3b6a6', '#483932')
+    box(0, 1.91, 30, 0.7, 4.37, 4.94, 0xbdbab4)
+    label('C.C. LA CHURUATA', 0, 4.24, 2.35, 7.8, 1.35, '#d3d3ce', '#5a3132')
+    for (let i = -4; i <= 4; i++) {
+      const x = i * 3.4
+      face(x, 2.23, 3.31, 4.98, 6.97, [0x4a464b, 0x47404c, 0x384452][(i + 6) % 3])
+      for (let j = 0; j < 5; j++) box(x - 1.7 + j * 0.68, 2.28, 0.061, 0.09, 4.93, 6.92, 0xc2c1b9)
+      for (const y of [5.1, 5.82, 6.71]) bar([x - 1.7, y, 2.29], [x + 1.7, y, 2.29], 0.034, 0xadb0ab)
+      box(x, 1.95, 3.32, 0.68, 6.96, 9.17, 0xbdbab4)
+      if (i % 2 === 0) box(x, 2.09, 0.46, 0.52, 9.22, 9.57, shadow)
+      box(x, 1.94, 0.16, 0.27, 3.21, 3.44, white)
+    }
+    windows(0.5, 1.72, 8.36, 0.11, 3.19, 0x282222, 4, 1)
+    box(-4, 1.83, 3, 0.94, 0, 0.86, 0x8e5b3c)
+    box(-4, 1.83, 3.3, 1.1, 0.86, 1.01, 0x473933)
+    box(6, 2.07, 4.6, 0.88, 0, 1.24, 0xceb488)
+    windows(6, 2.64, 4.33, 1.22, 2.6, shadow, 3, 1)
+    label('DELSUR', 6, 2.85, 2.74, 4.11, 0.66, '#bd7c28', '#37271c')
   }
   {
-    const { box, d, label } = site(44, -17.6, -129, -1.22)
+    const { box, d, label, windows, bar } = site(44, -17.6, -129, -1.22)
     box(0, 1.15, 17, 0.55, 4.33, 5.38, 0xf7e6cd)
     label('C. C.  M A M Y', 0, 4.86, 1.47, 10, 0.94, '#dccba7', '#503326')
+    for (let j = 0; j < 3; j++) {
+      const y = 3.42 * j
+      box(0, 2.38, 30, 1.34, y + 3.11, y + 3.42, 0xe8dba9)
+      if (j)
+        for (let n = 0; n < 4; n++)
+          bar([-15, y + n * 0.21 + 0.3, 3], [15, y + n * 0.21 + 0.3, 3], 0.048, metal)
+      for (let n = -2; n <= 2; n++) {
+        const x = n * 6
+        windows(x, 1.63, 5.7, y + 0.2, y + 2.94, 0x233040, 3, 1)
+        box(x - 2.98, 2.21, 0.32, 0.57, y, y + 3.24, 0xe8b437)
+      }
+    }
+    box(-3, 1.35, 25, 5, 10.71, 11.27, 0x25354b)
+    box(-3, 3.86, 25, 0.23, 11.2, 11.45, 0xe7b445)
+    label('C. C.   M A M Y', -5, 4.42, 3.16, 9.12, 1.53, '#e6e4d7', '#2e445d')
     for (let i = 0; i < 20; i++) {
       const f = i * 0.32
       box(6 - f, 2.41, 0.325, 1.67, 0, 3.47 - 0.17 * i, stone)
@@ -29,8 +60,27 @@ function buildCityEntrances({ site }) {
     }
   }
   {
-    const { box, windows, d } = site(47, 1166, -2232, 0.447)
-    box(0, -1, 27, 23, 8, 24, 0xe3d8b8)
+    const { box, windows, d, tree, flat } = site(47, 1166, -2232, -0.448)
+    box(0, -1, 27, 23, 8, 24, 0xd6d0b8)
+    for (let i = -2; i <= 2; i++) {
+      const x = i * 6
+      box(x, 15.04, 5.95, 1.2, 2.7, 4.8, 0xac674d)
+      windows(x, 15.71, 5.84, 4.83, 6.68, 0x385d69, 3, 1)
+      box(x, 15.41, 6, 2.15, 6.72, 7, 0xd8d9cd)
+    }
+    tree(10, 22.8, 9.5, true)
+    tree(15, 22.8, 11, true)
+    tree(-10.3, 22, 8.5)
+    box(-7, 22.69, 5.1, 0.62, 2.5, 2.75, 0x853733)
+    for (let i = 0; i < 6; i++) box(-7, 22.45, 4.18, 0.12, i * 0.14, 0.04 + i * 0.14, 0x6c6b69)
+    flat(0, 17, 48, 10, 0.091, 0xb9a993)
+    box(-7, 21, 4.2, 2.7, 0, 2.72, 0xa2a297)
+    box(-7, 21, 4.8, 3.26, 2.72, 2.98, 0x8b3935)
+    windows(-7, 22.37, 3.72, 0.78, 2.38, 0x48433a, 4, 1)
+    for (const x of [-15.5, 15.5]) {
+      d.pole(x, 0, 22, 0.19, 7, metal)
+      box(x, 22, 0.34, 0.34, 6.97, 7.24, 0xc89137)
+    }
     for (let i = 0; i < 6; i++) {
       const x = (i - 2.5) * 4.27
       box(x, 10.6, 2.17, 0.32, 8, 24, i % 2 ? 0xc18669 : 0xba785c)
@@ -77,6 +127,18 @@ function buildCityEntrances({ site }) {
     }
     for (let i = 0; i < 22; i++) box(8 - i * 0.29, 2.61, 0.3, 1.3, 0, 0.171 * (i + 1), 0xab9780)
     bar([8.1, 0.88, 3.3], [1.9, 4.51, 3.3], 0.08, metal)
+    for (let j = 0; j < 3; j++) {
+      const base = 3.34 + 3.53 * j
+      box(11.2, 2.67, 21.44, 3.32, base, base + 1.23, 0xb7a58c)
+      for (let k = -3; k < 4; k++) box(11.2 + 3 * k, 3.97, 0.21, 1.12, base, base + 3.54, stone)
+      for (let k = 0; k < 3; k++)
+        bar([0.5, base + 1.37 + k * 0.22, 4.25], [21.94, base + 1.37 + k * 0.22, 4.25], 0.042, metal)
+    }
+    d.pole(-1.1, 0, 9, 0.11, 10.2, stone)
+    for (const x of [-2.4, 0.2]) {
+      bar([-1.1, 9.42, 9], [x, 9.42, 9], 0.082, stone)
+      d.pole(x, 8.75, 9, 0.25, 0.56, white)
+    }
     for (let j = -2; j <= 2; j++) d.pole(j * 4.9 + 10.66, 0, 2.03, 0.14, 11.1, stone)
   }
   {
@@ -116,60 +178,85 @@ function buildCityEntrances({ site }) {
     band(12, 5, 2.38, 8.47, 0, 8.47, 0xd9ccb6)
   }
   {
-    const { box, bar, flat, d, label, windows } = site(55, -3018, 2274, 0)
-    flat(0, 0, 16, 32, 0.092, 0x675649)
-    for (let i = -7; i <= 7; i++) flat(0, i * 2, 16, 0.036, 0.094, 0x4a4039)
-    for (let k = -5; k <= 5; k++) flat(k * 1.4, 0, 0.025, 32, 0.095, 0x44362e)
-    for (let i = -4; i <= 4; i++) {
-      const z = i * 2.8
-      box(0, z, 8.2, 0.11, 4.46, 4.55, 0x386069)
-      box(0, z, 2.5, 0.16, 4.34, 4.46, 0xf8f3d4)
-      for (let j = -3; j <= 3; j++)
-        bar([j, 4.55, z], [j + 1, 6.25 - Math.abs(j) * 0.33, z], 0.046, 0x5a7e79)
-    }
+    const { box, bar, flat, d, label, face } = site(55, -3018, 2274, 0)
+    // Unare. A long double aisle under a sloping corrugated canopy. The
+    // shutters and display cases share the same bay spacing as the trusses.
+    flat(0, 0, 16, 32, 0.092, 0x6f6961)
+    for (let i = -7; i <= 7; i++) flat(0, i * 2, 16, 0.036, 0.098, 0x544d46)
+    for (let k = -5; k <= 5; k++) flat(k * 1.4, 0, 0.024, 32, 0.101, 0x5c504a)
     for (const s of [-1, 1]) {
-      box(5.3 * s, 0, 2, 29, 0.13, 2.2, 0x9eae4c)
-      box(5.3 * s, 0, 2.05, 29, 0.08, 0.63, 0xab4036)
+      d.quad([0, 5.61, -15.5], [s * 7, 4.23, -15.5], [s * 7, 4.23, 15.5], [0, 5.61, 15.5], 0x236361)
+      for (let j = 0; j < 64; j++) {
+        const x = j * 0.11 * s,
+          y = 5.58 - j * 0.0217
+        box(x, 0, 0.037, 31, y - 0.041, y + 0.014, 0x7b9d91)
+      }
+      for (let j = 0; j < 4; j++) {
+        const x = j * 2 * s,
+          y = 5.55 - j * 0.394
+        box(x, 0, 0.13, 31, y - 0.19, y, 0x386273)
+      }
+      box(s * 5.06, 0, 1.81, 30, 0.13, 1.94, 0x9ccb43)
+      box(s * 5.06, 0, 1.85, 30, 0.11, 0.55, 0xb94e3d)
       for (let i = -5; i <= 5; i++) {
         const z = i * 2.8
-        d.pole(4 * s, 0, z, 0.083, 5.37, 0x435b5c)
-        box(4.14 * s, z, 0.23, 2.56, 0.85, 1.02, 0x919089)
-        if (i % 3 === 1) box(s * 4.1, z, 0.25, 2.5, 1.02, 3.11, 0x817e71)
-        bar([s * 4, 4.3, z], [0, 6, z], 0.089, 0x405457)
-        bar([s * 4, 5.13, z], [0, 6.82, z], 0.077, 0x405457)
-        bar([s * 4, 4.3, z], [0, 6.82, z], 0.042, metal)
+        box(4.11 * s, z, 0.135, 0.131, 0, 4.81, 0x3d6175)
+        bar([s * 4.08, 4.61, z], [0, 5.4, z], 0.093, 0x314d60)
+        bar([s * 4.08, 3.61, z], [s * 2.3, 5, z], 0.053, metal)
+        box(s * 1.58, z, 0.58, 0.31, 4.83, 4.94, 0xffffda)
+      }
+    }
+    for (let i = -5; i <= 5; i++) {
+      const z = i * 2.8
+      if (i % 3 !== 0) {
+        box(-4.34, z, 0.42, 2.54, 0.12, 3.43, 0xb5b4a9)
+        for (let j = 0; j < 22; j++)
+          box(-4.107, z, 0.059, 2.53, 0.17 + j * 0.14, 0.204 + j * 0.14, 0x746f63)
+      } else {
+        box(-4.35, z, 0.48, 2.54, 0.18, 3.51, 0x23313b)
+        box(-3.91, z, 0.77, 2.38, 0.09, 1.13, 0x82614b, 0xd5b696)
+      }
+      box(-4.21, z, 0.45, 2.62, 3.31, 3.86, i % 2 ? 0xeeb35b : 0xac472b)
+    }
+    for (let k = 0; k < 6; k++) {
+      const z = 8.63 - k * 3.95
+      const x = 2.61
+      box(x, z, 3.6, 1.51, 0.14, 0.6, 0x8c928b, 0x91aaa2)
+      face(x, z + 0.773, 3.44, 0.23, 0.57, 0x5f786c)
+      box(x, z - 0.45, 3.58, 0.59, 0.56, 1.74, 0x6d7f7a)
+      for (let i = -5; i <= 5; i++) {
+        const u = x + i * 0.295
+        box(u, z, 0.24, 0.42, 0.6, 0.8 + 0.19 * sin(i * 4), k % 2 ? 0xd89959 : 0xaab7b3)
+        if (i % 2 === 0) box(u, z - 0.086, 0.099, 0.07, 1.32, 1.45, 0xffffff)
+      }
+      for (const w of [-1.75, -0.61, 0.61, 1.75])
+        bar([x + w, 0.61, z + 0.74], [x + w, 1.62, z + 0.29], 0.042, metal)
+      for (const offset of [-1, 0, 1]) {
+        const u = x + offset * 1.16
         d.quad(
-          [0, 6.87, z - 1.4],
-          [s * 6, 4.53, z - 1.4],
-          [s * 6, 4.53, z + 1.4],
-          [0, 6.87, z + 1.4],
-          0x447574
+          [u - 0.34, 0.67, z + 0.74],
+          [u - 0.27, 0.67, z + 0.74],
+          [u + 0.31, 1.6, z + 0.29],
+          [u + 0.24, 1.6, z + 0.29],
+          0xc0cece
         )
       }
+      box(x, z + 0.75, 3.59, 0.057, 0.58, 0.66, metal)
+      box(x, z + 0.26, 3.59, 0.11, 1.61, 1.73, 0xb9b9b5)
+      box(x, z, 3.61, 0.68, 1.71, 1.78, 0x526566)
     }
-    for (const z of [-10, -6, 1, 6]) {
-      for (let j = -3; j <= 3; j++) {
-        box(
-          2.7 + j * 0.31,
-          z + 0.11,
-          0.26,
-          0.5,
-          0.86,
-          1.14 + 0.13 * cos(j * 3),
-          [0xb92f12, 0xe2bf50, 0x669635][(j + 3) % 3]
-        )
-      }
-      box(2.71, z, 2.78, 1.1, 0.15, 0.86, 0x936040, 0xac7956)
-    }
-    box(2.8, 6, 2.72, 1.15, 0.1, 0.84, 0x737e84)
-    windows(2.8, 6.6, 2.54, 0.85, 1.32, 0x738b84, 4, 1)
-    label('MERCADO DE UNARE', 0, 4.77, 15.46, 6, 0.93, '#365353')
-    box(0, 15.35, 8, 0.16, 4.26, 5.33, 0x304c48)
+    box(0, -10, 11, 0.12, 2.77, 5.36, 0x467577)
+    label('MERCADO DE UNARE', 0, 3.73, -9.91, 8.24, 0.96, null)
+    box(0, 15.35, 9, 0.16, 4.26, 5.33, 0x304c48)
   }
   {
     // The library's curved blue bay is supported on a central ochre spine.
     const { d, box, face } = site(62, 2011, -96, -2.482)
     box(0, 0.32, 29, 0.97, 0, 21, 0x923b2c)
+    for (const s of [-1, 1]) {
+      box(s * 9.3, 1.08, 8.69, 1.45, 0, 21.2, 0x804234)
+      for (let i = 0; i < 4; i++) face(s * 12.8, 1.85, 1.09, i * 5 + 0.4, i * 5 + 3.2, 0xc8c9d5)
+    }
     for (const s of [-1, 1]) {
       face(s * 12.8, 1.74, 1.1, 0.4, 20.4, 0x708596)
       box(s * 14, 1.55, 0.84, 1.35, 0, 21.5, stone)
@@ -209,45 +296,166 @@ function buildCityEntrances({ site }) {
     box(0, 4.32, 0.45, 0.51, 0, 21, 0xb99751)
   }
   {
-    const { box, tree, d } = site(63, 12, 1752)
-    box(0, 1, 39, 5, 3.7, 4.09, 0xb1a691)
-    for (let i = -3; i <= 3; i++) d.pole(i * 5.8, 0, 3, 0.22, 3.75, stone)
-    for (const x of [-24, 20, 29]) tree(x, 18, 18)
-    for (let k = 0; k < 11; k++) box(-2, 5 + k * 0.33, 13, 0.47, 0, 1.24 - 0.11 * k, 0xafa795)
-  }
-  {
-    const { d, box, bar } = site(70, 869, -72, -2.38)
-    for (const s of [-1, 1]) {
-      for (let i = 0; i < 7; i++) {
-        const x = s * (6 + i * 3.29),
-          y = 18 - i * 1.08
-        box(x, 0.4, 3.25, 3.48, 7.9, y, i % 2 ? 0x96877c : 0x9b9087)
-        for (let k = -2; k <= 2; k++)
-          d.pole(x + k * 0.61, y, 0.82, 0.058, 3.1 + sin(k * 37 + i), 0x654633)
+    const { d, box, bar, flat, face, stoneSurface, scrub } = site(70, 869, -72, -2.38, 93)
+    // Coarse cast panels with separate concrete lifts, form ties and
+    // irregular drips beneath the top row of reinforcing bars.
+    function formwork(x, z, w, h, angle, tint) {
+      const point = (t, y) => [x + t * cos(angle), y, z + t * sin(angle)]
+      const L = -w / 2,
+        R = w / 2
+      uvQuad(
+        stoneSurface,
+        point(L, 4.14),
+        point(R, 4.14),
+        point(R, h),
+        point(L, h),
+        tint,
+        x * 0.21,
+        z * 0.63,
+        w * 0.25,
+        (h - 4.14) * 0.107
+      )
+      for (let j = 0; j < 4; j++) {
+        const y = 4.32 + (j * (h - 4.5)) / 4
+        bar(point(L, y), point(R, y), 0.022, 0x776454)
+        for (const t of [-w * 0.31, w * 0.31]) {
+          const p = point(t, y + 0.28)
+          d.pole(p[0], p[1], p[2], 0.055, 0.074, 0x594637)
+        }
       }
-      box(s * 10, 5, 8, 17, 8, 14.72, 0x8c7967)
-      for (let j = 0; j < 10; j++) d.pole(s * (6 + j * 0.8), 14.7, 13, 0.064, 2.28, 0x775043)
+      for (let j = 0; j < 11; j++) {
+        const a = L + (w * (j + 0.5)) / 11
+        const y = h - 0.25 - 0.81 * (1 + sin(x * 3 + j * 14.5))
+        const u = point(a, h),
+          v = point(a + 0.028, y)
+        const offset = (p) => [p[0] - 0.014 * sin(angle), p[1], p[2] + 0.014 * cos(angle)]
+        bar(offset(u), offset(v), 0.018 + 0.027 * (1 + sin(j + z)), j % 2 ? 0x937153 : 0x8b7766)
+      }
     }
-    for (let i = -10; i <= 10; i++) {
-      bar([i * 3, 0, 27], [i * 3, 2.73, 27], 0.043, metal)
-      bar([i * 3, 2.53, 27], [i * 3 + 3, 2.53, 27], 0.031, metal)
+    const cement = 0xa89382,
+      iron = 0x714831
+    // Unfinished cathedral, block 24. A low open podium and twin shear
+    // walls, with raw reinforcement extending above the poured concrete.
+    flat(0, 0, 58, 55, 0.12, 0xa58d75)
+    flat(0, 33, 60, 12, 0.104, 0xc3804c)
+    box(0, -2, 57, 55, 3.49, 4.13, 0x99806b, 0xb0a091)
+    box(0, 0, 55, 27, 0, 3.51, 0x3a3231)
+    for (let i = -6; i <= 6; i++) {
+      const x = i * 4.36
+      for (const z of [-27, -19, 17.5, 24.8]) box(x, z, 0.65, 0.58, 0.06, 3.67, cement)
+      box(x, 23, 0.63, 5, 0.15, 0.59, cement)
+      if (i % 3 === 0) box(x + 1.64, 23.51, 2.9, 1.98, 0.12, 3.5, 0xb29f86)
+    }
+    for (const s of [-1, 1]) {
+      for (let i = 0; i < 11; i++) {
+        const z = 21 - i * 4.24,
+          x = s * (15.6 - 0.19 * i),
+          h = 12.92 - i * 0.51
+        box(x, z, 1.54, 4.31, 4.12, h, i % 2 ? 0x978779 : 0x9f8c79)
+        box(x, z + 2.01, 1.81, 0.25, 4.11, h + 0.04, 0x8c7666)
+        formwork(x - 0.788 * s, z - 0.14, 3.94, h, -s * Math.PI * 0.5, i % 2 ? 0xb9af9e : 0xc8bbab)
+        for (let k = 0; k < 6; k++)
+          d.pole(x, h, z + 1.81 - k * 0.67, 0.048, 1.9 + 0.75 * sin(k * 37 + i), iron)
+        if (i % 2 === 0) box(x + s * 0.82, z, 0.091, 4.11, 6.66, 6.78, 0x7d7169)
+      }
+      for (let i = 0; i < 4; i++) {
+        const x = s * (13 + i * 2.51),
+          h = 11.4 + 0.54 * i
+        box(x, 22, 2.58, 1.56, 4.13, h, cement)
+        box(x - 1.23, 22.87, 0.14, 0.31, 4.13, h, 0x847563)
+        formwork(x, 22.81, 2.51, h, 0, i % 2 ? 0xd5c2a8 : 0xe4d3b9)
+        for (let j = 0; j < 6; j++)
+          d.pole(x + 1.08 - j * 0.41, h, 22.23, 0.043, 2 + 0.74 * cos(j * 6.2 + i), iron)
+      }
+    }
+    for (const [x, h, z] of [
+      [-40, 31, -40],
+      [-29, 39, -37],
+      [-23, 31, -43],
+      [-14, 27, -35],
+      [-6, 33, -44],
+    ]) {
+      for (const s of [-1, 1]) d.pole(x + s * 0.48, 0, z, 0.073, h, metal)
+      for (let j = 0; j < h - 1; j += 1.45)
+        bar([x - 0.48, j, z], [x + 0.48, j + 1.45, z], 0.039, metal)
+      for (const y of [h - 2, h - 4, h - 6]) {
+        box(x, z, 1.38, 0.61, y, y + 0.41, metal)
+        box(x - 0.42, z + 0.23, 0.33, 0.31, y - 0.59, y + 0.95, 0x706c67)
+      }
+      d.pole(x, h, z, 0.041, 1.94, metal)
+    }
+    for (let i = -12; i <= 12; i++) {
+      const x = i * 2.66
+      bar([x, 0, 38], [x, 2.48, 38], 0.047, metal)
+      bar([x, 2.48, 38], [x, 2.77, 38.37], 0.042, metal)
+      for (let j = 0; j < 6; j++)
+        for (const s of [-1, 1])
+          bar([x + 0.43 * j, 0.15, 38], [x + 0.43 * j + s * 1.94, 2.44, 38], 0.009, 0x714e37)
+    }
+    bar([-32, 2.41, 38], [32, 2.41, 38], 0.041, metal)
+    for (let i = -8; i <= 8; i++) {
+      const x = i * 3.83
+      box(x, 24.9, 0.23, 0.1, 3.5, 4.33, 0x725343)
+      bar([x, 4.13, 24.8], [x + 0.21, 5.09 + 0.29 * sin(i), 24.8], 0.032, iron)
+    }
+    for (const s of [-1, 1])
+      for (const h of [5.9, 8.1, 10.2]) box(s * 16.7, 22.8, 10, 0.18, h, h + 0.086, 0x897263)
+    box(23, 35, 12, 0.49, 0, 2.12, 0xaa543c)
+    face(22, 35.26, 9, 0.28, 0.33, 0xcf8167)
+    uvQuad(
+      stoneSurface,
+      [-28.5, 3.51, 25.52],
+      [28.5, 3.51, 25.52],
+      [28.5, 4.13, 25.52],
+      [-28.5, 4.13, 25.52],
+      0xc8b295,
+      0,
+      0,
+      11,
+      0.42
+    )
+    for (let i = 0; i < 45; i++) {
+      const x = 29.21 * sin(i * 7.43),
+        z = 38.7 + 2.31 * cos(i * 2.17)
+      scrub(x, z, 0.19 + 0.32 * (1 + cos(i * 28.21)), i % 3 === 0 ? 0x74663d : 0x977749)
+    }
+    for (let i = 0; i < 14; i++) {
+      const x = -30.21 + i * 4.44
+      box(x, 38, 0.17, 0.19, 0, 2.86, 0x6a4b34)
+      bar([x, 2.71, 38], [x + 0.14, 3.19, 38.48], 0.048, iron)
+    }
+    bar([-30.21, 3.14, 38.42], [27.66, 3.14, 38.42], 0.018, iron)
+    // Rust below the projecting bars and ties across the raw form joints.
+    for (const side of [-1, 1]) {
+      for (let j = 0; j < 28; j++) {
+        const x = side * (11.81 + j * 0.355)
+        const h = 11.38 + 0.54 * Math.floor(j / 7)
+        const y = h - 1.1 - 1.01 * sin(x * 52)
+        face(x, 22.879, 0.054 + 0.037 * cos(x * 19.2), y, h, 0x746153)
+        if (j % 3 === 0) bar([x, h, 22.69], [x + 0.24 * sin(j), h + 1.88, 22.69], 0.029, iron)
+      }
+      for (let y = 5.48; y < 10.8; y += 1.41) {
+        face(side * 16.9, 22.91, 10.22, y, y + 0.045, 0x8f7160)
+      }
+      for (let j = 0; j < 10; j++) {
+        const x = side * (16.46 - 0.19 * j),
+          z = 20 - j * 4.27,
+          h = 12.79 - j * 0.51
+        bar([x, 5.3, z], [x, h, z], 0.053, 0x7f6451)
+        bar([x, h, z], [x - 0.19 * side, h - 0.51, z - 4.27], 0.091, 0x695448)
+      }
+    }
+    for (let i = 0; i < 19; i++) {
+      const x = -28.3 + i * 3.14
+      d.tri(
+        [x, 0.11, 39.84],
+        [x + 1.79, 0.18, 32.41],
+        [x + 4.71, 0.12, 38.55 + 1.71 * sin(i * 8.44)],
+        i % 2 ? 0x9c734e : 0xbf885f
+      )
     }
   }
 
-  {
-    const { d, bar, box, windows } = site(15, 979, -2258.8, -0.462)
-    windows(0, 0.88, 46, 0.2, 2.9, 0x303332, 19, 1)
-    box(0, 2.02, 49, 4.3, 3.15, 3.49, 0xb2956c, 0xc9b798)
-    box(0, 4, 49, 0.19, 3.29, 3.88, 0xbca06f)
-    for (let i = -5; i <= 5; i++) {
-      d.pole(i * 4.6, 0.15, 3.86, 0.12, 6.69, 0xe2d1ad)
-      for (let n = 0; n < 12; n++)
-        bar([i * 4.6 + n * 0.34, 3.8, 4], [i * 4.6 + n * 0.34, 4.46, 4], 0.018, 0x726953)
-    }
-    box(0, 4, 50, 0.1, 4.47, 4.54, 0x736954)
-    box(0, 2, 50, 4.5, 6.85, 7.28, 0xe3d2ae)
-    for (let i = 0; i < 19; i++) box(-14 + i * 0.3, 5.55, 0.315, 2.8, 0, 0.18 * (i + 1), stone)
-  }
   {
     // CTE: tiered stair drums, perimeter fascia and exposed stair flights.
     const { d, band, box, bar, tree } = site(28, 3714, -1843, 0.026, 215)
@@ -289,23 +497,7 @@ function buildCityEntrances({ site }) {
     }
     for (let k = -8; k <= 8; k++) tree(-157, k * 12.8, 11 + cos(k * 2), true)
   }
-  {
-    const { d, box, windows, tree, flat } = site(29, 2265, 1573.2, -0.264)
-    flat(0, 15, 60, 29, 0.115, 0x9d4937)
-    box(0, -2, 51, 22, 8, 9.3, stone, 0xd6c7aa)
-    box(0, -2, 52, 24, 9.31, 14, 0x372c27)
-    windows(0, 10.05, 51.8, 9.6, 13.8, 0x46362c, 34, 2)
-    box(0, -2, 53, 24.5, 14, 14.37, 0xe5d2b0)
-    for (let i = -24; i <= 24; i++) box(i * 1.07, 10.22, 0.16, 0.64, 9.28, 14.2, 0xb99770)
-    box(-3, 9, 7.4, 3.6, 0.05, 8.22, 0xbba47b)
-    for (const side of [-1, 1]) {
-      box(side * 22, 4.34, 6.7, 9, 0, 5.8, 0xbc9d77)
-      for (const u of [16, 21]) d.pole(side * u, 0, 9.62, 0.2, 8.26, stone)
-      tree(side * 19, 12.2, 11, true)
-    }
-    box(6, 10.36, 13.4, 3.4, 3.7, 4.71, 0xedddbb)
-    for (let k = 0; k < 4; k++) box(6, 12.01 + k * 0.41, 12, 0.46, 0, 0.67 - k * 0.15, 0xe1ccb4)
-  }
+  buildItalo({ site })
   {
     const { box, d, bar, windows } = site(37, -1347.8, 433.85, 0.344)
     // Bay lines and wheel stops at the end of the approach aisle.
@@ -388,67 +580,6 @@ function buildCityEntrances({ site }) {
       for (let j = 0; j < 4; j++) box(s * 2.47, -14 - j * 1.32, 1.63, 1.1, 62.42, 63.61, metal)
     }
   }
-  {
-    const { d, box, windows, flat, tree } = site(76, 4583, -2158, -2.626)
-    flat(0, 13, 61, 26, 0.081, 0xcdb99f)
-    box(0, 4, 49, 9, 0, 9.43, 0xe3dfd5)
-    windows(0, 8.55, 43, 0.14, 4.24, 0x425055, 26, 2)
-    windows(12, 8.55, 18, 5.14, 8.5, 0x758180, 11, 3)
-    for (let j = -5; j <= 5; j++) box(j * 4.35, 8.72, 0.51, 0.5, 4.21, 9.64, 0xfffdf1)
-    for (let i = 0; i < 7; i++) box(13, 9.13, 19, 0.97, 5.21 + i * 0.46, 5.31 + i * 0.46, 0x978f83)
-    for (let i = -5; i <= 5; i++) box(i * 1.93, 16, 0.08, 11, 4.12, 4.29, 0x9c9889)
-    for (let i = -8; i <= 8; i++) box(i * 1.36, 21.81, 0.028, 0.05, 4.27, 5.57, 0xb2afa0)
-    for (const s of [-1, 1]) {
-      flat(s * 18, 21, 11, 12, 0.12, 0x6c9148)
-      flat(s * 12.46, 21, 0.29, 12, 0.139, 0xffbe35)
-      for (let j = 0; j < 7; j++) tree(s * (13.43 + sin(j) * 0.61), 17 + j * 1.46, 1.74)
-    }
-    box(0, 13.28, 24, 17, 4.27, 5.56, white)
-    box(0, 13.28, 24.6, 17.6, 5.56, 5.75, white)
-    for (const s of [-1, 1]) {
-      for (const z of [11, 19]) d.pole(s * 10, 0, z, 0.24, 4.3, white)
-      tree(s * 17, 17, 13, true)
-      tree(s * 23, 18, 10)
-    }
-  }
-  {
-    const { box, d, windows, band, flat, tree } = site(77, 944, -2199, 1.113)
-    const cream = 0xf6ecd3
-    flat(0, 13, 43, 25, 0.1, 0x99918c)
-    box(0, 1, 36, 3, 3.8, 33.85, cream)
-    windows(-2, 2.57, 5.9, 4.63, 33.73, 0x405165, 4, 16)
-    windows(-2, 2.6, 8, 0.22, 3.91, 0x28221e, 5, 1)
-    for (let i = 0; i < 8; i++) {
-      const y = 6.4 + i * 3.42
-      for (const x of [-16, -12, -8, 3, 8, 12, 16])
-        windows(x, 2.58, 1.88, y, y + 1.36, 0x474748, 2, 1)
-      for (const x of [5.4, -10]) {
-        box(x, 2.59, 1.43, 0.19, y - 0.98, y + 1.87, 0x908577)
-        box(x, 2.94, 1.19, 0.57, y - 0.94, y - 0.14, 0xc0b8ab)
-        box(x, 3.25, 0.63, 0.06, y - 0.82, y - 0.26, 0x82786f)
-      }
-    }
-    box(0, 5, 35.8, 8, 3.79, 4.94, cream)
-    for (const s of [-1, 1]) {
-      d.pole(s * 5.4, 0, 8.2, 0.27, 3.79, stone)
-      tree(s * 5, 12, 13, true)
-      for (let j = 0; j < 6; j++) tree(s * (3 + j * 0.54), 12 + sin(j), 1.47)
-      for (let j = 0; j < 5; j++) flat(s * (6 + j * 3.1), 17, 0.11, 5.2, 0.134, white)
-      band(s * 4.7, 12, 2.48, 0.11, 2.45, 0.52, 0x846444)
-      band(s * 4.7, 12, 2.44, 0.52, 0, 0.52, 0x456824)
-    }
-    band(0, 12.4, 3.22, 0.12, 3.26, 0.44, 0x89633f, 24)
-    band(0, 12.4, 3.21, 0.45, 0, 0.45, 0x327797, 24)
-    box(0, 10, 20, 0.33, 3.65, 4.92, cream)
-    box(0, 8.65, 20, 3.1, 3.73, 4.56, cream)
-  }
-  {
-    const { box, label, d } = site(78, 2035.7, -2204.5, 2.456)
-    for (let j = -5; j <= 5; j++) d.pole(j * 1.85, 30.41, 0.4, 0.048, 2.54, metal)
-    box(0, 0.41, 23, 0.11, 31.6, 31.72, metal)
-    label('hotel embajador', 0, 32, 0.68, 22, 2.67, null, '#aa2836')
-    box(0, 1.3, 15, 4.3, 3.21, 3.76, shadow)
-  }
   for (const [id, x, z, h] of [
     [79, 174, 123, 51],
     [80, 400, 120, 42],
@@ -487,8 +618,19 @@ function buildCityEntrances({ site }) {
     for (let i = -10; i <= 10; i++) flat(i * 5.35, 18.7, 0.12, 4.8, 0.072, 0xe9c453)
   }
   {
-    const { d, box, bar, flat, windows } = site(90, -1878, 864, -0.391)
+    const { d, box, bar, flat, windows, tree } = site(90, -1878, 864, -0.391)
     flat(0, 8, 63, 24, 0.014, 0x79716a)
+    flat(0, 22, 74, 14, 0.063, 0x6c6664)
+    flat(0, 32, 24, 11, 0.065, 0x77716e)
+    flat(-3, 26.21, 32, 11, 0.077, 0x726762)
+    windows(-9, 6.78, 43, 0.12, 4.1, 0x2c323b, 19, 1)
+    for (let k = -4; k < 3; k++) box(k * 5, 6.92, 0.36, 0.32, 0, 6.03, stone)
+    tree(-22, 16, 8.4, true)
+    tree(25, 21, 8.7)
+    for (let i = 0; i < 16; i++) {
+      const point = (j) => [3.8 * cos(j * 0.3927) - 3, 0.08, 1.48 * sin(j * 0.3927) + 28]
+      d.tri([-3, 0.08, 28], point(i), point(i + 1), 0x433f36)
+    }
     for (let i = -4; i <= 4; i++) flat(i * 6, 8, 0.09, 23, 0.017, 0x685f59)
     for (let i = -3; i <= 2; i++) flat(i * 10, 11, 0.13, 10, 0.019, 0xcbb56f)
     windows(-7, 1.2, 28, 0.22, 4.23, 0x33414c, 16, 2)
@@ -504,26 +646,5 @@ function buildCityEntrances({ site }) {
       d.pole(x - 5, 0, 8.82, 0.28, 6.42, stone)
       box(x - 5, 8.74, 0.63, 0.66, 0, 1.16, 0x344e7a)
     }
-  }
-  {
-    const { box, d, windows, label } = site(93, -663, 1249, -2.352)
-    box(0, 4.4, 24, 11.4, 3.5, 5.57, 0xf4f3ee)
-    box(0, 4.4, 24, 11.4, 0.075, 0.18, 0x716e68)
-    box(0, 7, 10, 4, 0.18, 0.194, 0x4f4840)
-    windows(0, 0.34, 13, 0.14, 3.47, 0x273645, 7, 1)
-    for (let j = -2; j <= 2; j++) {
-      d.pole(j * 5.12, 0, 8.87, 0.26, 3.56, 0xbeb9aa)
-      box(j * 5.12, 8.87, 0.86, 0.86, 0, 1.25, 0xada89a)
-    }
-    label('H O S P I T A L    U Y A P A R', 0, 4.48, 10.14, 15, 1.28, null, '#252228')
-  }
-  {
-    const { box, d, windows, flat } = site(95, 1760, -1475, -0.59)
-    flat(0, 22, 61, 13, 0.063, 0x8c7d73)
-    for (let i = -7; i <= 7; i++) flat(i * 3.25, 25, 0.1, 5, 0.071, 0xd1c7a6)
-    box(-9, 14, 37, 7.62, 0, 4.9, 0xafa99f)
-    windows(-9, 17.9, 35, 0.14, 3.71, 0x2f383e, 20, 1)
-    box(-9, 17.9, 39, 5.1, 3.82, 4.36, 0xb7b4ac)
-    for (let i = -3; i <= 3; i++) d.pole(-9 + i * 6, 0, 20, 0.12, 3.84, metal)
   }
 }

@@ -45,7 +45,7 @@ function modal(rebuild, kicker, title, body, avatar = -1) {
   stop()
   popup.innerHTML =
     clockBar() +
-    `<article><div class="intro">${avatar < 0 ? '' : portrait(avatar)}<div class="dialogTitle"><div class="dialogMeta"><small>${kicker}</small><button class="languageSwitch" onclick="changeLanguage()" aria-keyshortcuts="L">${languageLabel()}</button></div><h2 id="heading">${title}</h2></div><button data-act="close" aria-label="Close">${icon('close')}</button></div>${body}</article>`
+    `<article><div class="intro">${avatar < 0 ? '' : portrait(avatar)}<div class="dialogTitle"><div class="dialogMeta"><small>${kicker}</small><div class="languages" role="group" aria-label="${lang === 'es' ? 'Idioma' : 'Language'}" aria-keyshortcuts="L">${languageLabel()}</div></div><h2 id="heading">${title}</h2></div><button data-act="close" aria-label="Close">${icon('close')}</button></div>${body}</article>`
   translate(popup)
   if (!popup.open) popup.showModal()
   popup.scrollTop = 0

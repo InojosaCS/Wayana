@@ -16,9 +16,13 @@ The [district profiles](game/district-data.js), the projected boundaries and bot
 
 ## Additional building outlines
 
+[Street details](game/streetscape-data.js) belong to the same ODbL database. © OpenStreetMap contributors. The importer estimates the orientation of 15 ball fields, retains 58 railway traces, infers 1,010 industrial frontage segments and reads building part colours and heights for 34 apartment blocks in Unare. The inferred segments and placements are approximate.
+
 The [supplementary layer](game/infill.js) uses [Microsoft Global ML Building Footprints](https://github.com/microsoft/GlobalMLBuildingFootprints), [CDLA Permissive 2.0](game/CDLA.txt). The agreement is embedded in the offline file. The source is [Venezuela quadkey 032320310](https://bfppub.z5.web.core.windows.net/2026-11-12/global-buildings.geojsonl/RegionName=Venezuela/quadkey=032320310/part-00096-4b4e6876-7466-49a9-940f-834dab87ccde.c000.csv.gz) from the 2026-11-12 export. Its compressed SHA-256 digest is `d159b070e3ea7cec93b5d9a838d1094e3d0a81b74080ebe147201bc688ef90ff`.
 
 [The import](tools/infill.py) limits the new geometry to 7.25 × 5.04 km around the central districts, reprojects and simplifies the polygons, and excludes overlaps with existing outlines, roads, water, parks, lots and selected campus grounds. Larger detections take precedence over intersecting smaller ones. It encodes closed rings using decimetre offsets. The 7,804 retained polygons bring the total to 33,676. The detections can include garages, sheds or false positives. Heights in this layer are area-based estimates of 4, 6 or 8 metres. The game uses the same polygons for collisions, street geometry and aerial selection.
+
+[Western and southern districts](game/outskirts.js) use 21,657 additional detections from the same Microsoft tile under CDLA Permissive 2.0. [The second pass](tools/outskirts.py) excludes conflicts, simplifies outlines and stores half-metre deltas with estimated heights of 4, 6, 8 or 10 m. It brings the total after district corrections to 55,549 records. Keep the load order stable as landmark references depend on earlier indices.
 
 Save the linked tile as `../pzo.geojsonl.gz` and run `python3 tools/infill.py ../pzo.geojsonl.gz` from the repository after any change to `game/map.js`. With Shapely 2.1.2 and the checked-in base map, `game/infill.js` has SHA-256 digest `eb0a0f5c7163c23b7d7e2a021883317ba520572abac0f10a6df1b68ddf8feb3b`.
 
@@ -47,6 +51,8 @@ python3 tools/infill.py ../pzo.geojsonl.gz
 # Rebuild the district against the new block order. See the district notes
 # for the raster inputs required by this offline import.
 python3 tools/district.py
+python3 tools/outskirts.py ../pzo.geojsonl.gz game/outskirts.js
+python3 tools/streetscape.py ../data.ndjson game/streetscape-data.js
 npm run check
 python3 tools/coverage.py
 ```

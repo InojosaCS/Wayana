@@ -21,6 +21,12 @@ flowchart LR
   Q --> I[Service pins and polls]
 ```
 
+### Adding detail without reindexing the city
+
+The first 33,892 block indices include the Alta Vista corrections. The [outskirts import](../tools/outskirts.py) appends 21,657 more outlines after those corrections so existing landmark IDs remain stable. Loading the file decodes half-metre coordinate deltas on the client. This trades a larger startup payload for local geometry available to either camera without fetching tiles. The [driving comparison](landmarks.md#driving-comparison) measures steady rendering after warm-up. Startup and memory costs need separate profiling.
+
+[Street details](../game/streetscape.js) use imported field, rail, industrial frontage and apartment data. [Vehicle plates](../game/fleet.js) use fictional identifiers and a decorative pattern. The game never needs to look up a registration.
+
 ### Position and selection
 
 [The importer](../tools/export.py) projects longitude and latitude into metres around 8.296° N, 62.730° W. East is positive X, south is positive Z and height is positive Y. This local approximation is specific to Ciudad Guayana.
@@ -46,7 +52,7 @@ z = (8.296 − latitude) × 110595
 | Aerial redraw | Input, resize, image readiness or pending tiles | An idle map has no continuous WebGL draw loop |
 | Street raster | At most 2.05 million pixels, pixel ratio capped at 1.5 | Adapt resolution every four seconds under load |
 | Movement | Cap elapsed time at 60 ms and split into steps of at most 14 ms | Reduce tunneling after stalls |
-| Release | 11 MiB maximum | Keep a portable download with all runtime assets embedded |
+| Release | 12 MiB maximum | Keep a portable download with all runtime assets embedded |
 
 [Street rendering](../game/city.js) merges rigid geometry and shares material atlases. Aerial and street landmarks reuse mesh resources. Returning to the street releases aerial detail tiles and their textures. The regional overview remains reusable. The map stops ongoing vehicle motion. Explicit input can move the player on the map. The campaign changes only on decisions, visits and quarter transitions.
 
@@ -119,7 +125,7 @@ At 1280 × 720 on the in-app browser, Alta Vista used 66 draws and about 153k tr
 
 ## Driving Alta Vista in v0.8
 
-Each mapped shop is assigned to the nearest available outdoor bay in its building, ordered by distance across all candidates. A name can occupy only one bay per building. This puts 189 names on the central streets. Tenant coordinates can refer to an indoor shop. The exterior presentation, doors and ten roadside directories are design choices. The texture atlas has 256 cells and each tile submits one lettering batch regardless of its shop count.
+Each mapped shop is assigned to the nearest available outdoor bay in its building, ordered by distance across all candidates. A name can occupy only one bay per building. This placed 189 names on the central streets in v0.8. Version 0.13 has 188 assignments. Tenant coordinates can refer to an indoor shop. The exterior presentation, doors and ten roadside directories are design choices. The texture atlas has 256 cells and each tile submits one lettering batch regardless of its shop count.
 
 Three nearby vehicle shapes share a total of 48 moving cars across all levels of detail. The parked fleet has a separate limit of 64 detailed cars. Above 65 m for moving cars and 54 m for parking, one simplified car shape handles the distance. Each close mesh has a fixed cost per instance, including tricolor plate strips. The player's licence plate is drawn once. Street glazing samples the existing tower photograph in reflection space. Each streamed mesh is culled against opaque fog using its own bounding sphere so the edge of a shopping centre can extend across several tiles.
 

@@ -8,6 +8,15 @@ const src = ['campaign', 'engine', 'scenario', 'politics', 'i18n']
 vm.runInNewContext(src + '\n(' + verify.toString() + ')()', { assert, console })
 function verify() {
   assert.equal(lang, 'es', 'Spanish starts a fresh game')
+  for (const locale of ['en', 'es']) {
+    lang = locale
+    const buttons = languageLabel().split('<button').slice(1)
+    assert.equal(buttons.length, 2)
+    for (const [i, code] of ['es', 'en'].entries()) {
+      assert(buttons[i].includes('lang="' + code + '"'))
+      assert(buttons[i].includes('aria-pressed="' + (code === locale) + '"'))
+    }
+  }
   const g = initial()
   let count = 0
   function check(text) {

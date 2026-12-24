@@ -9,11 +9,18 @@ const scripts = [
   'infill',
   'district-data',
   'district',
+  'outskirts',
   'streets',
+  'streetscape-data',
+  'streetscape',
   'grounds-data',
   'grounds',
   'loyola',
+  'italo',
+  'navidad',
+  'recreation',
   'parking',
+  'facilities',
   'places',
   'guide',
   'arrivals',
@@ -21,6 +28,9 @@ const scripts = [
   'landmark-models',
   'city-views',
   'facades',
+  'towers',
+  'profiles',
+  'frontages',
   'public-spaces',
   'buildings',
   'elevations',
@@ -100,7 +110,7 @@ function verify() {
     assert(arrivalRoad(x, z), name + ' parking')
     assert(hyp(u - x, v - z) > 0, name + ' line of sight')
   }
-  assert.equal(landmarkLinks.size, 50)
+  assert.equal(landmarkLinks.size, 100)
   assert.equal(cameras.length, landmarkLinks.size)
   for (const [key, , , ...pose] of cameras) {
     const point = landmarkLinks.get('#pzo-' + key)
@@ -113,8 +123,8 @@ function verify() {
       assert(x === pose[0] && z === pose[2] && u === pose[3] && v === pose[5], point[0])
     }
   }
-  assert.equal(new Set(cameras.map((row) => row[0])).size, 50)
-  assert.equal(new Set([...landmarkLinks.values()].map((p) => p[0])).size, 50)
+  assert.equal(new Set(cameras.map((row) => row[0])).size, 100)
+  assert.equal(new Set([...landmarkLinks.values()].map((p) => p[0])).size, 100)
   for (const [key, block, x, z, u, v, pitch] of streetViews) {
     const point = landmarkLinks.get('#pzo-' + key)
     assert(point && pitch > 0 && pitch < 0.4)
@@ -227,8 +237,15 @@ function verify() {
     }
   }
   const codes = Array.from({ length: 65 }, (_, i) => plateNumber(i))
-  assert(codes.every((code) => /^[A-Z]{2}\d{3}[A-Z]{2}$/.test(code)))
+  assert(codes.every((code) => /^[A-Z]\d{2}[A-Z]{2}\d[A-Z]$/.test(code)))
   assert.equal(new Set(codes).size, 65)
+  for (let id = -127; id <= 127; id++) {
+    for (const type of [0, 1, 2, 3]) {
+      const slot = plateCell(id, type)
+      assert(slot >= 0 && slot < 64)
+      assert.equal(slot >= 56, type === 2)
+    }
+  }
   const parked = new THREE.Scene()
   const plates = fleetPlates(THREE, parked, () => new THREE.Texture())(3)
   for (let i = 0; i < 4; i++) plates.put(5, 4, 0.71, i, i)
@@ -239,7 +256,15 @@ function verify() {
   plates.clear()
   plates.flush()
   assert(!mesh.visible)
-  for (const keyword of ['Lagar', 'Civeta', 'Orinokia', 'UCAB', 'Ítalo', 'CACHAMAY']) {
+  assert.equal(italoWings.size, 7)
+  for (const wing of italoWings) assert(signatureBuilding(wing))
+  for (const name of ['Centro Ítalo Venezolano', 'Plaza de la Navidad'])
+    assert(
+      models.some((m) => m.name === name && m.userData.siteRadius),
+      name
+    )
+  assert(!blocked(526, -271) && navidadBarrier(526, -271, 1))
+  for (const keyword of ['Lagar', 'Civeta', 'Orinokia', 'UCAB', 'CACHAMAY']) {
     assert(
       signNames.some((name) => name.includes(keyword)),
       keyword

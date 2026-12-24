@@ -1,6 +1,6 @@
 """Serve a fixed-camera review on an isolated loopback origin.
 
-Usage: python3 tools/loyola-review.py [--city] [path/to/previous-release.html]
+Usage: python3 tools/loyola-review.py [--city | --districts | --extra] [path/to/previous-release.html]
 """
 
 import argparse
@@ -31,11 +31,11 @@ body>*:not(#world):not(#rig){display:none!important}
 """
 
 
-def instrument(page, city=False):
+def instrument(page, views_file=None):
     """Expose test hooks on this copy of the bundle only."""
     setup = "const reviewShots = null"
-    if city:
-        views = json.loads(SCRIPT.with_name("city-views.json").read_text())
+    if views_file:
+        views = json.loads(SCRIPT.with_name(views_file).read_text())
         setup = "const reviewShots = " + json.dumps(views)
     hooks = {
         "requestAnimationFrame(frame)": "void 0",
@@ -84,13 +84,20 @@ class Review(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--city", action="store_true", help="Review 50 sites and drive through Alta Vista")
+    cameras = parser.add_mutually_exclusive_group()
+    for name, flag, description in (
+        ("city", "--city", "Review 100 sites and drive through Alta Vista"),
+        ("district", "--districts", "Review 40 fixed views across seven sectors"),
+        ("extra", "--extra", "Inspect the club, the Christmas park and a plate close-up"),
+    ):
+        cameras.add_argument(flag, action="store_const", dest="views",
+                             const=f"{name}-views.json", help=description)
     parser.add_argument("previous", type=Path, nargs="?")
     args = parser.parse_args()
     with ThreadingHTTPServer((HOST, PORT), Review) as server:
-        server.pages = {"/after": instrument(build().decode(), args.city)}
+        server.pages = {"/after": instrument(build().decode(), args.views)}
         if args.previous:
-            server.pages["/before"] = instrument(args.previous.read_text(), args.city)
+            server.pages["/before"] = instrument(args.previous.read_text(), args.views)
         server.output = Path(mkdtemp(prefix="pzo-review-"))
         print("Captures", server.output, flush=True)
         for path in server.pages:
