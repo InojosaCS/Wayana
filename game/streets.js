@@ -8,7 +8,7 @@ const sites = [
   ['Mercado de Unare', -3112, 2207, 'Unare'],
   ['CTE Cachamay', 3685, -1850, 'Cachamay'],
   ['Hospital Uyapar', -645, 1260, 'Alta Vista Sur'],
-  ['Aeropuerto PZO', -3250, 930, 'Unare'],
+  ['Aeropuerto PZO', -3259, 1058, 'Unare'],
   ['Plaza Los Olivos', 1733, 1441, 'Los Olivos'],
   ['Parque Cachamay', 3650, -1470, 'Cachamay'],
   ['Terminal de pasajeros', -1982, 770, 'Unare'],

@@ -28,7 +28,7 @@ const landmarks=[
 ["Aerocav",-4592,1827,"building"],
 ["Aerolineas Estelar",-3239,1023,"shop"],
 ["Aeropostal",129,289,"shop"],
-["Aeropuerto Internacional Manuel Carlos Piar",-3385,879,"airport"],
+["Aeropuerto Internacional Manuel Carlos Piar",-3259,1058,"airport"],
 ["Aeropuerto de Macagua",7314,1795,"airport"],
 ["After Five, C.A.",152,93,"shop"],
 ["Agamont",1287,-693,"school"],

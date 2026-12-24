@@ -19,6 +19,10 @@ const scripts = [
   'arrivals',
   'corridors',
   'landmark-models',
+  'city-views',
+  'facades',
+  'public-spaces',
+  'buildings',
   'elevations',
   'alta-vista',
   'architecture',
@@ -29,7 +33,8 @@ const scripts = [
   'materials',
 ]
 const source = scripts.map((file) => fs.readFileSync('game/' + file + '.js', 'utf8')).join('\n')
-vm.runInNewContext(source + '\n(' + verify.toString() + ')()', { assert, console, THREE })
+const cameras = JSON.parse(fs.readFileSync('tools/city-views.json', 'utf8'))
+vm.runInNewContext(source + '\n(' + verify.toString() + ')()', { assert, console, THREE, cameras })
 
 function verify() {
   let picks = 0
@@ -94,6 +99,36 @@ function verify() {
     assert(!obstructed(x, z, 0.4), name + ' pedestrian approach')
     assert(arrivalRoad(x, z), name + ' parking')
     assert(hyp(u - x, v - z) > 0, name + ' line of sight')
+  }
+  assert.equal(landmarkLinks.size, 50)
+  assert.equal(cameras.length, landmarkLinks.size)
+  for (const [key, , , ...pose] of cameras) {
+    const point = landmarkLinks.get('#pzo-' + key)
+    assert(point && pose.every(Number.isFinite), key)
+    if (pose.length === 5) {
+      assert(landmarkFraming.has(point[0]) && pose[4] > 0, key)
+    } else {
+      assert.equal(pose.length, 7)
+      const [x, z, u, v] = approaches[point[0]]
+      assert(x === pose[0] && z === pose[2] && u === pose[3] && v === pose[5], point[0])
+    }
+  }
+  assert.equal(new Set(cameras.map((row) => row[0])).size, 50)
+  assert.equal(new Set([...landmarkLinks.values()].map((p) => p[0])).size, 50)
+  for (const [key, block, x, z, u, v, pitch] of streetViews) {
+    const point = landmarkLinks.get('#pzo-' + key)
+    assert(point && pitch > 0 && pitch < 0.4)
+    assert.deepEqual(approaches[point[0]], [x, z, u, v])
+    if (block) assert.equal(facadeSites.get(city.blocks[block]), key)
+  }
+  for (const key of Object.keys(siteHeights))
+    assert(streetViews.some(([i, b]) => i === Number(key) && b))
+  for (const bay of [...frontBays, ...terminalBuses]) {
+    const road = roadAt(bay.x, bay.z)
+    const label = 'Bay ' + bay.x + ', ' + bay.z + ' distance to edge ' + (road.d - road.w / 2)
+    assert(parkedAt(bay.x, bay.z, 0.1), label)
+    assert(!blocked(bay.x, bay.z, 1), label)
+    assert(road.d > road.w / 2 + 1, label)
   }
   // Material sinks validate each vertex while discarding triangle buffers immediately.
   let vehicles = 0

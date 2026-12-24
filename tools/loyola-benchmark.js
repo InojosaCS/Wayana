@@ -1,7 +1,10 @@
 // Fixed photo viewpoints in the same space as the playable map. All distances in metres.
 // The projection of the oblique archival photograph is approximate.
 {
-  const shots = [
+  // Each row begins with landmark, width, height. Street shots continue
+  // with eye and target xyz and vertical FOV. Aerial shots have center xz,
+  // yaw in radians, inclination in degrees and camera distance.
+  const shots = reviewShots ?? [
     ['capilla', 1500, 500, 2014.84, 17, -389.43, 1964.64, 10.6, -439.64, 31.5],
     ['entrada', 1028, 570, 1855.1, 1.22, -373.14, 1871, 2.02, -370.32, 34],
     ['patio', 1024, 680, 1970.6, 3.5, -418.3, 2038, 1.54, -417.2, 30],
@@ -29,16 +32,19 @@
     driving = false
     eyeLevel = true
     viewYaw = 0
-    for (const [name, w, h, x, y, z, tx, ty, tz, fov] of shots) {
+    for (const [name, w, h, ...pose] of shots) {
+      output.textContent = 'Capturing ' + name
       resizeTest(w, h)
-      if (name === 'campus') {
-        centerX = 2030
-        centerZ = -453
-        azimuth = 0.045
-        inclination = 40
-        zoomLevel = innerHeight / (2 * 322 * Math.tan((17 * Math.PI) / 180))
-        for (let i = 0; i < 10; i++) scene3d.aerial.render()
+      if (pose.length < 7) {
+        const [x, z, yaw, tilt, distance] = name === 'campus' ? [2030, -453, 0.045, 40, 322] : pose
+        centerX = x
+        centerZ = z
+        azimuth = yaw
+        inclination = tilt
+        zoomLevel = innerHeight / (2 * distance * Math.tan((17 * Math.PI) / 180))
+        for (let i = 0; i < 20; i++) if (scene3d.aerial.render()?.pending === false) break
       } else {
+        const [x, y, z, tx, ty, tz, fov] = pose
         Object.assign(player, { x, z, a: Math.atan2(tx - x, z - tz) })
         warmup(player)
         scene3d.draw(0, 0)
@@ -60,7 +66,8 @@
     viewPitch = 0.05
     scene3d.cam.fov = 64
     resizeTest(1280, 720)
-    Object.assign(car, { x: 1824, z: -363.5, a: Math.PI / 2 })
+    const [x, z] = reviewShots ? [-911, 232] : [1824, -363.5]
+    Object.assign(car, { x, z, a: Math.PI / 2 })
     warmup(car)
     let n = -60,
       last,
@@ -81,7 +88,7 @@
       }
       if (n % 50 === 0) output.textContent = 'Driving ' + n
       last = now
-      car.x = 1824 + Math.max(0, n) * 0.285
+      car.x = x + Math.max(0, n) * 0.285
       scene3d.draw(1 / 60, (n + 60) * 8)
       n++
       requestAnimationFrame(advance)

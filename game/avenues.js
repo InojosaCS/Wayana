@@ -3,6 +3,15 @@
 for (const id of oneWay) city.roads[Math.abs(id) - 1][4] = Math.sign(id)
 const plazaWalks = [
   [-832, 313, -779, 297],
+  [-1889, 872, -1884, 875, -1887, 882],
+  [-3285, 1075, -3249, 1058, -3227, 1049],
+  [-3018, 2286, -3018, 2265],
+  [1744, -1456, 1760, -1451],
+  [-687, 1247, -675, 1236],
+  [960, -2258, 985, -2247],
+  [723, 1077, 727, 1106],
+  [-39, 44, -53, 35, -65, 43],
+  [2246, 1594, 2282, 1604],
   [-825, 301, -789, 309],
   [783, -960, 817, -962],
   [782, -957, 798, -949],
@@ -305,6 +314,8 @@ function createAvenues({
         .setPosition(x, 0.029, z)
       shadows.setMatrixAt(shadows.count++, matrix)
     }
+    if (Math.abs(p.x + 1872) < 160 && Math.abs(p.z - 876) < 160)
+      terminalBuses.forEach((b, i) => place(b.x, b.z, -b.angle, 120 + i, true))
     for (const way of ways) {
       for (const sign of [-1, 1]) {
         walking = false

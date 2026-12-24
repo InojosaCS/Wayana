@@ -131,13 +131,20 @@ function markPoint(point, id = -2, focus = true) {
     centerX = x
     centerZ = z
     zoomLevel = kind === 'district' ? 0.42 : Math.max(zoomLevel, 1.18)
-    if (inFlight() && Object.hasOwn(viewpoints, name)) {
+    if (inFlight() && Object.hasOwn(approaches, name)) {
       const [u, v] = approaches[name]
       azimuth = atan2(u - x, v - z) + 0.29
       inclination = 54
-      zoomLevel = clamp(Math.min(innerWidth, innerHeight) / 305, 1.24, 2.6)
+      const framing = landmarkFraming.get(name)
+      zoomLevel = clamp(Math.min(innerWidth, innerHeight) / (framing?.[2] ?? 305), 1.24, 4.4)
+      if (framing) {
+        centerX = framing[0]
+        centerZ = framing[1]
+        azimuth = framing[3]
+        inclination = framing[4]
+      }
     }
-    if (inFlight() && selected && !Object.hasOwn(viewpoints, name)) {
+    if (inFlight() && selected && !Object.hasOwn(approaches, name)) {
       const [l, t, r, b] = selected.b
       const mx = (l + r) * 0.5,
         mz = (t + b) * 0.5
@@ -153,7 +160,7 @@ function markPoint(point, id = -2, focus = true) {
       )
     }
     const tour = inFlight() && tours3D.find((p) => p.site === id || p.name === name)
-    if (tour) {
+    if (tour && !landmarkFraming.has(name)) {
       centerX = tour.x
       centerZ = tour.z
       azimuth = tour.yaw

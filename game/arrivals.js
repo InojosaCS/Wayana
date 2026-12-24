@@ -89,7 +89,7 @@ const viewpoints = {
 "Torre Angi":[1556.9,-1589.5,1611,-1575],
 "Torre Empresarial Atlantis":[-542.2,79.1,-496,60],
 "Torre Latina":[154.5,-100.4,148,-150],
-"Aeropuerto Internacional Manuel Carlos Piar":[-3402.8,881.3,-3385,879],
+"Aeropuerto Internacional Manuel Carlos Piar":[-3250,1088,-3259,1058],
 "Terminal de Pasajeros de Puerto Ordaz":[-1868.7,880.4,-1864,863],
 "Puente Caroní":[4238,-2951,4262,-2951],
 "Puente Angosturita":[1899.1,-4756.4,1906,-4773],

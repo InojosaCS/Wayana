@@ -609,6 +609,12 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
       skyline.scale.y = clamp((0.155 - zoomLevel) / 0.095, 0.12, 1)
     }
     for (const object of landmarks3D) {
+      if (object.userData.siteRadius) {
+        object.visible = zoomLevel * object.userData.siteRadius > 6
+        for (const child of object.children)
+          if (child.userData.closeDetail) child.visible = zoomLevel > 0.68
+        continue
+      }
       if (object.userData.perimeter) {
         object.visible = zoomLevel > 0.6
         continue

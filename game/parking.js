@@ -17,6 +17,21 @@ function indexEntrances() {
       }
   }
 }
+// Reuse the local arrival buckets to keep the pavement-to-facade sight
+// lines clear. Avoid scanning every landmark for each new tree.
+function acrossEntrance(x, z) {
+  if (!entrances.size) indexEntrances()
+  const candidates = entrances.get(entranceBucket(x, z))
+  if (!candidates) return false
+  for (const [u, v, a, b] of candidates) {
+    const dx = a - u,
+      dz = b - v,
+      l = dx * dx + dz * dz
+    const t = ((x - u) * dx + (z - v) * dz) / l
+    if (t >= 0 && t <= 1 && (x - u - t * dx) ** 2 + (z - v - t * dz) ** 2 < 49) return true
+  }
+  return false
+}
 function nearEntrance(x, z, radius) {
   if (!entrances.size) indexEntrances()
   return entrances
@@ -78,6 +93,9 @@ function parkingBays(area) {
       if (blocked(x, z, 2) || outdoorField(x, z)) continue
       const rd = roadAt(x, z)
       if (rd.d < rd.w / 2 + 2.55) continue
+      // Leave the hotel's porte-cochère and the market aisle open.
+      if (Math.abs(x - 4574) < 19 && Math.abs(z + 2176) < 18) continue
+      if (Math.abs(x + 3018) < 7 && Math.abs(z - 2274) < 17) continue
       if (nearEntrance(x, z, 5)) continue
       bays.push({
         x,
@@ -106,10 +124,23 @@ for (const r of [-47.5, -30.5])
         color: paintColors[(i * 5 + Math.round(-r)) % paintColors.length],
       })
   }
+// Fixed bays use the same meshes, collision extents and culling as the rest
+// of the fleet. Leave the pedestrian approach between the two banks open.
+const terminalBuses = [
+  { x: -1877.2, z: 875.2, angle: -0.391 },
+  { x: -1867.2, z: 877.1, angle: -0.391 },
+]
+const frontBays = [-30, -26.82, -23.64, -7.74, -4.56, 6, 9.18, 12.36, 15.54, 18.72, 24.72, 27.9].map(
+  (u, i) => ({
+    x: -1347.8 + u * cos(0.344) + 35 * sin(0.344),
+    z: 433.85 - u * sin(0.344) + 35 * cos(0.344),
+    angle: -0.344 + (i % 2) * Math.PI,
+    color: paintColors[(i * 3) % paintColors.length],
+  })
+)
+const fixedBays = chapelBays.concat(frontBays)
 function parkedCars(areas, ox, oz, size) {
-  const result = chapelBays.filter(
-    (b) => b.x >= ox && b.x < ox + size && b.z >= oz && b.z < oz + size
-  )
+  const result = fixedBays.filter((b) => b.x >= ox && b.x < ox + size && b.z >= oz && b.z < oz + size)
   for (const area of areas) {
     if (area[0] !== 3) continue
     for (const bay of parkingBays(area)) {
@@ -118,7 +149,18 @@ function parkedCars(areas, ox, oz, size) {
   }
   return result
 }
+function inBay(x, z, radius, b, s, l) {
+  const dx = x - b.x,
+    dz = z - b.z,
+    c = cos(b.angle),
+    sn = sin(b.angle)
+  return Math.abs(c * dx + sn * dz) < s + radius && Math.abs(c * dz - sn * dx) < l + radius
+}
 function parkedAt(x, z, radius) {
+  if (Math.abs(x + 1872) < 15 && Math.abs(z - 876) < 10)
+    for (const bus of terminalBuses) if (inBay(x, z, radius, bus, 1.29, 4.95)) return true
+  if (Math.abs(x + 1336) < 35 && Math.abs(z - 468) < 17)
+    for (const b of frontBays) if (inBay(x, z, radius, b, 1, 2.2)) return true
   if (x > 1938 && x < 1994 && z > -423 && z < -372) {
     for (const b of chapelBays) {
       const u = x - b.x,
@@ -130,13 +172,8 @@ function parkedAt(x, z, radius) {
   for (const area of cell(x, z)[2]) {
     if (area[0] !== 3 || !touches(x, z, area.b, radius)) continue
     for (const bay of parkingBays(area)) {
-      const dx = x - bay.x,
-        dz = z - bay.z
-      if (Math.abs(dx) > 4 || Math.abs(dz) > 4) continue
-      const c = cos(bay.angle),
-        s = sin(bay.angle)
-      if (Math.abs(c * dx + s * dz) < 1 + radius && Math.abs(c * dz - s * dx) < 2.2 + radius)
-        return true
+      if (Math.abs(x - bay.x) > 4 || Math.abs(z - bay.z) > 4) continue
+      if (inBay(x, z, radius, bay, 1, 2.2)) return true
     }
   }
   return false

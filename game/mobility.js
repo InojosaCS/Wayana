@@ -58,13 +58,15 @@ function moveSim(point = waypoint(), enterStreet = false, preserveVehicle = fals
   Object.assign(target(), { x: landing.x, z: landing.z, a: landing.a })
   viewYaw = 0
   const building = districtSelection(point)
-  viewPitch = building
-    ? clamp(building[0] * 0.006, 0.06, 0.235)
-    : /Loyola/.test(name)
-      ? 0.14
-      : /Torre|Hotel|CVG/.test(name)
-        ? 0.128
-        : 0.035
+  viewPitch =
+    landmarkPitch.get(name) ??
+    (building
+      ? clamp(building[0] * 0.006, 0.06, 0.235)
+      : /Loyola/.test(name)
+        ? 0.14
+        : /Torre|Hotel|CVG/.test(name)
+          ? 0.128
+          : 0.035)
   clearPoint()
   normalMap()
   closeSearch()

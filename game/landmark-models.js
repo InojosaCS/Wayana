@@ -177,39 +177,79 @@ function createLandmarkModels(T, parent, batch, solid, texture, board, shops, fo
   band([48, 0.1], [59, 0.1], 0xb65c42)
   for (let i = 0; i < 9; i++) band([38 + i * 1.15, 0.11], [38.12 + i * 1.15, 0.11], 0xffe7c7)
   ground(bowl, 0, 0, 72, 114, pitch, 0.15)
+  // Seats and risers share the stadium batch. Narrow radial steps interrupt the lower flag.
   for (let i = 0; i < 24; i++) {
     const a = 56 + i * 1.76,
       h = 2 + i * 0.9
-    band([a, h], [a + 1.8, h + 0.95], (j) =>
-      j % 7 === 0
-        ? 0xe3d7bf
-        : [0x176c9b, 0x297fad, 0xffb72d, 0xf1cb39, 0x226391, 0x337eaa][Math.floor(i / 4)]
-    )
+    const onAisle = (j) => (j + 3) % 5 === 0
+    band([a, h], [a + 1.76, h + 0.81], (j) => {
+      if (i === 10 || i === 11) return 0x484848
+      if (i < 10 && j >= 21 && j <= 34) return [0xb53238, 0x234d93, 0xdaa72c][Math.floor(i * 0.299)]
+      if (i < 10 && j >= 52 && j <= 55) return j % 2 === 0 ? 0x276344 : 0x3d5d8e
+      if (i > 19 && j % 7 === 4) return 0x404040
+      return onAisle(j) ? 0xcaa359 : i < 10 ? 0xbcb8aa : 0xadaea8
+    })
+    band([a + 1.76, h + 0.81], [a + 1.76, h + 0.9], 0x6c635b)
   }
-  band([97, 0], [101, 24], 0xc6c3b5)
-  band([101, 10], [102, 18], 0x235674)
+  // Blocks of green seats spell ESTADO on the north turn.
+  const letters = [
+    [7, 4, 7, 4, 7],
+    [7, 4, 7, 1, 7],
+    [7, 2, 2, 2, 2],
+    [2, 5, 7, 5, 5],
+    [6, 5, 5, 5, 6],
+    [7, 5, 5, 5, 7],
+  ]
+  const seat = (x, y) => point(((50 - x * 0.61) * TAU) / 112, 70 - y * 1.95, 9.84 - y * 0.998)
+  for (const [k, rows] of letters.entries()) {
+    for (const [row, bits] of rows.entries()) {
+      for (let i = 0; i < 3; i++) {
+        if (!(bits & (4 >> i))) continue
+        const x = k * 4 + i
+        d.quad(seat(x, row), seat(x + 1, row), seat(x + 1, row + 1), seat(x, row + 1), 0x115344)
+      }
+    }
+  }
+  band([97, 0], [101, 24], 0x454448)
+  band([101, 10], [102, 18], 0x233645)
   band([102, 18], [102, 19], 0xeab242)
   for (let i = 0; i < 112; i++) {
     const a = (i * TAU) / 112,
       b = ((i + 1) * TAU) / 112
     const [x, , z] = point(a, 103, 0)
-    d.pole(x, 0, z, 0.87, 27, 0xe4dcca)
-    const top = (angle) => 28 + 3 * Math.abs(sin(angle))
-    const edge = (angle) => (sin(angle) < -0.61 ? 68 : 79)
+    d.pole(x, 0, z, 0.64, 26, 0x41475a)
+    // Paired panels form the fabric vaults around the two ends and the east stand.
+    // The west roof is a separate straight run between the two stair drums.
+    if (sin((a + b) * 0.5) < -0.937) continue
+    const rib = (angle, t, outer) => {
+      // Ease the inner vault down below the open stair landings at each end.
+      const step = clamp((-sin(angle) - 0.73) / 0.12, 0, 1)
+      return point(
+        angle,
+        outer ? 109 : 77,
+        (outer ? 25 : 29) + sin(t * Math.PI) * (3.1 - step * 2.54)
+      )
+    }
+    const vault = (t, outer) => rib(a + (b - a) * t, ((i % 2) + t) * 0.5, outer)
+    for (let j = 0; j < 3; j++) {
+      const u = j / 3,
+        v = (j + 1) / 3
+      const gray = [0xb4c0cd, 0xcdced1, 0xd3d6de, 0xd9dde2, 0xc4c9d1, 0xaebac8][(i % 2) * 3 + j]
+      d.quad(vault(u, true), vault(v, true), vault(v, false), vault(u, false), gray)
+      d.quad(
+        vault(u, false),
+        vault(v, false),
+        point(a + (b - a) * v, 77, 28),
+        point(a + (b - a) * u, 77, 28),
+        0x909ba3
+      )
+    }
     d.quad(
-      point(a, 109, 25),
-      point(b, 109, 25),
-      point(b, edge(b), top(b)),
-      point(a, edge(a), top(a)),
-      i % 2 ? 0xedeae2 : 0xfffcf4
-    )
-    d.quad(point(a, 109, 25), point(b, 109, 25), point(b, 109, 23.3), point(a, 109, 23.3), 0xf3f1e7)
-    d.quad(
-      point(a, 109, 25),
-      point(a, edge(a), top(a)),
-      point(a, edge(a), top(a) + 0.55),
-      point(a, 109, 26.8),
-      0xadbac0
+      point(a, 76.7, 28),
+      point(b, 76.7, 28),
+      point(b, 76.7, 27.36),
+      point(a, 76.7, 27.36),
+      0x495665
     )
   }
   for (const x of [-72, 72])
@@ -304,29 +344,7 @@ function createLandmarkModels(T, parent, batch, solid, texture, board, shops, fo
   for (const x of [-9, 9]) glass.pole(x, 0, 30, 0.27, 4.5, 0xa9acb2)
   glass.finish()
   board(meru, 'Hotel Plaza Merú', 0, 6.23, 31.82, 0, 16, 2.45, '#184d42', '#e5f8c0')
-  board(meru, 'Hotel Plaza Merú', 0, 61, -3.97, 0, 18, 3.2, '#164c4a', '#aff592')
-  const cvg = campus(-844, 338)
-  cvg.rotation.y = 0.345
-  const bronze = batch(cvg, solid)
-  const plinth = stage(bronze, (a, r, y) => [sin(a) * r, y, cos(a) * r], 36)
-  plinth([19, 0.08], [11, 1.55], 0xbf8970)
-  plinth([11, 1.55], [0, 1.55], 0xc7c0ab)
-  for (const i of [-1, 0, 1])
-    prism(
-      bronze,
-      3 * i,
-      0,
-      2.5,
-      2,
-      1.55,
-      i ? 8 : 11,
-      [0x857460, 0xb69656, 0x999b99][i + 1],
-      0xf4d7a7,
-      i * 0.43
-    )
-  for (let i = 0; i < 8; i++)
-    prism(bronze, 0, 25 + i * 1.7, 32 + i, 1.8, 0.1, 0.3 + i * 0.12, 0xad9379, 0xe5cfb5)
-  bronze.finish()
+  board(meru, 'Hotel Plaza Merú', 0, 63.15, -3.97, 0, 18, 2.3, '#164c4a', '#aff592')
   // Each entrance uses local coordinates relative to its mapped frontage.
   // Batch construction detail once and share geometry with the atlas scene.
   const districts = []
@@ -505,18 +523,18 @@ function createLandmarkModels(T, parent, batch, solid, texture, board, shops, fo
     for (let i = -2; i <= 2; i++) slab(i * 7.5, 0.82, 7.44, 0.23, 0.05, 5.62, glassBlue)
     slab(0, 8, 40, 0.25, 5.7, 0.15, steel)
     for (const x of [-11, -5, 5, 11]) slab(x, 7.8, 0.34, 0.54, 7.33, 2.48, steel)
-    slab(0, 8, 26, 0.3, 8.1, 3.88, 0x155a47)
-    board(root, 'Orinokia   MALL', 0, 10, 8.2, 0, 25.5, 3.6, '#155a47')
+
+    board(root, 'Orinokia   MALL', 0, 5.21, 8.2, 0, 8, 1.21, '#155a47')
     for (const u of [-18, -11, 11, 18]) planter(u, 8.7)
     // Freestanding white pylons and curved coloured fins at the mall.
-    for (const u of [-17, -11.4]) {
+    for (const u of [-34, -28.4]) {
       slab(u, 17, 0.96, 1.26, 0, 19.1, white)
       slab(u, 17.7, 0.45, 0.14, 0, 18.44, 0xead9b9)
     }
     for (const [i, col] of [0x0a865d, 0xffb31d, 0xcd3925, 0x167db3].entries()) {
       function arc(t, y) {
         return [
-          -18.3 + t * 8,
+          -35.3 + t * 8,
           10 + i * 1.63 + y + sin(t * 2.6 + i * 0.24) * 1.48,
           17.92 + sin(t * 3.14) * 1.4,
         ]
@@ -533,8 +551,8 @@ function createLandmarkModels(T, parent, batch, solid, texture, board, shops, fo
     const { root, mesh, slab, arcade, planter } = frontage(2015, -100, -2.25)
     arcade(31, 6, 4.5, white)
     windows(root, 5, 5.76, 3.86, 1.08)
-    slab(0, 6, 32, 0.63, 4.44, 2.91, 0x145d80)
-    board(root, 'UCAB     GUAYANA', 0, 5.95, 6.36, 0, 22, 2.56, '#115579')
+    slab(-9, 6, 11, 0.63, 4.44, 1.26, 0x145d80)
+    board(root, 'UCAB     GUAYANA', -9, 5.08, 6.36, 0, 10.86, 1.2, '#115579')
     for (let i = -2; i <= 2; i++) {
       slab(i * 5.8, 0.8, 5.7, 0.29, 0.12, 4.18, glassBlue)
       slab(i * 5.8, 1, 0.13, 0.13, 0.12, 4.18, white)
@@ -556,7 +574,7 @@ function createLandmarkModels(T, parent, batch, solid, texture, board, shops, fo
       mesh.pole(-19 + i * 2.6, 0, 9, 0.066, 9.7, steel)
       slab(-18 + i * 2.6, 9, 2, 0.07, 8, 1.45, col)
     }
-    board(root, 'Centro Ítalo Venezolano', 0, 6, 0.91, 0, 26, 2.9, '#185043')
+    board(root, 'Centro Ítalo Venezolano', 10.3, 6, 1.48, 0, 8.7, 1.24, '#185043')
     for (const u of [-15, -6, 6, 15]) planter(u, 7.66)
     mesh.finish()
   }
@@ -568,7 +586,11 @@ function createLandmarkModels(T, parent, batch, solid, texture, board, shops, fo
     districts.push(fences)
   }
   addLandmarkDetails({ T, campus, solid, batch, stage, board, bowl, districts })
-  return [bowl, loyola, meru, cvg, ...districts]
+  const builders = landmarkTools({ T, campus, batch, solid, districts, texture, foliage })
+  buildPublicSpaces(builders)
+  buildCityEntrances(builders)
+  builders.finish()
+  return [bowl, loyola, meru, ...districts]
 }
 
 // Proportions from public exterior views, tied to the same OSM frame as
@@ -594,9 +616,32 @@ function addLandmarkDetails({ T, campus, solid, batch, stage, board, bowl, distr
     for (let i = 0; i < 36; i++) {
       const a = (i * TAU) / 36,
         b = ((i + 1) * TAU) / 36
-      const top = (t) => 33 - 3.3 * cos(t)
+      const top = (t) => 33.36 - 3.18 * cos(t)
       west.quad(drum(a, 18, 30), drum(b, 18, 30), drum(b, 18, top(b)), drum(a, 18, top(a)), 0xffbf38)
-      west.tri(drum(a, 18, top(a)), drum(b, 18, top(b)), [-91, 33, end * 74], 0xb4bec1)
+      west.tri(drum(a, 18, 29.86), drum(b, 18, 29.86), [-91, 29.86, end * 74], 0x716d69)
+      west.quad(
+        drum(a, 18, top(a)),
+        drum(b, 18, top(b)),
+        drum(b, 18, top(b) + 0.32),
+        drum(a, 18, top(a) + 0.32),
+        metal
+      )
+      // Rails follow the curved inside edge. A few light beams span the open top.
+      for (const y of [30.4, 31.7, 33.1, 34.5]) {
+        if (y > top(a)) continue
+        west.quad(
+          drum(a, 17.68, y),
+          drum(b, 17.68, y),
+          drum(b, 17.68, y + 0.28),
+          drum(a, 17.68, y + 0.28),
+          0xdce0de
+        )
+      }
+      if (i < 18 && i % 3 === 1) {
+        const len = 35 * sin(a)
+        prism(west, -91 + 17.5 * cos(a), end * 74, 0.4, len, top(a) - 0.26, top(a) + 0.08, 0xb6bfbe)
+      }
+      if (i % 2 === 0) west.pole(...drum(a, 17.9, 30), 0.17, top(a) - 29, 0xc2c2bb)
     }
   }
   for (let bay = -4; bay <= 4; bay++) {
@@ -611,7 +656,13 @@ function addLandmarkDetails({ T, campus, solid, batch, stage, board, bowl, distr
     west.pole(-111, 0, z - 5, 0.31, 25.8, chalk)
     for (let i = 0; i < 10; i++) {
       const roof = (x, t) => [x, 25.8 + 2.9 * sin((Math.PI * t) / 10), z - 5 + t]
-      west.quad(roof(-113, i), roof(-78, i), roof(-78, i + 1), roof(-113, i + 1), chalk)
+      west.quad(
+        roof(-113, i),
+        roof(-78, i),
+        roof(-78, i + 1),
+        roof(-113, i + 1),
+        [0x9caec3, 0xc2cddc, 0xd6d6d9, 0xc2cddc, 0x9caec3][Math.floor(i / 2)]
+      )
       west.quad(
         roof(-113, i),
         roof(-113, i + 1),
@@ -697,7 +748,7 @@ function addLandmarkDetails({ T, campus, solid, batch, stage, board, bowl, distr
   }
   prism(wall, 0, 0, 29, 2.8, 20.6, 21.65, 0xcfc6b4)
   wall.finish()
-  board(library, 'BIBLIOTECA    •    UCAB', 0, 14, -0.65, Math.PI, 10, 1.75, '#823f31')
+  board(library, 'BIBLIOTECA    •    UCAB', 9, 3.2, -1.74, Math.PI, 5.6, 0.82, '#823f31')
   // Service frontage along Avenida Las Américas.
   const [retail, walk] = landmark(826, -978, 1.17)
   for (let i = 0; i < 6; i++) {

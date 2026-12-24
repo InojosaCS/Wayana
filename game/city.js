@@ -401,6 +401,16 @@ function createWorld() {
   solid.onBeforeCompile = (shader) => {
     districtFinish(shader)
     shader.uniforms.reflection = { value: reflectedTowers }
+    // One reused mipmapped texture for street-scale concrete and paint wear.
+    shader.uniforms.patina = { value: grit }
+    shader.vertexShader =
+      'varying vec3 localSurface;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nlocalSurface=position;'
+      )
+    shader.fragmentShader =
+      'varying vec3 localSurface;uniform sampler2D patina;\n' + shader.fragmentShader
     shader.fragmentShader = 'uniform sampler2D reflection;\n' + shader.fragmentShader
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <opaque_fragment>',
@@ -413,6 +423,11 @@ function createWorld() {
         vec3 street=texture2D(reflection,streetUV).rgb;
         outgoingLight=outgoingLight*.56+vec3(.036,.092,.139)*horizon+vec3(haze*.5)+street*vec3(.14,.18,.21);
       }
+      float proximity=1.-smoothstep(32.,102.,length(vViewPosition));
+      vec2 wallCoord=vec2(localSurface.x+localSurface.z*.83,localSurface.y);
+      float variation=texture2D(patina,wallCoord*vec2(.09,.041)).r-.5;
+      float occlusion=mix(.71,1.,smoothstep(0.,1.15,localSurface.y));
+      outgoingLight*=mix(1.,occlusion*(1.+variation*.38),proximity);
       #include <opaque_fragment>
     `
     )
@@ -546,7 +561,7 @@ function createWorld() {
         if (data[2].some(([k, p]) => k === 3 && inside(x, z, p))) continue
         let close = rd.d < rd.w / 2 + 7
         if (!close && rand() < (nearMall ? 0.77 : 0.61)) continue
-        if (Object.values(approaches).some(([u, v]) => hyp(x - u, z - v) < 11)) continue
+
         if (
           (x > 3505 && x < 3616 && Math.abs(z + 1841) < 22) ||
           (x > 1890 && x < 1952 && Math.abs(z + 448) < 10) ||
@@ -597,7 +612,8 @@ function createWorld() {
               if (
                 roadAt(px, pz, data[0]).d > width / 2 + 1 &&
                 !blocked(px, pz) &&
-                !outdoorField(px, pz)
+                !outdoorField(px, pz) &&
+                !clearApproach(px, pz)
               )
                 palm(px - x0, pz - z0, 8.1)
             }
@@ -812,29 +828,6 @@ function createWorld() {
     }
     for (let s of [-1, 1]) box(bench, 0x243e46, 0.85 * s, 0.263, 0.16, 0.105, 0.516, 0.412)
   }
-  // Plaza gardens and the silver stars over the fountain.
-  let plaza = group(scene, -52, 0, 53)
-  piece(plaza, cylinder, 0xb09274, 0, 0.23, 0, 9, 0.48, 9)
-  piece(plaza, cylinder, 0x3bc5d7, 0, 0.49, 0, 8.5, 0.08, 8.5)
-  for (let i = 0; i < 7; i++) {
-    let a = (TAU * i) / 7,
-      x = cos(a) * 4,
-      z = sin(a) * 4,
-      y = 3 + (i % 3)
-    box(plaza, 0xbac6c5, x, y / 2, z, 0.1, y, 0.1)
-    let sh = new T.Shape()
-    for (let j = 0; j < 10; j++) {
-      let r = j % 2 ? 0.4 : 0.95
-      sh.lineTo(sin((j * TAU) / 10) * r, cos((j * TAU) / 10) * r)
-    }
-    let star = new T.Mesh(
-      new T.ExtrudeGeometry(sh, { depth: 0.15, bevelEnabled: false }),
-      mat(0xe1e7ea)
-    )
-    star.position.set(x, y, z)
-    star.rotation.y = a
-    plaza.add(star)
-  }
   // Tri-color flag at the plaza.
   let flag = group(scene, -34, 0, -25)
   box(flag, 0x465f62, 0, 5, 0, 0.12, 10, 0.12)
@@ -854,6 +847,8 @@ function createWorld() {
     surfaces.shops,
     surfaces.foliage
   )
+  const localModels = models.filter((m) => m.userData.siteRadius)
+  const cascades = localModels.flatMap((m) => m.children.filter((child) => child.userData.cascade))
   const schoolModel = models.find((m) => m.name === 'Loyola')
   // Market awnings and hand-painted shop signs.
   const feria = group(scene, -3097, 0, 2241)
@@ -933,7 +928,7 @@ function createWorld() {
     merged.castShadow = true
     parent.add(merged)
   }
-  ;[...fleet, distantCar, march, auto, avatar, plaza, flag, feria, gardens].forEach(mergeRigid)
+  ;[...fleet, distantCar, march, auto, avatar, flag, feria, gardens].forEach(mergeRigid)
   sedan.children[0].material = paintFinish
   drawSimPortrait(T, renderer, avatar)
   function pool(model, capacity) {
@@ -1045,6 +1040,11 @@ function createWorld() {
     // The campus fits inside a 205 m sphere. Skip its batches beyond opaque fog.
     if (schoolModel)
       schoolModel.visible = (p.x - 1971) ** 2 + (p.z + 446) ** 2 < (scene.fog.far + 205) ** 2
+    for (const m of localModels) {
+      const reach = scene.fog.far + m.userData.siteRadius
+      m.visible = (p.x - m.position.x) ** 2 + (p.z - m.position.z) ** 2 < reach * reach
+    }
+    for (const m of cascades) if (m.parent.visible) m.material.map.offset.y = -ms * 0.00055
     citizens(p, a)
     let cx = Math.round(p.x),
       cz = Math.round(p.z)

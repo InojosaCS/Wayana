@@ -8,11 +8,19 @@ A single-player mayoral simulation set in Ciudad Guayana, Venezuela. Walk the st
 
 [How map travel works](docs/architecture.md) · [Design review of 25 games](docs/game-design.md) · [Offline research notebook](docs/research.md)
 
+## A tour of Puerto Ordaz
+
+[Visit 50 landmarks](docs/landmarks.md#places-and-references) with direct links and a photographic reference for each. Open [CTE Cachamay](https://inojosacs.github.io/puerto-ordaz-play/#pzo-28) from the air, walk up to [Orinokia](https://inojosacs.github.io/puerto-ordaz-play/#pzo-37) or see the blue library façade at [UCAB Guayana](https://inojosacs.github.io/puerto-ordaz-play/#pzo-62). The map and street cameras share the same exterior models. The geometry is approximate.
+
+| [Centro Ítalo Venezolano](https://inojosacs.github.io/puerto-ordaz-play/#pzo-29) | [Orinokia Mall](https://inojosacs.github.io/puerto-ordaz-play/#pzo-37) |
+| --- | --- |
+| ![The brick screens of the clubhouse](docs/images/italo-front.jpg) | ![Entrance canopy, taxi lane and parking](docs/images/orinokia-front.jpg) |
+
 ## Alta Vista
 
 [How the 3D coverage was measured](docs/alta-vista.md) · [Building inventory](docs/alta-vista.csv)
 
-Search for **Torre Maxys**, **Torre Guayana** or **Residencias Grand Palms** and select **On foot** to see the building from the street. The map and driving view use 1,079 footprints across Alta Vista, including 216 recovered in this release. A geometric check compares the rendered roofs with two local inventories. It found at least half of each reference outline covered for 492 of 498 OpenStreetMap buildings and 721 of 895 Microsoft detections.
+Search for **Torre Maxys**, **Torre Guayana** or **Residencias Grand Palms** and select **On foot** to see the building from the street. The map and driving view use 1,079 footprints across Alta Vista, including 216 recovered from a second inventory. A geometric check compares the rendered roofs with two local inventories. It found at least half of each reference outline covered for 492 of 498 OpenStreetMap buildings and 721 of 895 Microsoft detections.
 
 | Alta Vista Norte | Torre Maxys |
 | --- | --- |
@@ -69,7 +77,7 @@ The client renders two views of a shared metric grid containing **9,451 road pat
 
 [Moving traffic](game/avenues.js) uses shared geometry and distance-based detail. At Plaza Monumental CVG the second level of detail cut a sampled frame from 118,000 to 75,000 triangles at the cost of two draw calls. [See the measurements, limits and test setup](docs/architecture.md#street-rendering-in-v06).
 
-[The current driving benchmark](docs/architecture.md#driving-alta-vista-in-v08) follows 800 metres of Calle Cuchivero. The v0.10 candidate sustained 60.1 FPS with a 17.0 ms 95th-percentile frame interval at 1280 × 720 in the test browser.
+[The v0.12 driving comparison](docs/landmarks.md#driving-comparison) recorded two extra median draw calls and 2,554 more median triangles on a 114 m route through Alta Vista. Both versions reached the 120 Hz display limit on the test Mac. The [earlier 800 m route](docs/architecture.md#driving-alta-vista-in-v08) uses different display conditions.
 
 ![The approach from the driver's seat](docs/images/hood.jpg)
 

@@ -1,10 +1,11 @@
 """Serve a fixed-camera review on an isolated loopback origin.
 
-Usage: python3 tools/loyola-review.py [path/to/previous-release.html]
+Usage: python3 tools/loyola-review.py [--city] [path/to/previous-release.html]
 """
 
+import argparse
+import json
 import re
-import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from tempfile import mkdtemp
@@ -30,8 +31,12 @@ body>*:not(#world):not(#rig){display:none!important}
 """
 
 
-def instrument(page):
+def instrument(page, city=False):
     """Expose test hooks on this copy of the bundle only."""
+    setup = "const reviewShots = null"
+    if city:
+        views = json.loads(SCRIPT.with_name("city-views.json").read_text())
+        setup = "const reviewShots = " + json.dumps(views)
     hooks = {
         "requestAnimationFrame(frame)": "void 0",
         "if (scene3d?.aerial) {\n  showMap(true)": "if (scene3d?.aerial) {\n  full=false",
@@ -39,9 +44,9 @@ def instrument(page):
             "  return {\n    cam,renderer,scene,stream,\n    draw,\n    resize,"
         ),
         "cam.aspect = innerWidth / innerHeight\n    cam.near": (
-            "cam.aspect = 717 / 613\n    cam.near"
+            "cam.aspect = renderer.domElement.width / renderer.domElement.height\n    cam.near"
         ),
-        "</body>": BAR + "<script>" + SCRIPT.read_text() + "</script></body>",
+        "</body>": BAR + "<script>" + setup + "\n" + SCRIPT.read_text() + "</script></body>",
     }
     for old, new in hooks.items():
         if old not in page:
@@ -63,7 +68,7 @@ class Review(BaseHTTPRequestHandler):
         self.wfile.write(raw)
 
     def do_POST(self):
-        match = re.fullmatch(r"/(before|after)-(capilla|patio|campus|entrada)\.jpg", self.path)
+        match = re.fullmatch(r"/(before|after)-(capilla|patio|campus|entrada|[0-9]{1,3})\.jpg", self.path)
         if not match or self.headers.get("Host") != f"{HOST}:{PORT}" or self.headers.get("Origin") != BASE:
             return self.send_error(403)
         size = self.headers.get("Content-Length", "")
@@ -78,11 +83,15 @@ class Review(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--city", action="store_true", help="Review 50 sites and drive through Alta Vista")
+    parser.add_argument("previous", type=Path, nargs="?")
+    args = parser.parse_args()
     with ThreadingHTTPServer((HOST, PORT), Review) as server:
-        server.pages = {"/after": instrument(build().decode())}
-        if len(sys.argv) > 1:
-            server.pages["/before"] = instrument(Path(sys.argv[1]).read_text())
-        server.output = Path(mkdtemp(prefix="loyola-"))
+        server.pages = {"/after": instrument(build().decode(), args.city)}
+        if args.previous:
+            server.pages["/before"] = instrument(args.previous.read_text(), args.city)
+        server.output = Path(mkdtemp(prefix="pzo-review-"))
         print("Captures", server.output, flush=True)
         for path in server.pages:
             print(BASE + path, flush=True)

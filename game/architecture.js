@@ -150,6 +150,13 @@ function outdoorField(x, z) {
   return (
     hyp((x - 3714) / 116, (z + 1843) / 156) < 1 ||
     (x > 1870 && x < 2160 && z > -352 && z < -173) ||
+    (Math.abs(x + 3018) < 9 && Math.abs(z - 2274) < 19) ||
+    (Math.abs(x + 1878) < 39 && Math.abs(z - 864) < 15) ||
+    (Math.abs(x + 5078) < 22 && Math.abs(z - 1868) < 22) ||
+    (Math.abs(x + 50) < 22 && Math.abs(z - 54) < 22) ||
+    (Math.abs(x + 3259) < 21 && Math.abs(z - 1065) < 12) ||
+    (Math.abs(x - 5646) < 36 && Math.abs(z + 1544) < 47) ||
+    (Math.abs(x - 3627) < 31 && Math.abs(z + 1429) < 37) ||
     loyolaPaving(x, z)
   )
 }
@@ -198,6 +205,7 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
       'Ciudad Traki Alta Vista': 18,
     }[front?.name] || height
   const district = districtModels.get(block)
+  const site = facadeSites.get(block)
   const h = district
     ? street
       ? district.podium
@@ -209,8 +217,8 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
         : orinokia
           ? 14
           : street
-            ? elevation
-            : aerialHeight(elevation)
+            ? (siteHeights[site] ?? elevation)
+            : aerialHeight(siteHeights[site] ?? elevation)
   const seed = Math.abs(Math.round(mx * 113 + mz * 73))
   const costa = mx > 737 && mx < 822 && mz > -1040 && mz < -900 && commercial
   const patio =
@@ -284,6 +292,24 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
     const base = storefront ? Math.min(widthOfFront, h - 0.12) : 0
     const bays = Math.max(0.24, Math.round(len / 3.65) * 0.25)
     const floors = Math.max(1, Math.round((h - base) / 3.2))
+    if (site) {
+      if (!district) drawElevation(site, solid, at, len, 0, h, floors, street)
+      if (street && storefront && len > 7 && shopArcades.has(site)) {
+        const bays = baysByEdge?.get(i) ?? new Array(Math.max(1, Math.round(len / 11))).fill(null)
+        arcadeFront({
+          surfaces,
+          at,
+          panel,
+          side,
+          len,
+          bays,
+          base: Math.min(base, 3.1),
+          name: front?.name,
+          seed: seed + i,
+        })
+      }
+      continue
+    }
     if (!district && h - base > 0.2)
       uvQuad(
         walls,
@@ -479,7 +505,7 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
       }
     }
   }
-  if (district) return
+  if (district || site) return
   // Skylight strips and rooftop service runs follow the Alta Vista street grid.
   if (mall || orinokia || hyp(mx + 336, mz - 158) < 16) {
     const angle = -0.345

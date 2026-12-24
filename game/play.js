@@ -252,7 +252,16 @@ $('startup').remove()
 requestAnimationFrame(frame)
 if (scene3d?.aerial) {
   showMap(true)
-  if (location.hash === '#loyola') flyTo(tours3D.findIndex((p) => p.short === 'Loyola'))
+  function openLandmark() {
+    if (location.hash === '#loyola') flyTo(tours3D.findIndex((p) => p.short === 'Loyola'))
+    const point = landmarkLinks.get(location.hash)
+    if (point) {
+      if (!full) showMap(true)
+      markPoint(point)
+    }
+  }
+  openLandmark()
+  addEventListener('hashchange', openLandmark)
 } else {
   $('unavailable').hidden = false
   $('unavailable').textContent = tr('Enable WebGL and reload to explore the city.')

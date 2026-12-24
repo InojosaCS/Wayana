@@ -105,7 +105,13 @@ const forecourts = [
   [-810, 232, 0.346, 12, 49, 7],
 ]
 function clearApproach(x, z) {
-  if (hyp(x + 844, z - 338) < 42 || hyp(x + 52, z - 53) < 14 || nearEntrance(x, z, 7)) return true
+  if (
+    hyp(x + 844, z - 338) < 54 ||
+    hyp(x + 52, z - 53) < 14 ||
+    nearEntrance(x, z, 11) ||
+    acrossEntrance(x, z)
+  )
+    return true
   for (const [u, v, yaw, w, d] of forecourts) {
     if (Math.abs(x - u) + Math.abs(z - v) > 150) continue
     const depth = (x - u) * sin(yaw) + (z - v) * cos(yaw)

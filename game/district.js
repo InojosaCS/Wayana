@@ -190,17 +190,19 @@ function districtMesh(block, model) {
       for (let k = 0; k < p.length - 2; k += 2)
         ring.push(new THREE.Vector2(p[k] - p[0], p[k + 1] - p[1]))
     const faces = THREE.ShapeUtils.triangulateShape(ring.slice(), [])
-    const planes = roofPlanes(ring, faces, shape, bearing)
+    // Keep the mapped outlines for CVG's low terraces and give them flat coping.
+    const plaza = block === city.blocks[50] || block === city.blocks[49] || block === city.blocks[48]
+    const planes = roofPlanes(ring, faces, plaza ? 0 : shape, bearing)
     return {
       ring,
       planes,
       bottom: bottom / 10,
-      top: top / 10,
+      top: plaza ? 0.54 : top / 10,
       levels,
       material,
       wall: districtPalette[wall],
-      roof: districtPalette[roof],
-      rise: rise / 10,
+      roof: plaza ? 0xcdada0 : districtPalette[roof],
+      rise: plaza ? 0 : rise / 10,
     }
   })
 }
@@ -235,6 +237,18 @@ function drawDistrict(block, model, ox, oz, { solid, walls }, street) {
         len = a.distanceTo(b)
       if (len < 0.01) continue
       const corners = [at(a, low), at(b, low), at(b, eaves), at(a, eaves)]
+      const site = facadeSites.get(block)
+      if (site) {
+        const dx = (b.x - a.x) / len,
+          dz = (b.y - a.y) / len
+        const face = (d, h, f = 0) => [
+          x + a.x + d * dx - dz * f * winding,
+          h,
+          z + a.y + d * dz + dx * f * winding,
+        ]
+        drawElevation(site, solid, face, len, low, eaves, levels, street)
+        continue
+      }
       if (len < 1.9 || eaves - low < 2.1) solid.quad(...corners, wall)
       else if (material === 0 && model.kind === 1) {
         uvQuad(

@@ -18,6 +18,10 @@ const source = [
   'arrivals',
   'corridors',
   'landmark-models',
+  'city-views',
+  'facades',
+  'public-spaces',
+  'buildings',
   'elevations',
   'alta-vista',
   'architecture',
@@ -233,6 +237,18 @@ function verify() {
     assert(hyp(player.x - x, player.z - z) < 205, name)
     assert(arrivalRoad(x, z), name)
   }
+  for (const [hash, point] of landmarkLinks) {
+    markPoint(point)
+    assert(moveSim(), hash)
+    const [x, z, u, v] = approaches[point[0]]
+    assert.equal(player.x, x, hash)
+    assert.equal(player.z, z, hash)
+    assert.equal(player.a, Math.atan2(u - x, z - v), hash)
+    assert.equal(viewPitch, landmarkPitch.get(point[0]), hash)
+    const parking = arrivalRoad(point[1], point[2])
+    assert(parking && !obstructed(parking.x, parking.z, 1), hash)
+  }
+  console.log('50 linked pedestrian arrivals, camera bearings and road placements verified')
   console.log('100 destinations verified for search, landing, street access and return')
   console.log('Sim movement, view preference and invalid landings verified')
   console.log(
