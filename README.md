@@ -16,7 +16,7 @@ A single-player mayoral simulation set in Ciudad Guayana, Venezuela. Walk the st
 | --- | --- |
 | ![Deep overhang and fins above the club entrance](docs/images/italo-front.jpg) | ![Multicoloured blades above the playground](docs/images/navidad.jpg) |
 
-The [100 landmark comparisons](docs/Puerto-Ordaz-100.csv) average 86.57/100 in v0.15, up from 81.59 in v0.13. The [40 urban views](docs/city-sample.md) went from 65.98 to 80.25. These are visual estimates from the same viewpoints used during modelling. The separate [roof audit](docs/alta-vista.md) measures geometric coverage.
+The [100 landmark comparisons](docs/Puerto-Ordaz-100.csv) average 86.61/100 after the v0.16 school review, up from 81.59 in v0.13. The [40 urban views](docs/city-sample.md) went from 65.98 to 80.25. These are visual estimates from the same viewpoints used during modelling. The separate [roof audit](docs/alta-vista.md) measures geometric coverage.
 
 | [Torre Colón](https://inojosacs.github.io/puerto-ordaz-play/#pzo-83) | [General de Seguros](https://inojosacs.github.io/puerto-ordaz-play/#pzo-149) |
 | --- | --- |
@@ -41,6 +41,10 @@ Each of 16 rounds has two cards. Answer a protest, campaign challenge or contrac
 On election night, **every service must reach 45%** and **you must beat each rival**. A tie loses. Missed votes harm services. Explore how a blackout, strike or audit could have changed the result. The candidates, events, budgets and polls are fictional.
 
 ## Colegio Loyola Gumilla
+
+| Entrance from Vía Colombia | Central courtyard |
+| --- | --- |
+| ![The school gates and split driveway](docs/images/loyola-gate.jpg) | ![Chapel steps, covered walk and classroom screens](docs/images/loyola-court.jpg) |
 
 [Open the school](https://inojosacs.github.io/puerto-ordaz-play/#loyola) and choose **A pie** for the chapel or **En carro** for the drive in from Vía Colombia. Search for **Patio del Loyola** to explore the covered walks. [References, camera matching and performance](docs/loyola.md)
 

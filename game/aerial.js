@@ -62,7 +62,10 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
   scene.fog = new T.FogExp2(0xbcd6e1, 0.00023)
   const landmarks3D = models.map((object) => object.clone())
   for (const model of landmarks3D)
-    for (const m of model.children) if (m.userData.streetTrees) m.visible = false
+    for (const m of model.children) {
+      if (m.userData.streetTrees) m.visible = false
+      if (m.userData.aerialOnly) m.visible = true
+    }
   scene.add(...landmarks3D)
   const terrain = $('terrain')
   // A repeating, deterministic ground pattern prevents the optical image from

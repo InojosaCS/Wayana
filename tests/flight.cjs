@@ -277,6 +277,25 @@ function verify() {
   )
   assert.equal(models.length, scene.children.length)
   assert.equal(loyolaWings.size, 9)
+  // The new side flight should meet its landing without changing the chapel rise.
+  for (let step = 0; step <= 7; step++) {
+    const rise = loyolaRise(2030 + step * 0.6, -437)
+    assert(Math.abs(rise - step * 0.17) < 1e-6)
+  }
+  assert.equal(loyolaRise(2037, -437), 1.19)
+  assert.equal(loyolaRise(2037, -430), 0)
+  assert(loyolaBarrier(1863.9, -367.2, 0.28))
+  assert(loyolaBarrier(2035, -426.9, 0.28))
+  // Sample the actual mesh to catch a collapsed shell or an inverted lip.
+  const heights = []
+  const collect = (...vertices) => heights.push(...vertices.filter(Array.isArray).map((v) => v[1]))
+  auditoriumShell({ tri: collect, quad: collect }, collect)
+  assert(Math.max(...heights) > 15 && Math.min(...heights) > 8)
+  assert(new Set(heights).size > 10)
+  const roofStart = triangles
+  loyolaRoofscape(sink)
+  assert(triangles - roofStart <= 1200, 'Loyola aerial roof budget')
+  triangles = roofStart
   assert(chapelBays.length >= 5)
   for (const { x, z } of chapelBays) {
     assert(parkedAt(x, z, 0.25))

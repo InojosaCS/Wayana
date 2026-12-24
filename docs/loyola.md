@@ -19,17 +19,31 @@
 
 These are visual estimates. The camera poses were fitted by eye. The aerial shows an earlier configuration than the current map. Wall heights, textures, the simplified crest, tree cover, parking and gate location are inferred. The project ships procedural materials and the game captures above. The reference photographs stay outside the release.
 
+![Aerial view with the auditorium shell and classroom daylight strips](images/loyola-campus.jpg)
+
+## Four views of one campus
+
+The same cameras were used for both releases. The largest change is above the auditorium. The curved roof now meets a high corner and spreads into a ribbed fan. The map keeps the present-day footprint outlines, including additions absent from the 1967 photograph.
+
+| Camera | v0.15.1 | v0.16.0 | What still differs |
+| --- | ---: | ---: | --- |
+| Chapel | 90 | 91 | Skyline behind the trees and spacing of parked cars |
+| Entrance | 85 | 90 | Surface wear, crest details and tree shadows |
+| Courtyard | 87 | 90 | Depth of the gallery, paving and left stair abutment |
+| Campus | 78 | 85 | Later additions, parking and vegetation |
+| Mean | 85 | 89 | Visual estimates out of 100 |
+
 ## Rendering and testing
 
-Nine sample points identify the existing classroom and auditorium footprints. The same polygons drive the custom roofs and the collision tests. The street scene and the atlas share the landmark meshes. The two cameras use different tree representations. Concrete, screen blocks, paving and windows occupy a single 1024 × 1024 texture. The school group is skipped beyond the street fog.
+Nine sample points identify the existing classroom and auditorium footprints. The polygons define the bearing slabs and collision boundaries. Both cameras share the auditorium shell. The map adds the raised classroom roof strips as a single batch. The street camera skips that batch. The stairs and gate have movement tests in [flight.cjs](../tests/flight.cjs). The two cameras use different tree representations. Concrete, screen blocks, paving and windows occupy a single 1024 × 1024 texture. The school group is skipped beyond the street fog.
 
-Run `python3 tools/loyola-review.py /path/to/v0.10.0.html`. Open the two printed loopback links in turn. Press **Compare views**, then **Measure drive** three times per page. The [camera fixture](../tools/loyola-benchmark.js) writes four JPEGs per version to a new temporary directory. It only instruments the review build.
+Run `python3 tools/loyola-review.py /path/to/v0.15.1.html`. Open the two printed loopback links in turn. Press **Compare views**, then **Measure drive** three times per page. The [camera fixture](../tools/loyola-benchmark.js) writes four JPEGs per version to a new temporary directory. It only instruments the review build.
 
 The route follows 114 m of the approach at 1280 × 720, after streaming and 60 warmup frames. Measurements use 400 animation frame intervals per run. These numbers apply to the development Mac and its in-app browser. They exclude page load and initial shader compilation.
 
 | Revision | Median FPS | p95 intervals in three runs (ms) | Median calls | Median triangles |
 | --- | ---: | --- | ---: | ---: |
-| v0.10.0 | 120 | 8.4, 9.3, 9.1 | 55 | 20,869 |
-| v0.11.0 | 120 | 9.3, 9.3, 9.3 | 56 | 25,319 |
+| v0.15.1 | 120 | 9.8, 9.1, 10.0 | 57 | 30,196 |
+| v0.16.0 | 120 | 10.3, 9.9, 10.0 | 57 | 29,787 |
 
-Both versions reached the display limit. Extra geometry still has a cost, especially on lower-end GPUs.
+The revised gallery and roof geometry reduced the median by 409 triangles. The median of the three p95 intervals increased by 0.2 ms. Both builds reached the display limit. The counters exclude the shadow pass. Compare the two builds on this route only. The earlier Alta Vista tests ran at a different refresh rate.
