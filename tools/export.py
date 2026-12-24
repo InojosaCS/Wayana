@@ -12,7 +12,9 @@ def project(x, y):
 
 
 def pairs(p):
-    return [round(c, 1) for pt in p for c in pt]
+    # Keep the decimetre precision without paying two bytes per integral ordinate.
+    values = (round(c, 1) for pt in p for c in pt)
+    return [int(v) if v.is_integer() else v for v in values]
 
 
 limits = (-10800, -8600, 8800, 6500)
