@@ -1,112 +1,127 @@
-const initial = () => ({
-  money: 12,
-  q: 0,
-  s: [32, 43, 56, 38, 48, 42],
-  pop: 624500,
-  work: -1,
-  choice: -1,
-  log: [],
-  built: [0, 0, 0, 0, 0],
-  done: false,
-})
 const clamp = (n, min = 0, max = 100) => Math.min(max, Math.max(min, n))
-const dateName = (q) => 'Year ' + (Math.floor(q / 4) + 1) + ' · Q' + ((q % 4) + 1)
-const levels = (g) => g.s.slice(0, 5)
-const stableCity = (g) => Math.min(...levels(g)) >= 45
-const wins = (g) => stableCity(g) && elected(g)
-const income = (g) => 3 + Math.floor(g.s[4] / 30)
-const weakest = (g) => g.s.indexOf(Math.min(...levels(g)))
-const delta = (i, n, a = 0) => [0, 1, 2, 3, 4].map((j) => (j === i ? n : 0)).concat(a)
-function options(g) {
-  const choices = stories[g.q].slice(4).map((o) => o.slice())
-  if (g.q === 15) choices[0][2] = delta(weakest(g), 17, 3)
-  if (g.q === 3 && g.s[0] < 50)
-    choices[2].splice(
-      2,
-      2,
-      [0, 0, -7, 0, 0, -5],
-      'A second blackout spoils the doses. Families have to rebook.'
-    )
-  if (g.q === 5 && g.s[1] >= 60) {
-    choices[0][1] -= 2
-    choices[0][0] += ' · early repairs discount'
+const weakest = (state) => state.s.indexOf(Math.min(...state.s))
+const stableCity = (state) => state.s.every((value) => value >= safetyLine)
+const wins = (state) => stableCity(state) && elected(state)
+const safeCount = (state) => state.s.filter((value) => value >= safetyLine).length
+const initial = (stage = 0) => {
+  const state = {
+    stage,
+    plans: [-1, -1, -1, -1],
+    campaign: -1,
+    visited: false,
+    deadline: 0,
+    done: false,
+    expired: false,
+    log: [],
   }
-  if (g.q === 8 && g.s[3] >= 60) {
-    choices[0][1] -= 2
-    choices[0][0] += ' · transit discount'
-  }
-  if (g.q === 14 && g.s[0] >= 65) {
-    choices[0][1] -= 2
-    choices[0][0] += ' · grid discount'
-  }
-  return choices
+  return tally(state)
 }
-function apply(g, name, price, d, report) {
-  const prev = g.s
-  g.money -= price
-  g.s = prev.map((n, i) => clamp(n + d[i]))
-  g.log.unshift({ q: g.q, name, price, d: g.s.map((n, i) => n - prev[i]), report })
+
+// The selected plans are the sole ledger. Recomputing from that ledger also
+// makes replacing a proposal and restoring a save exact, including refunds.
+function tally(state) {
+  const challenge = challenges[state.stage]
+  state.s = challenge.start.slice()
+  state.money = challenge.funds
+  state.support = 49
+  for (const [i, j] of state.plans.entries()) {
+    if (j < 0) continue
+    const plan = cityCases[i].plans[j]
+    state.money -= plan.cost
+    state.support += plan.support
+    state.s = state.s.map((v, k) => clamp(v + plan.change[k]))
+  }
+  const campaign = campaignPlans[state.campaign]
+  state.money -= campaign?.cost || 0
+  state.pol = {
+    reach: (campaign?.reach || 0) + (state.visited ? 6 : 0),
+    risk: campaign?.risk || 0,
+    mariela: 0,
+    rafael: 0,
+  }
+  return state
 }
-function invest(g, i) {
-  if (g.work >= 0 || g.done || g.choice >= 0 || g.money < 4 || g.s[i] >= 100) return false
-  apply(
-    g,
-    works[i][1],
-    4,
-    delta(i, 10, 1),
-    works[i][0] + ' crews complete phase ' + ++g.built[i] + '.'
+function validReceipt(entry) {
+  if (!entry || !Number.isInteger(entry.category) || !Number.isInteger(entry.index)) return false
+  const { category, index, change, shift, risk, price, money } = entry
+  return (
+    category >= 0 &&
+    category <= 5 &&
+    (category === 5 ? index === 0 : index >= -1 && index <= (category === 4 ? 2 : 1)) &&
+    Array.isArray(change) &&
+    change.length === 4 &&
+    [...change, shift, risk, price, money].every(Number.isSafeInteger)
   )
-  g.work = i
-  return true
 }
-function decide(g, i) {
-  const choice = options(g)[i]
-  if (g.done || g.choice >= 0 || g.money < choice[1]) return false
-  finishPolitics(g)
-  apply(g, ...choice)
-  g.choice = i
-  return true
-}
-function forecast(g) {
-  let d = [0, 0, 0, 0, 0, 0],
-    notes = []
-  if (g.q === 0 && g.choice === 1) {
-    d[0] -= 10
-    notes.push('Generator rentals expire. Power −10.')
-  }
-  if (g.q === 15) return [0, d, 'Your term ends after this vote.', 0]
-  if (g.q % 4 === 3) {
-    for (let i = 0; i < 5; i++) d[i] -= 5
-    notes.push('Annual wear reduces each service by 5.')
-  }
-  if (g.s[0] + d[0] < 40) {
-    d[1] -= 2
-    notes.push('Unreliable power slows pumps. Water −2.')
-  }
-  if (g.s[1] + d[1] < 40) {
-    d[2] -= 2
-    notes.push('Water shortages strain clinics. Healthcare −2.')
-  }
-  let low = levels(g).filter((v, i) => v + d[i] < 45).length
-  d[5] = low ? -low : 1
-  notes.push(
-    low
-      ? 'Approval falls by ' + low + ' for services below 45%.'
-      : 'Every service meets basic needs. Approval +1.'
+function restoreMandate(raw) {
+  if (
+    !raw ||
+    !Number.isInteger(raw.stage) ||
+    !challenges[raw.stage] ||
+    !Array.isArray(raw.plans) ||
+    raw.plans.length !== 4 ||
+    !raw.plans.every((v) => [-1, 0, 1].includes(v)) ||
+    ![-1, 0, 1, 2].includes(raw.campaign) ||
+    !Number.isSafeInteger(raw.deadline) ||
+    raw.deadline < 0 ||
+    ![raw.visited, raw.done, raw.expired].every((v) => typeof v === 'boolean') ||
+    !Array.isArray(raw.log) ||
+    raw.log.length > 40 ||
+    !raw.log.every(validReceipt)
   )
-  let move = Math.round((levels(g).reduce((a, b) => a + b) / 5 - 50) * 4) * 10
-  return [income(g), d, notes.join(' '), move]
+    return initial()
+  const state = tally(raw)
+  return state.money < 0 ? initial() : state
 }
-function advance(g) {
-  if (g.done || g.choice < 0) return
-  if (g.q === 15) {
-    g.done = true
-    return
+// Prior worker and HTTP builds expect [power,water,health,transit,jobs,approval].
+// The utilities programme covers both power and water throughout this term.
+function ballot(state) {
+  const [health, transport, economy, utilities] = state.s
+  const [h, t, e, u] = state.plans.map((n) => n + 1)
+  return {
+    s: [utilities, utilities, health, transport, economy, state.support],
+    pol: { ...state.pol },
+    built: [u, u, h, t, e],
   }
-  const [fund, d, note, move] = forecast(g)
-  g.pop += move
-  apply(g, 'Quarterly report', -fund, d, note + ' Population ' + (move >= 0 ? '+' : '') + move + '.')
-  g.q++
-  g.choice = -1
-  g.work = -1
+}
+
+function previewPlan(state, category, index) {
+  const electoral = category === 4,
+    visit = category === 5
+  const choices = electoral ? campaignPlans : cityCases[category]?.plans
+  if (
+    !Number.isInteger(category) ||
+    !Number.isInteger(index) ||
+    state.done ||
+    (visit ? state.visited || index !== 0 : !choices || (index !== -1 && !choices[index]))
+  )
+    return null
+  const current = electoral ? state.campaign : state.plans[category]
+  if (!visit && current === index) return null
+  const next = { ...state, plans: state.plans.slice() }
+  if (visit) next.visited = true
+  else if (electoral) next.campaign = index
+  else next.plans[category] = index
+  tally(next)
+  const before = shares(state),
+    after = shares(next)
+  return {
+    next,
+    price: state.money - next.money,
+    affordable: next.money >= 0,
+    change: next.s.map((v, i) => v - state.s[i]),
+    votes: after,
+    shift: after[0] - before[0],
+    risk: next.pol.risk - state.pol.risk,
+  }
+}
+function commitPlan(state, category, index, now) {
+  if (!state.deadline || !Number.isFinite(now) || now >= state.deadline) return false
+  const preview = previewPlan(state, category, index)
+  if (!preview?.affordable) return false
+  const { next, price, change, shift, risk } = preview
+  const entry = { category, index, price, change, shift, risk, money: next.money }
+  next.log = [entry, ...state.log.slice(0, 39)]
+  Object.assign(state, next)
+  return true
 }

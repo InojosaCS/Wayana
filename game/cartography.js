@@ -17,7 +17,7 @@ const sortedPlaces = landmarks
   .sort((a, b) => placeOrder.indexOf(a[3]) - placeOrder.indexOf(b[3]))
 const districts = landmarks.filter((p) => p[3] === 'district')
 function positionIssues(c, reserve, px, py, W, H, s) {
-  const compact = s < 0.032 || H < 540
+  const compact = s < 0.032 || W < 650 || H < 540
   const positions = []
   for (const [i, site] of issueSites.entries()) {
     const pin = $('mapPins').children[i]
@@ -26,14 +26,36 @@ function positionIssues(c, reserve, px, py, W, H, s) {
     if (pin.hidden) continue
     pin.classList.toggle('smallPin', compact)
     // Offset labels from their anchors when the whole city fits on a phone.
-    let u = clamp(x, 43, W - 43),
-      v = clamp(y, 55, H - 30)
-    if (hyp(u - px, v - py) < 46) v += 60
-    if (W <= 1020 && u > W - 250 && v < 180) v = 180
-    for (const [a, b] of positions) {
-      if (Math.abs(u - a) < (compact ? 65 : 87) && Math.abs(v - b) < (compact ? 53 : 74))
-        v = b + (v >= b ? 1 : -1) * (compact ? 57 : 78)
+    const margin = compact ? 46 : 92
+    const u = clamp(x, margin, W - margin)
+    const spacing = compact ? 72 : 83
+    const phone = issueView && W <= 650 && H >= 580
+    const high = phone ? 205 : W <= 1020 && u > W - 250 ? 186 : 62
+    const low = H - (phone ? 188 : 46)
+    const anchor = clamp(y, high, low)
+    // The avatar is drawn above its ground point. Check its full footprint.
+    // Among the free rows choose the one closest to the projected location.
+    // All constraints have a top and bottom, so only their edges can win.
+    let v = anchor,
+      best = Infinity
+    function consider(row) {
+      const offset = Math.abs(row - anchor)
+      if (offset >= best || row < high || row > low) return
+      if (Math.abs(u - px) < margin + 34 && row > py - 110 && row < py + 57) return
+      for (const [a, b] of positions)
+        if (Math.abs(u - a) < margin * 2 && Math.abs(row - b) < spacing - 0.1) return
+      best = offset
+      v = row
     }
+    consider(anchor)
+    consider(py + 57)
+    consider(py - 110)
+    for (const [, row] of positions) {
+      consider(row + spacing)
+      consider(row - spacing)
+    }
+    consider(high)
+    consider(low)
     if (hyp(u - x, v - y) > 4) {
       c.beginPath()
       c.moveTo(x, y)
@@ -44,7 +66,7 @@ function positionIssues(c, reserve, px, py, W, H, s) {
     }
     pin.style.left = u + 'px'
     pin.style.top = v + 'px'
-    reserve(u, v - 16, compact ? 70 : 92, compact ? 62 : 86)
+    reserve(u, v - 16, margin * 2, spacing)
     positions.push([u, v])
   }
 }

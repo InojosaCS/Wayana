@@ -22,7 +22,7 @@ const mapLabels = {
   zoomIn: 'Zoom in',
   zoomOut: 'Zoom out',
   search: 'Search for a street or place',
-  servicesMap: 'Show all five city issues',
+  servicesMap: 'Show city issues',
   big: 'City map',
 }
 for (const node of document.querySelectorAll('[data-symbol]'))
@@ -93,9 +93,32 @@ function centerMap() {
   refreshMap()
 }
 function limitMap() {
-  const [x0, z0, x1, z1] = city.bounds
-  centerX = clamp(centerX, x0, x1)
-  centerZ = clamp(centerZ, z0, z1)
+  // Project an out-of-bounds pan onto the nearest edge. Moving a few
+  // millimetres inward removes ambiguity for taps directly on a vertex.
+  if (!inPlayArea(centerX, centerZ)) {
+    const ring = inside(centerX, centerZ, unareIndustrial) ? unareIndustrial : playPerimeter
+    let best = Infinity,
+      x = target().x,
+      z = target().z
+    for (let i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2) {
+      const a = ring[j],
+        b = ring[j + 1],
+        dx = ring[i] - a,
+        dz = ring[i + 1] - b
+      const len = hyp(dx, dz)
+      const t = clamp(((centerX - a) * dx + (centerZ - b) * dz) / (len * len), 0.001, 0.999)
+      const u = a + t * dx - (0.003 * dz) / len,
+        v = b + t * dz + (0.003 * dx) / len
+      const distance = (centerX - u) ** 2 + (centerZ - v) ** 2
+      if (distance < best) {
+        best = distance
+        x = u
+        z = v
+      }
+    }
+    centerX = x
+    centerZ = z
+  }
   refreshMap()
 }
 function panMap(dx, dy) {
@@ -107,9 +130,13 @@ function panMap(dx, dy) {
 function mapZoom(k, u = innerWidth / 2, v = innerHeight / 2) {
   const [x, z] = unprojectMap(u, v)
   if (zoomLevel >= 0.26) azimuth = atan2(sin(azimuth), cos(azimuth))
+  const [left, top, right, bottom] = playBounds
   zoomLevel = clamp(
     zoomLevel * k,
-    Math.min((innerWidth - 100) / 19500, (innerHeight - 130) / 15700, 0.06),
+    Math.max(
+      0.01,
+      Math.min((innerWidth - 80) / (right - left), (innerHeight - 110) / (bottom - top))
+    ),
     inFlight() ? 4.5 : 9
   )
   const [newX, newZ] = unprojectMap(u, v)
@@ -122,6 +149,7 @@ function pin(i) {
 }
 function markPoint(point, id = -2, focus = true) {
   const [name, x, z, kind] = point
+  if (!inPlayArea(x, z)) return notice('Outside the playable area')
   const selected = districtSelection(point)
   normalMap()
   closeSearch()
@@ -232,7 +260,7 @@ function inspectMap(u, v) {
     if (u >= x0 && v >= z0 && u <= x1 && v <= z1) return markPoint(point, id)
   }
   const [x, z] = unprojectMap(u, v)
-  if (!touches(x, z, city.bounds)) return
+  if (!inPlayArea(x, z)) return notice('Outside the playable area')
   if (zoomLevel < 0.18) return markPoint([tr('Marked location'), x, z], -2, false)
   const b =
     (inFlight() && zoomLevel >= 0.65 && districtPick(x, z)) ||
@@ -299,13 +327,15 @@ function findPlaces(query) {
           -2,
         ])
       }
-    searchIndex = entries.map(([p, id]) => [p, id, foldName(p[0])])
+    searchIndex = entries
+      .filter(([[, x, z]]) => inPlayArea(x, z))
+      .map(([p, id]) => [p, id, foldName(p[0])])
   }
   const found = [],
     seen = new Set()
   for (const [p, id, key] of searchIndex) {
     const pos = key.indexOf(q)
-    if (pos < 0 || !touches(p[1], p[2], city.bounds)) continue
+    if (pos < 0) continue
     const distance = hyp(p[1] - target().x, p[2] - target().z)
     found.push([
       p,

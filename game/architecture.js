@@ -273,6 +273,290 @@ function localRoof(seed, cover) {
   return (bits & 7) === 0 ? shadedRoof(rgb) : rgb
 }
 const roofCache = new WeakMap()
+// The residential complexes appear in the source map as apartment footprints
+// with stepped wings. Classify only their mapped towers. Existing landmarks,
+// podiums and shopfronts always take precedence.
+const guayanaApartments = new WeakMap()
+for (const [name, ids, stucco, apron, angle] of [
+  [
+    'La Churuata',
+    [24179, 25368, 24178, 25373, 25372, 25371, 25370, 25369, 25366],
+    0xf0ebd9,
+    0xd0a767,
+    0.04,
+  ],
+  ['Karimán Parú', [25379, 25378, 25391, 25392], 0xe6decb, 0xbc9c5b, 0.04],
+  ['Kamarata', [25386, 25385, 25390], 0xd8cdc1, 0xc18478, 0.04],
+  ['Karuay', [25365, 25364, 25363], 0xbfb6ae, 0xc5b7ae, 0.04],
+  ['Atlántico', [25399, 25400, 25398], 0xb2a383, 0x96876a, 0],
+  ['Vista Hermosa', [25402, 25403, 25404], 0xbb8d80, 0xd3bfae, -0.51],
+]) {
+  for (const [index, id] of ids.entries()) {
+    const block = city.blocks[id]
+    if (!block || block[0] < 30 || block[1]) continue
+    const old = name === 'La Churuata' && [2, 4, 5].includes(index)
+    const rotated = id === 25366 || id === 25365
+    const white = name === 'Kamarata' && index === 1
+    const green = name === 'Karimán Parú' && index > 1
+    guayanaApartments.set(block, {
+      name,
+      stucco: old ? 0xd9caab : white ? 0xefefee : stucco,
+      apron: old ? 0xb79e74 : white ? 0xe2e4e4 : green ? 0x9aa775 : apron,
+      angle: angle + (rotated ? Math.PI / 2 : 0),
+    })
+  }
+}
+
+// Commons 179158029–31, 179158035–37 show La Churuata's paired wings,
+// recessed service core, ochre balcony aprons and narrow outer window stacks.
+// See docs/streets.csv, Residencias Kamarata 01/04, Karimán Parú 08/15,
+// Karuay 12, Atlántico 01/06 and Vista Hermosa 01/06. The colour order
+// of individual wings and the arrangement of ground-floor bays are estimates.
+// A stack is one quad for all floors, including its individual window units.
+function apartmentFace(profile, solid, at, panel, len, h, floors, street, seed, along) {
+  const { name, stucco, apron } = profile
+  const churuata = name === 'La Churuata'
+  const cap = h - Math.min(1.05, (h / floors) * 0.31)
+  const lobby = Math.min(3.25, cap / floors)
+  const levels = Math.max(1, floors - 1)
+  const stack = (l, r, tint, offset = 0) => {
+    const u = 14 * 256 + 1 + (seed % 11) * 9 + offset
+    uvQuad(
+      solid,
+      at(l, lobby, 0.04),
+      at(r, lobby, 0.04),
+      at(r, cap, 0.04),
+      at(l, cap, 0.04),
+      tint,
+      -u - 0.002,
+      0.002,
+      -0.996,
+      levels - 0.004
+    )
+  }
+  panel(0, len, 0, h, 0, stucco)
+  if (len < 2.5) return
+  panel(0, len, cap, h, 0.024, apron)
+  // End elevations have large blank panels between thin service windows.
+  if (!along && len > 11) {
+    for (const f of [0.29, 0.71]) stack(len * f - 0.72, len * f + 0.72, stucco, Math.round(f * 10))
+    return
+  }
+  if (name === 'Atlántico' && !along) return
+  if (len < 4.3) return
+  if (!along || len < 6.2) {
+    stack(len * 0.14, len * 0.86, apron)
+    if (street) panel(0.3, len - 0.3, 0, lobby, 0.04, 0x4e514d)
+    return
+  }
+  const count = Math.max(1, Math.round(len / (churuata ? 13 : 10)))
+  const width = len / count
+  for (let k = 0; k < count; k++) {
+    const start = k * width
+    const bay = (l, r, tint, n) => stack(start + l * width, start + r * width, tint, k * 6 + n)
+    if (name === 'Karuay') {
+      for (let j = 0; j < 4; j++) bay(j * 0.25 + 0.012, (j + 1) * 0.25 - 0.012, apron, j)
+    } else if (name === 'Atlántico') {
+      bay(0.06, 0.49, apron, 0)
+      const a = start + 0.51 * width,
+        b = start + 0.89 * width
+      panel(a, b, lobby, cap, 0.12, 0xe0d2b8)
+      for (let j = 0; j < levels; j++) {
+        const dy = (cap - lobby) / levels,
+          y = lobby + j * dy
+        panel(a + 0.17, b - 0.17, y + 0.18 * dy, y + 0.79 * dy, 0.14, 0x8c604a)
+      }
+    } else if (name === 'Kamarata' || name === 'Vista Hermosa') {
+      bay(0.08, 0.43, apron, 0)
+      bay(0.44, 0.81, apron, 1)
+      bay(0.88, 0.98, apron, 2)
+    } else if ((churuata || name === 'Karimán Parú') && width > 11) {
+      bay(0.105, 0.221, apron, 0)
+      bay(0.337, 0.495, apron, 1)
+      bay(0.5, 0.603, stucco, 2)
+      bay(0.608, 0.762, apron, 3)
+      bay(0.853, 0.958, apron, 4)
+    } else {
+      bay(0.09, 0.255, apron, 0)
+      bay(0.35, 0.65, apron, 1)
+      bay(0.75, 0.917, apron, 2)
+    }
+    if (!street) continue
+    const lo = start + width * 0.33,
+      hi = start + width * 0.76
+    uvQuad(
+      solid,
+      at(lo, 0.13, 0.054),
+      at(hi, 0.13, 0.054),
+      at(hi, lobby, 0.054),
+      at(lo, lobby, 0.054),
+      0x485353,
+      -2048.01,
+      0.01,
+      -3.98,
+      0.98
+    )
+    panel(lo, hi, 0.1, 0.36, 0.086, 0x817761)
+    panel(lo, hi, lobby * 0.73, lobby * 0.73 + 0.09, 0.086, 0x9b9382)
+    for (const col of [lo, hi]) panel(col - 0.085, col + 0.085, 0, lobby, 0.48, stucco)
+    panel(start + 0.06 * width, start + 0.27 * width, 0.92, lobby - 0.45, 0.07, 0x485252)
+    for (let q = 0.08; q < 0.27; q += 0.036)
+      panel(start + q * width, start + q * width + 0.046, 0.92, lobby - 0.45, 0.12, 0x96948b)
+    panel(lo, hi, lobby - 0.19, lobby + 0.03, 0.5, apron)
+    solid.quad(at(lo, lobby, 0.5), at(hi, lobby, 0.5), at(hi, lobby), at(lo, lobby), stucco)
+    // Full-height external buttress with a shaded return.
+    const a = start + width * 0.26,
+      b = a + width * 0.05
+    panel(a, b, 0, cap, 0.21, stucco)
+    for (const d of [a, b])
+      solid.quad(at(d, 0), at(d, 0, 0.21), at(d, cap, 0.21), at(d, cap), 0xb2a68d)
+  }
+}
+
+function apartmentRoof(profile, solid, x, z, h, street) {
+  const { angle, apron, stucco } = profile
+  const top = h + (street ? 2.4 : 2.8)
+  prism(solid, x, z, 5.2, 6.2, h, top, apron, stucco, angle)
+  prism(solid, x, z, 5.45, 6.43, top, top + 0.18, stucco, 0xc5bba6, angle)
+  if (!street) return
+  for (const s of [-1, 1]) {
+    prism(
+      solid,
+      x - s * 3.11 * sin(angle),
+      z + s * 3.11 * cos(angle),
+      3.35,
+      0.05,
+      top - 0.7,
+      top - 0.24,
+      0x514f44,
+      0x766f5c,
+      angle
+    )
+  }
+}
+
+// Villa Asia, the Guri approach and adjoining residential streets. Use the
+// nearest street to choose the actual gate side once per footprint, including
+// diagonal lots. Do not turn every wall into a driveway or draw across a road.
+const residentialEdges = new WeakMap()
+function residentialEdge(block, x, z) {
+  if (residentialEdges.has(block)) return residentialEdges.get(block)
+  const p = block[2]
+  let best = -1,
+    nearest = Infinity
+  const road = roadAt(x, z, cell(x, z)[0], 4)
+  if (road.d < 51)
+    for (let i = 0; i < p.length - 2; i += 2) {
+      const dx = p[i + 2] - p[i],
+        dz = p[i + 3] - p[i + 1],
+        len = hyp(dx, dz)
+      if (len < 6.6 || len > 32) continue
+      const a = (p[i] + p[i + 2]) * 0.5,
+        b = (p[i + 1] + p[i + 3]) * 0.5
+      const u = road.x - a,
+        v = road.z - b,
+        dist = hyp(u, v)
+      if (dist < road.w * 0.5 || dist > 36 || Math.abs(dx * u + dz * v) > 0.8 * len * dist) continue
+      if (inside(a + (u / dist) * 0.22, b + (v / dist) * 0.22, p)) continue
+      const rank = dist + (Math.abs(dx * u + dz * v) / len) * 0.6 - len * 0.1
+      if (rank < nearest) {
+        nearest = rank
+        best = i / 2
+      }
+    }
+  residentialEdges.set(block, best)
+  return best
+}
+
+function villaFront(solid, at, panel, len, h, seed, ox, oz) {
+  const paint = [0xe0ceb0, 0xf1ebd7, 0xd8c4a3, 0xb7c7b6, 0xd7b092, 0xddd9cf][seed % 6]
+  const metal = [0x48524d, 0x58544a, 0xbfbbab, 0x435056, 0x815b42][seed % 5]
+  const gate = Math.min(len * 0.47, seed % 3 ? 3.35 : 5.25)
+  const top = Math.min(h - 0.52, 2.43)
+  const left = seed % 2 === 0
+  const l = left ? 0.39 : len - gate - 0.39,
+    r = l + gate
+  const a = left ? r + 0.32 : 0.32,
+    b = left ? len - 0.32 : l - 0.32
+  const surface = (x, y, z, t, d, tint, kind, w, rows = 1) =>
+    uvQuad(
+      solid,
+      at(x, z, d),
+      at(y, z, d),
+      at(y, t, d),
+      at(x, t, d),
+      tint,
+      -kind * 256 - 0.004,
+      0.004,
+      -w + 0.008,
+      rows - 0.008
+    )
+  // Pale rendered enclosure, garage and a separately barred front room.
+  panel(0, len, 0, h, 0, paint)
+  // Set back from the pavement by the measured frontage-to-kerb distance.
+  const [cx, , cz] = at((l + r) * 0.5, 0)
+  const road = roadAt(cx + ox, cz + oz)
+  const setback = Math.min(9, road.d - road.w * 0.5 - 0.22)
+  const pad = (u, v, f, g, y, tint) =>
+    solid.quad(at(u, y, f), at(v, y, f), at(v, y, g), at(u, y, g), tint)
+  if (setback > 0.45) {
+    pad(l - 0.26, r + 0.26, 0.01, setback, 0.048, 0xb6aca0)
+    for (const u of [l + gate * 0.2, r - gate * 0.2])
+      pad(u - 0.17, u + 0.17, 0.04, setback, 0.052, 0x989187)
+    pad(0, len, 0, Math.min(setback, 0.88), 0.06, 0xbfb5a4)
+    if (setback > 2.3) {
+      const d = setback - 1.5
+      panel(a, b, 0, 0.62, d, paint)
+      panel(a, b, 0.62, 0.7, d, 0x9e8872)
+      for (const x of [a, b]) panel(x - 0.11, x + 0.11, 0, 1.75, d + 0.04, paint)
+      panel(a, b, 1.48, 1.56, d, metal)
+      for (let x = a + 0.2; x < b; x += 0.36) panel(x, x + 0.043, 0.7, 1.51, d, metal)
+    }
+  }
+  panel(0, len, 0, 0.36, 0.022, 0x928975)
+  panel(l - 0.09, r + 0.09, 0, top + 0.11, 0.05, 0x353c38)
+  surface(l, r, 0.06, top, 0.078, metal, 4, gate * 0.55)
+  panel((l + r) * 0.5 - 0.034, (l + r) * 0.5 + 0.034, 0.06, top, 0.108, 0x313934)
+  for (const x of [l - 0.16, r + 0.16]) panel(x - 0.112, x + 0.112, 0, top + 0.26, 0.15, paint)
+  const windowEnd = Math.min(b, a + 3.5)
+  surface(a, windowEnd, 0.96, top - 0.14, 0.045, 0x536267, 8, 3)
+  for (let d = a; d < windowEnd; d += 0.23) panel(d, d + 0.027, 0.93, top - 0.11, 0.11, metal)
+  panel(a - 0.08, windowEnd + 0.08, 0.89, 0.99, 0.155, 0xaaa38e)
+  if (b - windowEnd > 1.65) {
+    const door = windowEnd + 0.38
+    surface(door, door + 1.05, 0, top - 0.08, 0.075, metal, 4, 0.6)
+    panel(door + 0.12, door + 0.18, 0.95, 1.22, 0.11, 0xc0b792)
+  }
+  if (h > 5.2) surface(0.08, len - 0.08, 3.21, h, 0.024, paint, 1, Math.round(len / 3.2))
+  // Actual overhang and soffit read as a local clay tile or metal rain hood.
+  const red = seed % 3 !== 0
+  const cover = red ? 0xb56543 : 0xa8a899
+  const from = seed % 4 ? 0 : l - 0.25,
+    to = seed % 4 ? len : r + 0.25
+  const y = top + 0.15,
+    d = red ? 0.87 : 0.6
+  uvQuad(
+    solid,
+    at(from, y + 0.31),
+    at(to, y + 0.31),
+    at(to, y, d),
+    at(from, y, d),
+    cover,
+    -1280.01,
+    0,
+    -(to - from) * 5,
+    3
+  )
+  panel(from, to, y - 0.12, y, d, cover)
+  solid.quad(
+    at(from, y - 0.12),
+    at(to, y - 0.12),
+    at(to, y - 0.12, d),
+    at(from, y - 0.12, d),
+    0x918476
+  )
+}
+
 function buildBlock(block, ox, oz, surfaces, street = false) {
   if (signatureBuilding(block)) return
   const { walls, solid, shops, signs } = surfaces
@@ -389,6 +673,21 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
       solid.tri(a, b, c, roof)
     }
   const retail = retailByBlock.get(block)
+  const plainHome = !district && !site && !unare && !front && !retail && !commercial
+  const apartments = plainHome && guayanaApartments.get(block)
+  const gateEdge =
+    street &&
+    plainHome &&
+    height <= 8 &&
+    height >= 3.2 &&
+    mx > -330 &&
+    mx < 1980 &&
+    mz > 765 &&
+    mz < 2020 &&
+    r - l < 44 &&
+    b - t < 44
+      ? residentialEdge(block, mx, mz)
+      : -1
   const baysByEdge = tenantBays.get(block)
   const localMall = front?.name === mallI || front?.name === mallII
   const central = street && commercialDistrict(mx, mz)
@@ -406,6 +705,26 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
     const at = (d, y, f = 0) => [a.x + ux * d - uz * f * side, y, a.y + uz * d + ux * f * side]
     const panel = (from, to, y1, y2, f, col) =>
       solid.quad(at(from, y1, f), at(to, y1, f), at(to, y2, f), at(from, y2, f), col)
+    if (apartments) {
+      const along = Math.abs(ux * cos(apartments.angle) + uz * sin(apartments.angle)) > 0.76
+      apartmentFace(
+        apartments,
+        solid,
+        at,
+        panel,
+        len,
+        h,
+        Math.round(height / 3),
+        street,
+        seed + i,
+        along
+      )
+      continue
+    }
+    if (i === gateEdge) {
+      villaFront(solid, at, panel, len, h, seed, ox, oz)
+      continue
+    }
     if (unare) {
       unareEdge(panel, len, h, unare, height / 3, street)
       continue
@@ -643,6 +962,10 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
     }
   }
   if (district || site) return
+  if (apartments) {
+    if (inside(mx, mz, p)) apartmentRoof(apartments, solid, mx - ox, mz - oz, h, street)
+    return
+  }
   // Skylight strips and rooftop service runs follow the Alta Vista street grid.
   if (mall || orinokia || hyp(mx + 336, mz - 158) < 16) {
     const angle = -0.345

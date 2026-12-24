@@ -508,6 +508,8 @@ function paintStreetscape(c, data, ox, oz, span, solid, signs, leaves) {
   c.save()
   if (street) {
     paintMargins(c, leaves, data[0], ox, oz)
+    if (ox < 2020 && ox + tile > 0 && oz < 2000 && oz + tile > 970)
+      residentialPavement(c, data[0], ox, oz)
     avenueFixtures(solid, ox, oz, signs, leaves)
     olderRoads(c, solid, leaves, ox, oz)
     streetBalconies(solid, ox, oz)
@@ -1571,6 +1573,13 @@ function warehouseEdge(panel, len, h, seed, street) {
 // Short wall runs inferred from the street photographs. Each pair follows
 // one side of a road. Breaks leave space for driveways and service access.
 const vergeRuns = [
+  // OSM way 156339040 along Carrera Roma. The open rail and parking
+  // apron are visible in the street photographs of Residencias La Churuata.
+  [359, 1128, 396, 1143, 0x837c6b, 1.16],
+  [396, 1143, 425, 1150, 0x837c6b, 1.16],
+  [425, 1150, 465, 1155, 0x837c6b, 1.16],
+  [465, 1155, 595, 1159, 0x837c6b, 1.16],
+  [595, 1159, 730, 1165, 0x837c6b, 1.16],
   [-3366.2, 2137.1, -3377.5, 2106.2, 0xf2ead3, 2.35],
   [-3365.6, 2135.9, -3381.3, 2141.4, 0xf2ead3, 2.35],
   [-3401, 1995, -3433, 1907, 0x44958d, 2.3],
@@ -2001,4 +2010,55 @@ function bahiaGround(c) {
   c.lineWidth = 0.62
   c.stroke()
   c.setLineDash([])
+}
+
+// Paint narrow jointed pavement along the mapped residential roads.
+// Rendering uses the existing ground canvas, clipped at tile boundaries.
+function residentialPavement(c, roads, ox, oz) {
+  c.save()
+  for (const [name, w, , p] of roads) {
+    if (
+      ![
+        'Carrera Roma',
+        'Carrera Pekín',
+        'Carrera India',
+        'Carrera Seúl',
+        'Calle Malasia',
+        'Calle China',
+        'Calle Ceilán',
+        'Carrera Formosa',
+        'Calle Tokio',
+        'Calle Indonesia',
+      ].includes(name)
+    )
+      continue
+    for (let i = 2; i < p.length; i += 2) {
+      let dx = p[i] - p[i - 2],
+        dz = p[i + 1] - p[i - 1],
+        length = hyp(dx, dz)
+      if (length < 2) continue
+      c.save()
+      c.translate(p[i - 2], p[i - 1])
+      c.rotate(atan2(dz, dx))
+      for (const side of [-1, 1]) {
+        const edge = side * (w * 0.5 + 0.22)
+        // Test each slab centre against intersecting and turning lanes.
+        for (let j = 0; j < length; j += 2.12) {
+          const size = Math.min(2.12, length - j)
+          const x = p[i - 2] + ((j + size * 0.5) * dx - (edge + side * 0.76) * dz) / length
+          const z = p[i - 1] + ((j + size * 0.5) * dz + (edge + side * 0.76) * dx) / length
+          if (x < ox - 2 || x > ox + tile + 2 || z < oz - 2 || z > oz + tile + 2) continue
+          const nearest = roadAt(x, z, roads)
+          if (nearest.d < nearest.w * 0.5 + 0.72) continue
+          c.fillStyle = '#bcb1a1'
+          c.fillRect(j, edge, size, side * 1.53)
+          c.fillStyle = '#8d857b'
+          c.fillRect(j, edge, size, side * 0.12)
+          c.fillRect(j, edge, 0.073, side * 1.53)
+        }
+      }
+      c.restore()
+    }
+  }
+  c.restore()
 }

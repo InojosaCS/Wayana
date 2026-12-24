@@ -2,8 +2,9 @@
 // click can be resolved to a nearby pavement. Deep water stays off limits.
 function walkArrival(point, preset = true) {
   const [name, x, z] = point
+  if (!inPlayArea(x, z)) return null
   const pose = preset && Object.hasOwn(approaches, name) ? approaches[name] : null
-  const free = (u, v) => !obstructed(u, v, 0.42)
+  const free = (u, v) => inPlayArea(u, v) && !obstructed(u, v, 0.42)
   if (pose && free(pose[0], pose[1])) {
     const [u, v, a, b] = pose
     const heading = atan2(a - u, v - b)
@@ -15,11 +16,10 @@ function walkArrival(point, preset = true) {
     }
     return { x: u, z: v, a: heading }
   }
-  if (!touches(x, z, city.bounds)) return null
   const building = preset && districtSelection(point)
   if (building) {
     const arrival = districtArrival(building, x, z)
-    if (arrival) return arrival
+    if (arrival && inPlayArea(arrival.x, arrival.z)) return arrival
   }
   const heading = target().a
   if (free(x, z)) return { x, z, a: heading }
@@ -45,6 +45,10 @@ function walkArrival(point, preset = true) {
 
 function moveSim(point = waypoint(), enterStreet = false, preserveVehicle = false) {
   const [name, x, z] = point
+  if (!inPlayArea(x, z)) {
+    notice('Outside the playable area')
+    return false
+  }
   const stayDriving = driving && preserveVehicle
   const landing = stayDriving ? arrivalRoad(x, z) : walkArrival(point)
   if (!landing || (stayDriving && hyp(landing.x - x, landing.z - z) > 150)) {
@@ -172,7 +176,7 @@ function walkOnMap(dt) {
   for (let i = 0; i < steps; i++) {
     const x = player.x + (sin(a) * dt * speed) / steps,
       z = player.z - (cos(a) * dt * speed) / steps
-    if (!obstructed(x, z, 0.32)) {
+    if (!stepBlocked(x, z, 0.32)) {
       player.x = x
       player.z = z
     }

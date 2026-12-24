@@ -14,41 +14,44 @@ function notice(s) {
   timeout = setTimeout(() => ($('toast').className = ''), 3000)
 }
 function render() {
+  trafficPost.active = protest(g)
   updateMapUI()
+  const votes = shares(g)[0]
   $('stat').innerHTML =
-    `<button onclick="stats()">${dateName(g.q)}</button><button onclick="stats()">${icon('Budget', 23)} $${g.money}M</button><button onclick="goals()">${icon('Approval', 22)} ${g.s[5]}%</button>`
+    `<button onclick="story()">${icon('Budget', 22)} ${money(g.money, true)}</button><button onclick="politics()">${icon('Approval', 21)} ${votes}%</button>`
+  const current = g.done
+    ? 'Your results'
+    : g.deadline
+      ? 'City budget'
+      : 'Five minutes to fix the city'
+  const sub = g.deadline && !g.done ? safeCount(g) + '/4 ' + tr('stable') : 'Puerto Ordaz'
   $('mission').innerHTML =
-    `<button onclick="story()">${portrait(stories[g.q][1])}<span><small>${g.done ? 'Election' : g.choice >= 0 ? 'Mayor’s office' : 'Council vote　·　F'}</small>${g.done ? 'Your results' : g.choice >= 0 ? 'Quarterly report' : stories[g.q][2]}</span></button>`
-  if (!g.deadline && !g.done)
-    $('mission').innerHTML =
-      `<button onclick="story()">${portrait(1)}<span><small>05:00 · F</small>${tr('Five minutes to fix the city')}</span></button>`
-  $('controls').innerHTML =
-    `<button onclick="showIssues()"><kbd>I</kbd> Issues</button><button onclick="office()"><kbd>B</kbd> City hall</button><button onclick="politics()"><kbd>P</kbd> Politics${!g.done && g.choice < 0 && initPol(g).act !== g.q ? '<i class="dot"></i>' : ''}</button><button onclick="toggleView()"><kbd>V</kbd> Camera</button><button onclick="help()"><kbd>H</kbd> Controls</button>`
-  $('mission').innerHTML +=
-    g.deadline && !g.done && g.choice < 0
-      ? `<button class="field" onclick="politics()">${protest(g) ? 'Protest' : initPol(g).visit === g.q ? 'Canvassed' : 'Campaign'} · ${sites[tours[g.q]][0]}</button>`
-      : ''
-  for (let id of ['mission', 'stat', 'controls']) translate($(id))
+    `<button onclick="story()">${portrait(1)}<span><small>${sub} · F</small>${tr(current)}</span></button>`
+  $('controls').innerHTML = `<button onclick="showIssues()"><kbd>I</kbd> Issues</button>
+    <button class="budgetShortcut" onclick="story()"><kbd>B</kbd> City budget</button>
+    <button onclick="politics()"><kbd>P</kbd> Campaign</button>
+    <button onclick="toggleView()"><kbd>V</kbd> Camera</button>
+    <button onclick="help()"><kbd>H</kbd> Controls</button>`
+  translate($('controls'))
   updateHud()
 }
-function office() {
-  modal(
-    office,
-    'Mayor’s office · $' + g.money + 'M',
-    'City hall',
-    `<p>One optional project per quarter before the vote. Each costs $4M.</p>${sectors.map((s, i) => `<button class="choice" data-act="project${i}"><strong>${s} · ${works[i][0]} <b>${g.s[i]}%</b></strong></button>`).join('')}` +
-      primary('Council vote', 'story') +
-      primary('Your mandate', 'goals') +
-      primary('Decision log', 'log'),
-    0
-  )
-}
 function help() {
+  const instructions = [
+    'W / S to move or reverse. A / D to steer. Hold Shift to run. Drag to look around.',
+    'E to enter or leave your car. Space brakes. R brings your car to a nearby road.',
+    'Press M or tap Map and Street to switch views. Search for a place or tap the map to set a waypoint. V changes the street camera.',
+    'Drag to pan. Right-drag to rotate or tilt. Q and E rotate the aerial view. G saves a photo. F3 shows rendering statistics.',
+    'B or F opens the budget. P opens the campaign. I shows the four issues.',
+    'J toggles music. L switches languages.',
+    'Municipal patrols warn you after a second above 70 km/h. Stay at or below 50 km/h for two seconds to clear the warning.',
+    'When driving, press V to switch between chase and hood views.',
+  ]
   modal(
     help,
-    'Free roam · ' + Math.round(fps) + ' FPS',
+    tr('Free roam') + ' · ' + Math.round(fps) + ' FPS',
     'Street controls',
-    `<p>W / S to move or reverse. A / D to steer. Hold Shift to run. Drag to look around.</p><p>E to enter or leave your car. Space brakes. R brings your car to a nearby road.</p><p>Meet residents on foot within 135 m of a campaign stop. Use P for your next stop and the yellow waypoint. The dashed line shows direction, not a driving route.</p><p>Press M or tap Map and Street to switch views. Search for a place or tap the map to set a waypoint. V changes the street camera.</p><p>Drag to pan. Right-drag to rotate or tilt. Q and E rotate the aerial view. G saves a photo. F3 shows rendering statistics.</p><p>B opens City Hall. P opens politics. F answers the council call. I shows all five city issues.</p><p>When driving, press V to switch between chase and hood views.</p><button class="choice" onclick="toggleView();popup.close()">Switch camera</button><button class="choice" onclick="relocate(target().x,target().z);popup.close()">Call car</button>`
+    instructions.map((text) => `<p>${tr(text)}</p>`).join('') +
+      '<button class="choice" onclick="toggleView();popup.close()">Switch camera</button><button class="choice" onclick="relocate(target().x,target().z);popup.close()">Call car</button>'
   )
 }
 function toggleView() {
@@ -69,8 +72,8 @@ function updateHud() {
   dist = hyp(p.x - d[1], p.z - d[2])
   let close = hyp(player.x - car.x, player.z - car.z) < 6,
     txt = driving ? 'Exit car' : close ? 'Drive car' : 'Call car'
-  let html = `${driving ? '<b>' + Math.round(Math.abs(speed) * 3.6) + ' km/h</b>' : ''}<button onclick="${driving || close ? 'drive()' : 'relocate(player.x,player.z)'}"><kbd>${driving || close ? 'E' : 'R'}</kbd>${tr(txt)}</button>`
-  if (!driving && distanceToStop() <= 135 && initPol(g).visit !== g.q && g.choice < 0)
+  let html = `${driving ? '<b>' + Math.round(Math.abs(speed) * 3.6) + ' km/h' + (typeof patrolPrompt === 'function' ? patrolPrompt() : '') + '</b>' : ''}<button onclick="${driving || close ? 'drive()' : 'relocate(player.x,player.z)'}"><kbd>${driving || close ? 'E' : 'R'}</kbd>${tr(txt)}</button>`
+  if (!driving && g.deadline && !g.done && !g.visited && distanceToStop() <= 135)
     html += `<button class="meet" onclick="politics()"><kbd>P</kbd>${tr('Meet residents')}</button>`
   if (lastPrompt !== html) {
     $('context').innerHTML = html
@@ -97,28 +100,46 @@ function savePosition() {
   try {
     localStorage.setItem(
       'pzo.pos',
-      JSON.stringify({ car, player, driving, destination, customPoint, eyeLevel })
+      JSON.stringify({ car, player, driving, destination, customPoint, eyeLevel, bounded: true })
     )
   } catch {}
 }
-try {
-  let pos = JSON.parse(localStorage.getItem('pzo.pos'))
-  if (pos) {
-    Object.assign(car, pos.car)
-    Object.assign(player, pos.player)
-    // A saved position from an older map can be inside a newly added
-    // footprint. Move only the obstructed actor, preserving the campaign.
-    for (const actor of [player, car]) {
-      if (obstructed(actor.x, actor.z, actor === car ? 1 : 0.27)) {
-        const road = arrivalRoad(actor.x, actor.z)
-        if (road) Object.assign(actor, { x: road.x, z: road.z, a: road.a })
-      }
-    }
-    eyeLevel = pos.eyeLevel === true
-    driving = pos.driving
-    customPoint = pos.customPoint || null
-    destination = pos.destination === -2 && !customPoint ? 0 : pos.destination
+function restorePosition(pos) {
+  if (!pos) return
+  const valid = (x, z) => Number.isFinite(x) && Number.isFinite(z) && inPlayArea(x, z)
+  const validActor = (actor) => actor && valid(actor.x, actor.z) && Number.isFinite(actor.a)
+  const id = pos.destination
+  const point = id === -2 ? pos.customPoint : sites[id]
+  // Old site 13 was Matanzas. A saved numeric ID can now point at a
+  // different place, even if the corresponding new site is inside bounds.
+  if (
+    !validActor(pos.car) ||
+    !validActor(pos.player) ||
+    !Number.isInteger(id) ||
+    (id === 13 && !pos.bounded) ||
+    (![-3, -1].includes(id) && (!Array.isArray(point) || !valid(point[1], point[2])))
+  ) {
+    resetStreet()
+    return
   }
+  for (const actor of [player, car]) {
+    const { x, z, a } = actor === car ? pos.car : pos.player
+    if (obstructed(x, z, actor === car ? 1 : 0.27)) {
+      const road = arrivalRoad(x, z)
+      if (!road || !valid(road.x, road.z)) {
+        resetStreet()
+        return
+      }
+      Object.assign(actor, { x: road.x, z: road.z, a: road.a })
+    } else Object.assign(actor, { x, z, a })
+  }
+  eyeLevel = pos.eyeLevel === true
+  driving = pos.driving === true
+  customPoint = id === -2 ? point : null
+  destination = id
+}
+try {
+  restorePosition(JSON.parse(localStorage.getItem('pzo.pos')))
 } catch {}
 setInterval(savePosition, 4000)
 addEventListener('pagehide', savePosition)
@@ -222,6 +243,7 @@ function frame(ms) {
   fps += 0.04 * (1 / Math.max(0.001, raw) - fps)
   let sub = Math.ceil(dt / 0.014)
   for (let i = 0; i < sub; i++) tick(dt / sub)
+  if (typeof updatePatrol === 'function') updatePatrol(dt)
   let p = target()
   if (ms - lastHUD > 160) {
     updateHud()

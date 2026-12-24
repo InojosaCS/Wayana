@@ -153,6 +153,19 @@ const secondaryViews = new Map([
 ])
 const landmarkLinks = new Map()
 const landmarkPitch = new Map()
+// Camera positions for the residential tour are independent of the
+// architectural references. Walking starts on the public side of the fence.
+for (const [id, name, x, z, tx, tz, pitch] of [
+  ['churuata', 'La Churuata · Carrera Roma', 445, 1164, 458, 1114, 0.29],
+  ['villa-asia', 'Villa Asia · Carrera Pekín', 548, 1392, 511, 1364, 0.056],
+  ['kamarata', 'Kamarata · Carrera Formosa', 622, 1239.9, 648, 1200, 0.29],
+  ['atlantico', 'Residencias Atlántico · Calle Mediterráneo', 727, 1774, 698, 1721, 0.25],
+  ['karuay', 'Residencias Karuay · Fachada sur', 882, 1160, 904, 1094, 0.245],
+]) {
+  secondaryViews.set('#' + id, [name, tx, tz, 'residential'])
+  approaches[name] = [x, z, tx, tz]
+  landmarkPitch.set(name, pitch)
+}
 const facadeSites = new Map()
 for (const [key, index, x, z, tx, tz, pitch] of streetViews) {
   const block = city.blocks[index]

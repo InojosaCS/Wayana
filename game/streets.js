@@ -11,12 +11,12 @@ const sites = [
   ['Aeropuerto PZO', -3259, 1058, 'Unare'],
   ['Plaza Los Olivos', 1733, 1441, 'Los Olivos'],
   ['Parque Cachamay', 3650, -1470, 'Cachamay'],
-  ['Terminal de pasajeros', -1982, 770, 'Unare'],
+  ['Terminal de pasajeros', -1890, 887, 'Unare'],
   ['Puente Caroní', 4280, -2695, 'Caroní'],
   ['Plaza Bolívar', 7271, -8140, 'San Félix'],
   ['Plaza Monumental CVG', -805, 352, 'Alta Vista'],
   ['Salto La Llovizna', 5640, -1540, 'La Llovizna'],
-  ['Matanzas', -8520, 1510, 'Matanzas'],
+  ['C.C. La Churuata', 762, 1090, 'Villa Asia'],
   ['Colegio Loyola Gumilla', 2028, -423, 'Los Saltos'],
   ['C.C. Costa América', 772, -970, 'Chilemex'],
   ['UCAB Guayana', 2033, -117, 'Los Saltos'],
@@ -88,6 +88,46 @@ function inside(x, z, p) {
 function touches(x, z, b, r = 0) {
   return x >= b[0] - r && z >= b[1] - r && x <= b[2] + r && z <= b[3] + r
 }
+// The campaign covers a subset of the survey. Keep city.bounds and the
+// collision grid intact so older comparison cameras can still be rendered.
+// Rings are oriented with the playable side to the left in (east, south).
+// The western shoulder retains the shops and clubs around Curagua. The
+// south edge follows the north side of Santa Rosa and Mini Fincas.
+const playPerimeter = [
+  -4460, -800, -2770, -2110, -2140, -3430, 1800, -8600, 8800, -8600, 8800, 800, 6400, 2200, 2700,
+  2860, 1100, 3710, -935, 3760, -2640, 3680, -3550, 3680, -3970, 3910, -4950, 3910, -6340, 3100,
+  -6340, 2190, -5590, 1720, -5300, 1430, -4630, 300,
+]
+// Unare industrial zones I–III. OSM way 900423302 simplified to 10 m
+// after a 16 m inset to leave the perimeter roads and airport accessible.
+const unareIndustrial = [
+  -5027, 1942, -4924, 2235, -2192, 1254, -2303, 971, -2882, 1167, -3041, 1336, -3188, 1393, -3334,
+  1442, -3564, 1411, -4162, 1640, -4252, 1658, -4895, 1891, -4898, 1909,
+]
+const playBounds = bounds(playPerimeter)
+const industrialBounds = bounds(unareIndustrial)
+function inPlayArea(x, z) {
+  return (
+    Number.isFinite(x) &&
+    Number.isFinite(z) &&
+    touches(x, z, playBounds) &&
+    inside(x, z, playPerimeter) &&
+    !(touches(x, z, industrialBounds) && inside(x, z, unareIndustrial))
+  )
+}
+
+// A continuous push against the edge should emit only one occasional toast.
+let nextEdgeNotice = 0
+function stepBlocked(x, z, radius) {
+  if (inPlayArea(x, z)) return obstructed(x, z, radius)
+  const now = Date.now()
+  if (now >= nextEdgeNotice) {
+    nextEdgeNotice = now + 3500
+    notice('Edge of the playable area')
+  }
+  return true
+}
+
 function roadAt(x, z, roads = cell(x, z)[0], min = 0, requireName = false) {
   let best = { d: Infinity, w: 0, name: '' }
   for (let [name, w, bridge, p, direction] of roads) {
@@ -268,7 +308,7 @@ function drive() {
     for (let a of [car.a - 1.57, car.a + 1.57, car.a + 3.14, car.a]) {
       let x = car.x + sin(a) * 2.6,
         z = car.z - cos(a) * 2.6
-      if (!obstructed(x, z, 0.25)) {
+      if (inPlayArea(x, z) && !obstructed(x, z, 0.25)) {
         Object.assign(player, { x, z, a: car.a })
         driving = false
         break
@@ -283,21 +323,42 @@ function drive() {
   viewYaw = 0
   updateHud()
 }
-function arrivalRoad(x, z) {
+// The same area policy applies to both the requested location and a
+// snapped parking position. Survey checks can pass the full map instead.
+function arrivalRoad(x, z, allowed = inPlayArea) {
+  if (!allowed(x, z)) return null
   const roads = near(x, z, 1250)[0]
   const r = roadAt(x, z, roads, 5.4)
   if (!isFinite(r.d) || r.d > 1250) return null
-  if (!obstructed(r.x, r.z, 1)) return r
+  if (allowed(r.x, r.z) && !obstructed(r.x, r.z, 1)) return r
   // For a gate or a building crossing a road, walk out along the road in both directions.
   for (let offset = 3; offset < 90; offset += 3) {
     for (const sign of [-1, 1]) {
       const probe = roadAt(r.x + offset * sign * sin(r.a), r.z - offset * sign * cos(r.a), roads, 5.4)
-      if (probe.d < 5 && !obstructed(probe.x, probe.z, 1)) return probe
+      if (probe.d < 5 && allowed(probe.x, probe.z) && !obstructed(probe.x, probe.z, 1)) return probe
     }
+  }
+  // At the boundary a closer road can be on the other side of the
+  // industrial estate. Find the next legal approach in the same query.
+  if (!allowed(r.x, r.z)) {
+    let closest = null
+    for (const segment of roads) {
+      if (segment[1] < 5.4) continue
+      const candidate = roadAt(x, z, [segment])
+      if (
+        candidate.d <= 1250 &&
+        (!closest || candidate.d < closest.d) &&
+        allowed(candidate.x, candidate.z) &&
+        !obstructed(candidate.x, candidate.z, 1)
+      )
+        closest = candidate
+    }
+    return closest
   }
   return null
 }
 function relocate(x, z, arrive = false) {
+  if (!inPlayArea(x, z)) return notice('Outside the playable area')
   let r = arrivalRoad(x, z)
   if (!r) return notice('No road nearby')
   if (!arrive && r.d > 5) {
@@ -306,7 +367,7 @@ function relocate(x, z, arrive = false) {
     for (let a = 0; a < TAU; a += 0.4) {
       let u = x + 3.2 * sin(a),
         v = z + 3.2 * cos(a)
-      if (!obstructed(u, v, 1)) {
+      if (inPlayArea(u, v) && !obstructed(u, v, 1)) {
         r.x = u
         r.z = v
         r.a = player.a
@@ -368,12 +429,12 @@ function tick(dt) {
     let dx = sin(p.a) * speed * dt,
       dz = -cos(p.a) * speed * dt,
       r = driving ? 0.99 : 0.27
-    if (!obstructed(p.x + dx, p.z + dz, r)) {
+    if (!stepBlocked(p.x + dx, p.z + dz, r)) {
       p.x += dx
       p.z += dz
       walkTime += Math.abs(speed) * dt
-    } else if (!driving && !obstructed(p.x + dx, p.z, r)) p.x += dx
-    else if (!driving && !obstructed(p.x, p.z + dz, r)) p.z += dz
+    } else if (!driving && !stepBlocked(p.x + dx, p.z, r)) p.x += dx
+    else if (!driving && !stepBlocked(p.x, p.z + dz, r)) p.z += dz
     else speed = 0
   }
   if ((forward || steer) && !drag) viewYaw *= Math.exp(-dt * 6)
@@ -458,6 +519,15 @@ function drawRadar(canvas, x, z, s) {
   c.scale(s, s)
   c.translate(-x, -z)
   paint(c, near(x, z, hyp(w, h) / 2 / s), s)
+  // Show the same boundary on the street radar, behind the waypoint.
+  c.beginPath()
+  c.rect(x - w / s - h / s, z - w / s - h / s, (2 * (w + h)) / s, (2 * (w + h)) / s)
+  for (const ring of [playPerimeter, unareIndustrial]) {
+    path(c, ring)
+    c.closePath()
+  }
+  c.fillStyle = '#0b203973'
+  c.fill('evenodd')
   const [, gx, gz] = waypoint()
   if (destination !== -3) {
     c.strokeStyle = '#3172cf'

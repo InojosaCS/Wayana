@@ -20,20 +20,20 @@ function evaluateMandate({ s, pol, built }) {
     return {
       floor,
       weak: services.indexOf(floor),
-      stable: floor >= 45,
+      stable: floor >= 50,
       votes,
       reelected: votes[0] > Math.max(votes[1], votes[2]),
     }
   }
   const grid = s.slice()
   grid[0] = limit(grid[0] - Math.max(4, 14 - built[0] * 4))
-  if (grid[0] < 45) grid[1] = limit(grid[1] - 8)
+  if (grid[0] < 50) grid[1] = limit(grid[1] - 8)
   if (grid[1] < 40) grid[2] = limit(grid[2] - 5)
-  grid[5] = limit(grid[5] - (grid[0] < 45 ? 8 : 2))
+  grid[5] = limit(grid[5] - (grid[0] < 50 ? 8 : 2))
   const strike = s.slice()
   strike[3] = limit(strike[3] - Math.max(5, 15 - built[3] * 5))
-  if (strike[3] < 45) strike[4] = limit(strike[4] - 8)
-  strike[5] = limit(strike[5] - (strike[3] < 45 ? 7 : 2))
+  if (strike[3] < 50) strike[4] = limit(strike[4] - 8)
+  strike[5] = limit(strike[5] - (strike[3] < 50 ? 7 : 2))
   const audit = s.slice()
   audit[5] = limit(audit[5] - Math.ceil(pol.risk / 5))
   return [

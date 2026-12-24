@@ -1,4 +1,4 @@
-// One deadline for the entire term, preserved across reload and tab sleep.
+// A single wall-clock deadline survives suspended tabs, reload and free roam.
 const TERM_SECONDS = 300
 function beginMandate(state, now) {
   if (!state.done && !state.deadline) state.deadline = now + TERM_SECONDS * 1000
@@ -15,35 +15,35 @@ function clockText(seconds) {
 }
 function settleDeadline(state, now) {
   if (state.done || !state.deadline || now < state.deadline) return false
+  // The forecast already reflects unfunded services. Never apply a hidden
+  // missed-decision penalty, or buy an unconfirmed plan at time-out.
   state.expired = true
-  state.missed = 0
-  // A confirmed vote remains binding even if the report was left open.
-  while (!state.done) {
-    if (state.choice < 0) {
-      const service = state.q === 15 ? weakest(state) : stories[state.q][0]
-      finishPolitics(state)
-      apply(
-        state,
-        'Missed vote',
-        0,
-        delta(service, -5, -2),
-        'The council ran out of time. The problem got worse.'
-      )
-      state.missed++
-      state.choice = 3
-    }
-    advance(state)
-  }
+  state.done = true
   return true
 }
-function serviceStrip() {
-  return `<div class="serviceStrip">${sectors.map((s, i) => `<div class="${g.s[i] < 45 ? 'low' : ''}"><small>${tr(s)}</small><b>${g.s[i]}%</b></div>`).join('')}</div>`
+function serviceStrip(interactive = false) {
+  const tag = interactive ? 'button' : 'div'
+  return `<div class="serviceStrip">${sectors
+    .map((name, i) => {
+      const n = g.s[i],
+        ok = n >= safetyLine
+      const attrs = interactive ? `aria-pressed="${budgetTab === i}" onclick="issue(${i})"` : ''
+      const chosen = cityCases[i].plans[g.plans[i]]
+      return `<${tag} class="serviceCell ${ok ? 'safe' : 'urgent'}" ${attrs}>
+      <strong>${icon(sectorIcons[i], 18)}<span>${tr(name)}</span><b>${n}%</b></strong>
+      <span class="budgetMeter"><i style="width:${n}%"></i></span>
+      <small>${ok ? '✓ ' + tr('Stable') : tr('At risk')}${chosen ? ' · ' + money(chosen.cost) : i === 3 ? ' · ' + tr('Water and power') : ''}</small>
+    </${tag}>`
+    })
+    .join('')}</div>`
 }
 function clockBar() {
-  if (!g.deadline || g.done) return ''
-  return `<div class="termBar"><b>${g.q + 1} / 16</b><span>${tr('Vote share')} ${shares(g)[0]}%</span><strong data-clock>${clockText(secondsLeft(g, Date.now()))}</strong></div>`
+  return `<div class="termBar">
+      <b>${icon('Budget', 20)} ${money(g.money, true)}</b>
+      <span>${tr('Vote share')} ${shares(g)[0]}%</span>
+      ${g.done ? `<span>${tr('Results')}</span>` : `<strong data-clock>${clockText(secondsLeft(g, Date.now()))}</strong>`}
+    </div>`
 }
-
 function refreshDeadline() {
   const remaining = secondsLeft(g, Date.now())
   $('termClock').hidden = !g.deadline || g.done || popup.open
@@ -75,18 +75,33 @@ function resumeTerm() {
     }, 250)
 }
 function mandateIntro() {
-  const pending = g.q > 0 || g.choice >= 0 || g.work >= 0
+  if (g.done || g.deadline) return story()
   modal(
     mandateIntro,
-    'Puerto Ordaz · 05:00',
-    pending ? 'Finish your term' : 'Five minutes to fix the city',
-    `<p>${pending ? tr(stories[g.q][2]) : tr('Unare has gone dark. The water pumps have stopped. In five minutes, Puerto Ordaz goes to the polls.')}</p>
- <div class="termGoals"><div>${icon('Power', 22)}<span>${tr('Keep all five services at 45% or higher.')}</span></div>
- <div>${icon('Approval', 22)}<span>${tr('Get more votes than both rivals. A tie loses.')}</span></div></div>
- <p class="hint">${tr('16 rounds. Answer the public, then decide what to fund. The clock keeps running if you leave. Missed votes hurt services.')}</p>` +
+    `Puerto Ordaz · ${tr('Challenge')} ${g.stage + 1}/${challenges.length}`,
+    'Five minutes to fix the city',
+    `<p>You have five minutes. Spend the budget on four urgent problems in Puerto Ordaz.</p>
+     ${serviceStrip()}
+     <div class="termGoals"><div>${icon('chart', 21)} <span>Keep every bar at 50% or more.</span></div>
+     <div>${icon('goal', 21)} <span>Get more votes than both rivals. A tie loses.</span></div></div>
+     <p class="hint">The clock keeps running when you leave. Call the election early or wait for time to run out.</p>` +
       primary('Start · 5:00', 'begin') +
-      `<button class="explore" data-act="close">${tr('Explore first')}</button>`,
+      '<button class="explore" data-act="close">Explore first</button>',
     1
+  )
+}
+function electionPrompt() {
+  if (g.done || !g.deadline) return story()
+  modal(
+    electionPrompt,
+    'Election forecast',
+    'Call the election now?',
+    verdictCard(stableCity(g), elected(g)) +
+      serviceStrip() +
+      poll(g) +
+      '<p>The vote is final. Your budget and the polls will be locked.</p>' +
+      primary('Count the votes', 'count') +
+      primary('Keep planning', 'story')
   )
 }
 
@@ -134,8 +149,7 @@ function verdictCard(stable, reelected) {
 function results() {
   clearInterval(ticker)
   const healthy = stableCity(g),
-    won = elected(g),
-    i = weakest(g)
+    won = elected(g)
   const title = healthy
     ? won
       ? 'You earned another term'
@@ -143,30 +157,36 @@ function results() {
     : won
       ? 'Reelected in a city in crisis'
       : 'A new mayor inherits a crisis'
-  const count = 16 - (g.missed || 0)
+  const last = g.stage === challenges.length - 1
+  const success = healthy && won
+  const next = success && !last ? challenges[g.stage + 1] : null
   modal(
     results,
     g.expired ? 'Time’s up' : 'Election night',
     title,
     verdictCard(healthy, won) +
-      `<p>${count} / 16 ${tr('votes cast')} · ${tr('Lowest service')} — ${tr(sectors[i])} ${g.s[i]}% / 45%</p>` +
+      serviceStrip() +
       poll(g) +
-      `<details class="outlook"><summary>${tr('What could change the result?')}</summary><p class="hint">${tr('Three alternate endings use your actual budget decisions and campaign record. They do not change your result.')}</p><div id="branches">…</div></details>` +
-      primary('Start a new term', 'new') +
-      `<button class="explore" data-act="log">${tr('Review decisions')}</button>`
+      (healthy ? '' : '<p class="hint">Each bar needs at least 50%.</p>') +
+      (won ? '' : '<p class="hint">You need a higher vote share than both rivals.</p>') +
+      (success && last ? '<p class="gain">All challenges complete</p>' : '') +
+      (next
+        ? primary(tr('Next challenge') + ' · ' + money(next.funds), 'next')
+        : primary(success ? 'Play again' : 'Try again', success ? 'next' : 'retry')) +
+      '<button class="explore" data-act="log">Review decisions</button>' +
+      '<details class="outlook"><summary>What could change the result?</summary><p class="hint">Three alternate endings use your actual budget decisions and campaign record. They do not change your result.</p><div id="branches">…</div></details>'
   )
   const box = $('branches')
-  const { reach, risk, mariela, rafael } = initPol(g)
-  scenarioRun({ s: g.s.slice(), pol: { reach, risk, mariela, rafael }, built: g.built.slice() }).then(
-    (rows) => {
-      if (!box.isConnected) return
-      box.innerHTML = rows
-        .slice(1)
-        .map(
-          ({ stable, reelected, weak, floor, votes }, j) =>
-            `<section><b>${tr(['Another blackout', 'A transit strike', 'A public audit'][j])}</b><p>${tr(sectors[weak])} ${floor}% · ${tr(stable ? 'Stable' : 'In crisis')}<br>${tr('Vote share')} ${votes[0]}% · ${tr(reelected ? 'Reelected' : 'Lost')}</p></section>`
-        )
-        .join('')
-    }
-  )
+  scenarioRun(ballot(g)).then((rows) => {
+    if (!box.isConnected) return
+    box.innerHTML = rows
+      .slice(1)
+      .map(
+        ({ stable, reelected, weak, floor, votes }, j) =>
+          `<section><b>${tr(['Another blackout', 'A transit strike', 'A public audit'][j])}</b>
+        <p>${tr(sectors[[3, 3, 0, 1, 2][weak]])} ${floor}% · ${tr(stable ? 'Stable' : 'In crisis')}<br>
+        ${tr('Vote share')} ${votes[0]}% · ${tr(reelected ? 'Reelected' : 'Lost')}</p></section>`
+      )
+      .join('')
+  })
 }

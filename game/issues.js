@@ -1,51 +1,41 @@
-// One map for service decisions, campaign stops and street navigation.
-const issueSites = [2, 7, 4, 10, 13]
+// The map, the response board and street navigation use the same four anchors.
 let issueView = false
 function hotIssue(i) {
-  return !g.done && g.choice < 0 && i === (g.q === 15 ? weakest(g) : stories[g.q][0])
+  return !g.done && g.s[i] < safetyLine
 }
 function updateIssues() {
-  const current = g.done ? 'Your results' : g.choice >= 0 ? 'Quarterly report' : stories[g.q][2]
-  const next = $('nextVote')
-  const decision = !g.done && g.choice < 0
-  next.innerHTML = `${portrait(stories[g.q][1])}<span><small>${tr(decision ? 'Decision needed' : dateName(g.q))}</small>${tr(current)}</span><b>${tr(decision ? 'Decide' : 'Review')}</b>`
-  if (!g.deadline && !g.done)
-    next.innerHTML = `${portrait(1)}<span><small>${tr('Puerto Ordaz · 05:00')}</small>${tr('Five minutes to fix the city')}</span><b>${tr('Play')}</b>`
-  $('mapStats').innerHTML = [
-    ['Budget', '$' + g.money + 'M'],
-    ['Population', g.pop.toLocaleString(lang === 'es' ? 'es-VE' : 'en-US')],
-    ['Approval', g.s[5] + '%'],
-  ]
-    .map(
-      ([name, value]) =>
-        `<span>${icon(name, 24)}<strong><small>${tr(name)}</small>${value}</strong></span>`
-    )
-    .join('')
-  $('mapPins').innerHTML = sectors
-    .map((s, i) => {
+  const ready = g.deadline && !g.done
+  const heading = g.done ? 'Your results' : ready ? 'City budget' : 'Five minutes to fix the city'
+  const action = g.done ? 'Review' : ready ? 'Open' : 'Play'
+  const summary = ready
+    ? safeCount(g) + '/4 ' + tr('stable') + ' · ' + shares(g)[0] + '% ' + tr('of votes')
+    : g.done
+      ? tr('Election night')
+      : 'Puerto Ordaz · 5:00'
+  const html = `${portrait(ready ? 1 : 0)}<span><small>${summary}</small>${tr(heading)}</span><b>${tr(action)}</b>`
+  $('nextVote').innerHTML = html
+  $('issueDesk').innerHTML = html
+  $('mapStats').innerHTML =
+    `<span>${icon('Budget', 22)}<strong><small>${tr('Budget')}</small>${money(g.money, true)}</strong></span><span>${icon('Approval', 21)}<strong><small>${tr('Vote share')}</small>${shares(g)[0]}%</strong></span>`
+  $('mapPins').innerHTML = cityCases
+    .map(({ place }, i) => {
       const hot = hotIssue(i),
-        good = g.s[i] >= 45
-      return `<button class="issuePin ${hot ? 'urgent' : ''}" onclick="issue(${i})" aria-label="${works[i][0]} · ${tr(s)} ${g.s[i]}%"><span>${icon(s, 24)}${hot ? '<b>!</b>' : good ? '<b class="good">✓</b>' : ''}</span><strong>${works[i][0]}</strong></button>`
+        ok = g.s[i] >= safetyLine
+      return `<button class="issuePin ${hot ? 'urgent' : ''}" onclick="issue(${i})" aria-label="${place} · ${tr(sectors[i])} ${g.s[i]}%"><span>${icon(sectorIcons[i], 24)}<b class="${ok ? 'good' : ''}">${ok ? '✓' : '!'}</b></span><strong>${tr(sectors[i])} ${g.s[i]}%</strong></button>`
     })
     .join('')
-  $('issueDesk').innerHTML =
-    `${portrait(stories[g.q][1])}<span><small>${tr(dateName(g.q))} · $${g.money}M</small>${tr(g.done ? 'Your results' : g.choice >= 0 ? 'Quarterly report' : stories[g.q][2])}</span><b>${tr('Review')}</b>`
 }
 function issue(i) {
-  const s = sectors[i],
-    site = issueSites[i],
-    place = works[i][0]
-  modal(
-    () => issue(i),
-    place + ' · ' + s + ' ' + g.s[i] + '%',
-    hotIssue(i) ? stories[g.q][2] : works[i][1],
-    `<p>${works[i][2]}</p><div class="meter"><i style="width:${g.s[i]}%;background:${colors[i]}"></i></div>
- ${hotIssue(i) ? primary('Council vote', 'story') : ''}
- <button class="choice" data-act="project${i}">${tr('Public works')} · $4M</button>
- <button class="choice" onclick="popup.close();moveSim(sites[${site}])">${tr('Move here')} · ${place}</button>
- <button class="choice" onclick="popup.close();pin(${site})">${tr('Street map')} · ${sites[site][0]}</button>`,
-    i === 2 ? 3 : i > 2 ? 2 : 1
-  )
+  if (checkDeadline()) return
+  if (g.done) return results()
+  budgetTab = i
+  if (!g.deadline) return mandateIntro()
+  showDecision(i)
+}
+function visitIssue(i) {
+  popup.close()
+  if (!full) showMap(true)
+  pin(issueSites[i])
 }
 function fitIssues() {
   const top = innerWidth < 690 ? 165 : 125,
@@ -55,8 +45,6 @@ function fitIssues() {
     0.01,
     Math.min((innerWidth - 118) / (x1 - x0), (innerHeight - top - bottom) / (z1 - z0))
   )
-  // The issue fit uses a north-up rectangle. Keep all five pins visible on
-  // large displays even when the previous landmark camera faced west.
   if (inFlight()) zoomLevel = Math.min(zoomLevel * 0.9, VERTICAL_ZOOM)
   centerX = (x1 + x0) / 2
   centerZ = (z1 + z0) / 2 + (bottom - top) / 2 / zoomLevel

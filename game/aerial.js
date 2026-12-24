@@ -690,6 +690,49 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
   }
 }
 
+// Retain the surrounding survey as geographic context. Dim it on the
+// interactive overlay only, so raw comparison renders stay reproducible.
+// Clip each edge just in front of the eye before projecting it. A vertex
+// behind the camera cannot be projected with the label offscreen sentinel.
+function playAreaOverlay(c, w, h, lens) {
+  const { sa, ca, sp, distance } = lens
+  const cutoff = distance * 0.9
+  const depth = (x, z) => ((x - centerX) * sa + (z - centerZ) * ca) * sp
+  c.save()
+  c.beginPath()
+  c.rect(-4, -4, w + 8, h + 8)
+  for (const ring of [playPerimeter, unareIndustrial]) {
+    let first = true
+    function line(x, z) {
+      const [u, v] = flightProject(x, z, 0, lens)
+      if (first) c.moveTo(u, v)
+      else c.lineTo(u, v)
+      first = false
+    }
+    for (let i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2) {
+      const x = ring[i],
+        z = ring[i + 1],
+        px = ring[j],
+        pz = ring[j + 1]
+      const a = depth(px, pz),
+        b = depth(x, z)
+      const crossed = a < cutoff !== b < cutoff
+      if (crossed) {
+        const t = (cutoff - a) / (b - a)
+        line(px + t * (x - px), pz + t * (z - pz))
+      }
+      if (b < cutoff) line(x, z)
+    }
+    if (!first) c.closePath()
+  }
+  c.fillStyle = '#10223978'
+  c.fill('evenodd')
+  c.lineWidth = 2
+  c.strokeStyle = '#fff9ddbc'
+  c.stroke()
+  c.restore()
+}
+
 // Labels are screen-space controls. Geography and landmarks stay in WebGL.
 function aerialOverlay() {
   const w = innerWidth,
@@ -707,6 +750,7 @@ function aerialOverlay() {
   c.lineJoin = 'round'
   const lens = flightLens(),
     [px, py] = flightProject(target().x, target().z, 1, lens)
+  playAreaOverlay(c, w, h, lens)
   hitLabels = []
   const occupied = []
   function reserve(x, y, width, height) {
@@ -764,7 +808,7 @@ function aerialOverlay() {
   function label(point, heading = false) {
     const [title, x, z, , height = 0] = point
     const [u, v] = flightProject(x, z, height, lens)
-    if (u < 5 || v < 10 || u > w - 5 || v > h - 12) return
+    if (u < 5 || v < 10 || u > w - 5 || v > h - 12 || !inPlayArea(x, z)) return
     c.font = (heading ? '1000 18px' : '900 13px') + ' Nunito,Arial'
     const width = c.measureText(title).width + 24,
       left = u - width / 2,
@@ -820,7 +864,7 @@ function aerialOverlay() {
     if (zoomLevel > 1.9) for (const p of sortedPlaces) if (p[3] !== 'building') label(p)
   } else {
     if (!issueView) label(['Puerto Ordaz', -840, -1900, 'district'], true)
-    label(['Río Orinoco', -4600, -5310, 'district'])
+    label(['Río Orinoco', 1000, -6400, 'district'])
     label(['Río Caroní', 5350, 220, 'district'])
   }
 }

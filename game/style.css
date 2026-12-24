@@ -512,8 +512,7 @@ dialog {
   }
   #controls kbd,
   #radar kbd,
-  #context kbd,
-  #stat button:first-child {
+  #context kbd {
     display: none;
   }
   #context {
@@ -1069,7 +1068,12 @@ dialog {
   width: 18px;
 }
 .issuePin.smallPin strong {
+  width: 84px;
+  text-align: center;
+  white-space: normal;
+  text-wrap: balance;
   font-size: 12px;
+  line-height: 1.14;
 }
 .issuePin.smallPin b {
   top: 5px;
@@ -1858,205 +1862,416 @@ dialog {
   }
 }
 
-.serviceStrip {
+dialog:has(.budgetBoard) {
+  width: min(618px, 96vw);
+  max-height: 96dvh;
+}
+article:has(.serviceStrip) {
+  padding: 16px 18px;
+}
+article:has(.serviceStrip) .intro {
+  margin-bottom: 8px;
+}
+article:has(.serviceStrip) p {
+  margin: 7px 0;
+  line-height: 1.32;
+}
+.termBar > b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 20px;
+}
+.serviceStrip,
+.offers {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 4px;
-  margin: 12px 0 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 9px 0;
 }
-.serviceStrip > div {
-  color: #106949;
-  background: #dcf1e3;
-  border-radius: 9px;
-  padding: 6px 1px;
-  text-align: center;
-  font-weight: 950;
+.serviceCell,
+.campaignTab,
+.offer {
+  border: 2px solid #ced7db;
+  border-radius: 13px;
+  background: white;
+  text-align: left;
+  padding: 9px 11px;
 }
-.serviceStrip .low {
-  color: #a93126;
-  background: #ffe1d6;
+.serviceCell[aria-pressed='true'],
+.campaignTab[aria-pressed='true'] {
+  border-color: #1156a2;
+  background: #eaf4ff;
+  box-shadow: 0 0 0 1px #1156a2;
 }
-.serviceStrip b,
-.serviceStrip small {
+button.serviceCell:hover,
+.campaignTab:hover,
+.offer:enabled:hover {
+  border-color: #1156a2;
+  background: #f1f7ff;
+}
+.serviceCell strong,
+.offer strong {
+  font-size: 15px;
+  gap: 5px;
+  line-height: 1.2;
+}
+.serviceCell strong span {
+  flex: 1;
+}
+.serviceCell strong svg,
+.offer strong b {
+  flex: none;
+}
+.serviceCell small,
+.offer small,
+.caseDetail small {
+  font-size: 12px;
+}
+.serviceCell.urgent b,
+.short {
+  color: #b5342b;
+}
+.serviceCell.safe b {
+  color: #087651;
+}
+.budgetMeter,
+.budgetMeter i {
   display: block;
-  line-height: 1.3;
+  position: relative;
+  height: 8px;
+  background: #dfe5e7;
+  border-radius: 8px;
 }
-.serviceStrip small {
-  font-size: clamp(9px, 2.35vw, 11px);
+.budgetMeter {
+  margin: 6px 0;
 }
-.serviceStrip b {
-  font-size: 16px;
+.budgetMeter i {
+  background: #e3533c;
 }
-@media (max-width: 410px) {
-  .serviceStrip {
-    margin-inline: -7px;
-    gap: 2px;
+.safe .budgetMeter i {
+  background: #119567;
+}
+.budgetMeter:after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -2px;
+  height: 12px;
+  border-left: 2px solid var(--navy);
+}
+.campaignTab,
+.campaignTab span,
+.goalLine,
+.caseName,
+.markCase,
+.chosen,
+.boardActions,
+.nextArea,
+.fieldVisit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.goalLine,
+.campaignTab,
+.boardActions,
+.caseName,
+.nextArea,
+.fieldVisit {
+  justify-content: space-between;
+}
+.goalLine,
+.campaignTab,
+.markCase,
+.nextArea,
+.boardActions,
+.caseDetail p,
+.receipt,
+.boardTip {
+  font-size: 14px;
+}
+.campaignTab,
+.nextArea {
+  font-weight: 900;
+  width: 100%;
+}
+.receipt,
+.boardTip,
+.chosen,
+.fieldVisit {
+  background: #eef3ec;
+  border-radius: 9px;
+  padding: 7px 10px;
+  margin: 7px 0;
+}
+.receipt .effects {
+  margin-top: 1px;
+}
+.nextArea,
+.markCase,
+.boardActions {
+  color: #155692;
+  font-weight: 900;
+}
+.nextArea {
+  width: auto;
+  padding: 4px 0;
+  text-align: left;
+}
+.caseDetail {
+  margin-top: 8px;
+  border-top: 1px solid #cad5cd;
+  padding-top: 7px;
+}
+.caseName h3 {
+  margin-top: 0;
+  line-height: 1.18;
+}
+.markCase {
+  justify-content: flex-end;
+  text-align: right;
+}
+.markCase svg {
+  flex: none;
+}
+.chosen {
+  background: #d8f4e6;
+  color: #07573d;
+  font-weight: 900;
+}
+.chosen span {
+  flex: 1;
+}
+.offer {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+.offer strong b,
+.boardActions button:last-child {
+  background: var(--yellow);
+  color: var(--navy);
+  padding: 5px 8px;
+  border-radius: 9px;
+  font-weight: 1000;
+}
+.offer .effects {
+  margin: 0;
+  gap: 2px 10px;
+  font-size: 13px;
+  line-height: 1.22;
+}
+.offer .after {
+  margin-top: auto;
+}
+.offer:disabled {
+  background: #f0f1f1;
+  border-color: #e2e4e5;
+  opacity: 0.78;
+}
+.offer:disabled strong b,
+.refund strong b {
+  background: #e1e6eb;
+}
+.fieldVisit {
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+.fieldVisit .offer {
+  width: 100%;
+}
+.boardActions {
+  position: sticky;
+  bottom: 0;
+  background: var(--paper);
+  padding: 7px 0 9px;
+}
+.boardActions button:last-child {
+  border: 2px solid var(--navy);
+  padding: 8px 12px;
+  box-shadow: 0 2px var(--navy);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.boardActions button.ready {
+  background: #0c7853;
+  color: white;
+}
+.issuePin span b.good {
+  background: #087651;
+}
+@media (max-width: 1179px) {
+  #atlas #mapStats {
+    display: flex;
+    position: fixed;
+    left: var(--edge);
+    top: calc(var(--edge) + 65px);
+    height: 39px;
+    padding: 0 9px;
+    font-size: 14px;
   }
-  .serviceStrip small {
-    font-size: 8px;
+  #mapStats span {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  #mapStats span + span,
+  #mapStats small {
+    display: none;
+  }
+  body:has(#termClock:not([hidden])) #atlas #mapStats {
+    left: calc(var(--edge) + 78px);
+  }
+}
+@media (max-width: 690px) {
+  body:has(#termClock:not([hidden])) #atlas #mapStats {
+    left: calc(var(--edge) + 62px);
+  }
+  #atlas #mapStats {
+    height: 34px;
+  }
+}
+@media (max-width: 490px) {
+  .termBar > b {
+    font-size: 17px;
+  }
+  .termBar {
+    gap: 5px;
+    font-size: 12px;
+  }
+  article:has(.serviceStrip) {
+    padding: 10px;
+  }
+  article:has(.serviceStrip) .portrait {
+    display: none;
+  }
+  article:has(.serviceStrip) h2 {
+    font-size: 21px;
+  }
+  .serviceStrip,
+  .offers {
+    gap: 6px;
+  }
+  .serviceCell,
+  .offer,
+  .campaignTab {
+    padding: 7px;
+  }
+  .serviceCell strong,
+  .offer strong,
+  .caseDetail p,
+  .goalLine,
+  .receipt,
+  .nextArea {
+    font-size: 13px;
+  }
+  .campaignTab,
+  .markCase,
+  .boardActions,
+  .offer .effects {
+    font-size: 12px;
+  }
+  .campaignTab,
+  .campaignTab span {
+    gap: 3px;
+  }
+  .serviceCell strong svg,
+  .campaignTab span svg {
+    display: none;
+  }
+  .offer strong {
+    flex-wrap: wrap;
+  }
+  .offer strong b {
+    padding: 3px 5px;
+  }
+  .caseName h3 {
+    font-size: 16px;
+  }
+  .boardActions button:last-child {
+    padding: 7px;
   }
 }
 
-dialog:has(.decision) {
-  width: min(465px, 95vw);
-  max-height: 96dvh;
-  overflow-x: hidden;
-}
-article:has(.decision) {
-  padding: 18px;
-}
-article:has(.decision) .intro {
-  margin-bottom: 10px;
-}
-.decision {
-  touch-action: none;
-  user-select: none;
-}
-.question {
-  margin: 0 0 12px;
-  font-weight: 800;
-  line-height: 1.32;
-}
-.balance,
-.balance b,
-.answer,
-.more {
-  display: flex;
-  align-items: center;
-}
-.balance {
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 14px;
-  font-weight: 900;
-  background: #e8f1ed;
-  padding: 7px 12px;
-  border-radius: 12px;
-}
-.balance b {
-  gap: 5px;
-}
-.gesture {
-  text-align: center;
-  margin: 12px auto 6px;
-  font-size: 13px;
-}
-.answer {
-  width: 100%;
-  border: 2px solid #bdcbd2;
-  border-radius: 15px;
-  background: white;
-  gap: 10px;
-  margin: 7px 0;
-  padding: 11px;
-  text-align: left;
-  line-height: 1.2;
-}
-.answer strong {
-  display: block;
-  font-size: 16px;
-  font-weight: 1000;
-}
-.answer b {
-  margin-left: auto;
-  white-space: nowrap;
-  font-size: 14px;
-}
-.answer i {
-  border-radius: 50%;
-  font: 900 21px/34px system-ui;
-  background: var(--navy);
-  color: white;
-  text-align: center;
-  min-width: 34px;
-}
-.answer small {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 9px;
-  font-size: 12px;
-  margin-top: 3px;
-}
-.benefit {
-  color: #086145;
-}
-.cost {
-  color: #aa351f;
-}
-.answer.aim:enabled,
-.answer:active:enabled {
-  background: var(--yellow);
-  border-color: var(--navy);
-}
-@media (hover: hover) {
-  .answer:hover:enabled {
-    border-color: var(--navy);
-    background: #fff1b9;
+/* On short laptops keep the four service meters, forecast and both
+   options together, including the receipt for the last purchase. */
+@media (min-width: 810px) and (max-height: 890px) {
+  dialog:has(.budgetBoard) {
+    width: min(900px, 96vw);
+  }
+  article:has(.budgetBoard) {
+    padding: 10px 17px 5px;
+  }
+  article:has(.budgetBoard) .intro {
+    margin-bottom: 4px;
+  }
+  article:has(.budgetBoard) h2 {
+    margin-top: 0;
+    font-size: 22px;
+  }
+  article:has(.budgetBoard) .dialogTitle {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 20px;
+  }
+  article:has(.budgetBoard) h2 {
+    grid-row: 1;
+    grid-column: 1;
+  }
+  .budgetBoard .serviceStrip {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: 6px 0;
+  }
+  .budgetBoard .serviceCell,
+  .campaignTab,
+  .offer {
+    padding: 7px 8px;
+  }
+  .budgetBoard .serviceCell strong {
+    font-size: 14px;
+  }
+  .budgetBoard .receipt {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: 12px;
+  }
+  .receipt .nextArea {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    max-width: 270px;
+  }
+  .offers:has(> :nth-child(3)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .chosen,
+  .receipt,
+  .fieldVisit {
+    padding: 5px 9px;
+    margin: 5px 0;
+  }
+  .caseDetail {
+    margin-top: 6px;
+    padding-top: 4px;
+  }
+  .boardActions {
+    padding: 3px 0 6px;
+  }
+  .fieldVisit .offer {
+    width: auto;
+    flex: 1;
   }
 }
-.feedback {
-  margin: 12px 0 0;
-  font-size: 14px;
-  line-height: 1.25;
-  color: #375867;
-  border-left: 3px solid #42ae8b;
-  padding-left: 9px;
-}
-.more {
-  justify-content: space-around;
-  gap: 6px;
-  margin: 12px 0 0;
-}
-.more button {
-  font-size: 13px;
-  color: #315269;
-  font-weight: 900;
-  padding: 5px;
-}
-@media (prefers-reduced-motion: no-preference) {
-  article:has(.decision) {
-    animation: reveal 0.18s ease-out;
-  }
-  @keyframes reveal {
-    from {
-      transform: translateY(15px);
-      opacity: 0.64;
-    }
-  }
-}
-@media (max-height: 720px), (max-width: 400px) {
-  article:has(.decision) {
-    padding: 12px;
-  }
-  article:has(.decision) .portrait {
-    width: 45px;
-  }
-  article:has(.decision) h2 {
-    font-size: 21px;
-  }
-  .answer {
-    padding: 7px;
-    gap: 6px;
-  }
-  .answer strong {
-    font-size: 15px;
-  }
-  .answer small {
-    font-size: 11px;
-  }
-  .answer i {
-    min-width: 27px;
-    line-height: 27px;
-    font-size: 17px;
-  }
-  .balance {
+@media (min-width: 810px) and (max-height: 890px) and (max-width: 925px) {
+  .budgetBoard .serviceCell strong {
     font-size: 13px;
   }
-  .question {
-    font-size: 15px;
-  }
-  .more button {
-    font-size: 12px;
+  .budgetBoard .serviceCell svg {
+    display: none;
   }
 }
 
@@ -2084,7 +2299,8 @@ article:has(.decision) .intro {
   margin-right: 3px;
 }
 #views #lang button,
-.dialogMeta .languageSwitch {
+.dialogMeta .languageSwitch,
+.dialogMeta .soundSwitch {
   display: grid;
   place-items: center;
   padding: 0;
@@ -2133,5 +2349,82 @@ article:has(.decision) .intro {
   }
   .intro {
     gap: 8px;
+  }
+}
+
+#views #lang .soundSwitch svg,
+.languages .soundSwitch svg {
+  margin: 0;
+}
+.soundSwitch[aria-pressed='true'] .soundOff,
+.soundSwitch[aria-pressed='false'] .soundOn {
+  display: none;
+}
+
+.trafficNotice {
+  display: block;
+  color: #ffe071;
+  font-size: 13px;
+}
+
+/* Keep the remaining time away from the street controls. */
+@media (pointer: coarse), (max-width: 690px) {
+  #termClock:has(+ #hud:not([hidden])) {
+    top: 180px;
+    bottom: auto;
+  }
+}
+@media (max-width: 650px) and (min-height: 580px) {
+  #atlas:has(#issueDesk:not([hidden])) #mapActions {
+    bottom: 115px;
+    display: flex;
+  }
+  #atlas:has(#issueDesk:not([hidden])) #mapActions > div {
+    display: flex;
+    width: auto;
+  }
+  #atlas:has(#issueDesk:not([hidden])) #mapActions button + button {
+    border-top: 0;
+    border-left: 1px solid #dfe9f4;
+  }
+  #issueDesk .portrait {
+    display: none;
+  }
+  #issueDesk {
+    font-size: 13px;
+    line-height: 1.1;
+    padding: 7px 10px;
+  }
+}
+@media (max-width: 420px) {
+  #toast.show {
+    top: 179px;
+    left: 56%;
+    width: 62vw;
+    padding: 8px;
+    font-size: 13px;
+  }
+  #mission {
+    max-width: calc(100vw - 180px);
+  }
+  #mission .portrait,
+  #controls .budgetShortcut {
+    display: none;
+  }
+  #mission > button,
+  #controls button {
+    font-size: 13px;
+    line-height: 1.12;
+  }
+  #controls button {
+    min-width: 106px;
+  }
+  #context b,
+  #context button {
+    padding: 8px;
+    font-size: 13px;
+  }
+  #mission small {
+    letter-spacing: 0;
   }
 }

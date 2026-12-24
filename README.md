@@ -1,6 +1,6 @@
 # Puerto Ordaz · Alcalde
 
-A single-player mayoral simulation set in Ciudad Guayana, Venezuela. Walk the streets, drive between districts and govern for sixteen quarters. A power cut in Unare can stop the water pumps, put clinics under pressure and swing the election.
+You have five minutes and $12M to keep Puerto Ordaz running and win another term. A new substation can bring back running water and keep vaccines cold. Spend too much on it and you may have to leave the last bus off the schedule.
 
 **[Play in your browser](https://inojosacs.github.io/puerto-ordaz-play/)** · [Download the game](https://github.com/InojosaCS/puerto-ordaz/releases/latest) · [Rendering and performance](docs/architecture.md) · [Map sources](MAP-LICENSE.md) · [Visual references](docs/art-direction.md)
 
@@ -16,7 +16,7 @@ A single-player mayoral simulation set in Ciudad Guayana, Venezuela. Walk the st
 | --- | --- |
 | ![Deep overhang and fins above the club entrance](docs/images/italo-front.jpg) | ![Multicoloured blades above the playground](docs/images/navidad.jpg) |
 
-The [100 landmark comparisons](docs/Puerto-Ordaz-100.csv) average 87.38/100 in v0.18, up from 81.59 in v0.13. The [repeatable street comparison](docs/landmarks.md#driving-comparison) covers the impact on frame times, geometry and draw calls. The [40 urban views](docs/city-sample.md) went from 65.98 to 80.25. These are visual estimates from the same viewpoints used during modelling. The separate [roof audit](docs/alta-vista.md) measures geometric coverage.
+The [100 landmark comparisons](docs/Puerto-Ordaz-100.csv) average 87.61/100 in v0.19, up from 81.59 in v0.13. The [repeatable street comparison](docs/landmarks.md#driving-comparison) covers the impact on frame times, geometry and draw calls. The [40 urban views](docs/city-sample.md) went from 65.98 to 80.25. These are visual estimates from the same viewpoints used during modelling. The separate [roof audit](docs/alta-vista.md) measures geometric coverage.
 
 | [Torre Colón](https://inojosacs.github.io/puerto-ordaz-play/#pzo-83) | [General de Seguros](https://inojosacs.github.io/puerto-ordaz-play/#pzo-149) |
 | --- | --- |
@@ -36,9 +36,21 @@ Search for **Torre Maxys**, **Torre Guayana** or **Residencias Grand Palms** and
 
 The game opens in Spanish above Alta Vista. Select **EN** or press **L** to switch languages from the map, street or a decision card. Explore for as long as you want. **Jugar → Empezar** starts a five-minute clock that keeps running across tab changes and reloads.
 
-Each of 16 rounds has two cards. Answer a protest, campaign challenge or contract offer, then decide how to spend the municipal budget. Tap a choice, swipe **← ↑ →**, or use **1 / 2 / 3**. The next card shows what happened. **Historial** keeps the details. Public works and campaign visits are optional. At 50% corruption risk, the next political event becomes an audit.
+Open **Presupuesto municipal** and choose a service. Each proposal shows its net cost, the balance you would have left and the effects on services and votes. Switching plans refunds the old one. **Historial** keeps the latest 40 changes. You can call the election early.
 
-On election night, **every service must reach 45%** and **you must beat each rival**. A tie loses. Missed votes harm services. Explore how a blackout, strike or audit could have changed the result. The candidates, events, budgets and polls are fictional.
+To win, bring **healthcare, transport, the economy and public services to at least 50% each** and **beat both rivals** in the vote. Public services combines water and electricity. A tied vote loses. The next two challenges reduce funding to $11M and $10M. The city, polls and election outcomes depend on the plans in place at the deadline.
+
+Visit the [bus terminal](https://inojosacs.github.io/puerto-ordaz-play/#pzo-90) on foot to meet residents. Restore transport to end the demonstration. You can also run a radio campaign, hold a public meeting or take a contractor’s money and face a loss of trust. All three challenges can be won from the map. The candidates, events, budgets, patrol rules and polls are fictional.
+
+## South of Alta Vista
+
+| [La Churuata · Carrera Roma](https://inojosacs.github.io/puerto-ordaz-play/#churuata) | [Villa Asia · Carrera Pekín](https://inojosacs.github.io/puerto-ordaz-play/#villa-asia) |
+| --- | --- |
+| ![Facing La Churuata across the fence on Carrera Roma](docs/images/churuata.jpg) | ![Porches and street trees on Carrera Pekín](docs/images/villa-asia.jpg) |
+| [Kamarata](https://inojosacs.github.io/puerto-ordaz-play/#kamarata) | [Residencias Atlántico](https://inojosacs.github.io/puerto-ordaz-play/#atlantico) |
+| ![Kamarata apartment windows and lobbies](docs/images/kamarata.jpg) | ![Apartments along Calle Mediterráneo](docs/images/atlantico.jpg) |
+
+These stops and [Karuay](https://inojosacs.github.io/puerto-ordaz-play/#karuay) open in the same 3D map. Select **A pie** to face the building or street. The models use mapped footprints and estimates for entrances, fences and window spacing. The residential streets use repeated architectural details. [Reproduce the street comparisons](docs/architecture.md#residential-streets-and-playable-boundary).
 
 ## Colegio Loyola Gumilla
 
@@ -73,22 +85,26 @@ The game exports these views directly from the renderer. Five local photographs 
 | Walk or steer | **W A S D** or arrows. Hold **Shift** to run |
 | Enter or exit, call car, brake | **E**, **R**, **Space** |
 | Look around, switch street camera | Drag to look. **V** switches between third person and eye level on foot, or between chase and hood views in a car |
-| Issues, City Hall, politics, council vote | **I**, **B**, **P**, **F** |
+| Issues, budget, campaign | **I**, **B** or **F**, **P** |
+| Select a service on the budget board | **1–4** |
+| Toggle the original background music | **J** or the speaker next to **ES / EN** |
 | Switch language | **L** or **ES / EN** |
 | Help, settings | **H**, **Esc** on the street |
 | Export a JPEG, show render counters | **G**, **F3** |
 
-Use **ES / EN** on the map, on foot, while driving or in an open dialog. The browser remembers your preference. The same decision stays open and its deadline keeps running. Saves stay in browser storage. A downloaded copy and a server address can have separate saves. Gameplay runs offline.
+In the car, a municipal patrol warns you after one second above 70 km/h. Drive at 50 km/h or less for two seconds to clear the warning. It never charges the city budget.
+
+Use **ES / EN** on the map, on foot, while driving or in an open dialog. The browser remembers your preference. The same decision stays open and its deadline keeps running. Saves stay in browser storage. A downloaded copy and a server address can have separate saves. Gameplay runs offline. The new budget challenge starts with a separate save. The browser keeps your previous campaign, preferred language, and street position if it is still accessible.
 
 On macOS the optional preview ZIP includes a launcher for the original address. Extract it, keep the three files together and open **Play-Puerto-Ordaz.command** with Python 3 installed. The first successful load caches the build in that browser when service workers are available. Use the HTML directly for a first launch without a server.
 
 ## Engineering
 
-The client renders two views of a shared metric grid containing **9,451 road paths, 67,296 building footprints and 2,842 named places**. Three.js draws the street and aerial scenes on one WebGL context. Canvas draws labels, ground textures and the street GPS. Python prepares the geographic data and builds a single portable HTML file. The simulation runs locally without an account or API key.
+The client renders two views of a shared metric grid containing **9,451 road paths, 67,296 building footprints and 2,842 named places**. The current boundary leaves 2,445 of those records accessible and retains the full 100-stop tour. Three.js draws the street and aerial scenes on one WebGL context. Canvas draws labels, ground textures and the street GPS. Python prepares the geographic data and builds a single portable HTML file. The simulation runs locally without an account or API key.
 
 [Moving traffic](game/avenues.js) uses shared geometry and distance-based detail. At Plaza Monumental CVG the second level of detail cut a sampled frame from 118,000 to 75,000 triangles at the cost of two draw calls. [See the measurements, limits and test setup](docs/architecture.md#street-rendering-in-v06).
 
-The [v0.15 driving comparison](docs/landmarks.md#driving-comparison) covers 114 m in Alta Vista. In the same in-app browser, both builds averaged 30 FPS with 73 median draw calls and a 34.2 ms p95 frame interval. A separate [800 m route](docs/architecture.md#driving-alta-vista-in-v08) uses different display conditions.
+The [v0.19 driving comparison](docs/landmarks.md#driving-comparison) covers 114 m in Alta Vista. Both builds reached the 120 Hz limit on the test Mac. The new build used 75 median draw calls on its first pass and 80 on subsequent passes. A separate [800 m route](docs/architecture.md#driving-alta-vista-in-v08) uses different display conditions.
 
 ![The approach from the driver's seat](docs/images/hood.jpg)
 
@@ -105,6 +121,6 @@ Open [127.0.0.1:7325](http://127.0.0.1:7325/). In a second terminal, run `npm ru
 
 `npm run serve` builds a local copy at [127.0.0.1:7330](http://127.0.0.1:7330/) with a Node.js scenario endpoint. The public and portable editions run the same model in a browser worker. [Clock, saves and scenario transport](docs/architecture.md#campaign-and-scenario-execution) describe both paths.
 
-The tests cover 5,000 seeded election runs, bilingual text, search and arrival points, pin placement, perspective picking, parking, moving traffic budgets, sign placement, mesh generation and offline recovery. [Map regeneration](MAP-LICENSE.md#regeneration) is optional.
+The tests cover 1,660 affordable budgets and 17,446 changes across three challenges, exact refunds, deadline recovery, the original music loop, bilingual text, search and arrival points, pin placement, perspective picking, parking, moving traffic budgets, sign placement, mesh generation and offline recovery. [Map regeneration](MAP-LICENSE.md#regeneration) is optional.
 
 [Geographic data credits](MAP-LICENSE.md) · [Three.js license](game/vendor/THREE-LICENSE.txt) · [Nunito license](game/OFL.txt)

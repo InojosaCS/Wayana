@@ -77,7 +77,6 @@ function verify() {
   change('en')
   assert.deepEqual(updates, ['labels', 'scene'])
   assert.equal(view.lang, 'en')
-  const g = initial()
   let count = 0
   function check(text) {
     lang = 'en'
@@ -87,25 +86,15 @@ function verify() {
     assert(value && value !== text, 'Missing translation ' + text)
     count++
   }
-  stories.forEach((story, i) => {
-    g.q = i
-    check(story[2])
-    check(story[3])
-    check(topics[i])
-    check(dateName(i))
-    for (let [n, , , result] of options(g)) {
-      check(n)
-      check(result)
-    }
-    for (let [n, , , , , , , result] of responses(g)) {
-      check(n)
-      check(result)
-    }
-  })
-  initPol(g).risk = 65
-  for (let [n, , , , , , , result] of responses(g)) {
-    check(n)
-    check(result)
+  sectors.forEach(check)
+  for (const { title } of challenges) check(title)
+  for (const { title, message } of cityCases) {
+    check(title)
+    check(message)
+  }
+  for (const { name, report } of [...cityCases.flatMap((c) => c.plans), ...campaignPlans]) {
+    check(name)
+    check(report)
   }
   for (const key of [
     'Map',
@@ -114,11 +103,19 @@ function verify() {
     'Issues',
     'Search Puerto Ordaz',
     'Drive Alta Vista',
-    'Decision needed',
+    'City budget',
+    'Campaign',
+    'Call election',
+    'Count the votes',
+    'Both goals reached',
+    'Over budget',
+    'Vote share',
+    'Remove plan',
+    'Campaign to win more votes',
     'Five minutes to fix the city',
     'Start · 5:00',
     'Get more votes than both rivals. A tie loses.',
-    'Keep all five services at 45% or higher.',
+    'Keep every bar at 50% or more.',
     'Time’s up',
     'You earned another term',
     'The city holds. You lost the vote.',
@@ -128,22 +125,18 @@ function verify() {
     'Another blackout',
     'A transit strike',
     'A public audit',
-    'Decide',
+    'Challenge',
     'Search for a street or place',
     'Zoom in',
     'Zoom out',
     'Locate me',
     'Rotate view',
     'On foot',
-    'Show all five city issues',
+    'Show city issues',
     'Fast travel',
     'Remove waypoint',
   ])
     check(key)
-  for (let [, n, desc] of works) {
-    check(n)
-    check(desc)
-  }
   assert.match(languageLabel(), /English/)
   lang = 'en'
   assert.match(languageLabel(), /Español/)

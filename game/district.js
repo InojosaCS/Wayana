@@ -52,7 +52,32 @@ function districtFinish(shader) {
    vec2 q=abs(p-.5);
    float detail=1.-smoothstep(.04,.42,max(avScale.x,avScale.y));
    vec3 paint=diffuseColor.rgb;
-   if(surface==11.){
+   if(surface==14.){
+     // Apartment stack. Keep the concrete apron continuous, with distinct
+     // solar screens, blinds and condensers for each dwelling. The same
+     // stack collapses to its coverage-weighted colour in the aerial view.
+     vec2 unit=floor(st);
+     float occ=fract(dot(unit,vec2(.41367,.72411))+.0713*unit.x*unit.y);
+     float ac=fract(occ*7.37);
+     float depth=smoothstep(.31,.36,p.y)*(1.-smoothstep(.89,.95,p.y));
+     vec3 pane=mix(vec3(.038,.054,.061),vec3(.25,.30,.33),occ);
+     pane*=1.-.42*smoothstep(.77,.95,p.y);
+     if(occ>.61)pane=mix(pane,vec3(.49,.42,.32),step(ac*.46+.34,p.y)*.67);
+     if(occ<.43 && p.x<.49)pane*=.45;
+     float bars=1.-smoothstep(.012,.035+avScale.x,min(q.x,.5-q.x));
+     float edge=1.-smoothstep(.008,.018+avScale.y,abs(q.y-.275));
+     pane=mix(pane,vec3(.39,.38,.32),bars*detail);
+     paint*=.78+.22*smoothstep(.02,.29,p.y);
+     paint=mix(paint*mix(.53,1.,detail),pane,depth*detail);
+     paint=mix(paint,vec3(.57,.56,.5),edge*detail);
+     if(ac>.49){
+       vec2 box=p-vec2(occ>.44?.73:.27,.295);
+       if(abs(box.x)<.171&&abs(box.y)<.082){
+         float vent=1.-smoothstep(.052,.063,length((box-vec2(.048,0.))*vec2(.56,1.)));
+         paint=mix(paint,vec3(.56,.545,.5)*(1.-vent*.75),detail);
+       }
+     }
+   }else if(surface==11.){
      #ifdef STREET_FINISH
      vec3 room=texture2D(homes,st*vec2(.125,.25)).rgb;
      vec3 glass=mix(paint,room,.81);

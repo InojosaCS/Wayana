@@ -112,7 +112,8 @@ function verify() {
       innerWidth = width
       innerHeight = height
       showIssues()
-      assert.equal(issueSites.length, 5)
+      assert.equal(issueSites.length, 4)
+      assert.equal(issueSites.length, cityCases.length)
       for (const i of issueSites) {
         const [, x, z] = sites[i],
           [u, v] = projectMap(x, z)
@@ -122,6 +123,41 @@ function verify() {
 
     showMap(false)
   }
+  // Regress the portrait layout with the mayor near the health and
+  // utilities pins. Check the drawn labels, not just map coordinates.
+  for (const [width, height] of [
+    [320, 640],
+    [390, 844],
+  ]) {
+    innerWidth = width
+    innerHeight = height
+    scene3d = { aerial: { release() {} }, resize() {} }
+    azimuth = 0
+    inclination = 54
+    showIssues()
+    const pins = ($('mapPins').children = issueSites.map(() => ({
+      style: {},
+      classList: { toggle() {} },
+    })))
+    const [px, py] = projectMap(548, 1392)
+    const ctx = { beginPath() {}, moveTo() {}, lineTo() {}, stroke() {} }
+    positionIssues(ctx, () => {}, px, py, width, height, zoomLevel)
+    const prior = []
+    for (const pin of pins) {
+      const u = parseFloat(pin.style.left),
+        v = parseFloat(pin.style.top)
+      assert(!pin.hidden && u >= 46 && u <= width - 46 && v >= 205 && v <= height - 188)
+      assert(Math.abs(u - px) >= 80 || v <= py - 110 || v >= py + 57, 'Clear of the mayor')
+      assert(
+        prior.every(([x, y]) => Math.abs(u - x) >= 92 || Math.abs(v - y) > 71),
+        'Separate labels'
+      )
+      prior.push([u, v])
+    }
+    showMap(false)
+  }
+  innerWidth = 1366
+  innerHeight = 768
   showMap(true)
   driveAltaVista()
   assert(driving && !full && !hoodView)
@@ -218,10 +254,26 @@ function verify() {
   assert.equal(waypoint()[1], target().x)
   assert(region.rivers.length > 100)
   assert(landmarks.length > 2800)
+  // Keep the broad survey available to the original camera review. A
+  // campaign arrival has the additional requirement of staying in bounds.
+  let available = 0
+  const survey = (x, z) => touches(x, z, city.bounds)
   for (const [name, x, z] of landmarks) {
-    const r = arrivalRoad(x, z)
+    const r = arrivalRoad(x, z, survey)
     assert(r && Number.isFinite(r.x) && Number.isFinite(r.z) && !blocked(r.x, r.z, 1), name)
+    if (!inPlayArea(x, z)) {
+      assert.equal(arrivalRoad(x, z), null, name)
+      continue
+    }
+    const drop = arrivalRoad(x, z)
+    assert(drop && inPlayArea(drop.x, drop.z) && !obstructed(drop.x, drop.z, 1), name)
+    available++
   }
+  assert(available > 2400 && available < landmarks.length)
+  for (const [name, x, z] of sites) assert(inPlayArea(x, z), name)
+  for (const [index, slot] of issueSites.entries())
+    assert([sites[slot][0], sites[slot][3]].includes(cityCases[index].place))
+  console.log(available, 'campaign search locations with reachable parking')
   showMap(true)
   markPoint(['Test', -65, -24])
   assert(moveSim() && full && !driving && !eyeLevel)
@@ -298,6 +350,120 @@ function verify() {
     'linked pedestrian arrivals, camera bearings and road placements verified'
   )
   console.log('100 destinations verified for search, landing, street access and return')
+  const excluded = [
+    ['Matanzas', -8520, 1510],
+    ['Cambalache', -5600, -3529],
+    ['Santa Rosa', -4874, 5360],
+    ['Lomas de Santa Rosa', -3380, 3983],
+    ['El Llanito', -7477, 6375],
+    ['Mini Fincas', 14, 4350],
+    ['Zona Industrial Unare I', -2591, 1226],
+    ['Zona Industrial Unare II', -3464, 1553],
+    ['Zona Industrial Unare III', -4481, 1898],
+  ]
+  const retained = [
+    'Villa Asia',
+    'C.C. La Churuata',
+    'Alta Vista',
+    'Unare I',
+    'Unare II',
+    'Unare III',
+    'Centro de San Félix',
+    'La Llovizna (La 45)',
+    'La Laja',
+    'Plaza Bolívar',
+  ]
+  for (const name of retained)
+    assert(
+      findPlaces(name).some(([[n]]) => n === name),
+      name
+    )
+  for (const point of excluded) {
+    const [name, x, z] = point
+    assert(!inPlayArea(x, z), name)
+    assert(!findPlaces(name).some(([[n]]) => n === name), name)
+    assert.equal(walkArrival(point), null)
+    for (const vehicle of [true, false]) {
+      driving = vehicle
+      const state = () => JSON.stringify({ player, car, driving, destination, customPoint })
+      const before = state()
+      assert.equal(moveSim(point, false, true), false)
+      relocate(x, z, true)
+      markPoint(point)
+      assert.equal(state(), before, name)
+    }
+    centerX = x
+    centerZ = z
+    limitMap()
+    assert(inPlayArea(centerX, centerZ), name + ' camera clamp')
+  }
+  // Vía a Caruachi crosses the southern edge without a physical wall.
+  // Reaching it on foot or at speed cannot bypass the map restriction.
+  const edge = { x: -3500, z: 3679.95, a: Math.PI }
+  assert(!obstructed(edge.x, 3681, 1))
+  for (const mode of ['drive', 'walk', 'map']) {
+    driving = mode === 'drive'
+    Object.assign(target(), edge)
+    stop()
+    if (mode === 'map') {
+      scene3d = null
+      matches.hidden = true
+      keys.KeyS = true
+      walkOnMap(0.1)
+    } else {
+      keys.KeyW = true
+      speed = driving ? 30 : 0
+      tick(0.05)
+    }
+    assert.equal(target().z, edge.z, mode)
+  }
+  stop()
+
+  // The dimmed overlay must agree with pointer selection after clipping a
+  // ring that passes behind a tilted camera. Capture the actual 2D paths.
+  for (const [x, z, yaw, tilt, zoom] of [
+    [-65, -24, 0, 37, 0.045],
+    [-3500, 3630, 2, 60, 2.8],
+    [-3335, 1320, -1.1, 61, 1.4],
+    [-5025, 1930, 0.65, 58, 3.2],
+    [4200, -3200, Math.PI, 15, 0.25],
+  ]) {
+    centerX = x
+    centerZ = z
+    azimuth = yaw
+    inclination = tilt
+    zoomLevel = zoom
+    const rings = []
+    const c = {
+      save() {},
+      restore() {},
+      rect() {},
+      beginPath() {},
+      closePath() {},
+      stroke() {},
+      fill(mode) {
+        assert.equal(mode, 'evenodd')
+      },
+      moveTo(a, b) {
+        rings.push([a, b])
+      },
+      lineTo(a, b) {
+        rings.at(-1).push(a, b)
+      },
+    }
+    const lens = flightLens()
+    playAreaOverlay(c, innerWidth, innerHeight, lens)
+    for (let i = 0; i < 15; i++)
+      for (let j = 0; j < 10; j++) {
+        const u = ((i + 0.31) * innerWidth) / 15,
+          v = ((j + 0.27) * innerHeight) / 10
+        const [gx, gz] = flightPick(u, v, lens)
+        assert.equal(rings.filter((p) => inside(u, v, p)).length % 2 === 1, inPlayArea(gx, gz))
+      }
+  }
+  console.log(
+    'Excluded neighborhoods, retained links, camera limits and 750 projected boundary picks verified'
+  )
   console.log('Sim movement, view preference and invalid landings verified')
   console.log(
     'Walking and driving round trips, anchored zoom, issue pins, bilingual search and',

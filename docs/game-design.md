@@ -1,10 +1,11 @@
 # One decision worth making
 
-Puerto Ordaz asks the player to improve five services and earn another term. A street visit gives a decision local context. The player can still govern when they have only a minute.
+Puerto Ordaz asks the player to stabilize four services and earn another term. A street visit gives a decision local context. The player can still govern when they have only a minute.
 
 ## Changes in this build
 
-* **Find the next problem.** The map shows the current vote by name and service icon. Open it directly, or use City services to compare the five scores and the remaining budget.
+* **Spend a visible budget.** Four service bars show the 50% threshold. Select a service to compare project costs, the balance, gains across services and the election forecast. A price includes the refund for a replaced plan.
+* **See what changed.** A receipt names the last outcome and links to the weakest service. The bus terminal protest ends when transport reaches 50%. Polls can still favour a rival after the city stabilizes.
 * **Separate looking from moving.** A destination previews the neighbourhood. Move here relocates the player within the map. On foot and Drive start the street view. A familiar place should take seconds to reach.
 * **Keep the player visible.** Use the actual character in the map portrait, preserve camera choice, and distinguish the parked car from the person. A rejected water landing leaves the current position alone.
 

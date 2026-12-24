@@ -58,6 +58,13 @@ class Review(unittest.TestCase):
         self.assertEqual(keyed["111"], windmill)
         self.assertEqual(len(camera_set("arrivals")), 100)
         self.assertEqual(len(camera_set(None)), 4)
+        residential = camera_set("residential")
+        self.assertEqual(len(residential), 6)
+        self.assertEqual(len({shot[0] for shot in residential}), len(residential))
+        for shot in residential:
+            self.assertNotIn(shot[0], keyed)
+            self.assertEqual(len(shot), 10)
+            self.assertEqual(shot[1:3], [800, 480])
 
     def test_landmarks(self):
         rows = self.check_report("city", 100, "similitud_pct", "proporciones", "fuentes")

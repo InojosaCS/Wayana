@@ -17,7 +17,7 @@ flowchart LR
   T[Sentinel-2] --> R[GDAL and WebP]
   R --> A
   C --> V[Campaign visits]
-  V --> Q[Quarterly decisions]
+  V --> Q[Budget and campaign]
   Q --> I[Service pins and polls]
 ```
 
@@ -26,6 +26,14 @@ flowchart LR
 The first 33,892 block indices include the Alta Vista corrections. The [outskirts import](../tools/outskirts.py) appends 21,657 more outlines after those corrections so existing landmark IDs remain stable. Loading the file decodes half-metre coordinate deltas on the client. This trades a larger startup payload for local geometry available to either camera without fetching tiles. The [driving comparison](landmarks.md#driving-comparison) measures steady rendering after warm-up. Startup and memory costs need separate profiling.
 
 [Street details](../game/streetscape.js) use imported field, rail, industrial frontage and apartment data. [Vehicle plates](../game/fleet.js) use fictional identifiers and a decorative pattern. The game never needs to look up a registration.
+
+### Residential streets and playable boundary
+
+The [campaign perimeter](../game/streets.js) encloses the playable city, with an interior cutout for the industrial estates in Unare. The polygon covers about 130.6 km² including water, down from the 296 km² survey rectangle. Santa Rosa, Mini Fincas, El Llanito, Matanzas and Cambalache remain outside the boundary. The airport, residential Unare, both bridge decks and the existing part of San Félix stay accessible. The atlas shades excluded land on a separate overlay. Search, travel, walking, driving and restored positions use the same point-in-polygon predicate. The map files retain the original coverage for neighbouring scenery, stable indices and historical camera comparisons.
+
+[Apartment profiles](../game/architecture.js) associate 25 footprints with six complexes. The [photo catalogue](streets.csv) includes La Churuata, Kamarata, Karuay, Atlántico, Vista Hermosa and Karimán Parú. Compare their window spacing, painted panels and base storeys. A separate rule adds front walls, gates and porches to 1,396 houses, including 220 around Villa Asia. It estimates which wall faces the nearest street. The location of a gate or an air conditioner is illustrative. [Parking](../game/parking.js) adds 21 occupied bays on Carrera Roma.
+
+Use `python3 tools/loyola-review.py --residential /path/to/v0.18.0.html` for six [street cameras](../tools/residential-views.json). Select **Compare views** at each loopback address. The tool prints the temporary folder for the paired captures. This experiment stays separate from the fixed series of 100 landmarks and 40 city views.
 
 ### Position and selection
 
@@ -66,11 +74,17 @@ Vehicle glass reuses the existing Alta Vista texture. The glass profile and the 
 
 ## Campaign and scenario execution
 
-[The decision UI](../game/feed.js) derives its next card from the current quarter and last political response. Swipes use a distance threshold and a dominant axis. Cancelled touches, ambiguous diagonals and disabled options leave state unchanged. Pointer capture starts after a drag threshold so ordinary taps keep their button target. Keyboard input follows the visible order.
+[The budget board](../game/feed.js) previews the same [plan replacement](../game/engine.js) used when committing a transaction. Four service choices, one campaign option and one optional visit determine the balance and scores. Retallying from the challenge baseline makes an upgrade, downgrade or refund independent of the order of previous changes. The latest 40 receipts are a display history. The test enumerates every affordable combination and verifies preview and commit agree.
 
-[The clock](../game/term.js) persists one absolute deadline with the browser save. Every action checks expiry, including the first action after a suspended tab resumes. At zero, completed votes stand. Each missing vote costs five points in the affected service and two approval points, in addition to ordinary political and economic consequences. The simulation runs at most sixteen remaining steps. The local clock and storage belong to the player. These outcomes are unsuitable for a competitive leaderboard.
+[The clock](../game/term.js) uses one absolute deadline in local storage. Every action checks expiry, including the first action after a suspended tab resumes. The current choices stand at zero. Winning requires at least 50% in each area and a strict plurality. The browser owns the clock and save, so this model is intended for a single player. The `pzo.budget.1` key leaves previous quarterly saves intact.
 
 [The model](../game/scenario.js) returns a baseline and three independent projections from the same service scores, project counts, campaign reach, corruption and rival modifiers. On GitHub Pages and in the offline file a short-lived worker runs those calculations. A blocked or unresponsive worker falls back to the same pure function. With `npm run serve`, [the loopback server](../tools/server.cjs) accepts `POST /api/scenarios` and validates numeric ranges and body size. The browser sends aggregates and falls back to the worker after two seconds. No account, remote database or networked gameplay is required.
+
+## Street response and audio
+
+[Traffic](../game/avenues.js) reserves at most four of the existing 48 nearby car slots for patrols. Moving units share the lane sampler. One car uses a fixed bay while the terminal protest is active. That bay blocks movement only while occupied. The light bar reuses the vehicle material with one response uniform. A one-second speeding threshold and two-second recovery interval use active street time. A warning only changes the driving display.
+
+[Dos ríos](../game/soundtrack.js) is an original 64-bar composition in 6/8. A seeded synthesizer renders strings and percussion after the first gesture. It yields between bars and plays an 80-second mono loop from a 24 kHz buffer (7.68 MB of PCM). There are no external samples or network requests. Browser visibility and mute suspend the audio context. The [audio test](../tests/soundtrack.cjs) renders the full score, checks peak and minimum energy, and tests mute, resume and single-source playback.
 
 ## Landmark rendering in v0.10
 

@@ -128,6 +128,9 @@ for (const r of [-47.5, -30.5])
   }
 // Fixed bays use the same meshes, collision extents and culling as the rest
 // of the fleet. Leave the pedestrian approach between the two banks open.
+// The municipal unit waits beside the terminal protesters, clear of
+// both bus turning circles and the walking approach from the south.
+const trafficPost = { active: false, x: -1883.3, z: 891.5, angle: -1.07 }
 const terminalBuses = [
   { x: -1877.2, z: 875.2, angle: -0.391 },
   { x: -1867.2, z: 877.1, angle: -0.391 },
@@ -278,7 +281,17 @@ function curbOccupied(x, z, radius) {
   if (local) for (const bay of local) if (inBay(x, z, radius, bay, 1, 2.25)) return true
   return false
 }
-const fixedBays = chapelBays.concat(frontBays, palmarBays, airportBays, curbBays)
+// Approximate the occupied rows behind the Carrera Roma fence. The
+// mapped service lanes and building entrances must remain passable.
+const romaBays = []
+for (let j = 0; j < 31; j++) {
+  const x = 396 + 3.12 * j,
+    z = 1131.5 + 0.037 * (x - 395)
+  const rd = roadAt(x, z)
+  if (j % 5 === 2 || j % 7 === 1 || rd.d < rd.w * 0.5 + 2.65 || blocked(x, z, 2.4)) continue
+  romaBays.push({ x, z, angle: 0.04 + (j % 2) * Math.PI, color: paintColors[j % 8], style: j % 3 })
+}
+const fixedBays = chapelBays.concat(frontBays, palmarBays, airportBays, curbBays, romaBays)
 function parkedCars(areas, ox, oz, size) {
   const result = fixedBays.filter((b) => b.x >= ox && b.x < ox + size && b.z >= oz && b.z < oz + size)
   for (const area of areas) {
@@ -297,7 +310,16 @@ function inBay(x, z, radius, b, s, l) {
   return Math.abs(c * dx + sn * dz) < s + radius && Math.abs(c * dz - sn * dx) < l + radius
 }
 function parkedAt(x, z, radius) {
+  if (
+    Math.abs(x - trafficPost.x) < 5 &&
+    Math.abs(z - trafficPost.z) < 5 &&
+    trafficPost.active &&
+    inBay(x, z, radius, trafficPost, 0.89, 2.2)
+  )
+    return true
   if (curbOccupied(x, z, radius)) return true
+  if (x > 390 && x < 497 && z > 1126 && z < 1141)
+    for (const bay of romaBays) if (inBay(x, z, radius, bay, 1, 2.35)) return true
   if (Math.abs(x + 3254) < 18 && Math.abs(z - 1069) < 12)
     for (const bay of airportBays) if (inBay(x, z, radius, bay, 1, 2.25)) return true
   if (palmarApron(x, z))

@@ -1,10 +1,10 @@
 const el = (id) => document.getElementById(id)
-const key = 'pzo.game.3'
+const key = 'pzo.budget.1'
 let g = initial(),
   sound = false,
   storage = true
 try {
-  g = JSON.parse(localStorage.getItem(key)) || g
+  g = restoreMandate(JSON.parse(localStorage.getItem(key)))
   sound = localStorage.getItem('ordaz.sound') === 'on'
 } catch {
   storage = false
@@ -45,112 +45,31 @@ function modal(rebuild, kicker, title, body, avatar = -1) {
   stop()
   popup.innerHTML =
     clockBar() +
-    `<article><div class="intro">${avatar < 0 ? '' : portrait(avatar)}<div class="dialogTitle"><div class="dialogMeta"><small>${kicker}</small><div class="languages" role="group" aria-label="${lang === 'es' ? 'Idioma' : 'Language'}" aria-keyshortcuts="L">${languageLabel()}</div></div><h2 id="heading">${title}</h2></div><button data-act="close" aria-label="Close">${icon('close')}</button></div>${body}</article>`
+    `<article><div class="intro">${avatar < 0 ? '' : portrait(avatar)}<div class="dialogTitle"><div class="dialogMeta"><small>${kicker}</small><div class="languages" role="group" aria-label="${lang === 'es' ? 'Idioma' : 'Language'}" aria-keyshortcuts="L">${languageLabel()}${typeof musicButton === 'function' ? musicButton() : ''}</div></div><h2 id="heading">${title}</h2></div><button data-act="close" aria-label="Close">${icon('close')}</button></div>${body}</article>`
   translate(popup)
   if (!popup.open) popup.showModal()
   popup.scrollTop = 0
   refreshDeadline()
 }
-const money = (c) => (c === 0 ? 'Free' : (c < 0 ? '+' : '') + '$' + Math.abs(c) + 'M')
-const impact = (d) =>
-  d
-    .map((v, i) =>
-      v
-        ? `<span class="${v < 0 ? 'loss' : 'gain'}">${sectors[i] || 'Approval'} ${v < 0 ? '' : '+'}${v}</span>`
-        : ''
-    )
-    .join('')
-function entry(e) {
-  return `<div class="entry"><small>${dateName(e.q)} · ${money(e.price)}</small><h3>${e.name}</h3><div class="effects">${impact(e.d)}</div><p>${e.report}</p></div>`
-}
-function briefing(msg) {
-  if (g.q === 1 && g.s[0] < 40)
-    return 'With the pumps still struggling after the blackout, a burst main on the avenue has cut off the last trickle of water. Mayor, we need a crew today.'
-  if (g.q === 2 && g.s[3] >= 48)
-    return 'That new cross-river route is helping, Mayor. But the last bus still leaves ten minutes before the factory shift ends.'
-  if (g.q === 7 && g.s[3] >= 60)
-    return 'The new routes have cut the wait, but we have a sellout tonight. Can we get fans home without leaving commuters stranded?'
-  if (g.q === 12 && g.s[0] >= 65)
-    return 'The power lines are reliable now, Mayor. But we still need lights on the walk to the emergency entrance.'
-  if (g.q === 15)
-    return (
-      'Our weakest service is ' +
-      sectors[weakest(g)].toLowerCase() +
-      ' at ' +
-      g.s[weakest(g)] +
-      '%. The neighborhood councils are here for your last vote. What should we leave the next administration?'
-    )
-  return msg
-}
+const money = (cost, absolute = false) =>
+  !absolute && cost === 0 ? tr('Free') : (cost < 0 ? '+' : '') + '$' + Math.abs(cost) + 'M'
 function story() {
   if (checkDeadline()) return
   if (g.done) return results()
   if (!g.deadline) return mandateIntro()
-  if (g.choice >= 0) {
-    let [fund, d, note, move] = forecast(g)
-    return modal(
-      story,
-      dateName(g.q),
-      'Quarterly report',
-      entry(g.log[0]) +
-        `<h3>${fund ? 'Next quarter · +$' + fund + 'M' : 'Election day'}</h3><p>${note}</p><p class="hint">${initPol(g).headline}</p>${fund ? `<div class="effects">${impact(d)}<span>Population ${move >= 0 ? '+' : ''}${move}</span></div>` : ''}` +
-        primary(fund ? 'Next quarter' : 'See election results', 'advance'),
-      0
-    )
-  }
-  showDecision()
+  showDecision(budgetTab)
 }
-function project(i) {
-  if (!g.deadline && !g.done) return mandateIntro()
-  const [zone, title, desc] = works[i],
-    hot = false
-  const locked = g.done
-    ? 'Term complete'
-    : g.choice >= 0
-      ? 'Quarter closed'
-      : g.work >= 0
-        ? 'Crew already assigned'
-        : g.s[i] >= 100
-          ? 'Fully restored'
-          : g.money < 4
-            ? 'Insufficient funds'
-            : ''
-  modal(
-    () => project(i),
-    zone + ' · ' + sectors[i] + ' ' + g.s[i] + '%',
-    title,
-    `<p>${desc}</p><div class="effects">${impact(delta(i, Math.min(10, 100 - g.s[i]), g.s[5] < 100 ? 1 : 0))}</div><p>Budget $${g.money}M · Phase ${g.built[i] + 1}</p><p class="hint">One optional project per quarter. Save enough for the council vote.</p>` +
-      primary(locked || 'Fund project · $4M', 'build' + i, !!locked) +
-      (hot || g.choice >= 0
-        ? primary(g.done ? 'Results' : g.choice >= 0 ? 'Quarterly report' : stories[g.q][2], 'story')
-        : ''),
-    i === 2 ? 3 : i >= 3 ? 2 : 1
-  )
-}
-function checklist() {
-  return `<div class="checklist">${sectors
-    .map((name, i) => {
-      const target = 45
-      return `<div class="row">${icon(name)} ${name}<span class="${g.s[i] >= target ? 'gain' : ''}">${g.s[i]}% / ${target}% ${g.s[i] >= target ? icon('check', 18) : ''}</span></div>`
-    })
-    .join('')}</div>`
-}
+const office = story,
+  stats = story
 function goals() {
   modal(
     goals,
-    'Quarter ' + (g.q + 1) + ' of 16',
-    'Your mandate',
-    `<p>${tr('Keep all five services at 45% or higher.')}</p>${checklist()}<p>${tr('Get more votes than both rivals. A tie loses.')}</p>${poll(g)}` +
-      primary(g.done ? 'See results' : 'Council desk', 'story')
-  )
-}
-function stats() {
-  modal(
-    stats,
-    dateName(g.q),
-    'City accounts',
-    `<h3>Budget · $${g.money}M</h3><p>Tax revenue brings in $${income(g)}M next quarter. The base is $3M, plus $1M for every 30 points in Jobs. Annual wear costs all services 5 points between years.</p><h3>Population · ${g.pop.toLocaleString('en-US')}</h3><p>Residents move in when average services exceed 50%. Below that, they leave.</p><h3>Approval · ${g.s[5]}%</h3><p>Each service below 45% costs one approval point per quarter. If all five meet that mark, you gain one.</p><p class="hint">Below 40%, power harms water supply and water shortages hurt healthcare. Values are fictional.</p>` +
-      primary('Term goals', 'goals')
+    'Mayor of Puerto Ordaz',
+    'How to play',
+    `<p>Keep every bar at 50% or more.</p><p>Water and electricity share one public services bar.</p>
+    <p>Get more votes than both rivals. A tie loses.</p><p>Soto campaigns on health and transport. León promises jobs and reliable power.</p>
+    <p>The clock keeps running when you leave. Call the election early or wait for time to run out.</p>` +
+      primary(g.done ? 'See results' : 'City budget', 'story')
   )
 }
 function settings() {
@@ -158,48 +77,42 @@ function settings() {
     settings,
     'Mayor’s office',
     'Settings',
-    `<button class="choice" data-act="audio">Sound effects · ${sound ? 'On' : 'Off'}</button><button class="choice" data-act="goals">How to play</button><button class="choice" data-act="about">Map & credits</button><button class="choice" data-act="restart">Restart game</button><p class="hint">${storage ? 'Progress saves automatically in this browser.' : 'Storage unavailable. Keep this tab open to play.'}</p>`
+    `<button class="choice" data-act="audio">Sound effects · ${sound ? 'On' : 'Off'}</button>
+    <button class="choice" data-act="goals">How to play</button>
+    <button class="choice" data-act="help">Controls</button>
+    <button class="choice" data-act="about">Map & credits</button>
+    <button class="choice" data-act="restart">Restart game</button>
+    <p class="hint">${storage ? 'Progress saves automatically in this browser.' : 'Storage unavailable. Keep this tab open to play.'}</p>`
+  )
+}
+function newTerm(next = false) {
+  const stage = next && g.done && wins(g) ? (g.stage + 1) % challenges.length : g.stage
+  g = initial(stage)
+  budgetTab = weakest(g)
+  save()
+  render()
+  resumeTerm()
+  mandateIntro()
+}
+function decisionLog() {
+  modal(
+    decisionLog,
+    'Mayor’s office',
+    'Decision log',
+    (g.log
+      .map(
+        (entry) => `<div class="entry"><strong>${planName(entry)}<b>${money(entry.price)}</b></strong>
+    <div class="effects">${effects(entry)}</div><small>${tr('Remaining')} ${money(entry.money, true)}</small></div>`
+      )
+      .join('') || '<p>Your first decision and its outcome will appear here.</p>') +
+      primary(g.done ? 'Back to results' : 'Back to budget', 'story')
   )
 }
 function act(action) {
   if (checkDeadline()) return
-  if (!g.deadline && !g.done && (action.startsWith('vote') || action.startsWith('build')))
-    return mandateIntro()
-  const i = Number(action.slice(-1))
-  if (action.startsWith('project')) return project(i)
-  if (action.startsWith('build')) {
-    if (invest(g, i)) {
-      save()
-      render()
-      chime([420, 560, 700])
-      modal(
-        null,
-        'Public works',
-        'Project funded',
-        entry(g.log[0]) + primary('Council vote', 'story'),
-        1
-      )
-    }
-    return
-  }
-  if (action.startsWith('answer') || action.startsWith('vote')) {
-    if (g.done || !g.deadline || g.choice >= 0) return
-    const political = initPol(g).act !== g.q
-    if (action.startsWith('answer') !== political) return
-    if (political ? respond(g, i) : decide(g, i)) {
-      if (!political) {
-        advance(g)
-        destination = tours[g.q]
-      }
-      save()
-      render()
-      chime([490, 650])
-      story()
-    }
-    return
-  }
   switch (action) {
     case 'begin':
+      if (g.done || g.deadline) return story()
       beginMandate(g, Date.now())
       save()
       render()
@@ -211,21 +124,38 @@ function act(action) {
       return story()
     case 'goals':
       return goals()
-    case 'stats':
-      return stats()
     case 'settings':
       return settings()
-    case 'services':
-      return office()
+    case 'help':
+      return help()
     case 'log':
+      return decisionLog()
+    case 'election':
+      return electionPrompt()
+    case 'count':
+      if (!g.deadline || g.done) return
+      g.done = true
+      save()
+      render()
+      return results()
+    case 'next':
+      return newTerm(true)
+    case 'retry':
+      return newTerm()
+    case 'restart':
       return modal(
         null,
-        'Mayor’s office',
-        'Decision log',
-        g.log.map(entry).join('') ||
-          '<p>Your first decision and its outcome will appear here.</p>' +
-            primary('Review first decision', 'story')
+        'New campaign',
+        'Restart your term?',
+        '<p>This replaces your current campaign and decision history.</p>' +
+          primary('Restart challenge', 'retry') +
+          primary('Keep playing', 'close')
       )
+    case 'audio':
+      sound = !sound
+      save()
+      if (sound) chime([440, 660])
+      return settings()
     case 'about':
       return modal(
         null,
@@ -233,47 +163,12 @@ function act(action) {
         'About Puerto Ordaz',
         '<p>Roads, riverbanks, parks and building footprints are based on <a href="https://www.openstreetmap.org/copyright" target="_blank">© OpenStreetMap contributors</a>, ODbL 1.0, via Geofabrik. The terrain is flat. Building heights, architecture and street details are stylized. The people, politics and finances are fictional.</p><p>Microsoft Global ML Building Footprints · CDLA-Permissive-2.0</p><p>Wguayana · Wikimedia Commons · Poly Haven · CC0</p><p>Three.js · Nunito · AI-illustrated portraits</p>'
       )
-    case 'restart':
-      return modal(
-        null,
-        'New campaign',
-        'Restart your term?',
-        '<p>This replaces your current campaign and decision history.</p>' +
-          primary('Restart from year one', 'new') +
-          primary('Keep playing', 'close')
-      )
-    case 'new':
-      g = initial()
-      resetStreet()
-      save()
-      render()
-      resumeTerm()
-      return mandateIntro()
-    case 'advance':
-      advance(g)
-      initPol(g)
-      destination = tours[g.q]
-      save()
-      render()
-      if (g.done) return results()
-      return story()
-    case 'audio':
-    case 'sound':
-      sound = !sound
-      save()
-      render()
-      if (sound) chime([440, 660])
-      if (action === 'audio') settings()
-      return
   }
-  save()
-  render()
-  popup.close()
 }
 document.addEventListener('click', (e) => {
-  let btn = e.target.closest('[data-act]')
+  const btn = e.target.closest('[data-act]')
   if (btn) {
-    if (!['audio', 'sound'].includes(btn.dataset.act)) chime()
+    if (btn.dataset.act !== 'audio') chime()
     act(btn.dataset.act)
   } else if (e.target === popup) popup.close()
 })

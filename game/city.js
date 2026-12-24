@@ -553,6 +553,7 @@ function createWorld() {
     `
     )
   }
+  const patrolCar = buildPatrol(garage)
   const fleet = bodyTypes.map((_, type) => buildVehicle(garage, type))
   // Analytic skyline reflections need no secondary cameras or cube maps.
   const paintFinish = new T.MeshPhongMaterial({
@@ -1104,17 +1105,17 @@ function createWorld() {
     )
   }
   streetSign(-3119, 2217, 0.2, 'MERCADO DE UNARE')
-  let march = group(scene, -58, 0, -21)
+  let march = group(scene, -1898, 0, 883)
   for (let i = 0; i < 7; i++) {
     let part = person([0xe2654e, 0x39949b, 0xe4ae37][i % 3], 0xad6943, false)
     march.add(part)
-    part.position.set(i * 1.53, 0, (i % 2) * 1.4 - i * 0.54)
-    part.rotation.y = 1.18
+    part.position.set(i * 1.41, 0, (i % 2) * 0.89 + i * 0.72)
+    part.rotation.y = 2.68
     if (i % 3 === 0) {
       box(part, 0x986741, 0, 1.7, -0.25, 0.044, 1.73, 0.044)
       board(
         part,
-        ['¡LUZ YA!', '¡AGUA!', '¡BASTA!'][i / 3],
+        ['¡REPUESTOS!', '¡MÁS RUTAS!', '¡TRANSPORTE!'][i / 3],
         0,
         2.5,
         -0.25,
@@ -1136,7 +1137,7 @@ function createWorld() {
       color = [],
       normals = []
     // Only the near car meshes need the optional hub coordinates.
-    const wheelUV = parent === sedan || fleet.includes(parent) ? [] : null
+    const wheelUV = parent === sedan || parent === patrolCar || fleet.includes(parent) ? [] : null
     for (let m of chunks) {
       m.updateMatrix()
       let nm = new T.Matrix3().getNormalMatrix(m.matrix)
@@ -1171,13 +1172,13 @@ function createWorld() {
     merged.castShadow = merged.receiveShadow = true
     parent.add(merged)
   }
-  ;[...fleet, distantCar, march, auto, avatar, flag, feria, gardens].forEach(mergeRigid)
+  ;[...fleet, patrolCar, distantCar, march, auto, avatar, flag, feria, gardens].forEach(mergeRigid)
   sedan.children[0].material = paintFinish
   drawSimPortrait(T, renderer, avatar)
   function pool(model, capacity) {
     const mesh = new T.InstancedMesh(
       model.children[0].geometry,
-      fleet.includes(model) ? paintFinish : smooth,
+      fleet.includes(model) || model === patrolCar ? paintFinish : smooth,
       capacity
     )
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
@@ -1253,6 +1254,7 @@ function createWorld() {
     scene,
     pool,
     fleet,
+    patrolCar,
     distantCar,
     mergeRigid,
     profile,
@@ -1263,19 +1265,8 @@ function createWorld() {
     shadeMat,
   })
   function citizens(p, yaw) {
-    avenues(p, yaw, cam.aspect, elapsed)
-    march.visible = protest(g)
-    if (march.visible) {
-      let i = tours[g.q],
-        s = sites[i]
-      if (!i) march.position.set(-51, 0, -22)
-      else if (march.userData.stop !== i) {
-        let r = roadAt(s[1], s[2], near(s[1], s[2], 240)[0], 5)
-        if (isFinite(r.d))
-          march.position.set(r.x + cos(r.a) * (r.w * 0.5 + 1), 0, r.z + sin(r.a) * (r.w * 0.5 + 1))
-      }
-      march.userData.stop = i
-    }
+    march.visible = trafficPost.active
+    avenues(p, yaw, cam.aspect, elapsed, march.visible)
   }
   let extraCalls = 0,
     extraFaces = 0

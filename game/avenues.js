@@ -143,6 +143,7 @@ function createAvenues({
   scene,
   pool,
   fleet,
+  patrolCar,
   distantCar,
   mergeRigid,
   profile,
@@ -272,10 +273,31 @@ function createAvenues({
     distantCars = pool(distantCar, 48),
     people = pool(pedestrian(true), 64),
     distantPeople = pool(pedestrian(false), 64),
-    team = pool(pedestrian(false, true), 64)
+    team = pool(pedestrian(false, true), 64),
+    patrols = pool(patrolCar, 4)
   // Use one animated draw per level of detail. Use per-instance colour only
   // for the fabric so that shoes, hair and skin retain their own tones.
   const clock = { value: 0 }
+  // Share one sedan shader with the fleet. Only the light bar vertices use
+  // the response phase, so this needs neither new lights nor a shadow pass.
+  const response = { value: 0 }
+  const finish = patrols.material
+  patrols.material = finish.clone()
+  patrols.material.onBeforeCompile = (shader) => {
+    finish.onBeforeCompile(shader)
+    shader.uniforms.response = response
+    shader.fragmentShader =
+      'uniform float response;\n' +
+      shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `
+      if(coachwork.y>1.55){
+        float beacon=mix(.5+response,.5-response,step(vColor.r,vColor.b));
+        outgoingLight+=vColor.rgb*(.32+beacon*1.65);
+      }
+      #include <opaque_fragment>`
+      )
+  }
   people.material = people.material.clone()
   // Use the same stride in the nearby shadow pass as in the colour pass.
   // Far walkers retain their contact discs, as do devices without shadows.
@@ -334,8 +356,12 @@ function createAvenues({
   let ways = [],
     lastX = Infinity,
     lastZ = Infinity
-  const groups = [...cars, distantCars, buses, people, distantPeople, team, shadows]
-  return (p, yaw, aspect, time) => {
+  const groups = [...cars, distantCars, buses, people, distantPeople, team, patrols, shadows]
+  return (p, yaw, aspect, time, gathering = false) => {
+    const post = gathering ? trafficPost : null
+    response.value =
+      patrol.active || (post && hyp(p.x - post.x, p.z - post.z) < 100) ? 0.5 * sin(time * 8) : 0
+
     if (hyp(p.x - lastX, p.z - lastZ) > 36) {
       ways = localWays(p, near(p.x, p.z, 208)[0])
       lastX = p.x
@@ -349,7 +375,7 @@ function createAvenues({
     let walking = false,
       baseball = false,
       carCount = 0
-    function place(x, z, a, id, bus) {
+    function place(x, z, a, id, bus, stationed = false) {
       // The two levels of detail share the same shadow and population budget.
       if (
         walking
@@ -364,27 +390,36 @@ function createAvenues({
         along = dx * sx + dz * sz
       if (along < -14 || Math.abs(dx * sz - dz * sx) > 16 + (along + 12) * aspect * 0.71) return
       const range = dx * dx + dz * dz
-      if (range > (walking ? 95 * 95 : 157 * 157) || range < (walking ? 1 : bus ? 90 : 45)) return
+      if (
+        range > (walking ? 95 * 95 : 157 * 157) ||
+        (!stationed && range < (walking ? 1 : bus ? 90 : 45))
+      )
+        return
       if (
         walking
           ? blocked(x, z) || groundsBlock(x, z, 0.25)
           : hyp(x - car.x, z - car.z) < (bus ? 7 : 4.8)
       )
         return
-      const mesh = walking
-        ? baseball
-          ? team
-          : range < 32 ** 2
-            ? people
-            : distantPeople
-        : bus
-          ? buses
-          : range < 65 ** 2
-            ? cars[fleetType(id)]
-            : distantCars
+      const police =
+        !walking && !bus && patrols.count < 4 && (stationed || (range < 65 ** 2 && id % 13 === 0))
+      const mesh = police
+        ? patrols
+        : walking
+          ? baseball
+            ? team
+            : range < 32 ** 2
+              ? people
+              : distantPeople
+          : bus
+            ? buses
+            : range < 65 ** 2
+              ? cars[fleetType(id)]
+              : distantCars
       const deck = walking ? 0 : bridgeRise(x, z)
       const pitch = deck ? bridgePitch(x, z, a) : 0
-      if (!walking && range < 32 ** 2) plates?.put(x, z, a, bus ? 3 : fleetType(id), id, deck, pitch)
+      if (!walking && range < 32 ** 2)
+        plates?.put(x, z, a, bus ? 3 : police ? 0 : fleetType(id), id, deck, pitch)
       if (!walking && !bus) carCount++
       const rise = walking ? (baseball ? 0.104 : walkingHeight(x, z)) : deck
       const scale = walking ? 0.93 + (id % 15) * 0.01 : 1
@@ -392,7 +427,7 @@ function createAvenues({
       if (pitch) matrix.multiply(slope.makeRotationX(pitch))
       matrix.scale(v.set(scale, scale, scale)).setPosition(x, rise, z)
       mesh.setMatrixAt(mesh.count, matrix)
-      if (!bus)
+      if (!bus && !police)
         mesh.setColorAt(
           mesh.count,
           tint.setHex(
@@ -407,6 +442,7 @@ function createAvenues({
         .setPosition(x, rise + 0.029, z)
       shadows.setMatrixAt(shadows.count++, matrix)
     }
+    if (post) place(post.x, post.z, -post.angle, 15340, false, true)
     if (Math.abs(p.x + 1872) < 160 && Math.abs(p.z - 876) < 160)
       terminalBuses.forEach((b, i) => place(b.x, b.z, -b.angle, 120 + i, true))
     for (const way of ways) {
@@ -427,4 +463,73 @@ function createAvenues({
         if (m.instanceColor) m.instanceColor.needsUpdate = true
       }
   }
+}
+
+// Fictional traffic rules. A brief spike won't summon a patrol. Clearing the
+// warning takes two continuous seconds at the requested speed or lower.
+function trafficWatch() {
+  let fast = 0,
+    calm = 0,
+    warning = false
+  return {
+    get active() {
+      return warning
+    },
+    step(dt, kmh, inCar) {
+      if (!inCar) {
+        fast = calm = 0
+        warning = false
+      } else if (!warning) {
+        fast = kmh > 70 ? fast + dt : 0
+        if (fast >= 1) {
+          fast = 0
+          warning = true
+          return 'alert'
+        }
+      } else {
+        calm = kmh <= 50 ? calm + dt : 0
+        if (calm >= 2) {
+          calm = 0
+          warning = false
+          return 'clear'
+        }
+      }
+    },
+  }
+}
+const patrol = trafficWatch()
+function updatePatrol(dt) {
+  const event = patrol.step(dt, Math.round(Math.abs(speed) * 3.6), driving)
+  if (event === 'alert')
+    notice(
+      lang === 'es'
+        ? 'Policía municipal · Baja a 50 km/h por 2 segundos.'
+        : 'Municipal police · Slow to 50 km/h for 2 seconds.'
+    )
+  if (event === 'clear')
+    notice(lang === 'es' ? 'Policía municipal · Puedes continuar.' : 'Municipal police · All clear.')
+}
+function patrolPrompt() {
+  if (!patrol.active) return ''
+  return (
+    '<span class="trafficNotice">' + (lang === 'es' ? 'Patrulla' : 'Patrol') + ' · ≤ 50 km/h</span>'
+  )
+}
+function buildPatrol(garage) {
+  const vehicle = buildVehicle(garage, 0, 0xf1f3ee)
+  const panel = (...dims) => garage.box(vehicle, ...dims)
+  const navy = 0x0b3969,
+    gold = 0xffb52b
+  for (const side of [-1, 1]) {
+    panel(navy, side * 0.874, 0.598, 0, 0.031, 0.32, 1.93)
+    panel(gold, side * 0.875, 0.753, 0, 0.02, 0.05, 1.94)
+    for (let i = -2; i <= 2; i++) panel(0xf0f4f8, side * 0.894, 0.566, i * 0.34, 0.013, 0.081, 0.163)
+    panel(navy, side * 0.5, 1.501, 0.085, 0.139, 0.09, 0.193)
+    panel(side === 1 ? 0x045afd : 0xf32330, side * 0.36, 1.613, 0.085, 0.548, 0.126, 0.218)
+    panel(0xd2e8ed, side * 0.36, 1.61, 0.085, 0.48, 0.025, 0.224)
+  }
+  panel(0x151e2a, 0, 1.548, 0.085, 1.33, 0.06, 0.226)
+  panel(navy, 0, 0.935, -1.573, 0.78, 0.025, 0.77)
+  panel(gold, 0, 0.954, -1.61, 0.22, 0.019, 0.227)
+  return vehicle
 }

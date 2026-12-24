@@ -29,47 +29,69 @@ const src = [
   .join('\n')
 vm.runInNewContext(src + '\n(' + tests.toString() + ')()', { console, assert })
 function tests() {
-  let seed = 27,
-    winCount = 0,
-    audits = 0
-  const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
-  for (let run = 0; run < 5000; run++) {
-    const state = initial()
-    for (let q = 0; q < 16; q++) {
-      assert.equal(state.q, q)
-      let p = initPol(state)
-      if (incident(state) === 'audit') audits++
-      if (run === 0) respond(state, incident(state) === 'deal' ? 1 : 0)
-      if (run > 1) {
-        if (random() < 0.68) respond(state, Math.floor(random() * 3))
-        if (random() < 0.35) invest(state, Math.floor(random() * 5))
-      }
-      const available = options(state)
-        .map((x, j) => j)
-        .filter((i) => options(state)[i][1] <= state.money)
-      assert(available.length > 0)
-      let i =
-        run === 0
-          ? available[0]
-          : run === 1
-            ? available.at(-1)
-            : available[Math.floor(random() * available.length)]
-      assert(decide(state, i))
-      assert(!decide(state, i))
-      assert(!respond(state, 0))
-      assert(!invest(state, 0))
-      advance(state)
-      assert(state.money >= 0)
-      assert(state.s.every((v) => Number.isInteger(v) && v >= 0 && v <= 100))
-      assert(shares(state).reduce((v, j) => v + j) === 100)
-    }
-    assert(state.done)
-    if (run === 0) assert(wins(state), 'Targeted play must be winnable')
-    if (run === 1) assert(!wins(state))
-    if (wins(state)) winCount++
+  const outcomes = new Set()
+  let count = 0,
+    edges = 0
+  for (let stage = 0; stage < challenges.length; stage++) {
+    let reachable = false
+    for (let mask = 0; mask < 3 ** 4; mask++)
+      for (let campaign = -1; campaign < 3; campaign++)
+        for (let visited of [false, true]) {
+          const state = initial(stage)
+          state.plans = state.plans.map((_, i) => (Math.floor(mask / 3 ** i) % 3) - 1)
+          Object.assign(state, { campaign, visited, deadline: 100 })
+          tally(state)
+          if (state.money < 0) continue
+          count++
+          assert.equal(
+            shares(state).reduce((a, b) => a + b),
+            100
+          )
+          const forecast = evaluateMandate(ballot(state))[0]
+          assert.equal(forecast.stable, stableCity(state))
+          assert.equal(forecast.reelected, elected(state))
+          outcomes.add([forecast.stable, forecast.reelected].join('/'))
+          if (!visited && campaign !== 2 && wins(state)) reachable = true
+          const snapshot = JSON.stringify(state)
+          for (let category = 0; category <= 5; category++)
+            for (let index = -1; index <= 2; index++) {
+              const preview = previewPlan(state, category, index)
+              const copy = JSON.parse(snapshot)
+              const ok = commitPlan(copy, category, index, 50)
+              assert.equal(ok, !!preview?.affordable)
+              if (!ok) {
+                assert.equal(JSON.stringify(copy), snapshot)
+                continue
+              }
+              edges++
+              assert(copy.money >= 0)
+              assert.equal(copy.money, state.money - preview.price)
+              assert.deepEqual(
+                copy.s,
+                state.s.map((v, i) => v + preview.change[i])
+              )
+              assert.equal(shares(copy)[0], shares(state)[0] + preview.shift)
+              assert.equal(copy.pol.risk, state.pol.risk + preview.risk)
+              assert.equal(copy.log.length, 1)
+              assert(!commitPlan(copy, category, index, 99), 'No repeat charges')
+              assert.equal(
+                JSON.stringify(restoreMandate(JSON.parse(JSON.stringify(copy)))),
+                JSON.stringify(copy)
+              )
+            }
+          assert.equal(JSON.stringify(state), snapshot, 'Preview must never spend money')
+        }
+    assert(reachable, 'Every challenge must be winnable from the map without contractor money')
   }
-  assert(audits > 0)
-  console.log('Simulated 5000 elections. Wins:', winCount, 'Audit events:', audits)
+  assert.equal(outcomes.size, 4)
+  console.log(
+    'Verified',
+    count,
+    'affordable budgets and',
+    edges,
+    'possible changes across three terms.'
+  )
+  issueSites.forEach((i) => assert(inPlayArea(...sites[i].slice(1, 3))))
   for (let [n, x, z] of sites) {
     let r = roadAt(x, z, near(x, z, 900)[0], 5.4)
     assert(Number.isFinite(r.d) && !blocked(r.x, r.z, 1), n)

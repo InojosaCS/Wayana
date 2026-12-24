@@ -545,6 +545,7 @@ function verify() {
     scene: crowdScene,
     pool,
     fleet: bodyTypes.map(() => ({})),
+    patrolCar: {},
     distantCar: {},
     mergeRigid() {},
     profile() {},
@@ -552,7 +553,7 @@ function verify() {
     piece: () => new THREE.Object3D(),
     shadeMat: new THREE.MeshBasicMaterial(),
   })
-  const [sedans, hatches, pickups, buses, farCars, people, farPeople, team] = buffers
+  const [sedans, hatches, pickups, buses, farCars, people, farPeople, team, patrols] = buffers
   const shadows = crowdScene.children[0]
   drawActors({ x: 1422, z: -1915 }, -2.15, 1.78, 0)
   assert(team.count > 0 && team.count <= 64)
@@ -564,21 +565,46 @@ function verify() {
   for (let v = 12; v <= 41; v++)
     assert(!recreationBarrier(3899 - v * 0.07094, -2684 + v * 0.99748, 0.38))
   for (const x of [3886, 3912]) assert(recreationBarrier(x, -2654, 0.38))
+  const [arrivalX, arrivalZ, terminalX, terminalZ] = approaches[sites[8][0]]
+  assert(hyp(arrivalX - sites[8][1], arrivalZ - sites[8][2]) < 50, 'On foot at the campaign stop')
+  const atTerminal = { x: arrivalX, z: arrivalZ }
+  const view = atan2(terminalX - arrivalX, arrivalZ - terminalZ)
+  trafficPost.active = true
+  drawActors(atTerminal, view, 1.78, 0, true)
+  assert(patrols.count > 0)
+  assert(parkedAt(trafficPost.x, trafficPost.z, 0.27))
+  trafficPost.active = false
+  assert(!parkedAt(trafficPost.x, trafficPost.z, 0.27))
+  const watch = trafficWatch()
+  assert.equal(watch.step(0.7, 73, true), undefined)
+  assert.equal(watch.step(0.7, 70, true), undefined)
+  assert.equal(watch.step(1, 71, true), 'alert')
+  watch.step(1.5, 50, true)
+  watch.step(0.25, 51, true)
+  assert(watch.active)
+  assert.equal(watch.step(1.5, 50, true), undefined)
+  assert.equal(watch.step(0.51, 49, true), 'clear')
+  assert(!watch.active)
+  watch.step(1, 90, true)
+  watch.step(0.1, 0, false)
+  assert(!watch.active)
+  let patrolFrames = 0
   let peak = 0,
     busFrames = 0
   for (const [x, z] of Object.values(approaches))
     for (let i = 0; i < 12; i++) {
       drawActors({ x, z }, (i * TAU) / 12, 1.78, 5 * i)
-      const cars = sedans.count + hatches.count + pickups.count + farCars.count,
+      const cars = sedans.count + hatches.count + pickups.count + farCars.count + patrols.count,
         walkers = people.count + farPeople.count + team.count
       assert(cars <= 48 && buses.count <= 6 && walkers <= 64)
       assert.equal(shadows.count, cars + walkers + buses.count)
       assert(shadows.count <= shadows.instanceMatrix.count)
       assert(shadows.instanceMatrix.array.every(Number.isFinite))
+      if (patrols.count) patrolFrames++
       if (buses.count) busFrames++
       peak = Math.max(peak, shadows.count)
     }
-  assert(peak > 25 && busFrames > 0)
+  assert(peak > 25 && busFrames > 0 && patrolFrames > 0)
   console.log('Peak ambient actors:', peak, 'views with buses:', busFrames)
   const surfaces = { walls: sink, solid: sink, shops: sink, signs: sink }
   for (const block of city.blocks) {
