@@ -35,7 +35,22 @@
     for (const [name, w, h, ...pose] of shots) {
       output.textContent = 'Capturing ' + name
       resizeTest(w, h)
-      if (pose.length < 7) {
+      if (!pose.length && name !== 'campus') {
+        // Keep the avatar and the gameplay camera. Unlike the reference
+        // poses, this catches obstructions behind the player's shoulder.
+        eyeLevel = false
+        cam.fov = 64
+        cam.updateProjectionMatrix()
+        const point = landmarkLinks.get('#pzo-' + name)
+        const landing = walkArrival(point)
+        if (!landing) throw Error('Blocked arrival at ' + point[0])
+        Object.assign(player, landing)
+        const bay = arrivalRoad(player.x,player.z)
+        if (bay && hyp(bay.x-player.x,bay.z-player.z)>3.3) Object.assign(car,bay)
+        viewPitch = landmarkPitch.get(point[0]) ?? 0.035
+        warmup(player)
+        scene3d.draw(0, 0)
+      } else if (pose.length < 7) {
         const [x, z, yaw, tilt, distance] = name === 'campus' ? [2030, -453, 0.045, 40, 322] : pose
         centerX = x
         centerZ = z

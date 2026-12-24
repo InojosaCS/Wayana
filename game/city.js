@@ -1279,18 +1279,22 @@ function createWorld() {
     auto.rotation.y = -car.a
     let sx = sin(a),
       sz = -cos(a)
-    for (let t = 1; t < rad; t += 0.7) {
-      let x = p.x - sx * t,
-        z = p.z - sz * t
-      if (cell(x, z)[1].some((b) => touches(x, z, b.b) && inside(x, z, b[2]))) {
-        rad = Math.max(t - 1.42, 1.25)
-        break
+    if (!driving) {
+      if (!eyeLevel) rad = walkingRadius(p, sx, sz)
+    } else
+      for (let t = 1; t < rad; t += 0.7) {
+        let x = p.x - sx * t,
+          z = p.z - sz * t
+        if (cell(x, z)[1].some((b) => touches(x, z, b.b) && inside(x, z, b[2]))) {
+          rad = Math.max(t - 1.42, 1.25)
+          break
+        }
       }
-    }
-    cam.position.set(p.x - sx * rad, driving ? 2.87 : 2.38, p.z - sz * rad)
+    const tight = driving ? 0 : clamp((4.6 - rad) / 3.9, 0, 1)
+    cam.position.set(p.x - sx * rad, driving ? 2.87 : 2.38 - 0.78 * tight, p.z - sz * rad)
     cam.lookAt(
       p.x + sx * 3.5,
-      (driving ? 0.98 : 1.34) + Math.tan(viewPitch) * (rad + 3.5),
+      (driving ? 0.98 : 1.34) + (Math.tan(viewPitch) - 0.24 * tight) * (rad + 3.5),
       p.z + sz * 3.5
     )
     if (driving && hoodView) {

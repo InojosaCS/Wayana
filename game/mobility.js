@@ -6,7 +6,14 @@ function walkArrival(point, preset = true) {
   const free = (u, v) => !obstructed(u, v, 0.42)
   if (pose && free(pose[0], pose[1])) {
     const [u, v, a, b] = pose
-    return { x: u, z: v, a: atan2(a - u, v - b) }
+    const heading = atan2(a - u, v - b)
+    const lead = walkingLead.get(name)
+    if (lead) {
+      const x = u + lead * sin(heading),
+        z = v - lead * cos(heading)
+      if (free(x, z)) return { x, z, a: heading }
+    }
+    return { x: u, z: v, a: heading }
   }
   if (!touches(x, z, city.bounds)) return null
   const building = preset && districtSelection(point)

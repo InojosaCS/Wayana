@@ -139,6 +139,50 @@ function blocked(x, z, r = 0) {
             inside(x, z - r, b[2]))))
   )
 }
+// Intersect the shoulder camera arm with the mapped walls. Query at most
+// four grid cells. A continuous distance avoids steps as the player turns.
+// The extra length catches shop canopies extending past the footprint.
+function walkingRadius(p, sx, sz) {
+  const reach = 5.12,
+    gallery = 2.88,
+    span = reach + gallery
+  const x = p.x,
+    z = p.z,
+    endX = x - sx * span,
+    endZ = z - sz * span
+  const left = Math.min(x, endX),
+    right = Math.max(x, endX)
+  const top = Math.min(z, endZ),
+    bottom = Math.max(z, endZ)
+  let radius = reach
+  for (let i = Math.floor(left / tile); i <= Math.floor(right / tile); i++) {
+    for (let j = Math.floor(top / tile); j <= Math.floor(bottom / tile); j++) {
+      const entry = grid.get(i * 10000 + j)
+      if (!entry) continue
+      for (const block of entry[1]) {
+        const bounds = block.b
+        if (bounds[0] > right || bounds[2] < left || bounds[1] > bottom || bounds[3] < top) continue
+        const site = facadeSites.get(block)
+        const clearance =
+          site === 38 || site === 39 ? gallery : site && shopArcades.has(site) ? 1.62 : 1.1
+        const ring = block[2]
+        for (let k = 2; k < ring.length; k += 2) {
+          const ax = ring[k - 2] - x,
+            az = ring[k - 1] - z
+          const dx = ring[k] - ring[k - 2],
+            dz = ring[k + 1] - ring[k - 1]
+          const det = sz * dx - sx * dz
+          if (Math.abs(det) < 1e-8) continue
+          const distance = (ax * dz - az * dx) / det
+          if (distance < 0 || distance >= radius + clearance) continue
+          const along = (az * sx - ax * sz) / det
+          if (along >= 0 && along <= 1) radius = Math.max(0.55, distance - clearance)
+        }
+      }
+    }
+  }
+  return radius
+}
 const player = { x: -65, z: -24, a: 1.23 },
   car = { x: -61, z: -27.95, a: 1.23 },
   keys = {}

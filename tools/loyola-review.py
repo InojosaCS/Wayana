@@ -1,6 +1,6 @@
 """Serve a fixed-camera review on an isolated loopback origin.
 
-Usage: python3 tools/loyola-review.py [--city | --districts | --extra] [path/to/previous-release.html]
+Usage: python3 tools/loyola-review.py [--city | --districts | --extra | --arrivals] [path/to/previous-release.html]
 """
 
 import argparse
@@ -35,7 +35,11 @@ def instrument(page, views_file=None):
     """Expose test hooks on this copy of the bundle only."""
     setup = "const reviewShots = null"
     if views_file:
-        views = json.loads(SCRIPT.with_name(views_file).read_text())
+        if views_file == "arrivals-views.json":
+            guide = json.loads(SCRIPT.with_name("city-views.json").read_text())
+            views = [[key, 800, 450] for key, *_ in guide]
+        else:
+            views = json.loads(SCRIPT.with_name(views_file).read_text())
         setup = "const reviewShots = " + json.dumps(views)
     hooks = {
         "requestAnimationFrame(frame)": "void 0",
@@ -87,6 +91,7 @@ if __name__ == "__main__":
     cameras = parser.add_mutually_exclusive_group()
     for name, flag, description in (
         ("city", "--city", "Review 100 sites and drive through Alta Vista"),
+        ("arrivals", "--arrivals", "Render all 100 playable third-person walking arrivals"),
         ("district", "--districts", "Review 40 fixed views across seven sectors"),
         ("extra", "--extra", "Inspect the club, the Christmas park and a plate close-up"),
     ):

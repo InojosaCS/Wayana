@@ -254,8 +254,36 @@ function verify() {
     markPoint(point)
     assert(moveSim(), hash)
     const [x, z, u, v] = approaches[point[0]]
-    assert.equal(player.x, x, hash)
-    assert.equal(player.z, z, hash)
+    const lead = walkingLead.get(point[0]) ?? 0
+    assert.equal(player.x, x + sin(player.a) * lead, hash)
+    assert.equal(player.z, z - cos(player.a) * lead, hash)
+    assert(!obstructed(player.x, player.z, 0.42), hash)
+    // Destination leads are measured along the existing photograph's
+    // sightline. Keep the camera in open space at both ends of a slow pan.
+    for (const angle of [player.a, player.a - 0.16, player.a + 0.16]) {
+      const sx = sin(angle),
+        sz = -cos(angle)
+      const arm = walkingRadius(player, sx, sz)
+      assert(Number.isFinite(arm) && arm >= 0.55 && arm <= 5.12, hash)
+      for (let t = 0.2; t < arm; t += 0.2) {
+        const u = player.x - t * sx,
+          v = player.z - t * sz
+        assert(
+          !cell(u, v)[1].some((b) => touches(u, v, b.b) && inside(u, v, b[2])),
+          hash + ' wall between player and camera'
+        )
+      }
+    }
+    const radius = walkingRadius(player, sin(player.a), -cos(player.a))
+    assert(radius > 2 && radius <= 5.12, hash + ' lacks room behind the avatar')
+    assert(
+      !blocked(player.x - sin(player.a) * radius, player.z + cos(player.a) * radius),
+      hash + ' camera obstructed'
+    )
+    if (lead) {
+      const curb = roadAt(player.x, player.z)
+      assert(curb.d > curb.w / 2 + 0.48, hash + ' in a traffic lane')
+    }
     assert.equal(player.a, Math.atan2(u - x, z - v), hash)
     assert.equal(viewPitch, landmarkPitch.get(point[0]), hash)
     const parking = arrivalRoad(point[1], point[2])

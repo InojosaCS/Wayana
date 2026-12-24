@@ -121,6 +121,28 @@ const streetViews = [
   [156, 24172, 1343, 1582, 1294, 1611, 0.162], // Residencias Parque Caroní I
   [159, 24202, 1652, -2355, 1687, -2384, 0.285], // Torre Royal
 ]
+// A photo marks the camera, not the character. Step forward on the same
+// sightline at tight entrances, leaving the original photo poses unchanged.
+// Values are metres of walkable frontage before the kerb, gate or stairs.
+const walkingLead = new Map()
+const frontageSpace = new Map([
+  [5, 18.3], // level aisle in front of the theatre seating
+  [34, 5.6], // out from under the canopy, facing the pier
+  [39, 5.15],
+  [44, 4.9],
+  [46, 4.6],
+  [58, 1.9],
+  [83, 6],
+  [84, 3.49],
+  [96, 4.1],
+  [102, 1.94],
+  [108, 2.24],
+  [127, 4.1],
+  [132, 4.58],
+  [140, 4.33],
+  [147, 5.47],
+  [156, 0.61],
+])
 const landmarkLinks = new Map()
 const landmarkPitch = new Map()
 const facadeSites = new Map()
@@ -132,6 +154,7 @@ for (const [key, index, x, z, tx, tz, pitch] of streetViews) {
     (key < 100 ? highlights[key === 0 ? 1 : key] : districtPoint(block, districtModels.get(block)))
   landmarkLinks.set('#pzo-' + key, point)
   landmarkPitch.set(point[0], pitch)
+  if (frontageSpace.has(key)) walkingLead.set(point[0], frontageSpace.get(key))
   approaches[point[0]] = [x, z, tx, tz]
   if (index) facadeSites.set(block, key)
 }

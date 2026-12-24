@@ -22,6 +22,8 @@ The reference pages below document individual views. They span different dates. 
 2. Open the loopback URLs printed by the script. Select **Compare views** on each page. The server accepts JPEGs only at the local capture endpoints and writes to a new temporary directory. The filenames contain the same numeric key as the game links. Stop the server with Ctrl+C.
 3. Compare each pair with its source. The two game builds use identical camera parameters from [the camera table](../tools/city-views.json). The reference positions were inferred visually. The reviewer hides the HUD and player and warms nearby tiles. It uses 97 street projections and three aerial projections. The game uses a wider third-person camera by default.
 
+For a gameplay check, run `python3 tools/loyola-review.py --arrivals` and click **Compare views**. The 100 captures use the third-person camera, including the avatar and nearby vehicle. The reference cameras above remain fixed. At sixteen stops the pedestrian starts a few steps ahead of the photographic viewpoint so there is space to follow the avatar. At Teatro de Piedras the character starts farther down the central aisle.
+
 [The landmark registry](../game/city-views.js) maps destinations to walking positions, sightlines and optional façade geometry. [Elevation profiles](../game/facades.js) write straight into the existing building buffers. [Freestanding elements](../game/buildings.js) and [outdoor spaces](../game/public-spaces.js) share geometry across the street and map views. Lettering shares one atlas. Small details disappear at low zoom and whole sites drop out beyond street fog. An entrance index keeps new vegetation and parked vehicles from covering the walking views.
 
 ## Visual review
