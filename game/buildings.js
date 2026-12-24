@@ -390,7 +390,7 @@ function buildCityEntrances({ site }) {
     flat(0, 0, 16, 32, 0.092, 0x6f6961)
     for (let i = -7; i <= 7; i++) flat(0, i * 2, 16, 0.036, 0.098, 0x544d46)
     for (let k = -5; k <= 5; k++) flat(k * 1.4, 0, 0.024, 32, 0.101, 0x5c504a)
-    surface.floor('concrete', 0, 0, 15.87, 31.96, 0.115, 4, 7.3, 0x888580)
+    surface.floor('polished', 0, 0, 15.87, 31.96, 0.115, 4, 7.3, 0xc0b8ae)
     for (let j = 0; j < 6; j++) {
       const z = 11.83 - j * 4.63
       flat(-0.1, z, 1.32, 0.71, 0.123, 0x403736)
@@ -428,8 +428,8 @@ function buildCityEntrances({ site }) {
           y = roof(x) - 0.117
         box(x, 0, 0.13, 31, y - 0.19, y, 0x386273)
       }
-      box(s * 5.06, 0, 1.81, 30, 0.13, 1.94, 0x9ccb43)
-      box(s * 5.06, 0, 1.85, 30, 0.11, 0.55, 0xb94e3d)
+      box(s * 5.06, 0, 1.81, 30, 0.13, 1.94, 0xc6f457)
+      box(s * 5.06, 0, 1.85, 30, 0.11, 0.55, 0xe56c58)
       for (let i = -5; i <= 5; i++) {
         const z = i * 2.8
         const h = roof(4.11 * s)
@@ -438,6 +438,7 @@ function buildCityEntrances({ site }) {
         bar([s * 4.08, h - 1.15, z], [s * 2.3, roof(2.3 * s) - 0.27, z], 0.053, metal)
         const y = roof(1.58 * s) - 0.36
         box(s * 1.58, z, 0.48, 0.22, y, y + 0.066, 0xffffee)
+        surface.floor('lamp', s * 1.58, z, 0.61, 0.31, y - 0.012, 1, 1, 0xfffceb)
         box(s * 1.58, z, 0.54, 0.24, y + 0.061, y + 0.141, metal)
         if (s > 0) {
           const mesh = (dz, b) => [4.07, b, z + dz]
@@ -505,8 +506,8 @@ function buildCityEntrances({ site }) {
             top = pt(0, h + 0.128, 0.31)
           for (const side of [-1, 1]) {
             const rib = pt(0.082 * side, h, 0.38)
-            d.tri(nose, rib, top, 0x728993)
-            d.tri(tail, rib, top, 0x6c777f)
+            d.tri(nose, rib, top, i % 3 ? 0xc7e1e8 : 0x8eafb5)
+            d.tri(tail, rib, top, 0x98adb6)
             d.tri(nose, rib, pt(0, 0.708, 0.31), 0xd0d9d8)
           }
           d.tri(tail, pt(0.078, 0.924, -0.094), pt(-0.078, 0.924, -0.094), 0x777f7c)
@@ -535,7 +536,7 @@ function buildCityEntrances({ site }) {
         const u = x + j * 0.61
         bar([u, 1.62, z + 0.44], [u, 1.41, z + 0.46], 0.011, 0x2c3633)
         box(u, z + 0.47, 0.081, 0.071, 1.32, 1.41, 0xf9ffff)
-        face(u, z + 0.511, 0.066, 1.31, 1.4, 0xffffff)
+        surface.wall('lamp', u, z + 0.515, 0.135, 1.265, 1.427, 1, 1, 0xe6faff)
       }
       for (const w of [-1.75, -0.61, 0.61, 1.75])
         bar([x + w, 0.61, z + 0.74], [x + w, 1.62, z + 0.29], 0.042, metal)

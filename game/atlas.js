@@ -285,11 +285,7 @@ function findPlaces(query) {
       .concat(
         [...extraDestinations.values()].map((p) => [p, -2]),
         highlights.map((p) => [p, -2]),
-        [
-          [['Patio del Loyola', 2004, -437, 'school'], -2],
-          [['Entrada del Loyola', 1871, -368.4, 'school'], -2],
-        ],
-        [[['Piscinas del Ítalo', 2232, 1743, 'park'], -2]],
+        [...secondaryViews.values()].map((p) => [p, -2]),
         [...districtModels]
           .filter(([, m]) => m.name)
           .map(([block, m]) => [districtPoint(block, m), -2]),

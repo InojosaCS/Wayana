@@ -83,13 +83,20 @@
       last,
       rows = []
     function advance(now) {
-      if (n > 0) rows.push([now - last, scene3d.metrics().draws, scene3d.metrics().triangles])
+      if (n > 0) {
+        const { draws, triangles, skylightCalls = 0 } = scene3d.metrics()
+        rows.push([now - last, draws, triangles, skylightCalls])
+      }
       if (n === 400) {
         const percentile = (i, p) =>
           rows.map((r) => r[i]).sort((a, b) => a - b)[Math.ceil(p * 400) - 1]
         output.textContent = JSON.stringify({
           fps: +(400000 / rows.reduce((s, r) => s + r[0], 0)).toFixed(1),
           p95: +percentile(0, 0.95).toFixed(2),
+          p99: +percentile(0, 0.99).toFixed(2),
+          slowFrames: rows.filter(([dt]) => dt > 1000 / 60).length,
+          refreshes: rows.filter((r) => r[3] > 0).length,
+          mostCalls: Math.max(...rows.map((r) => r[1])),
           calls: [percentile(1, 0.5), percentile(1, 0.95)],
           triangles: [percentile(2, 0.5), percentile(2, 0.95)],
         })

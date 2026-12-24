@@ -120,6 +120,18 @@ function sampleFlow(way, time, pedestrian, sign, visit) {
   }
 }
 
+// The promenade and court surfaces sit on top of the road datum. Keep
+// both the walkers' shoes and the contact discs on the finished floor.
+function walkingHeight(x, z) {
+  if (Math.abs(x + 3018) < 7.93 && Math.abs(z - 2274) < 15.98) return 0.115
+  if (Math.abs(x - 460) < 21 && Math.abs(z - 1490) < 21) {
+    const along = Math.abs((x - 460) * 0.8 + (z - 1490) * 0.6)
+    const across = Math.abs((z - 1490) * 0.8 - (x - 460) * 0.6)
+    if (along < 14 && across < 8) return 0.078
+    if (along < 16 && across < 12) return 0.066
+  }
+  return loyolaRise(x, z)
+}
 function createAvenues({
   plates,
   T,
@@ -252,7 +264,9 @@ function createAvenues({
   // for the fabric so that shoes, hair and skin retain their own tones.
   const clock = { value: 0 }
   people.material = people.material.clone()
-  people.material.onBeforeCompile = (shader) => {
+  // Use the same stride in the nearby shadow pass as in the colour pass.
+  // Far walkers retain their contact discs, as do devices without shadows.
+  function stride(shader, paint) {
     shader.uniforms.streetTime = clock
     shader.vertexShader =
       'uniform float streetTime;\n' +
@@ -266,6 +280,7 @@ function createAvenues({
       float arm=step(.19,abs(position.x))*clamp((1.32-position.y)*2.,0.,1.);
       transformed.z+=swing*(.255*leg-.18*arm);
       transformed.y+=max(0.,side*cos(phase))*.091*leg+.018*abs(swing);
+      #ifdef PZO_FABRIC
       if(color.r<.98)vColor.xyz=color.xyz;
       float variation=fract(instanceMatrix[1][1]*27.35);
       if(color.r>.4 && color.r<.65)vColor.rgb*=.62+variation*.85;
@@ -274,9 +289,15 @@ function createAvenues({
         transformed.y-=max(0.,variation-.55)*.43;
         transformed.z+=max(0.,variation-.55)*.09;
       }
+      #endif
     `
       )
+    if (paint) shader.vertexShader = '#define PZO_FABRIC\n' + shader.vertexShader
   }
+  people.material.onBeforeCompile = (shader) => stride(shader, true)
+  people.castShadow = true
+  people.customDepthMaterial = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking })
+  people.customDepthMaterial.onBeforeCompile = (shader) => stride(shader, false)
   distantPeople.material = people.material
   const disc = new T.CircleGeometry(1, 12)
   disc.rotateX(-Math.PI / 2)
@@ -340,11 +361,12 @@ function createAvenues({
             : distantCars
       if (!walking && range < 32 ** 2) plates?.put(x, z, a, bus ? 3 : fleetType(id), id)
       if (!walking && !bus) carCount++
+      const rise = walking ? walkingHeight(x, z) : 0
       const scale = walking ? 0.93 + (id % 15) * 0.01 : 1
       matrix
         .makeRotationY(a)
         .scale(v.set(scale, scale, scale))
-        .setPosition(x, 0, z)
+        .setPosition(x, rise, z)
       mesh.setMatrixAt(mesh.count, matrix)
       if (!bus)
         mesh.setColorAt(
@@ -355,7 +377,7 @@ function createAvenues({
       matrix
         .makeRotationY(a)
         .scale(v.set(walking ? 0.34 : bus ? 1.97 : 1.62, 1, walking ? 0.49 : bus ? 6.14 : 3.38))
-        .setPosition(x, 0.029, z)
+        .setPosition(x, rise + 0.029, z)
       shadows.setMatrixAt(shadows.count++, matrix)
     }
     if (Math.abs(p.x + 1872) < 160 && Math.abs(p.z - 876) < 160)

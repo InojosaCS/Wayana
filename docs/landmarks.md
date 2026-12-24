@@ -32,13 +32,17 @@ For a gameplay check, run `python3 tools/loyola-review.py --arrivals` and click 
 
 We graded the rendered exteriors by eye against the linked photographs. Each of five criteria contributes up to 20 points. The criteria cover silhouette, proportions, materials and colour, distinctive details, and surroundings. A missing feature earns zero, a partial match about 10, a recognizable match with clear differences about 16 and a very close match up to 20. Add the five components to read the score out of 100.
 
-The 100 landmarks averaged **87.33** in v0.17.0, after 86.61 in v0.16.0, 86.57 in v0.15.0, 86.05 in v0.14.1 and 81.59 in v0.13. The previous column in the CSV uses v0.16.0. Of 100 scores, 35 rose and 65 were unchanged. Scores range from 82 to 91 against a target of 95. The same photos informed modelling and evaluation. A difference of one point is too small to interpret reliably.
+The 100 landmarks averaged **87.38** in v0.18.0, after 87.33 in v0.17.0, 86.61 in v0.16.0, 86.57 in v0.15.0, 86.05 in v0.14.1 and 81.59 in v0.13. The previous column in the CSV uses v0.17.0. Five scores rose by a single point. The range remains 82 to 91 against a target of 95. The same photos informed modelling and evaluation. The change in the mean is smaller than the likely uncertainty of a visual judgement.
 
-Loyola was the original 80-point reference. Its four [fixed-camera estimates](loyola.md) now average 89, up from 85 in v0.15.0. The club and park also have four reference views each. Each of the other 97 estimates describes one selected angle. Most views leave the far side, forecourt dimensions or interior unverified.
+Loyola was the original 80-point reference. Its four [fixed-camera estimates](loyola.md) now average 90, up from 85 in v0.15.0. The club and park also have four reference views each. Each of the other 97 estimates describes one selected angle. Most views leave the far side, forecourt dimensions or interior unverified.
 
-The [40 district views](city-sample.md) averaged **80.25** in v0.17.0, unchanged since v0.14.1, up from 65.975 in v0.13. The 20 aerial comparisons averaged 81.50 and the 20 street comparisons 79.00. 28 views reached 80 individually. This sample was used for tuning and cannot measure the accuracy of every street.
+The [40 district views](city-sample.md) averaged **80.25** in v0.18.0, unchanged since v0.14.1, up from 65.975 in v0.13. The 20 aerial comparisons averaged 81.50 and the 20 street comparisons 79.00. 28 views reached 80 individually. This sample was used for tuning and cannot measure the accuracy of every street.
 
 The six [supplemental camera poses](../tools/extra-views.json) cover Civeta (210), Lagar’s (211), the UCAB library (212), the terminal (213), Orinokia (214) and Loyola’s courtyard (215). They help compare photos taken at an angle. The scores still use the original views. The poses are independent of player arrival points.
+
+### Covered entrances and courts
+
+Select **A pie** at the [Loyola courtyard](https://inojosacs.github.io/puerto-ordaz-play/#loyola-patio) to inspect the chapel steps and the portico on the opposite side of the court. The [gate](https://inojosacs.github.io/puerto-ordaz-play/#loyola-entrada) is a separate stop. A [local height map](architecture.md#street-lighting) shades the portico, recessed shops and the entrance at [Uyapar](https://inojosacs.github.io/puerto-ordaz-play/#pzo-93). The [Unare market](https://inojosacs.github.io/puerto-ordaz-play/#pzo-55) and [Loefling court](https://inojosacs.github.io/puerto-ordaz-play/#pzo-67) use a brighter finish for light reflected from the open sides.
 
 ### Street changes in v0.17
 
@@ -50,17 +54,20 @@ The game generates a 512 × 256 apartment window texture at startup. Repeating p
 
 Use **Measure drive** with `--city` or `--all` at 1280 × 720 and pixel ratio 1. For each build, reload once, then run three times on the same page. Each drive covers 114 m in Alta Vista. The fixture discards 60 warm-up frames and records 400 frames. The first pass and repeat passes start with different cached scene content. Compare like passes.
 
-| Metric | v0.16.0 | v0.17.0 |
+| Metric | v0.17.0 | v0.18.0 |
 | --- | ---: | ---: |
 | FPS across all three runs | 120.0 | 120.0 |
-| Frame interval p95 per run, ms | 9.4, 9.6, 10.2 | 9.6, 9.6, 9.6 |
+| Frame interval p95 per run, ms | 9.6, 9.5, 9.7 | 9.5, 9.5, 9.2 |
+| Frame interval p99 per run, ms | 10.2, 10.2, 10.2 | 9.9, 10.2, 9.7 |
+| Frames over 16.67 ms out of 1,200 | 0 | 0 |
 | First run draw calls, median / p95 | 73 / 90 | 73 / 90 |
 | Repeat draw calls, median / p95 | 79 / 95 | 79 / 95 |
-| First run triangles, median / p95 | 74,483 / 79,814 | 74,619 / 79,950 |
-| Repeat triangles, median / p95 | 79,659 / 85,044 | 79,795 / 85,180 |
-| Offline HTML, bytes | 12,385,491 | 12,410,264 |
+| Maximum calls, first / repeat | 91 / 96 | 98 / 103 |
+| First run triangles, median / p95 | 74,619 / 79,950 | 74,691 / 80,030 |
+| Repeat triangles, median / p95 | 79,795 / 85,180 | 79,847 / 85,260 |
+| Offline HTML, bytes | 12,410,264 | 12,421,824 |
 
-On this Mac the in-app browser reached 120 Hz with both builds. A display cap can hide differences in GPU time. The route added 136 triangles at the median with the same draw-call counts. Counters cover the main pass and exclude shadow rendering. This test covers one drive. Loading time, phone performance and the cost of individual landmarks need separate measurements.
+The in-app browser on this Mac reached the 120 Hz display limit on both builds. Each measured drive refreshed the light cache three times. Counters include those draws and the colour pass. Three.js resets the counters after shadow rendering, so the additional nearby pedestrian shadow pass is reflected only in frame intervals. These runs cover one route after warm-up. They cannot measure the remaining GPU capacity or predict performance on a phone.
 
 ## Places and references
 
@@ -68,9 +75,9 @@ On this Mac the in-app browser reached 120 Hz with both builds. A display cap ca
 | --- | ---: | --- |
 | [Centro Ítalo Venezolano](https://inojosacs.github.io/puerto-ordaz-play/#pzo-29) | 90% | [Club](<https://www.sosbrutalism.org/cms/19088773>) · [Piscinas](<https://commons.wikimedia.org/wiki/File:Centro_Italo_Venezolano_de_Guayana_-_panoramio.jpg>) · [Gradas](<https://venezuela.italiani.it/centro-italo-de-guayana-mas-de-cuatro-decadas-de-historia/>) · [Terraza](<https://www.pinterest.com/pin/432204895462346499/>) |
 | [Plaza de la Navidad](https://inojosacs.github.io/puerto-ordaz-play/#pzo-111) | 91% | [Molino](<https://es.pinterest.com/pin/fotosvideo-areo-de-venezuela-on-instagram-cuantos-conocen-este-icono-de-todos-los-guayaneses-parque-la-navidad-puerto-ordaz--707135578981148435/>) · [Acceso](<https://ecency.com/relevant/%40carminasalazarte/christmas-park-a-fantasy-in-the-middle-of-the-city-engesp>) · [Aspas](<https://soypuertoordaz.wixsite.com/website/post/parque-la-navidad-un-espacio-guayan%C3%A9s-lleno-de-magia>) · [Árbol](<https://fundaayc.com/2018/03/28/1988-parque-de-la-navidad-puerto-ordaz-estado-bolivar/>) |
-| [Colegio Loyola Gumilla](https://inojosacs.github.io/puerto-ordaz-play/#pzo-61) | 89% | [Capilla](<https://x.com/colegioloyola>) · [Portón](<https://www.studocu.com/latam/document/universidad-nacional-experimental-del-magisterio-samuel-robinson/tecnicas-basicas-del-servicio-de-policia/acuerdos-de-paz-convivencia-escolar-y-comunitaria-2019-2020/83240621>) · [Patio](<https://fundaayc.com/2020/12/13/algo-mas-sobre-la-postal-no-240/>) · [Conjunto](<https://fundaayc.com/2020/12/13/algo-mas-sobre-la-postal-no-240/>) |
+| [Colegio Loyola Gumilla](https://inojosacs.github.io/puerto-ordaz-play/#pzo-61) | 90% | [Capilla](<https://x.com/colegioloyola>) · [Portón](<https://www.studocu.com/latam/document/universidad-nacional-experimental-del-magisterio-samuel-robinson/tecnicas-basicas-del-servicio-de-policia/acuerdos-de-paz-convivencia-escolar-y-comunitaria-2019-2020/83240621>) · [Patio](<https://fundaayc.com/2020/12/13/algo-mas-sobre-la-postal-no-240/>) · [Conjunto](<https://fundaayc.com/2020/12/13/algo-mas-sobre-la-postal-no-240/>) |
 | [CTE Cachamay](https://inojosacs.github.io/puerto-ordaz-play/#pzo-28) | 90% | [alejandroudit.blogspot.com](<https://alejandroudit.blogspot.com/2012/06/cte-cachamay.html>) |
-| [Orinokia Mall](https://inojosacs.github.io/puerto-ordaz-play/#pzo-37) | 88% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Orinokia_Mall_12.jpg>) |
+| [Orinokia Mall](https://inojosacs.github.io/puerto-ordaz-play/#pzo-37) | 89% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Orinokia_Mall_12.jpg>) |
 | [UCAB Guayana](https://inojosacs.github.io/puerto-ordaz-play/#pzo-62) | 90% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Biblioteca_de_la_UCAB_Guayana_20.jpg>) |
 | [C.C. Costa América](https://inojosacs.github.io/puerto-ordaz-play/#pzo-40) | 86% | [cg.com.ve](<https://cg.com.ve/inauguracion-de-lagars-restobar/>) |
 | [Civeta Café](https://inojosacs.github.io/puerto-ordaz-play/#pzo-58) | 88% | [eatoutmap.com](<https://eatoutmap.com/es/venezuela/ciudad-guayana/civeta-cafe>) |
@@ -116,14 +123,14 @@ On this Mac the in-app browser reached 120 Hz with both builds. A display cap ca
 | [Edificio Urimán I](https://inojosacs.github.io/puerto-ordaz-play/#pzo-131) | 87% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Edificio_Urim%C3%A1n_I_01.jpg>) |
 | [Edificio Urimán II](https://inojosacs.github.io/puerto-ordaz-play/#pzo-109) | 88% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Edificio_Urim%C3%A1n_II_01.jpg>) |
 | [Edificio Yocoima](https://inojosacs.github.io/puerto-ordaz-play/#pzo-153) | 86% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Edificio_Yocoima.jpg>) |
-| [Hospital Uyapar](https://inojosacs.github.io/puerto-ordaz-play/#pzo-93) | 89% | [cronica.uno](<https://cronica.uno/medicos-y-enfermeros-quieren-mostrar-a-la-onu-crisis-en-hospitales-de-guayana/>) |
+| [Hospital Uyapar](https://inojosacs.github.io/puerto-ordaz-play/#pzo-93) | 90% | [cronica.uno](<https://cronica.uno/medicos-y-enfermeros-quieren-mostrar-a-la-onu-crisis-en-hospitales-de-guayana/>) |
 | [Hospital de Ferrominera](https://inojosacs.github.io/puerto-ordaz-play/#pzo-94) | 88% | [ferrominera.com](<https://www.ferrominera.com/publicaciones/arribamos-al-66-aniversario-de-la-clinica-piar-y-el-hospital-dr-americo-babo/>) |
 | [Hotel Embajador](https://inojosacs.github.io/puerto-ordaz-play/#pzo-78) | 89% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Hotel_Embajador_03.jpg>) |
 | [Hotel Plaza Merú](https://inojosacs.github.io/puerto-ordaz-play/#pzo-75) | 86% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Hotel_Plaza_Mer%C3%BA_06.jpg>) |
 | [Hotel Rasil](https://inojosacs.github.io/puerto-ordaz-play/#pzo-77) | 89% | [tripadvisor.jp](<https://www.tripadvisor.jp/Hotel_Review-g316073-d585106-Reviews-Hotel_Rasil_Puerto_Ordaz-Ciudad_Guayana_Guayana_Region.html>) |
 | [Hotel Venetur Orinoco](https://inojosacs.github.io/puerto-ordaz-play/#pzo-76) | 87% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Hotel_InterContinental_Guayana_(012).jpg>) |
 | [Mercado de Puerto Ordaz](https://inojosacs.github.io/puerto-ordaz-play/#pzo-56) | 89% | [primicia.com.ve](<https://primicia.com.ve/guayana/ciudad/mercado-de-puerto-ordaz-solitario-y-a-espera-de-remodelacion/>) |
-| [Mercado de Unare](https://inojosacs.github.io/puerto-ordaz-play/#pzo-55) | 86% | [correodelcaroni.com](<https://correodelcaroni.com/region/ciudad-guayana/mercado-de-unare-arranco-2025-con-pocos-puestos-activos-ante-la-baja-de-poder-adquisitivo/>) |
+| [Mercado de Unare](https://inojosacs.github.io/puerto-ordaz-play/#pzo-55) | 87% | [correodelcaroni.com](<https://correodelcaroni.com/region/ciudad-guayana/mercado-de-unare-arranco-2025-con-pocos-puestos-activos-ante-la-baja-de-poder-adquisitivo/>) |
 | [Monumento de Las Grapas](https://inojosacs.github.io/puerto-ordaz-play/#pzo-24) | 91% | [peakd.com](<https://peakd.com/hive-163772/%40carminasalazarte/plaza-de-los-tubos-puerto-ordaz-engesp>) |
 | [Parque Cachamay](https://inojosacs.github.io/puerto-ordaz-play/#pzo-2) | 84% | [fotopaises.com](<https://www.fotopaises.com/foto/ciudad-guayana-venezuela-94414>) |
 | [Parque Habitania](https://inojosacs.github.io/puerto-ordaz-play/#pzo-134) | 90% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Residencias_Parque_Habitania_05.jpg>) |
@@ -164,5 +171,5 @@ On this Mac the in-app browser reached 120 Hz with both builds. A display cap ca
 | [Torre Movistar](https://inojosacs.github.io/puerto-ordaz-play/#pzo-84) | 86% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Torre_Movistar_(Puerto_Ordaz)_03.jpg>) |
 | [Torre Nekuima](https://inojosacs.github.io/puerto-ordaz-play/#pzo-101) | 86% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Torre_Nekuima.jpg>) |
 | [Torre Royal](https://inojosacs.github.io/puerto-ordaz-play/#pzo-159) | 87% | [commons.wikimedia.org](<https://commons.wikimedia.org/wiki/File:Torre_Royal_01.jpg>) |
-| [U.E. Colegio Loefling](https://inojosacs.github.io/puerto-ordaz-play/#pzo-67) | 86% | [primicia.com.ve](<https://primicia.com.ve/guayana/ciudad/colegio-loefling-celebra-su-38-aniversario/>) |
+| [U.E. Colegio Loefling](https://inojosacs.github.io/puerto-ordaz-play/#pzo-67) | 87% | [primicia.com.ve](<https://primicia.com.ve/guayana/ciudad/colegio-loefling-celebra-su-38-aniversario/>) |
 | [UNEXPO](https://inojosacs.github.io/puerto-ordaz-play/#pzo-63) | 89% | [poz.unexpo.org](<https://poz.unexpo.org/prensa/index.php/es/712-hace-47-anos-se-creo-el-politecnico-de-guayana>) |

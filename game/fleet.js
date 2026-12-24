@@ -206,13 +206,16 @@ function buildVehicle(
   ])
   const front = truck ? -1.27 : -1.16,
     header = truck ? -0.75 : -0.49
-  skin(
+  const windows = skin(
     glass,
     cabin([
       [belt - 0.021, w - 0.055, front, glassBack],
       [roof - 0.086, w - 0.17, header, roofBack],
     ])
   )
+  // Encode panel height in the spare part of the wheel UV range. The same
+  // profile drives both the glass and the placement of the weather strips.
+  windows.userData.window = [belt - 0.021, roof - 0.086]
   skin(
     paint,
     cabin([
@@ -233,7 +236,7 @@ function buildVehicle(
       const rise = roof - belt - 0.067
       const post = add(
         col,
-        s * (w - 0.114),
+        s * (w - 0.096),
         belt + rise / 2,
         (z1 + z0) / 2,
         0.068,
@@ -242,7 +245,7 @@ function buildVehicle(
       )
       post.rotation.order = 'ZXY'
       post.rotation.x = Math.atan2(z1 - z0, rise)
-      post.rotation.z = s * 0.19
+      post.rotation.z = s * (truck ? 0.17 : 0.23)
     }
     pillar(front + 0.105, header + 0.073, 0.099, paint)
     pillar(glassBack - 0.126, roofBack - 0.14, hatch ? 0.18 : 0.23, paint)

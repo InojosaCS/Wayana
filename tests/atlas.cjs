@@ -250,6 +250,10 @@ function verify() {
     assert(hyp(player.x - x, player.z - z) < 205, name)
     assert(arrivalRoad(x, z), name)
   }
+  for (const [hash, point] of secondaryViews) {
+    assert.equal(findPlaces(point[0])[0][0], point, hash)
+    assert(walkArrival(point), hash)
+  }
   for (const [hash, point] of landmarkLinks) {
     markPoint(point)
     assert(moveSim(), hash)

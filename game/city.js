@@ -422,6 +422,7 @@ function createWorld() {
     side: T.DoubleSide,
     flatShading: true,
   })
+  const skylight = createSkylight(T, renderer, scene)
   function batch(par, material) {
     let pos = [],
       colors = [],
@@ -461,6 +462,10 @@ function createWorld() {
       let mesh = new T.Mesh(geo, material)
       mesh.receiveShadow = material.isMeshLambertMaterial === true
       mesh.castShadow = mesh.receiveShadow || material === surfaces.foliage
+      if (skylight && (mesh.receiveShadow || material.userData.skylight)) {
+        mesh.layers.enable(1)
+        skylight.receive(material)
+      }
       par.add(mesh)
       return mesh
     }
@@ -556,6 +561,7 @@ function createWorld() {
     specular: 0x586268,
   })
   paintFinish.onBeforeCompile = (shader) => {
+    shader.uniforms.skylineStrip = { value: reflectedTowers }
     shader.vertexShader =
       'varying vec3 coachwork;\n' +
       shader.vertexShader.replace(
@@ -566,21 +572,16 @@ function createWorld() {
     `
       )
     shader.fragmentShader =
-      'varying vec3 coachwork;\n' +
+      'uniform sampler2D skylineStrip;varying vec3 coachwork;\n' +
       shader.fragmentShader.replace(
         '#include <opaque_fragment>',
         `
       float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);
       vec3 r=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
       vec3 env=mix(vec3(.035,.055,.062),vec3(.54,.71,.82),smoothstep(.05,.21,r.y));
-      float glass=step(vColor.r*1.68,vColor.b)*step(vColor.g*1.28,vColor.b);
       outgoingLight+=env*.24*rim;
-      // Interpolated roof normals otherwise cast a triangular highlight
-      // over the rear windscreen. Use its plane for the reflected skyline.
+      // Use the glass plane itself rather than the interpolated roof normal.
       vec3 face=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));
-      vec3 refl=inverseTransformDirection(reflect(-normalize(vViewPosition),face),viewMatrix);
-      float skyline=.06+.074*sin(refl.x*24.)+.047*sin(refl.z*19.);
-      vec3 pane=mix(vec3(.009,.016,.021),vec3(.067,.122,.16),smoothstep(skyline-.03,skyline+.09,refl.y));
       // A darker rocker panel and a reflected tree line give the clear
       // coat its shape. Wheel spokes use axle-local coordinates so they
       // stay attached to each parked car without extra mesh instances.
@@ -589,7 +590,21 @@ function createWorld() {
       float road=smoothstep(-.14,.18,r.y-.05*sin(r.x*22.));
       outgoingLight*=mix(.51,1.,belt)*(.77+.24*road);
       outgoingLight+=env*(.059*road*belt);
-      outgoingLight=mix(outgoingLight,pane*(.54+.59*belt)+vec3(.086)*smoothstep(.09,.3,refl.y),glass*step(vColor.r,.024));
+      if(coachwork.x>2.5) {
+        float t=coachwork.x-3.;
+        vec3 ray=reflect(-normalize(vViewPosition),face);
+        vec3 refl=inverseTransformDirection(ray,viewMatrix);
+        // A slightly curved window moves the reflected roofline across the
+        // pane. Reuse the mural of buildings already bound for shop glass.
+        float u=.9*refl.x-.78*refl.z+coachwork.z*.047;
+        vec2 panel=vec2(.04+.88*abs(2.*fract(u)-1.),clamp(.39+.65*refl.y+.27*(t-.6),.345,.775));
+        vec3 street=texture2D(skylineStrip,panel).rgb;
+        float sky=smoothstep(.37,.84,panel.y);
+        vec3 pane=vec3(.006,.012,.017)+street*vec3(.19,.24,.27)+vec3(.026,.049,.065)*sky;
+        float edging=smoothstep(.01,.09,min(t,1.-t));
+        float fresnel=1.-abs(dot(normalize(vViewPosition),face));
+        outgoingLight=mix(vec3(.009,.013,.014),pane*(.73+.51*fresnel+.21*t),edging);
+      }
       if(coachwork.x < 1.1 && length(vViewPosition)<36.){
         float wheel=length(coachwork.xz);
         if(wheel>.16 && wheel<.93) {
@@ -844,6 +859,8 @@ function createWorld() {
   `
         )
     }
+    skylight?.receive(ground.material, true)
+    skylight?.loaded(x0, z0, tile)
     ground.rotation.x = -Math.PI / 2
     ground.position.set(tile / 2, 0, tile / 2)
     root.add(ground)
@@ -1128,7 +1145,10 @@ function createWorld() {
         vec.fromBufferAttribute(attr, idx ? idx.getX(i) : i)
         if (wheelUV) {
           if (m.userData.rim) wheelUV.push(vec.x, vec.z)
-          else wheelUV.push(2, 2)
+          else if (m.userData.window) {
+            const [lower, upper] = m.userData.window
+            wheelUV.push(3 + (vec.y - lower) / (upper - lower), vec.z)
+          } else wheelUV.push(2, 2)
         }
         vec.applyMatrix4(m.matrix)
         pos.push(vec.x, vec.y, vec.z)
@@ -1255,6 +1275,8 @@ function createWorld() {
       march.userData.stop = i
     }
   }
+  let extraCalls = 0,
+    extraFaces = 0
   function draw(dt, ms) {
     let p = target(),
       a = p.a + viewYaw,
@@ -1278,8 +1300,13 @@ function createWorld() {
       sun.castShadow = false
       shadowPlane.visible = false
     }
+    // A render target pass resets the Three.js counters. Include any
+    // refresh in the frame metrics alongside the main colour pass.
+    const refreshed = sun.castShadow && skylight?.update(p.x, p.z)
+    extraCalls = refreshed ? renderer.info.render.calls : 0
+    extraFaces = refreshed ? renderer.info.render.triangles : 0
     avatar.visible = !driving && !eyeLevel
-    avatar.position.set(player.x, loyolaRise(player.x, player.z), player.z)
+    avatar.position.set(player.x, walkingHeight(player.x, player.z), player.z)
     avatar.rotation.y = -player.a
     avatar.animate(walkTime * 2.31, speed ? (Math.abs(speed) > 4 ? 1.28 : 0.81) : 0)
     auto.position.set(car.x, loyolaRise(car.x, car.z), car.z)
@@ -1319,7 +1346,7 @@ function createWorld() {
     }
     auto.visible = !(driving && hoodView && Math.abs(viewYaw) > 0.95)
     updateParking(a)
-    cam.position.y += loyolaRise(p.x, p.z)
+    cam.position.y += driving ? loyolaRise(p.x, p.z) : walkingHeight(p.x, p.z)
     sky.position.copy(cam.position)
     base.position.set(p.x, -0.18, p.z)
     if (ms > stamp + 4000) {
@@ -1344,8 +1371,9 @@ function createWorld() {
     capture,
     metrics: () => ({
       tiles: cache.size,
-      draws: renderer.info.render.calls,
-      triangles: renderer.info.render.triangles,
+      draws: renderer.info.render.calls + extraCalls,
+      skylightCalls: extraCalls,
+      triangles: renderer.info.render.triangles + extraFaces,
     }),
   }
 }

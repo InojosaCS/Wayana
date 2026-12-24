@@ -1,6 +1,6 @@
 # Colegio Loyola Gumilla
 
-[Visit the school](https://inojosacs.github.io/puerto-ordaz-play/#loyola). Select **A pie** for the chapel or **En carro** for the Vía Colombia approach. For a second pedestrian view search for **Patio del Loyola**.
+[Visit the school](https://inojosacs.github.io/puerto-ordaz-play/#loyola). Select **A pie** for the chapel or **En carro** for the Vía Colombia approach. Select **A pie** at the [courtyard](https://inojosacs.github.io/puerto-ordaz-play/#loyola-patio) or the [gate](https://inojosacs.github.io/puerto-ordaz-play/#loyola-entrada) for the two other street views.
 
 ![The chapel, bell wall and shaded drive in the game](images/chapel.jpg)
 
@@ -23,15 +23,15 @@ These are visual estimates. The camera poses were fitted by eye. The aerial show
 
 ## Four views of one campus
 
-The same cameras were used for both releases. The largest change is above the auditorium. The curved roof now meets a high corner and spreads into a ribbed fan. The map keeps the present-day footprint outlines, including additions absent from the 1967 photograph.
+The camera poses stayed fixed across releases. The courtyard stair edges now follow the diagonal visible in the photograph. A strip of the existing concrete texture carries the light falloff across each of the seven treads. The same run and bend control the mesh and the walking height. Two piers support the gallery beneath the anniversary banner. Both block movement, leaving a clear path to the doors.
 
-| Camera | v0.15.1 | v0.16.0 | What still differs |
-| --- | ---: | ---: | --- |
-| Chapel | 90 | 91 | Skyline behind the trees and spacing of parked cars |
-| Entrance | 85 | 90 | Surface wear, crest details and tree shadows |
-| Courtyard | 87 | 90 | Depth of the gallery, paving and left stair abutment |
-| Campus | 78 | 85 | Later additions, parking and vegetation |
-| Mean | 85 | 89 | Visual estimates out of 100 |
+| Camera | v0.15.1 | v0.16–0.17 | v0.18 | What still differs |
+| --- | ---: | ---: | ---: | --- |
+| Chapel | 90 | 91 | 91 | Skyline behind the trees and spacing of parked cars |
+| Entrance | 85 | 90 | 90 | Surface wear, crest details and tree shadows |
+| Courtyard | 87 | 90 | 94 | Left stair abutment, tree placement and back wall |
+| Campus | 78 | 85 | 85 | Later additions, parking and vegetation |
+| Mean | 85 | 89 | 90 | Visual estimates out of 100 |
 
 ## Rendering and testing
 

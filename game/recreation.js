@@ -396,12 +396,21 @@ function buildRecreation({ site }) {
     const { d, box, bar, face, flat, band, tree, surface } = site(67, 460, 1490, -0.6435, 50)
     const bronze = 0x927759
     flat(0, 0, 32, 24, 0.066, 0x863f36)
-    flat(0, 0, 28, 16, 0.078, 0x2f5747)
-    band(0, 0, 3.12, 0.089, 3.05, 0.089, chalk, 32)
-    flat(0, 0, 0.082, 16, 0.092, chalk)
+    surface.floor('polished', 0, 0, 28, 16, 0.078, 4, 7.3, 0x428571)
+    const stripe = (x, z, w, l) => surface.floor('polished', x, z, w, l, 0.092, 1, 1, chalk)
+    const arc = (i, r) => [r * sin((i * TAU) / 32), 0.089, r * cos((i * TAU) / 32)]
+    for (let i = 0; i < 32; i++)
+      surface(
+        'polished',
+        [arc(i, 3.12), arc(i + 1, 3.12), arc(i + 1, 3.045), arc(i, 3.045)],
+        1,
+        1,
+        chalk
+      )
+    stripe(0, 0, 0.082, 16)
     for (const s of [-1, 1]) {
-      flat(s * 14, 0, 0.088, 16, 0.089, chalk)
-      flat(0, s * 8, 28, 0.09, 0.089, chalk)
+      stripe(s * 14, 0, 0.088, 16)
+      stripe(0, s * 8, 28, 0.09)
       d.quad([0, 8.25, -12], [16 * s, 5.85, -12], [16 * s, 5.85, 12], [0, 8.25, 12], 0x9b9284)
       for (let k = 1; k < 10; k++) {
         const x = k * 1.62 * s,
@@ -413,13 +422,13 @@ function buildRecreation({ site }) {
         box(s * 15.9, z, 0.245, 0.258, 0, 5.75, bronze)
         box(s * 4.17, z, 0.4, 0.29, 7.19, 7.39, 0x29232b)
         box(s * 4.17, z, 0.33, 0.26, 7.14, 7.21, 0xcdff99)
-        face(s * 4.17, z + 0.136, 0.188, 7.131, 7.24, 0x77e556)
+        surface.wall('lamp', s * 4.17, z + 0.136, 0.34, 7.06, 7.34, 1, 1, 0x5df05c)
       }
     }
     box(-16, 0, 0.27, 24, 0, 5.69, 0x7c906b)
     for (const s of [-1, 1]) {
-      flat(11 * s, 0, 0.096, 5.65, 0.091, chalk)
-      for (const z of [-2.84, 2.84]) flat(s * 12.5, z, 3, 0.088, 0.091, chalk)
+      stripe(11 * s, 0, 0.096, 5.65)
+      for (const z of [-2.84, 2.84]) stripe(s * 12.5, z, 3, 0.088)
       for (let k = 0; k < 112; k++) {
         const z = 11.88 - k * 0.212
         d.quad(

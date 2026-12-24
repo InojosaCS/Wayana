@@ -56,6 +56,14 @@ z = (8.296 − latitude) × 110595
 
 [Street rendering](../game/city.js) merges rigid geometry and shares material atlases. Aerial and street landmarks reuse mesh resources. Returning to the street releases aerial detail tiles and their textures. The regional overview remains reusable. The map stops ongoing vehicle motion. Explicit input can move the player on the map. The campaign changes only on decisions, visits and quarter transitions.
 
+## Street lighting
+
+The street renderer estimates sky visibility near walls from a [512 × 512 orthographic pass](../game/skylight.js). A separate camera layer selects stationary building batches. The four channels record increasing height ranges up to 40 m. Three mip levels approximate the nearby and wider sky obstruction. Sampling outward from each wall reduces self-shadowing. A single overhead view cannot distinguish an enclosed room from an open-sided roof. The court and market use a separate finish on the existing atlas to approximate light from their open sides.
+
+The cache spans 256 m. Its centre moves in 32 m steps with a 25 m movement threshold on each axis. This aligns the sampled mip levels and prevents thrashing when reversing at a boundary. The fade follows the camera. Loading a nearby tile or restoring WebGL invalidates the cache. Older WebGL contexts skip the pass. The adaptive renderer drops it along with directional shadows on slow devices. Aerial views retain their existing baked shadows.
+
+Vehicle glass reuses the existing Alta Vista texture. The glass profile and the wheel hubs share a UV attribute with separate numeric ranges. A reflected strip moves as the camera moves, so no additional scene camera is needed for reflections. The [drive fixture](landmarks.md#driving-comparison) reports frame intervals and cache refreshes.
+
 ## Campaign and scenario execution
 
 [The decision UI](../game/feed.js) derives its next card from the current quarter and last political response. Swipes use a distance threshold and a dominant axis. Cancelled touches, ambiguous diagonals and disabled options leave state unchanged. Pointer capture starts after a drag threshold so ordinary taps keep their button target. Keyboard input follows the visible order.

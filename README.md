@@ -16,7 +16,7 @@ A single-player mayoral simulation set in Ciudad Guayana, Venezuela. Walk the st
 | --- | --- |
 | ![Deep overhang and fins above the club entrance](docs/images/italo-front.jpg) | ![Multicoloured blades above the playground](docs/images/navidad.jpg) |
 
-The [100 landmark comparisons](docs/Puerto-Ordaz-100.csv) average 87.33/100 in v0.17, up from 81.59 in v0.13. The [repeatable street comparison](docs/landmarks.md#driving-comparison) covers the impact on frame times, geometry and draw calls. The [40 urban views](docs/city-sample.md) went from 65.98 to 80.25. These are visual estimates from the same viewpoints used during modelling. The separate [roof audit](docs/alta-vista.md) measures geometric coverage.
+The [100 landmark comparisons](docs/Puerto-Ordaz-100.csv) average 87.38/100 in v0.18, up from 81.59 in v0.13. The [repeatable street comparison](docs/landmarks.md#driving-comparison) covers the impact on frame times, geometry and draw calls. The [40 urban views](docs/city-sample.md) went from 65.98 to 80.25. These are visual estimates from the same viewpoints used during modelling. The separate [roof audit](docs/alta-vista.md) measures geometric coverage.
 
 | [Torre Colón](https://inojosacs.github.io/puerto-ordaz-play/#pzo-83) | [General de Seguros](https://inojosacs.github.io/puerto-ordaz-play/#pzo-149) |
 | --- | --- |

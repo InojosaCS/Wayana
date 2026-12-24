@@ -254,7 +254,7 @@ if (scene3d?.aerial) {
   showMap(true)
   function openLandmark() {
     if (location.hash === '#loyola') flyTo(tours3D.findIndex((p) => p.short === 'Loyola'))
-    const point = landmarkLinks.get(location.hash)
+    const point = landmarkLinks.get(location.hash) ?? secondaryViews.get(location.hash)
     if (point) {
       if (!full) showMap(true)
       markPoint(point)

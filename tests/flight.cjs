@@ -42,12 +42,90 @@ const scripts = [
   'fleet',
   'avenues',
   'materials',
+  'skylight',
 ]
 const source = scripts.map((file) => fs.readFileSync('game/' + file + '.js', 'utf8')).join('\n')
 const cameras = JSON.parse(fs.readFileSync('tools/city-views.json', 'utf8'))
 vm.runInNewContext(source + '\n(' + verify.toString() + ')()', { assert, console, THREE, cameras })
 
 function verify() {
+  // Every refresh must restore the colour target and the shadow pass.
+  // Sub-texel turns and surrounding tiles outside the cache do no GPU work.
+  const street = new THREE.Scene()
+  let redraws = 0,
+    restored
+  const gl = {
+    capabilities: { isWebGL2: false },
+    shadowMap: { enabled: true },
+    domElement: {
+      addEventListener: (type, cb) => {
+        if (type === 'webglcontextrestored') restored = cb
+      },
+    },
+    clear: new THREE.Color(0x192940),
+    alpha: 0.65,
+    target: null,
+    getClearColor(c) {
+      return c.copy(this.clear)
+    },
+    setClearColor(c, a) {
+      this.clear.set(c)
+      this.alpha = a
+    },
+    getClearAlpha() {
+      return this.alpha
+    },
+    setRenderTarget(t) {
+      this.target = t
+    },
+    getRenderTarget() {
+      return this.target
+    },
+    render(view, cam) {
+      redraws++
+      assert(cam.layers.isEnabled(1) && !cam.layers.isEnabled(0))
+      assert.equal(view, street)
+      assert(view.overrideMaterial.isShaderMaterial)
+      assert(!this.shadowMap.enabled)
+      assert.equal(this.target.width, 512)
+      assert(this.target.texture.generateMipmaps)
+      assert.equal(this.alpha, 0)
+    },
+  }
+  assert.equal(createSkylight(THREE, gl, street), null)
+  gl.capabilities.isWebGL2 = true
+  const light = createSkylight(THREE, gl, street)
+  light.update(-12, 3)
+  for (let i = 0; i < 25; i++) light.update(i, 3)
+  assert.equal(redraws, 1)
+  light.loaded(160, -160, 160)
+  light.update(8, 7)
+  assert.equal(redraws, 1)
+  light.loaded(-160, 0, 160)
+  assert(light.update(22, 0))
+  assert(!light.update(20, 0))
+  const material = new THREE.MeshLambertMaterial()
+  light.receive(material)
+  light.receive(material)
+  const program = { ...THREE.ShaderLib.lambert, uniforms: {} }
+  material.onBeforeCompile(program, gl)
+  assert.equal(program.fragmentShader.split('outgoingLight=sheltered').length, 2)
+  assert.equal(program.uniforms.patchCenter.value.x, 32)
+  restored()
+  assert(light.update(20, 0))
+  assert(light.update(-313, 44))
+  assert.equal(redraws, 4)
+  assert.equal(street.overrideMaterial, null)
+  assert.equal(gl.target, null)
+  assert.equal(gl.clear.getHex(), 0x192940)
+  assert.equal(gl.alpha, 0.65)
+  assert(gl.shadowMap.enabled)
+
+  assert.equal(walkingHeight(460, 1490), 0.078)
+  assert.equal(walkingHeight(472, 1499), 0.066)
+  assert.equal(walkingHeight(-3018, 2274), 0.115)
+  assert.equal(walkingHeight(-3006, 2274), 0)
+  assert.equal(walkingHeight(2037, -437), 1.19)
   // The reflection field must be repeatable offline and small enough to
   // share with low-power devices. Guard against flat or saturated output.
   const clouds = cloudDensity(THREE)
@@ -310,6 +388,11 @@ function verify() {
   assert.equal(loyolaRise(2037, -430), 0)
   assert(loyolaBarrier(1863.9, -367.2, 0.28))
   assert(loyolaBarrier(2035, -426.9, 0.28))
+  for (const r of [8.1, 14.35, 20.6]) {
+    const x = 1971 + (74.32 + r) * courtAxis,
+      z = -446 + (74.32 - r) * courtAxis
+    assert.equal(loyolaBarrier(x, z, 0.25), r !== 14.35, 'Leave the opening beneath the banner clear')
+  }
   // Sample the actual mesh to catch a collapsed shell or an inverted lip.
   const heights = []
   const collect = (...vertices) => heights.push(...vertices.filter(Array.isArray).map((v) => v[1]))
@@ -542,6 +625,7 @@ function verify() {
   const vehicleShapes = new Set()
   for (const [type, shape] of bodyTypes.entries()) {
     const extent = new THREE.Box3()
+    const profiles = []
     const count = buildVehicle(
       {
         T: THREE,
@@ -552,11 +636,20 @@ function verify() {
             vector(row)
             extent.expandByPoint(new THREE.Vector3(row[1], row[0], row[2]))
           }
+          const part = new THREE.Object3D()
+          profiles.push({ part, rows })
+          return part
         },
       },
       type
     )
     assert(count.isGroup)
+    const windows = profiles.filter(({ part }) => part.userData.window)
+    assert.equal(windows.length, 1)
+    assert.deepEqual(
+      windows[0].part.userData.window,
+      windows[0].rows.map((row) => row[0])
+    )
     assert(Math.abs(extent.max.z * 2 - shape.length) < 0.01)
     vehicleShapes.add(extent.max.z)
   }

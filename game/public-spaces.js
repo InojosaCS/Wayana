@@ -271,11 +271,17 @@ function siteFinishes(T, texture) {
       grit(860, 1.61, 1.63)
     })
   })
+  // Keep coated concrete and the lights over the counters in the existing
+  // finish batch. The second atlas bank reuses the concrete grain.
+  slots.set('polished', 16 + slots.get('concrete'))
+  slots.set('lamp', 32 + slots.get('concrete'))
   material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <map_fragment>',
-      `
-      float cell = floor(vMapUv.x/64.);
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <map_fragment>',
+        `
+      float tileId=floor(vMapUv.x/64.);
+      float cell = mod(tileId,16.);
       vec2 index = vec2(mod(cell,4.),3.-floor(cell*.25));
       vec2 uv = index*.25+vec2(.0039)+fract(vMapUv)*.2422;
       #if __VERSION__ >= 300
@@ -284,7 +290,29 @@ function siteFinishes(T, texture) {
         diffuseColor *= texture2D(map,uv);
       #endif
     `
-    )
+      )
+      .replace(
+        '#include <opaque_fragment>',
+        `
+      if(tileId>=32.){
+        vec2 d=fract(vMapUv)-.5;
+        float glow=max(0.,1.-length(d)*1.99);
+        if(glow<=0.) discard;
+        outgoingLight=vColor.rgb*(.85+8.*glow*glow);
+      }else if(tileId>=16.){
+        // Broad reflected light under open-sided roofs. Use the reflected
+        // viewing angle and the concrete grain to break up the highlight.
+        float grazing=1.-abs(dot(normal,normalize(vViewPosition)));
+        float grain=clamp(diffuseColor.g/max(.01,vColor.g),0.,1.);
+        float side=abs(mod(vMapUv.x,64.)-2.);
+        float beam=1.-smoothstep(.0,1.1,side+.32*(grain-.74));
+        float back=smoothstep(.1,1.,vMapUv.y/7.3);
+        float gleam=pow(grazing,3.)*(.16+1.16*beam*back)*grain;
+        if(vColor.r>.85)outgoingLight+=.55*diffuseColor.rgb;
+        outgoingLight+=diffuseColor.rgb*(.53+.37*back)+vec3(.76,.88,1.)*gleam;
+      }
+      #include <opaque_fragment>`
+      )
   }
   return { material, slots }
 }

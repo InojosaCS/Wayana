@@ -143,6 +143,13 @@ const frontageSpace = new Map([
   [147, 5.47],
   [156, 0.61],
 ])
+// Additional walkable views share the search and deep-link coordinates.
+// Keep these separate from the 100 primary landmark comparison cameras.
+const secondaryViews = new Map([
+  ['#loyola-patio', ['Patio del Loyola', 2004, -437, 'school']],
+  ['#loyola-entrada', ['Entrada del Loyola', 1871, -368.4, 'school']],
+  ['#italo-piscinas', ['Piscinas del Ítalo', 2232, 1743, 'park']],
+])
 const landmarkLinks = new Map()
 const landmarkPitch = new Map()
 const facadeSites = new Map()
