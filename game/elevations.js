@@ -11,8 +11,8 @@ const elevations = {
   'Torre Empresarial Atlantis': [0xbca992, 0x256b7c, 0xf8e4cc, 'glass'],
   'C.C. Naraya': [0xbeb39e, 0x313034, 0xe6d8c2, 'bands'],
   'C.C. Babilonia': [0xa4ada6, 0x33758b, 0xb8bab0, 'glass'],
-  'C.C. Ciudad Alta Vista I': [0xbd694a, 0x30282e, 0xe3bca9, 'bands'],
-  'C.C. Ciudad Alta Vista II': [0xb8684a, 0x343841, 0xfff1df, 'arches'],
+  'C.C. Ciudad Alta Vista I': [0xbd694a, 0x253847, 0xe3bca9, 'bands'],
+  'C.C. Ciudad Alta Vista II': [0xb8684a, 0x293946, 0xfff1df, 'arches'],
   'Ciudad Traki Alta Vista': [0xe4dfd2, 0x225168, 0xffffff, 'portal'],
   'Biblioteca Central de la UCAB': [0xc27458, 0x467f9e, 0xe1d4bf, 'portal'],
 }
@@ -43,7 +43,7 @@ function facadeDetail(scheme, panel, len, h, street) {
     }
   } else if (kind === 'arches') {
     panel(0, len, 7.3, 12.6, 0.24, trim)
-    panel(0, len, 14.8, h - 2.4, 0.22, 0x2e3339)
+    panel(0, len, 14.8, h - 2.4, 0.22, 0x29394a)
     panel(0, len, h - 2.4, h, 0.52, trim)
     const bays = Math.ceil(len / 5)
     for (let j = 0; j < bays; j++) {
@@ -53,13 +53,13 @@ function facadeDetail(scheme, panel, len, h, street) {
       panel(l, r, 8.2, 11.1, 0.27, glass)
       // The rounded tops are only a few screen pixels from the air.
       if (street)
-        for (let i = 0; i < 9; i++) {
-          const step = (r - l) / 9
+        for (let i = 0; i < 5; i++) {
+          const step = (r - l) / 5
           panel(
             l + i * step,
             l + (i + 1) * step,
             11.1,
-            11.1 + 0.5 * Math.sqrt(1 - ((i - 4) / 4.5) ** 2),
+            11.1 + 0.5 * Math.sqrt(1 - ((i - 2) / 2.5) ** 2),
             0.27,
             glass
           )

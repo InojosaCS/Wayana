@@ -44,12 +44,16 @@ function help() {
   modal(
     'Free roam · ' + Math.round(fps) + ' FPS',
     'Street controls',
-    `<p>W / S to move or reverse. A / D to steer. Hold Shift to run. Drag to look around.</p><p>E to enter or leave your car. Space brakes. R brings your car to a nearby road.</p><p>Meet residents on foot within 135 m of a campaign stop. Use P for your next stop and the yellow waypoint. The dashed line shows direction, not a driving route.</p><p>Press M or tap Map and Street to switch views. Search for a place or tap the map to set a waypoint. V changes the street camera.</p><p>Drag to pan. Right-drag to rotate or tilt. Q and E rotate the aerial view. Use 2D for the road map. G saves a photo. F3 shows rendering statistics.</p><p>B opens City Hall. P opens politics. F answers the council call. I shows all five city issues.</p><button class="choice" onclick="toggleView();popup.close()">Switch camera</button><button class="choice" onclick="relocate(target().x,target().z);popup.close()">Call car</button>`
+    `<p>W / S to move or reverse. A / D to steer. Hold Shift to run. Drag to look around.</p><p>E to enter or leave your car. Space brakes. R brings your car to a nearby road.</p><p>Meet residents on foot within 135 m of a campaign stop. Use P for your next stop and the yellow waypoint. The dashed line shows direction, not a driving route.</p><p>Press M or tap Map and Street to switch views. Search for a place or tap the map to set a waypoint. V changes the street camera.</p><p>Drag to pan. Right-drag to rotate or tilt. Q and E rotate the aerial view. Use 2D for the road map. G saves a photo. F3 shows rendering statistics.</p><p>B opens City Hall. P opens politics. F answers the council call. I shows all five city issues.</p><p>When driving, press V to cycle through chase, hood and overhead views.</p><button class="choice" onclick="toggleView();popup.close()">Switch camera</button><button class="choice" onclick="relocate(target().x,target().z);popup.close()">Call car</button>`
   )
 }
 function toggleView() {
-  if (driving || !scene3d) overhead = !overhead
-  else eyeLevel = !eyeLevel
+  if (!scene3d) overhead = !overhead
+  else if (driving) {
+    const nextHood = !overhead && !hoodView
+    overhead = hoodView
+    hoodView = nextHood
+  } else eyeLevel = !eyeLevel
   viewPitch = 0
   viewYaw = 0
   savePosition()

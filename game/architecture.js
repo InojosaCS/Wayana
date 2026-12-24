@@ -52,11 +52,7 @@ function streetMaterials(T, texture) {
     shopNames.forEach(([name, kind], i) => {
       const x = (i % 8) * 256,
         y = Math.floor(i / 8) * 64
-      c.fillStyle = ['#efb73a', '#066e65', '#ab2728', '#193956'][kind]
-      c.fillRect(x, y, 256, 64)
-      c.fillStyle = kind ? '#fffaf0' : '#3c231a'
-      c.font = 'bold 38px Arial'
-      c.fillText(name.toLocaleUpperCase('es'), x + 128, y + 34, 234)
+      paintFascia(c, x, y, name, kind)
     })
   })
   const letters = new T.MeshBasicMaterial({ map: signs, side: T.DoubleSide })
@@ -111,7 +107,11 @@ function indexShops() {
     if (shopNames.length >= 256) break
     if (!retailByBlock.has(block)) retailByBlock.set(block, [])
     retailByBlock.get(block).push(shopNames.length)
-    shopNames.push([name, kind])
+    shopNames.push([name, kind, x, z])
+  }
+  for (const [block, ids] of retailByBlock) {
+    const [x, z] = block.b
+    if (commercialDistrict(x, z)) tenantBays.set(block, assignBays(block, ids))
   }
 }
 indexShops()
@@ -167,7 +167,7 @@ function ownsBlock(block, ox, oz, size) {
 // Aerial vertical exaggeration makes the taller blocks readable on a
 // phone. Footprints and collision coordinates stay at ground scale.
 function aerialHeight(h) {
-  return h + Math.max(0, h - 12) * 0.48
+  return h + Math.max(0, h - 12) * 0.68
 }
 const roofCache = new WeakMap()
 function buildBlock(block, ox, oz, surfaces, street = false) {
@@ -232,6 +232,10 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
       solid.tri(a, b, c, roof)
     }
   const retail = retailByBlock.get(block)
+  const baysByEdge = tenantBays.get(block)
+  const localMall = front?.name === mallI || front?.name === mallII
+  const central = street && commercialDistrict(mx, mz)
+  const widthOfFront = front?.name === 'C.C. Mamy' ? 3.65 : 4.4
   for (let i = 0; i < ring.length; i++) {
     let a = ring[i],
       b = ring[(i + 1) % ring.length]
@@ -246,8 +250,14 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
     const panel = (from, to, y1, y2, f, col) =>
       solid.quad(at(from, y1, f), at(to, y1, f), at(to, y2, f), at(from, y2, f), col)
     const storefront =
-      street && len >= 6 && h >= 3.3 && (retail || commercial) && !school && !orinokia && !mall
-    const base = storefront ? Math.min(4.4, h - 0.12) : 0
+      street &&
+      len >= 6 &&
+      h >= 3.3 &&
+      (retail || commercial) &&
+      !school &&
+      !orinokia &&
+      (!mall || central)
+    const base = storefront ? Math.min(widthOfFront, h - 0.12) : 0
     const bays = Math.max(0.24, Math.round(len / 3.65) * 0.25)
     const floors = Math.max(1, Math.round((h - base) / 3.2))
     if (h - base > 0.2)
@@ -267,7 +277,10 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
             : bays - 0.02,
         style === 6 ? (h - base) / 5 : floors / (style >= 4 ? 5 : 3) - 0.01
       )
-    if (storefront) {
+    if (storefront && central) {
+      const bays = baysByEdge?.get(i) ?? new Array(Math.max(1, Math.round(len / 12))).fill(null)
+      arcadeFront({ surfaces, at, panel, side, len, bays, base, name: front?.name, seed: seed + i })
+    } else if (storefront) {
       const count = Math.min(12, Math.max(1, Math.round(len / (costa ? 10 : 14))))
       for (let j = 0; j < count; j++) {
         const start = (len * j) / count,
@@ -318,7 +331,7 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
       panel(0, len, h - 0.33, h + 0.24, 0.05, 0xd6d1c4)
       if (!storefront) panel(0, len, 0, 0.55, 0.055, 0x797369)
     }
-    if ((mall || orinokia) && len > 7) {
+    if (((mall && !street) || orinokia) && len > 7) {
       // Alta Vista's horizontal ribbon windows and white concrete floor plates.
       for (const y of mall ? [4.6, 10, 15.4] : [5.4]) {
         panel(0, len, y, y + 2, 0.14, 0x234457)
@@ -326,29 +339,32 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
         solid.quad(at(0, y, 0.13), at(len, y, 0.13), at(len, y, 0.86), at(0, y, 0.86), 0xf7ebd3)
         for (let k = 0; k < len - 0.14; k += 2.9) panel(k, k + 0.13, y, y + 2, 0.17, 0xdae1d5)
       }
-      if (street && len > 23 && mall) {
-        const n = Math.ceil(len / 9)
-        for (let j = 0; j < n; j++) {
-          const l = (len * j) / n,
-            r = (len * (j + 1)) / n
-          const [u, v] = side > 0 ? [l, r] : [r, l]
-          uvQuad(
-            shops,
-            at(u, 0, 0.04),
-            at(v, 0, 0.04),
-            at(v, 3.97, 0.04),
-            at(u, 3.97, 0.04),
-            0xffffff,
-            0.503,
-            0.754 - (j % 2) * 0.25,
-            0.494,
-            0.241
-          )
-        }
-      }
+    }
+    if (central && front && len > 7) {
+      landmarkFront({
+        name: front.name,
+        at,
+        side,
+        len,
+        h,
+        panel,
+        solid,
+        signs,
+        id: front.id,
+        primary: front.edge === i,
+      })
     }
     if (front?.scheme) facadeDetail(front.scheme, panel, len, h, street)
-    if (street && front && i === front.edge && h > 5) {
+    if (
+      street &&
+      front &&
+      i === front.edge &&
+      h > 5 &&
+      !(
+        central &&
+        (localMall || front.name === 'Ciudad Traki Alta Vista' || front.name === 'C.C. Mamy')
+      )
+    ) {
       const id = front.id,
         w = Math.min(16, len - 0.6),
         y = Math.min(5.9, h - 1.1)
@@ -367,9 +383,9 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
         1 / 32 - 0.002
       )
     }
-    if (front?.scheme) continue
+    if (front?.scheme || (central && front?.name === 'C.C. Mamy')) continue
     if (!street && h > 19 && len > 5 && style !== 6) {
-      const glass = style === 1 || style === 7
+      const glass = style === 7 || (style === 1 && seed % 3 === 0)
       // Inset blue glazing, pale structural piers and the warm sunlit
       // balcony rims that remain visible at neighbourhood distance.
       if (glass) {
@@ -381,12 +397,33 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
           panel(0.65, len - 0.65, y, y + 0.32, 0.22, 0x78c7de)
           panel(0.65, len - 0.65, y - 0.31, y, 0.22, 0x16446b)
         } else {
-          panel(0.12, len - 0.12, y - 0.54, y, 0.33, 0x525e6a)
+          panel(0.12, len - 0.12, y - 1.25, y, 0.33, 0x465566)
           panel(0, len, y, y + 0.55, 0.38, 0xffecd3)
         }
       }
       for (const u of [0, len - 0.83]) panel(u, u + 0.83, 0, h + 0.21, 0.46, 0xfff7e8)
-      if (!glass && len > 11) panel(len * 0.4, len * 0.4 + 1.4, 0, h + 0.1, 0.46, 0xf3e3cf)
+      if (!glass && len > 11) {
+        const warm = [0xffe8c8, 0xfff9e9, 0xeaa37a, 0xf5d3aa][seed % 4]
+        for (let k = 3; k < len - 1; k += 3.55) panel(k, k + 0.62, 1.6, h, 0.46, 0xfff8ef)
+        const u = len * (seed % 2 ? 0.32 : 0.6)
+        solid.quad(
+          at(u, 0, 0.59),
+          at(u, h + 0.86, 0.59),
+          at(u, h + 0.86, 1.69),
+          at(u, 0, 1.69),
+          0xc2947e
+        )
+        panel(u, u + 1.79, 0, h + 0.86, 1.69, warm)
+      }
+      panel(0, len, h - 0.68, h + 0.51, 0.61, glass ? 0xf0e4c8 : 0xfaf3dd)
+      solid.quad(
+        at(0, h + 0.51, 0.61),
+        at(len, h + 0.51, 0.61),
+        at(len, h + 0.51, -0.64),
+        at(0, h + 0.51, -0.64),
+        0xfff0dc
+      )
+      panel(0, len, h, h + 0.51, -0.64, 0x776154)
     }
     if (street && h > 14 && len > 6 && style !== 6) {
       // Shade ledges and projecting balcony fronts give the street camera
@@ -453,7 +490,7 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
       }
   }
   if (h > 6 && r - l > 24 && b - t > 25) {
-    const count = Math.min(22, Math.ceil(((r - l) * (b - t)) / 600))
+    const count = Math.min(street ? 5 : 18, Math.ceil(((r - l) * (b - t)) / 600))
     for (let i = 0; i < count; i++) {
       const x = l + 5 + ((seed + i * 37) % (r - l - 10)),
         z = t + 5 + ((seed * 13 + i * 63) % (b - t - 10))
@@ -466,6 +503,11 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
     const x = mx - ox,
       z = mz - oz
     prism(solid, x, z, 5.4, 4, h, h + 2, 0xbdbbb1, 0xdad5ca)
+    if (!street && h > 24 && r - l > 16 && b - t > 15) {
+      const angle = atan2(p[3] - p[1], p[2] - p[0])
+      prism(solid, x, z, 10.6, 8, h + 0.1, h + 3.17, 0xc7b398, 0x928379, angle)
+      prism(solid, x, z, 8.8, 6, h + 3.17, h + 3.46, 0xffedd3, seed % 4 ? 0xffedd3 : 0xe17748, angle)
+    }
     if (['radio', 'fins'].includes(front?.scheme?.[3])) rooftopMast(solid, x, z, h + 2)
     else if (h > 30) solid.pole(x + 1, h + 2, z, 0.12, 6, 0x63676d)
   }

@@ -15,8 +15,11 @@ const scripts = [
   'corridors',
   'landmark-models',
   'elevations',
+  'alta-vista',
   'architecture',
+  'issues',
   'aerial',
+  'fleet',
   'avenues',
   'materials',
 ]
@@ -207,7 +210,7 @@ function verify() {
     T: THREE,
     scene: crowdScene,
     pool,
-    parkedModel: {},
+    fleet: bodyTypes.map(() => ({})),
     distantCar: {},
     mergeRigid() {},
     profile() {},
@@ -215,14 +218,14 @@ function verify() {
     piece: () => new THREE.Object3D(),
     shadeMat: new THREE.MeshBasicMaterial(),
   })
-  const [movingCars, buses, farCars, people, farPeople] = buffers
+  const [sedans, hatches, pickups, buses, farCars, people, farPeople] = buffers
   const shadows = crowdScene.children[0]
   let peak = 0,
     busFrames = 0
   for (const [x, z] of Object.values(approaches))
     for (let i = 0; i < 12; i++) {
       drawActors({ x, z }, (i * TAU) / 12, 1.78, 5 * i)
-      const cars = movingCars.count + farCars.count,
+      const cars = sedans.count + hatches.count + pickups.count + farCars.count,
         walkers = people.count + farPeople.count
       assert(cars <= 48 && buses.count <= 6 && walkers <= 64)
       assert.equal(shadows.count, cars + walkers + buses.count)
@@ -247,6 +250,56 @@ function verify() {
       if (!signatureBuilding(block)) assert(triangles > before, 'Missing building geometry')
     }
   }
+  let installed = 0
+  for (const [block, tenants] of retailByBlock) {
+    const slots = tenantBays.get(block)
+    if (!slots) continue
+    const names = new Set()
+    for (const bay of slots.values())
+      for (const id of bay) {
+        if (id === null) continue
+        assert(tenants.includes(id))
+        const [name, , x, z] = shopNames[id]
+        assert(!names.has(name))
+        assert(inside(x, z, block[2]))
+        names.add(name)
+        installed++
+      }
+  }
+  assert(installed > 100)
+  for (const [x, z, labels] of directories) {
+    const road = roadAt(x, z)
+    assert(road.d - road.w / 2 > 2 && !blocked(x, z, 1), labels[0])
+    for (const label of labels)
+      assert(
+        shopNames.some(([name]) => name === label),
+        label
+      )
+    streetDirectories(sink, sink, tile * Math.floor(x / tile), tile * Math.floor(z / tile))
+  }
+  const vehicleShapes = new Set()
+  for (const [type, shape] of bodyTypes.entries()) {
+    const extent = new THREE.Box3()
+    const count = buildVehicle(
+      {
+        T: THREE,
+        piece: () => new THREE.Object3D(),
+        box: () => new THREE.Object3D(),
+        profile: (_, color, rows) => {
+          for (const row of rows) {
+            vector(row)
+            extent.expandByPoint(new THREE.Vector3(row[1], row[0], row[2]))
+          }
+        },
+      },
+      type
+    )
+    assert(count.isGroup)
+    assert(Math.abs(extent.max.z * 2 - shape.length) < 0.01)
+    vehicleShapes.add(extent.max.z)
+  }
+  assert.equal(vehicleShapes.size, 3)
+  console.log(installed, 'distinct shop assignments across Alta Vista')
   assert(retailByBlock.size > 0)
   assert(shopNames.length <= 256, 'Sign atlas capacity')
   console.log(

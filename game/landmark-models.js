@@ -310,31 +310,66 @@ function createLandmarkModels(T, parent, batch, solid, texture, board, shops) {
   const meru = campus(-798, 113)
   meru.rotation.y = 0.345
   const glass = batch(meru, solid)
-  const ring = stage(glass, (a, r, y) => [sin(a) * r, y, cos(a) * r * 1.14], 64)
-  for (let k = 0; k < 3; k++) {
-    ring([23, k * 4], [23, k * 4 + 3.4], 0x315669)
-    ring([24, k * 4 + 3.4], [24, k * 4 + 4], 0xe6e1d1)
+  // The crown drops in stages around two curved wings. Continuous vertical
+  // strips give the facade a changing reflection without individual rooms.
+  prism(glass, 0, 0, 48, 49, 0, 10.6, 0x735343)
+  for (const side of [-1, 1]) {
+    for (let k = -21; k < 21; k += 3.5) {
+      glass.quad(
+        [k, 4, side * 24.6],
+        [k + 2.8, 4, side * 24.6],
+        [k + 2.8, 9, side * 24.6],
+        [k, 9, side * 24.6],
+        0x183347
+      )
+      glass.quad(
+        [side * 24.1, 4, k],
+        [side * 24.1, 4, k + 2.8],
+        [side * 24.1, 9, k + 2.8],
+        [side * 24.1, 9, k],
+        0x17353e
+      )
+    }
+    for (const y of [3.9, 9.5, 10.36]) prism(glass, 0, 0, 49, 50, y, y + 0.21, 0xc4b197)
+    const at = (i, y, dr = 0) => {
+      const a = (i * Math.PI) / 24
+      return [side * (2 + sin(a) * (16 + dr)), y, cos(a) * (21 + dr)]
+    }
+    for (let i = 0; i < 24; i++) {
+      const h = 39 + Math.floor(i / 4) * 4.4
+      const strip = (l, r, b, t, f, col) =>
+        glass.quad(at(l, b, f), at(r, b, f), at(r, t, f), at(l, t, f), col)
+      strip(
+        i,
+        i + 1,
+        10.6,
+        h,
+        0,
+        [0x527a91, 0x648da9, 0x86a4b5, 0x426184, 0x446f96][(i * 7 + 5 + side) % 5]
+      )
+      strip(i, i + 0.042, 10.6, h, 0.035, 0x243b57)
+      strip(i, i + 1, h - 0.42, h + 0.27, 0.09, 0xbdc9d0)
+      const inner = (n, y) => [0, y, at(n, y)[2]]
+      glass.quad(at(i, h), at(i + 1, h), inner(i + 1, h), inner(i, h), 0x78868d)
+      if (i % 4 === 0 && i)
+        glass.quad(at(i, h - 4.4), at(i, h), inner(i, h), inner(i, h - 4.4), 0xc4c7c7)
+      for (let y = 13; y < h - 1; y += 3.29) {
+        strip(i, i + 1, y, y + 0.07, 0.04, 0x25415b)
+        if ((Math.round(y * 9) + i * 17) % 15 === 1) {
+          strip(i + 0.17, i + 0.85, y + 0.35, y + 1.34, 0.15, 0x152536)
+          strip(i + 0.17, i + 0.85, y + 1.34, y + 1.52, 0.25, 0xb4d3de)
+        }
+      }
+    }
   }
-  ring([24, 12], [16, 12], 0xbcb5a9)
-  for (let i = 0; i < 15; i++) {
-    ring(
-      [16, 12 + i * 3.28],
-      [16, 15.1 + i * 3.28],
-      (j, a) => [0x235367, 0x286279, 0x46849c, 0x356984][(j * 9 + (i % 2)) % 4]
-    )
-    ring([16.04, 15.1 + i * 3.28], [16.04, 15.31 + i * 3.28], 0x143a50)
-  }
-  for (let i = 0; i < 48; i++)
-    glass.pole(sin((i * TAU) / 48) * 16, 12, cos((i * TAU) / 48) * 18.24, 0.1, 49, 0x7499a8)
-  ring([16.4, 61], [16.4, 62], 0xdcdacf)
-  ring([16.4, 62], [0, 62], 0x859598)
-  prism(glass, 0, 0, 10, 10, 62, 66, 0x757f81)
-  for (let i = 0; i < 64; i++)
-    glass.pole(sin((i * TAU) / 64) * 23.25, 0, cos((i * TAU) / 64) * 26.46, 0.13, 12, 0xc4ccc7)
+  prism(glass, 0, 0, 4.01, 42.1, 10.6, 39, 0x193253)
+  prism(glass, 0, -12, 5, 18, 39, 62, 0x1f3955)
+  prism(glass, 0, -12, 20, 15, 62, 62.52, 0x9fa8af)
   prism(glass, 0, 27.8, 21, 8, 4.5, 5, 0x9da6a1, 0xc5c5c0)
   for (const x of [-9, 9]) glass.pole(x, 0, 30, 0.27, 4.5, 0xa9acb2)
   glass.finish()
-  board(meru, 'Hotel Plaza Merú', 0, 62, 17, 0, 21, 3.5, '#164c4a', '#aff592')
+  board(meru, 'Hotel Plaza Merú', 0, 6.23, 31.82, 0, 16, 2.45, '#184d42', '#e5f8c0')
+  board(meru, 'Hotel Plaza Merú', 0, 61, -3.97, 0, 18, 3.2, '#164c4a', '#aff592')
   const cvg = campus(-844, 338)
   cvg.rotation.y = 0.345
   const bronze = batch(cvg, solid)
@@ -360,6 +395,49 @@ function createLandmarkModels(T, parent, batch, solid, texture, board, shops) {
   // Each entrance uses local coordinates relative to its mapped frontage.
   // Batch construction detail once and share geometry with the atlas scene.
   const districts = []
+  // Covered walkway connecting the two shopping centres over Carrera Guri.
+  const link = campus(-480, 211)
+  link.rotation.y = -avAngle
+  districts.push(link)
+  const span = batch(link, solid)
+  // Carrera Guri looking north (Commons files 181106939 and 181106942).
+  // The direction panel sits on the east verge before the walkway.
+  span.pole(7.71, 0, 88, 0.112, 7.8, 0x4e5660)
+  prism(span, 5.82, 88, 4.26, 0.13, 7.51, 7.66, 0x47555a)
+  board(link, 'SAN FÉLIX    →', 4.95, 7.04, 88.21, 0, 5.5, 1.04, '#086954')
+  board(link, '↑  AV. LAS AMÉRICAS', 4.95, 6.01, 88.21, 0, 5.5, 1.04, '#086954')
+  for (const z of [23, 71, 119]) {
+    span.pole(-7.8, 0, z, 0.103, 9, 0x89989c)
+    for (const s of [-1, 1]) {
+      const x = -7.8 + 2.9 * s
+      span.quad([-7.8, 8.78, z], [x, 9.54, z], [x, 9.68, z], [-7.8, 8.94, z], 0x9ca5a2)
+      prism(span, x, z, 1, 0.38, 9.47, 9.69, 0x505762)
+    }
+  }
+  prism(span, 0, 0, 53, 6, 5.97, 6.57, 0xd1c2aa)
+  span.quad([-26.5, 5.97, -3], [26.5, 5.97, -3], [26.5, 5.97, 3], [-26.5, 5.97, 3], 0x7d7166)
+  for (const side of [-1, 1]) {
+    const z = side * 2.85
+    const beam = (x0, x1, y0, y1, w, c) =>
+      span.quad([x0, y0, z], [x1, y1, z], [x1, y1 + w, z], [x0, y0 + w, z], c)
+    beam(-26.5, 26.5, 6.57, 6.57, 0.87, 0xa65539)
+    beam(-26.5, 26.5, 7.52, 7.52, 0.14, 0xe3d8c1)
+    beam(-26.5, 26.5, 9.67, 9.67, 0.26, 0xf6d0a7)
+    for (let x = -25; x <= 25; x += 5) {
+      beam(x, x + 0.22, 6.57, 6.57, 3.1, 0x775643)
+      if (x < 25) beam(x, x + 5, 7.62, 9.6, 0.12, 0x7a5b48)
+    }
+    span.quad(
+      [-26.5, 9.84, side * 3.39],
+      [26.5, 9.84, side * 3.39],
+      [26.5, 10.67, 0],
+      [-26.5, 10.67, 0],
+      0xab4b30
+    )
+    prism(span, side * 16, 0, 1.2, 5.7, 0, 6, 0xc5b9a3)
+  }
+  span.finish()
+  board(link, 'CIUDAD ALTA VISTA', 0, 6.87, 3.04, 0, 13, 1.45, '#8e412e', '#fff5d7')
   // Reuse the same photographed glass door bays used along the streets.
   function windows(root, count, width, height, z) {
     const parts = batch(root, shops)

@@ -97,6 +97,12 @@ function createWorld() {
       new T.PlaneGeometry(w, h),
       new T.MeshBasicMaterial({ map: t, side: T.DoubleSide })
     )
+    m.material.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <map_fragment>',
+        'diffuseColor*=texture2D(map,vec2(gl_FrontFacing?vMapUv.x:1.-vMapUv.x,vMapUv.y));'
+      )
+    }
     m.position.set(x, y, z)
     m.rotation.y = a
     parent.add(m)
@@ -287,114 +293,20 @@ function createWorld() {
     }
     return rig
   }
-  function vehicle(color, detail = false) {
-    let root = group(scene),
-      carriage = group(root),
-      pan = (c, r) => profile(carriage, c, r, detail ? 40 : 20, 0.32)
-    shade(root, 1.24, 2.73)
-    pan(0x21242b, [
-      [0.25, 0.83, 2.04],
-      [0.36, 0.94, 2.18],
-      [0.48, 0.955, 2.23],
-    ])
-    pan(color, [
-      [0.349, 0.929, 2.177],
-      [0.488, 0.994, 2.293],
-      [0.76, 1.011, 2.25],
-      [0.91, 0.984, 2.229],
-      [1.003, 0.938, 2.091],
-      [1.041, 0.86, 1.851],
-    ])
-    pan(0x183649, [
-      [0.998, 0.924, 1.57, 0.074],
-      [1.108, 0.916, 1.47, 0.087],
-      [1.48, 0.764, 1.002, 0.167],
-      [1.535, 0.731, 0.931, 0.168],
-    ])
-    pan(color, [
-      [1.473, 0.778, 1.037, 0.15],
-      [1.543, 0.754, 0.985, 0.15],
-      [1.603, 0.67, 0.845, 0.17],
-      [1.618, 0.49, 0.659, 0.17],
-    ])
-    pan(0xd4e1df, [
-      [1.035, 0.93, 1.566, 0.074],
-      [1.067, 0.924, 1.534, 0.079],
-    ])
-    pan(0x1c2831, [
-      [0.41, 0.989, 2.31],
-      [0.47, 1.01, 2.329],
-      [0.495, 1.008, 2.315],
-    ])
-    for (let i of [-1, 1]) {
-      let side = box(carriage, 0x1a2e37, i * 0.851, 1.285, 0.06, 0.052, 0.48, 0.073)
-      side.rotation.z = i * 0.37
-      for (let j of [-1, 1]) {
-        let tire = piece(
-          carriage,
-          cylinder,
-          0x191f24,
-          i * 0.936,
-          0.361,
-          j * 1.424,
-          0.362,
-          0.226,
-          0.362
-        )
-        tire.rotation.z = Math.PI / 2
-        piece(
-          carriage,
-          cylinder,
-          0xc3ced6,
-          i * 1.056,
-          0.361,
-          j * 1.424,
-          0.223,
-          0.026,
-          0.223
-        ).rotation.z = Math.PI / 2
-        let post = box(carriage, color, i * 0.769, 1.284, 0.125 + j * 1.155, 0.1, 0.691, 0.115)
-        post.rotation.x = -j * 0.755
-        post.rotation.z = i * 0.31
-        if (detail) {
-          piece(
-            carriage,
-            cylinder,
-            0x263343,
-            i * 1.073,
-            0.361,
-            j * 1.424,
-            0.184,
-            0.03,
-            0.184
-          ).rotation.z = Math.PI / 2
-          for (let k = 0; k < 5; k++)
-            box(carriage, 0xa9b5bf, i * 1.09, 0.361, j * 1.424, 0.016, 0.032, 0.373).rotation.x =
-              (k * TAU) / 5
-          box(carriage, 0xf2ebdc, i * 1.0, 0.913, 0.47 + j * 0.608, 0.024, 0.039, 0.157)
-        }
-      }
-      piece(carriage, oval, 0xec3521, i * 0.612, 0.787, 2.235, 0.283, 0.119, 0.062)
-      piece(carriage, oval, 0xd2eeff, i * 0.64, 0.79, -2.24, 0.273, 0.112, 0.066)
-      piece(carriage, smallOval, 0x132939, i * 1.011, 1.108, -0.92, 0.144, 0.078, 0.09)
-      if (detail) {
-        piece(carriage, smallOval, 0xffb348, i * 0.815, 0.805, 2.217, 0.09, 0.066, 0.056)
-        box(carriage, 0xdbe5df, i * 0.622, 0.755, 2.299, 0.286, 0.024, 0.011)
-        piece(carriage, cylinder, 0x354150, i * 0.639, 0.302, 2.172, 0.074, 0.131, 0.074).rotation.x =
-          Math.PI / 2
-      }
-    }
-    if (detail) {
-      board(carriage, 'PZO  01', 0, 0.708, 2.278, 0, 0.507, 0.164, '#fff8e1', '#152333')
-      box(carriage, 0x344656, 0, 0.897, 2.238, 0.72, 0.042, 0.048)
-      box(carriage, 0xaa1813, 0, 1.488, 1.215, 0.39, 0.038, 0.04)
-      piece(carriage, oval, 0x1c2833, 0, 0.631, -2.286, 0.457, 0.144, 0.045)
-    }
-    return root
-  }
-
+  const tires = new T.CylinderGeometry(1, 1, 1, 10)
+  const garage = { T, profile, piece, box, tires, smallOval }
   const avatar = person(),
-    auto = vehicle(0xffa018, true)
+    auto = group(scene)
+  const sedan = buildVehicle(garage, 0, 0x963729, true)
+  auto.add(sedan)
+  shade(auto, 1.23, 2.71)
+  const plateMat = new T.MeshBasicMaterial({ map: plateTexture(texture) })
+  for (const end of [-1, 1]) {
+    const plate = new T.Mesh(new T.PlaneGeometry(0.53, 0.232), plateMat)
+    plate.position.set(0, end > 0 ? 0.69 : 0.51, end * (bodyTypes[0].length / 2 + 0.052))
+    if (end < 0) plate.rotation.y = Math.PI
+    auto.add(plate)
+  }
   const surfaces = streetMaterials(T, texture)
   const tarmac = surfaceImage(T, 'asphalt')
   tarmac.wrapS = tarmac.wrapT = T.RepeatWrapping
@@ -475,128 +387,33 @@ function createWorld() {
         geo.setAttribute(k, new T.Float32BufferAttribute(v, l))
       geo.computeVertexNormals()
       let mesh = new T.Mesh(geo, material)
-      mesh.castShadow = material !== paintMat && material !== surfaces.foliage
+      mesh.castShadow = material === solid || material === walls
       par.add(mesh)
     }
     return { tri, quad, pole, finish }
   }
 
-  // Two shared meshes cover the entire parking layer. Keep the shadow
-  // in the ground texture to avoid a separate alpha pass per vehicle.
-  const parkedModel = new T.Group()
-  profile(
-    parkedModel,
-    0xffffff,
-    [
-      [0.26, 0.86, 2.06],
-      [0.46, 0.97, 2.23],
-      [0.83, 0.96, 2.2],
-      [1, 0.9, 1.91],
-    ],
-    12,
-    0.32
-  )
-  profile(
-    parkedModel,
-    0x354858,
-    [
-      [0.97, 0.91, 1.57],
-      [1.48, 0.74, 1, 0.15],
-    ],
-    12,
-    0.33
-  )
-  profile(
-    parkedModel,
-    0xffffff,
-    [
-      [1.45, 0.76, 1.03, 0.15],
-      [1.56, 0.65, 0.89, 0.16],
-    ],
-    12,
-    0.35
-  )
-  const tires = new T.CylinderGeometry(1, 1, 1, 12)
-  profile(
-    parkedModel,
-    0x222b33,
-    [
-      [0.19, 0.85, 2.13],
-      [0.36, 0.96, 2.25],
-      [0.41, 0.968, 2.25],
-    ],
-    16,
-    0.32
-  )
-  profile(
-    parkedModel,
-    0xaeccdb,
-    [
-      [0.97, 0.925, 1.61],
-      [1.018, 0.922, 1.6],
-    ],
-    16,
-    0.33
-  )
-  box(parkedModel, 0x1b272e, 0, 0.68, -2.216, 0.94, 0.25, 0.04)
-  box(parkedModel, 0x343b43, 0, 0.64, 2.228, 0.61, 0.24, 0.036)
-  for (const end of [-1, 1]) {
-    box(parkedModel, 0xe6e4d3, 0, 0.64, end * 2.25, 0.48, 0.153, 0.023)
-    box(parkedModel, 0xe7b019, 0, 0.705, end * 2.265, 0.46, 0.03, 0.01)
-    box(parkedModel, 0x4d5960, 0, 0.635, end * 2.265, 0.29, 0.042, 0.01)
+  // Sky variation on glazed panels without another render target.
+  const reflectedTowers = surfaceImage(T, 'towers')
+  solid.onBeforeCompile = (shader) => {
+    shader.uniforms.reflection = { value: reflectedTowers }
+    shader.fragmentShader = 'uniform sampler2D reflection;\n' + shader.fragmentShader
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      `
+      if(diffuseColor.b>diffuseColor.r*1.68 && diffuseColor.b>.055 && diffuseColor.b>diffuseColor.g*1.18){
+        vec3 skyDir=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
+        float horizon=smoothstep(-.15,.21,skyDir.y);
+        float haze=.05*smoothstep(.3,.9,sin(skyDir.x*18.+skyDir.y*9.)+.3*cos(skyDir.z*11.));
+        vec2 streetUV=vec2(abs(fract((skyDir.x-skyDir.z)*1.23)*2.-1.),clamp(.5+skyDir.y*.99,.19,.88));
+        vec3 street=texture2D(reflection,streetUV).rgb;
+        outgoingLight=outgoingLight*.56+vec3(.036,.092,.139)*horizon+vec3(haze*.5)+street*vec3(.14,.18,.21);
+      }
+      #include <opaque_fragment>
+    `
+    )
   }
-  for (const side of [-1, 1]) {
-    for (const end of [-1, 1]) {
-      piece(parkedModel, tires, 0x252729, side * 0.9, 0.34, end * 1.38, 0.34, 0.22, 0.34).rotation.z =
-        Math.PI / 2
-      piece(
-        parkedModel,
-        tires,
-        0xbcc2bf,
-        side * 1.02,
-        0.34,
-        end * 1.38,
-        0.19,
-        0.022,
-        0.19
-      ).rotation.z = Math.PI / 2
-    }
-    box(parkedModel, 0x283640, side * 0.844, 1.204, 0.12, 0.055, 0.48, 0.109).rotation.z =
-      side * 0.351
-    for (const end of [-1, 1]) {
-      const pillar = box(
-        parkedModel,
-        0xffffff,
-        side * 0.774,
-        1.247,
-        end * 1.077 + 0.123,
-        0.094,
-        0.648,
-        0.13
-      )
-      pillar.rotation.x = -end * 0.75
-      pillar.rotation.z = side * 0.28
-      box(parkedModel, 0xd6d7cd, side * 0.969, 0.892, end * 0.566 + 0.48, 0.047, 0.046, 0.18)
-      box(parkedModel, 0x3e454d, side * 0.966, 0.507, end * 0.39, 0.022, 0.051, 1.03)
-      piece(
-        parkedModel,
-        tires,
-        0x404247,
-        side * 1.033,
-        0.34,
-        end * 1.38,
-        0.144,
-        0.018,
-        0.144
-      ).rotation.z = Math.PI / 2
-      for (let i = 0; i < 3; i++)
-        box(parkedModel, 0xbcbdbf, side * 1.049, 0.34, end * 1.38, 0.014, 0.033, 0.308).rotation.x =
-          (i * Math.PI) / 3
-    }
-    piece(parkedModel, smallOval, 0x21313a, side * 1.016, 1.06, -0.918, 0.166, 0.076, 0.104)
-    box(parkedModel, 0xf03d29, side * 0.57, 0.72, 2.17, 0.48, 0.16, 0.095)
-    box(parkedModel, 0xf4f5fb, side * 0.57, 0.72, -2.17, 0.48, 0.16, 0.095)
-  }
+  const fleet = bodyTypes.map((_, type) => buildVehicle(garage, type))
   // Analytic skyline reflections need no secondary cameras or cube maps.
   const paintFinish = new T.MeshPhongMaterial({
     vertexColors: true,
@@ -607,14 +424,23 @@ function createWorld() {
     shader.vertexShader = shader.vertexShader.replace(
       '#include <color_vertex>',
       `#include <color_vertex>
-      if(color.g<.96)vColor.xyz=color.xyz;
+      if(min(color.r,min(color.g,color.b))<.996)vColor.xyz=color.xyz;
     `
     )
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <opaque_fragment>',
       `
       float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);
-      outgoingLight+=vec3(.14,.22,.3)*rim;
+      vec3 r=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
+      vec3 env=mix(vec3(.035,.055,.062),vec3(.54,.71,.82),smoothstep(.05,.21,r.y));
+      float glass=step(vColor.r*1.68,vColor.b)*step(vColor.g*1.28,vColor.b);
+      outgoingLight+=env*.24*rim;
+      // Interpolated roof normals otherwise cast a triangular highlight
+      // over the rear windscreen. Use its plane for the reflected skyline.
+      vec3 face=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));
+      vec3 refl=inverseTransformDirection(reflect(-normalize(vViewPosition),face),viewMatrix);
+      vec3 pane=mix(vec3(.015,.027,.037),vec3(.043,.084,.121),smoothstep(-.23,1.,refl.y));
+      outgoingLight=mix(outgoingLight,pane,glass*step(vColor.r,.024));
       #include <opaque_fragment>`
     )
   }
@@ -682,13 +508,15 @@ function createWorld() {
       plant(leaves, x, z, 7.5 + rand() * 5, false, rand() * 3)
     }
     const bays = parkedCars(data[2], x0, z0, tile)
+    const nearMall = x0 >= -960 && x0 < 480 && z0 >= -480 && z0 < 640
     let tx = texture(768, 768, (c) => {
       let s = 768 / tile
-      c.fillStyle = '#88aa49'
+      c.fillStyle = '#819446'
       c.fillRect(0, 0, 768, 768)
       c.scale(s, s)
       c.translate(-x0, -z0)
       paint(c, data, s, true)
+      if (nearMall) paintAvenues(c, data[0], x0, z0)
       paintParking(c, bays)
       c.fillStyle = '#ffffff13'
       for (let k = 1; k < 2600; k++)
@@ -711,7 +539,7 @@ function createWorld() {
           continue
         if (data[2].some(([k, p]) => k === 3 && inside(x, z, p))) continue
         let close = rd.d < rd.w / 2 + 7
-        if (!close && rand() < 0.61) continue
+        if (!close && rand() < (nearMall ? 0.77 : 0.61)) continue
         if (Object.values(approaches).some(([u, v]) => hyp(x - u, z - v) < 11)) continue
         if (
           (x > 3505 && x < 3616 && Math.abs(z + 1841) < 22) ||
@@ -807,7 +635,7 @@ function createWorld() {
     root.add(ground)
     addStreetDetails(d, lanes, x0, z0, data[0])
     // Lane stripes are geometry, so they stay sharp up close without larger ground textures.
-    for (let [, width, , p] of data[0]) {
+    for (let [, width, , p, oneWay] of data[0]) {
       if (width < 7) continue
       let offset = 0
       for (let a = 2; a < p.length; a += 2) {
@@ -863,6 +691,16 @@ function createWorld() {
           if (l >= h) continue
           let [u, , v] = vertex((l + h) * 0.5, 0)
           if (u < 0 || v < 0 || u >= tile || v >= tile) continue
+          if (oneWay && width >= 13)
+            for (const e of [-width / 4, width / 4]) {
+              lanes.quad(
+                vertex(l, e - 0.061),
+                vertex(h, e - 0.061),
+                vertex(h, e + 0.061),
+                vertex(l, e + 0.061),
+                0xdfdece
+              )
+            }
           lanes.quad(
             vertex(l, -0.084),
             vertex(h, -0.084),
@@ -874,6 +712,7 @@ function createWorld() {
         offset = (offset + L) % 7
       }
     }
+    streetDirectories(d, signs, x0, z0)
     d.finish()
     w.finish()
     lanes.finish()
@@ -911,6 +750,16 @@ function createWorld() {
     }
     for (let [k, v] of cache) {
       let t = v.root.position
+      // Use each mesh's actual bounds, since a mall can overhang its owning
+      // tile by more than 100 metres. Cull only beyond the opaque fog.
+      for (const child of v.root.children) {
+        const geometry = child.geometry
+        if (!geometry.boundingSphere) geometry.computeBoundingSphere()
+        const { center, radius } = geometry.boundingSphere
+        const dx = t.x + child.position.x + center.x - p.x,
+          dz = t.z + child.position.z + center.z - p.z
+        child.visible = dx * dx + dz * dz < (scene.fog.far + radius + 11) ** 2
+      }
       if (hyp(t.x + 80 - p.x, t.z + 80 - p.z) > 490) {
         v.dispose()
         cache.delete(k)
@@ -1068,12 +917,13 @@ function createWorld() {
     merged.castShadow = true
     parent.add(merged)
   }
-  ;[parkedModel, distantCar, march, auto, avatar, plaza, flag, feria, gardens].forEach(mergeRigid)
+  ;[...fleet, distantCar, march, auto, avatar, plaza, flag, feria, gardens].forEach(mergeRigid)
+  sedan.children[0].material = paintFinish
   drawSimPortrait(T, renderer, avatar)
   function pool(model, capacity) {
     const mesh = new T.InstancedMesh(
       model.children[0].geometry,
-      model === parkedModel ? paintFinish : smooth,
+      fleet.includes(model) ? paintFinish : smooth,
       capacity
     )
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
@@ -1083,7 +933,7 @@ function createWorld() {
     scene.add(mesh)
     return mesh
   }
-  const nearCars = pool(parkedModel, 64),
+  const nearCars = fleet.map((model) => pool(model, 64)),
     farCars = pool(distantCar, 512)
   const frustum = new T.Frustum(),
     transform = new T.Matrix4(),
@@ -1112,17 +962,21 @@ function createWorld() {
         probe.center.set(bay.x, 0.8, bay.z)
         if (frustum.intersectsSphere(probe)) visible.push({ bay, d })
       }
-    nearCars.count = farCars.count = 0
+    for (const m of nearCars) m.count = 0
+    farCars.count = 0
+    let detailed = 0
     visible.sort((a, b) => a.d - b.d)
     for (const { bay, d } of visible) {
-      const mesh = d < 60 ** 2 && nearCars.count < nearCars.instanceMatrix.count ? nearCars : farCars
+      const style = fleetType(Math.round(bay.x * 13 + bay.z * 31))
+      const mesh = d < 54 ** 2 && detailed < 64 ? nearCars[style] : farCars
+      if (mesh !== farCars) detailed++
       if (mesh.count === mesh.instanceMatrix.count) break
       transform.makeRotationY(-bay.angle).setPosition(bay.x, 0, bay.z)
       mesh.setMatrixAt(mesh.count, transform)
       mesh.setColorAt(mesh.count, tint.set(bay.color))
       mesh.count++
     }
-    for (const mesh of [nearCars, farCars]) {
+    for (const mesh of [...nearCars, farCars]) {
       mesh.visible = mesh.count > 0
       if (mesh.visible) {
         mesh.instanceMatrix.needsUpdate = true
@@ -1134,7 +988,7 @@ function createWorld() {
     T,
     scene,
     pool,
-    parkedModel,
+    fleet,
     distantCar,
     mergeRigid,
     profile,
@@ -1162,7 +1016,7 @@ function createWorld() {
   function draw(dt, ms) {
     let p = target(),
       a = p.a + viewYaw,
-      rad = driving ? 8.45 : 5.12
+      rad = driving ? 7.43 : 5.12
     stream(p)
     citizens(p, a)
     let cx = Math.round(p.x),
@@ -1170,7 +1024,7 @@ function createWorld() {
     sun.target.position.set(cx, 0, cz)
     sun.position.set(cx - 37, 67, cz + 31)
     shadowPlane.position.set(cx, 0.017, cz)
-    if (fps < 33 && sun.castShadow && ms > 4000) {
+    if (fps < 27 && sun.castShadow && ms > 4000) {
       sun.castShadow = false
       shadowPlane.visible = false
     }
@@ -1190,24 +1044,33 @@ function createWorld() {
         break
       }
     }
-    cam.position.set(p.x - sx * rad, driving ? 3.48 : 2.38, p.z - sz * rad)
+    cam.position.set(p.x - sx * rad, driving ? 2.87 : 2.38, p.z - sz * rad)
     cam.lookAt(
       p.x + sx * 3.5,
       (driving ? 0.98 : 1.34) + Math.tan(viewPitch) * (rad + 3.5),
       p.z + sz * 3.5
     )
+    if (driving && hoodView) {
+      cam.position.set(p.x + sin(p.a) * 1.04, 1.42, p.z - cos(p.a) * 1.04)
+      cam.lookAt(
+        cam.position.x + sx,
+        cam.position.y + Math.tan(viewPitch - 0.05),
+        cam.position.z + sz
+      )
+    }
     if (!driving && eyeLevel) {
       const bob = moving ? 0.026 * sin(walkTime * 3.7) : 0
       cam.position.set(p.x, 1.69 + bob, p.z)
       cam.lookAt(p.x + sx, cam.position.y + Math.tan(viewPitch + 0.035), p.z + sz)
     }
+    auto.visible = !(driving && hoodView && Math.abs(viewYaw) > 0.95)
     updateParking(a)
     sky.position.copy(cam.position)
     base.position.set(p.x, -0.18, p.z)
     if (ms > stamp + 4000) {
       stamp = ms
       let before = quality
-      if (fps < 36) quality = Math.max(0.62, quality - 0.12)
+      if (fps < 28) quality = Math.max(0.62, quality - 0.12)
       else if (fps > 56) quality = Math.min(1, quality + 0.06)
       if (before !== quality) resize()
     }

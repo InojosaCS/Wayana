@@ -58,11 +58,14 @@ function sampleFlow(way, time, pedestrian, sign, visit) {
   const step = pedestrian ? (walk ? 10 : 15) : way.direction ? 22 : w >= 9 ? 32 : 42
   const speed = pedestrian ? 1.18 + (seed % 4) * 0.09 : 6.8 + (seed % 5) * 0.72
   const phase = sign * speed * time + (seed % step) + (sign === 1 ? step * 0.42 : 0) - chainage
-  const offset = sign * (pedestrian ? (walk ? 0.49 : w * 0.5 + 1.44) : way.direction ? 0 : w * 0.23)
+  const verge = walk ? 0.49 : w * 0.5 + 1.44
   for (let k = Math.ceil((lo - phase) / step); k * step + phase < hi; k++) {
     const t = k * step + phase,
       id = Math.abs(seed + k * 17 + (sign < 0 ? 11 : 0))
     const bus = !pedestrian && w >= 9 && id % 7 === 0
+    const lane = way.direction && !bus && id % 2 ? -1 : 1
+    const laneDistance = way.direction && w >= 13 ? (id % 3 === 0 ? 0.375 : 0.125) : 0.23
+    const offset = sign * (pedestrian ? verge : w * laneDistance * lane)
     visit(x + dx * t - dz * offset, z + dz * t + dx * offset, -atan2(dx * sign, -dz * sign), id, bus)
   }
 }
@@ -71,7 +74,7 @@ function createAvenues({
   T,
   scene,
   pool,
-  parkedModel,
+  fleet,
   distantCar,
   mergeRigid,
   profile,
@@ -126,6 +129,25 @@ function createAvenues({
     }
   }
   for (let i = 0; i < 4; i++) box(bus, 0x32404b, 0, 0.86 + i * 0.12, -4.864, 1.23, 0.055, 0.03)
+  for (const s of [-1, 1]) {
+    box(bus, trim, 0, 0.69, s * 4.86, 2.14, 0.133, 0.051)
+    box(bus, 0xffbc3e, 0, 1.38, s * 4.85, 2.24, 0.11, 0.04)
+    for (const j of [-1, 1]) {
+      box(bus, 0x4d3131, j * 0.95, 1.05, s * 4.837, 0.21, 0.68, 0.1)
+      for (const k of [0, 1, 2])
+        box(
+          bus,
+          s < 0 ? 0xf2eebe : k === 1 ? 0xffb92e : 0xf03422,
+          j * 0.95,
+          0.84 + 0.208 * k,
+          s * 4.91,
+          0.157,
+          0.155,
+          0.073
+        )
+    }
+  }
+  addTrafficPlates(bus, box, 4.908, 0.92)
   mergeRigid(bus)
   function pedestrian(detail) {
     const shape = detail ? smallOval : new T.SphereGeometry(1, 5, 3)
@@ -168,7 +190,7 @@ function createAvenues({
     mergeRigid(walker)
     return walker
   }
-  const cars = pool(parkedModel, 48),
+  const cars = fleet.map((model) => pool(model, 48)),
     buses = pool(bus, 6),
     distantCars = pool(distantCar, 48),
     people = pool(pedestrian(true), 64),
@@ -222,7 +244,7 @@ function createAvenues({
   let ways = [],
     lastX = Infinity,
     lastZ = Infinity
-  const groups = [cars, distantCars, buses, people, distantPeople, shadows]
+  const groups = [...cars, distantCars, buses, people, distantPeople, shadows]
   return (p, yaw, aspect, time) => {
     if (hyp(p.x - lastX, p.z - lastZ) > 36) {
       ways = localWays(p, near(p.x, p.z, 208)[0])
@@ -233,15 +255,12 @@ function createAvenues({
     const sx = sin(yaw),
       sz = -cos(yaw)
     for (const mesh of groups) mesh.count = 0
-    let walking = false
+    let walking = false,
+      carCount = 0
     function place(x, z, a, id, bus) {
       // The two levels of detail share the same shadow and population budget.
       if (
-        walking
-          ? people.count + distantPeople.count >= 64
-          : bus
-            ? buses.count >= 6
-            : cars.count + distantCars.count >= 48
+        walking ? people.count + distantPeople.count >= 64 : bus ? buses.count >= 6 : carCount >= 48
       )
         return
       const dx = x - p.x,
@@ -258,8 +277,9 @@ function createAvenues({
         : bus
           ? buses
           : range < 65 ** 2
-            ? cars
+            ? cars[fleetType(id)]
             : distantCars
+      if (!walking && !bus) carCount++
       const scale = walking ? 0.93 + (id % 15) * 0.01 : 1
       matrix
         .makeRotationY(a)

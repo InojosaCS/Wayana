@@ -6,6 +6,14 @@ const spanish = new Map()
 function pair(a, b) {
   spanish.set(a, b)
 }
+pair('Drive Alta Vista', 'Recorrer Alta Vista')
+pair('Carrera Guri · V — Camera', 'Carrera Guri · V — Cámara')
+pair(
+  'When driving, press V to cycle through chase, hood and overhead views.',
+  'Al conducir, pulsa V para alternar entre la vista trasera, la del capó y la aérea.'
+)
+pair('Decision needed', 'Decisión pendiente')
+pair('Decide', 'Decidir')
 const votesES =
   `Apagón en Unare|Alcalde, se quemó otro transformador. En la panadería ya está creciendo la masa y las bombas de agua están paradas. ¿Cómo recuperamos la luz?|Reconstruir la subestación|Los hornos vuelven a calentar. Un circuito aparte mantiene las bombas encendidas.|Alquilar plantas eléctricas|Vuelve la luz, pero el contrato de combustible vence el próximo trimestre.|Rotar los cortes|Con un horario, los comercios pueden organizarse. Varios cierran temprano.
 Se rompió una tubería en Alta Vista|La avenida está inundada. Podemos abrir toda la cuadra o usar la vieja conexión mientras trabajamos.|Cambiar la tubería completa|Llega agua limpia al ambulatorio. Los autobuses se desvían para evitar la zanja.|Reparar la rotura|Se seca la avenida. En los pisos altos aún falta presión.|Pedir cisternas prestadas|Los vecinos hacen cola con tobos y las cisternas bloquean la parada.
@@ -367,6 +375,8 @@ for (let id of ['radar', 'touch', 'atlas', 'views']) {
 }
 function applyLanguage() {
   document.documentElement.lang = lang
+  $('mapLang').textContent = lang === 'es' ? 'EN' : 'ES'
+  $('mapLang').title = $('mapLang').ariaLabel = lang === 'es' ? 'English' : 'Español'
   $('lang').textContent = lang === 'es' ? 'EN  ·  English' : 'ES  ·  Español'
   for (let [node, label] of fixedLabels) node.nodeValue = tr(label)
   $('hud').querySelector('.gear').ariaLabel = tr('Settings')

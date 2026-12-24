@@ -3,7 +3,11 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no" />
-    <title>Puerto Ordaz • Alcalde</title>
+    <title>Puerto Ordaz · Alcalde</title>
+    <meta
+      name="description"
+      content="Explore Alta Vista on foot or behind the wheel. Govern Puerto Ordaz for four years and face the vote. Juega en español o en inglés."
+    />
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
@@ -73,11 +77,14 @@
         <button onclick="flyTo(6)">El Ítalo</button>
         <button onclick="flyTo(7)">Caroní</button>
         <button id="directory" onclick="browseCity()">100 places</button>
+        <button id="driveAlta" onclick="driveAltaVista()">Drive Alta Vista</button>
+        <button id="mapLang" onclick="changeLanguage()"></button>
       </nav>
       <button id="simPin">
         <span class="simRing"><canvas width="144" height="144" id="simFace"></canvas></span>
         <b id="simTag">You</b>
       </button>
+      <button id="mapStats" onclick="stats()"></button>
       <div id="mapPins"></div>
       <div id="moveHint">
         <button id="nextVote" onclick="story()"></button>
@@ -156,11 +163,13 @@
     <script src="materials.js"></script>
     <script src="landmark-models.js"></script>
     <script src="elevations.js"></script>
+    <script src="alta-vista.js"></script>
     <script src="architecture.js"></script>
     <script src="parking.js"></script>
     <script src="aerial.js"></script>
     <script src="atlas.js"></script>
     <script src="cartography.js"></script>
+    <script src="fleet.js"></script>
     <script src="avenues.js"></script>
     <script src="city.js"></script>
     <script src="mobility.js"></script>

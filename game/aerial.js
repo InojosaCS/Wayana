@@ -1,5 +1,5 @@
 // Perspective projection shared by the camera, pointer picking and the label overlay.
-// At city scale the camera gradually approaches vertical to keep the pins legible.
+// At city scale use a shallow north-up perspective to keep the pins legible.
 const AERIAL_FOV = 34
 const VERTICAL_ZOOM = 0.075
 let azimuth = -0.34,
@@ -10,7 +10,7 @@ function inFlight() {
 }
 function flightLens() {
   const t = clamp((zoomLevel - VERTICAL_ZOOM) / 0.185, 0, 1)
-  const pitch = (inclination * t * Math.PI) / 180,
+  const pitch = ((37 + (inclination - 37) * t) * Math.PI) / 180,
     heading = azimuth * t
   const distance = innerHeight / (2 * zoomLevel * Math.tan((AERIAL_FOV * Math.PI) / 360))
   return { distance, heading, cp: cos(pitch), sp: sin(pitch), ca: cos(heading), sa: sin(heading) }
@@ -61,9 +61,10 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
   const sun = new T.DirectionalLight(0xfff4da, 3.85)
   sun.position.set(-50, 76, 60)
   scene.add(sun, new T.HemisphereLight(0xe1f5ff, 0x91b9e5, 1.94))
-  scene.background = new T.Color(0x94a994)
+  scene.background = new T.Color(0x66a9ad)
   scene.fog = new T.FogExp2(0xbcd6e1, 0.00023)
-  for (const object of models) scene.add(object.clone())
+  const landmarks3D = models.map((object) => object.clone())
+  scene.add(...landmarks3D)
   const terrain = $('terrain')
   // A repeating, deterministic ground pattern prevents the optical image from
   // turning into featureless pixels under a neighbourhood-level camera.
@@ -98,6 +99,15 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
       gl_Position=projectionMatrix*mvPosition;
     `
     )
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <map_fragment>',
+      `
+        #include <map_fragment>
+        float cap=fract(vMapUv.y*2.);
+        float edge=fract(vMapUv.x*3.);
+        diffuseColor.rgb*=mix(vec3(.42,.63,.71),vec3(1.21,1.23,.94),smoothstep(.08,.94,cap+.24*(.5-edge)));
+      `
+    )
   }
   // Vary reflected sky over adjoining panes. This runs only on the
   // blue-glass sections in the existing opaque tile pass.
@@ -120,9 +130,10 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
           float h=p.y*.29;
           float sparkle=fract(19.71*fract(floor(2.*u)*.067+floor(h)*.554));
           float cloud=smoothstep(.54,1.07,sin(u*.43+h*.62)+.23*cos(u*.77-h));
-          outgoingLight*=.61+sparkle*.37+.013*p.y;
-          outgoingLight+=vec3(.14,.26,.31)*cloud*smoothstep(3.,32.,p.y);
+          outgoingLight*=.55+sparkle*.41+.011*p.y;
+          outgoingLight+=vec3(.21,.36,.41)*cloud*smoothstep(3.,32.,p.y);
         }
+        outgoingLight*=.76+.28*smoothstep(0.,14.,blockPosition.y);
         #include <opaque_fragment>
       `
       )
@@ -148,13 +159,81 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
       vec2 area=riverXY*.00074;
       float depth=.42+.13*sin(2.85*area.y+.75*sin(area.x*3.7))+.12*sin(area.x*2.33-area.y*1.27+sin(area.y*3.5)*2.);
       depth+=.14*sin(area.x*1.7+sin(area.y*.94)*3.9);
-      vec3 flow=mix(vec3(.001,.082,.155),vec3(.001,.374,.44),depth);
+      vec3 flow=mix(vec3(.001,.108,.172),vec3(.001,.454,.48),depth);
       vec2 line=floor(riverXY*vec2(.062,.34));
       float sparkle=fract(sin(dot(line,vec2(15.2452,7.793)))*2763.91);
       flow+=.009*floor(sparkle*4.)+smoothstep(.988,1.,sparkle)*.29;
       diffuseColor.rgb=mix(base,flow,riverMask*.86);
     }
   `
+  // At city scale the normal building tiles would exceed the memory
+  // budget. Use one skyline and one canopy batch, anchored to the same
+  // footprints. Only these silhouettes are exaggerated for readability.
+  let skyline
+  function cityScale() {
+    const root = new T.Group()
+    const buildings = batch(root, porcelain),
+      trees = batch(root, canopy)
+    for (const block of city.blocks) {
+      const [h, , ring] = block
+      if (h < 15 || signatureBuilding(block)) continue
+      const [l, t, r, b] = block.b,
+        x = (l + r) * 0.5,
+        z = (t + b) * 0.5
+      const height = h * 5.7
+      const angle = atan2(ring[3] - ring[1], ring[2] - ring[0])
+      const width = Math.max(40, Math.min(110, (r - l) * 1.75))
+      const depth = width * 0.71
+      const seed = Math.abs(Math.floor(7 * x + 13 * z))
+      const tone = seed % 5 === 2 ? 0x166798 : seed % 3 ? 0xeed9b8 : 0xefb48d
+      prism(buildings, x, z, width, depth, 0, height, tone, 0xfff0ce, angle)
+      prism(
+        buildings,
+        x,
+        z,
+        width * 0.69,
+        depth * 0.7,
+        height,
+        height + 14,
+        0xbdafa2,
+        0xfff7da,
+        angle
+      )
+      for (let y = 18; y < height - 10; y += 25) {
+        const point = (u, v) => [
+          x + cos(angle) * u - sin(angle) * (depth * 0.5 + 1),
+          v,
+          z + sin(angle) * u + cos(angle) * (depth * 0.5 + 1),
+        ]
+        const w = width * 0.39
+        buildings.quad(point(-w, y), point(w, y), point(w, y + 11), point(-w, y + 11), 0x334756)
+      }
+    }
+    // A grove represents several smaller trees at this scale.
+    for (let i = 0; i < city.blocks.length; i += 3) {
+      const [x, z] = city.blocks[i][2]
+      const h = 42 + (i % 47),
+        a = [x, -h, z],
+        b = [x, h, z]
+      const species = i % 37 === 1 ? 4 : i % 2 ? 1 : 0
+      uvQuad(
+        trees,
+        a,
+        a,
+        b,
+        b,
+        0xffffff,
+        (species % 3) / 3 + 0.003,
+        species === 4 ? 0.004 : 0.504,
+        0.327,
+        0.492
+      )
+    }
+    buildings.finish()
+    trees.finish()
+    scene.add(root)
+    return root
+  }
   function makeOverview() {
     const map = texture(3200, 3200, (c) => {
       c.fillStyle = '#516334'
@@ -176,10 +255,10 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
         c.fill()
       }
       // Keep built-up areas visible beyond the close-detail tile budget.
-      c.lineWidth = 6.6
+      c.lineWidth = 8.5
       for (const [h, commercial, ring] of city.blocks) {
         const shade = Math.abs(Math.trunc(ring[0] + ring[1])) % 3
-        c.fillStyle = h <= 7 && !commercial ? ['#cf4521', '#ec7338', '#f6a666'][shade] : '#ffebca'
+        c.fillStyle = h <= 7 && !commercial ? ['#ed6134', '#ff8554', '#f6ad63'][shade] : '#ffebca'
         c.strokeStyle = c.fillStyle
         c.beginPath()
         path(c, ring)
@@ -218,7 +297,7 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
         ${waterLight}
         if(base.g>base.r && base.g>base.b){
           float forest=smoothstep(.002,.07,base.g-base.r);
-          diffuseColor.rgb*=mix(vec3(1.),vec3(.64,1.24,.86),forest);
+          diffuseColor.rgb*=mix(vec3(1.),vec3(.73,1.47,.69),forest);
         }`
       )
     }
@@ -240,7 +319,7 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
       c.scale(640 / size, 640 / size)
       c.translate(-ox, -oz)
       c.drawImage(terrain, -13000, -11000, 24000, 20000)
-      c.fillStyle = '#a8c947ed'
+      c.fillStyle = '#a4ca3bd5'
       c.fillRect(ox, oz, size, size)
       for (const [k, p] of data[2].sort(
         (a, b) => (b[0] === 3 ? -1 : b[0]) - (a[0] === 3 ? -1 : a[0])
@@ -285,7 +364,7 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
       c.fillStyle = c.createPattern(grain, 'repeat')
       c.fillRect(ox, oz, size, size)
       // Draw roof silhouettes and walls into the ground texture once for long shadows.
-      c.fillStyle = '#082443a5'
+      c.fillStyle = '#08244394'
       for (const block of data[1]) {
         const [h, , p] = block
         const rise = signatureBuilding(block) ? (p[0] < 0 ? 60 : 20) : aerialHeight(h)
@@ -354,7 +433,7 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
             dx = p[k] - ax,
             dz = p[k + 1] - az,
             len = hyp(dx, dz)
-          for (; next < len; next += 19) {
+          for (; next < len; next += 15.6) {
             for (const offset of [-w * 0.5 - 2.65, w * 0.5 + 2.65]) {
               const x = ax + (dx * next - dz * offset) / len,
                 z = az + (dz * next + dx * offset) / len
@@ -367,7 +446,7 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
                 outdoorField(x, z)
               )
                 continue
-              tree(x, z, 11 + random() * 2.3, 2)
+              tree(x, z, 12 + random() * 3.5, 2)
             }
           }
           next -= len
@@ -384,8 +463,8 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
         if (!green && rd.d > rd.w / 2 + 8 && random() < 0.26) continue
         if (areas.some(([k, p]) => (k === 2 || k === 3) && inside(x, z, p))) continue
         const v = random()
-        const kind = v < 0.013 ? 4 : v < 0.024 ? 5 : v < 0.25 ? 1 : v < 0.49 ? 3 : 0
-        tree(x, z, 8.5 + random() * (green ? 15 : 11), kind)
+        const kind = v < 0.019 ? 4 : v < 0.049 ? 5 : v < 0.25 ? 1 : v < 0.49 ? 3 : 0
+        tree(x, z, 9.4 + random() * (green ? 16 : 11), kind)
       }
       // Keep the overview inexpensive. Road traffic here is a snapshot of
       // the same directional flow sampled by the street renderer.
@@ -513,6 +592,18 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
     cam.updateProjectionMatrix()
     cam.updateMatrixWorld()
     scene.fog.density = 0.088 / distance
+    const wide = zoomLevel <= 0.145
+    if (wide && !skyline) skyline = cityScale()
+    if (skyline) {
+      skyline.visible = wide
+      skyline.scale.y = clamp((0.155 - zoomLevel) / 0.095, 0.12, 1)
+    }
+    for (const object of landmarks3D) {
+      const stadium = object.position.x > 3500
+      const extra = wide ? clamp((0.145 - zoomLevel) * 10, 0, 1) : 0
+      const size = 1 + extra * (stadium ? 1.8 : 0.58)
+      object.scale.set(size, 1 + extra * 4.8, size)
+    }
     const pending = refreshTiles()
     for (const tile of cache.values()) {
       const { x, z } = tile.group.position
@@ -566,6 +657,7 @@ function aerialOverlay() {
     'mapActions',
     'flybar',
     'servicesMap',
+    'mapStats',
     'mapDetail',
     'moveHint',
     'issueDesk',
@@ -656,7 +748,7 @@ function aerialOverlay() {
       }
     if (zoomLevel > 1.9) for (const p of sortedPlaces) if (p[3] !== 'building') label(p)
   } else {
-    label(['Puerto Ordaz', -840, -1900, 'district'], true)
+    if (!issueView) label(['Puerto Ordaz', -840, -1900, 'district'], true)
     label(['Río Orinoco', -4600, -5310, 'district'])
     label(['Río Caroní', 5350, 220, 'district'])
   }

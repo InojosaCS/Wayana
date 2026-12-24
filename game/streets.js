@@ -132,6 +132,7 @@ function blocked(x, z, r = 0) {
 const player = { x: -65, z: -24, a: 1.23 },
   car = { x: -61, z: -27.95, a: 1.23 },
   keys = {}
+let hoodView = false
 let eyeLevel = false,
   viewPitch = 0
 let driving = false,
@@ -174,6 +175,7 @@ function stop() {
   for (let k in keys) delete keys[k]
 }
 function drive() {
+  hoodView = false
   if (driving) {
     for (let a of [car.a - 1.57, car.a + 1.57, car.a + 3.14, car.a]) {
       let x = car.x + sin(a) * 2.6,
@@ -300,7 +302,10 @@ function paint(c, items, s, real = false) {
     path(c, p)
     c.fill()
   }
-  if (real) pave(c)
+  if (real) {
+    pave(c)
+    commercialPaving(c, blocks)
+  }
   c.fillStyle = real ? '#218aa0' : '#8ecdfb'
   for (let w of water) {
     c.beginPath()

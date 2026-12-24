@@ -124,7 +124,7 @@ function centerMap() {
   $('mapDetail').hidden = true
   centerX = target().x
   centerZ = target().z
-  zoomLevel = inFlight() ? clamp(innerWidth / 680, 1.25, 2.15) : driving ? 0.87 : 1.38
+  zoomLevel = inFlight() ? clamp(innerWidth / 890, 1.05, 1.68) : driving ? 0.87 : 1.38
   refreshMap()
 }
 function toggleBuildings() {
@@ -201,6 +201,24 @@ function clearPoint() {
   destination = -3
   $('mapDetail').hidden = true
   refreshMap()
+}
+function driveAltaVista() {
+  clearPoint()
+  stop()
+  const route = city.roads.find(([name, , , p]) => name === 'Carrera Guri' && p[1] > 360 && p[3] < 0)
+  const [x, z, u, v] = route[3]
+  const a = atan2(u - x, z - v)
+  Object.assign(car, {
+    x: x + ((351 - z) * (u - x)) / (v - z) + 1.68 * cos(a),
+    z: 351 + 1.68 * sin(a),
+    a,
+  })
+  viewYaw = 0
+  viewPitch = 0.055
+  driving = true
+  hoodView = false
+  showMap(false)
+  notice('Carrera Guri · V — Camera')
 }
 function travelToPoint() {
   const [name, x, z] = waypoint()

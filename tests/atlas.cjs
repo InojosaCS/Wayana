@@ -14,6 +14,7 @@ const source = [
   'corridors',
   'landmark-models',
   'elevations',
+  'alta-vista',
   'architecture',
   'region',
   'issues',
@@ -102,6 +103,15 @@ function verify() {
 
     showMap(false)
   }
+  showMap(true)
+  driveAltaVista()
+  assert(driving && !full && !hoodView)
+  assert(!obstructed(car.x, car.z, 1))
+  assert.equal(roadAt(car.x, car.z).name, 'Carrera Guri')
+  const entry = roadAt(car.x, car.z)
+  assert(entry.d > 1 && entry.d < 2)
+  Object.assign(car, JSON.parse(start)[0])
+  driving = false
   let releases = 0
   scene3d = {
     aerial: {

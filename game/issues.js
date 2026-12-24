@@ -7,14 +7,18 @@ function hotIssue(i) {
 function updateIssues() {
   const current = g.done ? 'Your results' : g.choice >= 0 ? 'Quarterly report' : stories[g.q][2]
   const next = $('nextVote')
-  next.innerHTML =
-    icon(
-      g.done ? 'goal' : g.choice >= 0 ? 'book' : sectors[g.q === 15 ? weakest(g) : stories[g.q][0]],
-      22
-    ) +
-    '<span></span>' +
-    icon('down', 16)
-  next.querySelector('span').textContent = tr(current)
+  const decision = !g.done && g.choice < 0
+  next.innerHTML = `${portrait(stories[g.q][1])}<span><small>${tr(decision ? 'Decision needed' : dateName(g.q))}</small>${tr(current)}</span><b>${tr(decision ? 'Decide' : 'Review')}</b>`
+  $('mapStats').innerHTML = [
+    ['Budget', '$' + g.money + 'M'],
+    ['Population', g.pop.toLocaleString(lang === 'es' ? 'es-VE' : 'en-US')],
+    ['Approval', g.s[5] + '%'],
+  ]
+    .map(
+      ([name, value]) =>
+        `<span>${icon(name, 24)}<strong><small>${tr(name)}</small>${value}</strong></span>`
+    )
+    .join('')
   $('mapPins').innerHTML = sectors
     .map((s, i) => {
       const hot = hotIssue(i),
@@ -50,7 +54,7 @@ function fitIssues() {
   )
   // The issue fit uses a north-up rectangle. Keep all five pins visible on
   // large displays even when the previous landmark camera faced west.
-  if (inFlight()) zoomLevel = Math.min(zoomLevel, VERTICAL_ZOOM)
+  if (inFlight()) zoomLevel = Math.min(zoomLevel * 0.9, VERTICAL_ZOOM)
   centerX = (x1 + x0) / 2
   centerZ = (z1 + z0) / 2 + (bottom - top) / 2 / zoomLevel
 }
