@@ -391,8 +391,17 @@ function landmarkTools({ T, campus, batch, solid, districts, texture, foliage })
         // A cross current breaks up the primary foam without a second
         // animated map. The same scale works for the curtain and pool.
         float ripple=texture2D(map,vMapUv.yx * vec2(.87,2.48)).r;
-        float glint=smoothstep(.71,.88,ripple)*smoothstep(.45,.67,sampledDiffuseColor.r);
+        float glint=smoothstep(.74,.91,ripple)*smoothstep(.48,.72,sampledDiffuseColor.r)*smoothstep(.1,.5,vColor.g);
         diffuseColor.rgb=diffuseColor.rgb*(.78+.43*ripple)+vec3(.41,.38,.34)*glint;
+        // The darker pool uses a second, fine ripple scale. Only this
+        // surface receives the broken band of sunlight below the spray.
+        if(vColor.b<.32){
+          float wave=texture2D(map,vMapUv*vec2(5.2,3.7)).r;
+          float beam=1.-smoothstep(.05,.53,abs(vMapUv.x-1.71));
+          float spark=smoothstep(.65,.92,wave*.71+ripple*.29);
+          if(vColor.b<.18)spark*=.27;
+          diffuseColor.rgb+=vec3(1.,.93,.85)*(.041*beam+spark*(.11+.87*beam));
+        }
       }`
     )
   }
@@ -446,7 +455,7 @@ function landmarkTools({ T, campus, batch, solid, districts, texture, foliage })
   })
   function site(id, x, z, yaw = 0, radius = 64) {
     const g = campus(x, z)
-    g.name = landmarkLinks.get('#pzo-' + id)[0]
+    g.name = typeof id === 'string' ? id : landmarkLinks.get('#pzo-' + id)[0]
     g.rotation.y = yaw
     g.userData.siteRadius = radius
     districts.push(g)
@@ -617,6 +626,7 @@ function landmarkTools({ T, campus, batch, solid, districts, texture, foliage })
     }
     return {
       d,
+      trees,
       surface,
       stoneSurface,
       flow,
@@ -681,7 +691,7 @@ function landmarkTools({ T, campus, batch, solid, districts, texture, foliage })
         const baseline = bar ? 29 : 34
         if (glow) {
           c.shadowColor = bar ? '#cec4ff' : '#fff3cb'
-          c.shadowBlur = (bar ? 5 : 4) * rows
+          c.shadowBlur = (bar ? 8 : 4) * rows
           c.strokeStyle = bar ? '#f0eaff' : '#f9e0bb'
           c.lineWidth = bar ? 1.4 : 1.1
           c.strokeText(text, 256, baseline + 1, 488)
@@ -727,11 +737,21 @@ function buildPublicSpaces({ site }) {
   // A sheet over a lip follows a parabolic cross section. V follows the
   // arc length, so flowing foam accelerates toward the plunge pool.
   function falls(id, x, z, yaw, span, rise) {
-    const { d, stoneSurface, flow, spray, tree, scrub } = site(id, x, z, yaw, 128)
+    const { d, trees, stoneSurface, flow, spray, tree, scrub } = site(id, x, z, yaw, 128)
     const wide = id === 0
     const noise = (i) => 0.5 + 0.5 * sin(i * 37.61 + sin(i * 4.3) * 11)
     // Rounded shelves, with irregular profiles shared by the cap and skirts.
     function rock(x, z, r, h, seed) {
+      if (!wide) {
+        // Basalt shelves taper into the pool. Keep the exposed stone
+        // aligned with the shorter drop at Cachamay.
+        h *= rise / 4.19
+        r *= z > 1 ? 0.82 : 1
+        if (x < 0 && x > -10 && z > 1) {
+          r *= 0.76
+          h *= 0.84
+        }
+      }
       const point = (k, t) => {
         const a = (k * TAU) / 7 + 0.24 * seed
         const size = t * r * (0.86 + 0.28 * noise(seed + (k % 7)))
@@ -756,13 +776,14 @@ function buildPublicSpaces({ site }) {
     }
     const depth = wide ? 50 : 29
     const width = span * 0.57
+    const shelf = wide ? rise : 4.19
     uvQuad(
       flow,
       [-width, 0.102, 0],
       [width, 0.102, 0],
       [width * 0.66, 0.102, depth],
       [-width * 0.66, 0.102, depth],
-      wide ? 0x617789 : 0x455c70,
+      wide ? 0x617789 : 0x4a566e,
       0,
       0,
       3,
@@ -777,12 +798,12 @@ function buildPublicSpaces({ site }) {
       const f = j / count,
         t = k / 8,
         u = (f - 0.5) * span
-      const lip = rise * (1 + (wide ? 0.029 : 0.068) * sin(f * 32) + 0.033 * noise(j))
-      const run = rise * (wide ? 0.91 : 2.26) * (1 + 0.23 * sin(f * 24) + 0.2 * noise(j))
+      const lip = rise * (1 + (wide ? 0.029 : 0.049) * sin(f * 32) + 0.033 * noise(j))
+      const run = rise * (wide ? 0.91 : 2.65) * (1 + 0.18 * sin(f * 24) + 0.15 * noise(j))
       const start = 1.73 * sin(14 * f) + 0.92 * sin(38 * f)
       return [
         u + 0.18 * sin(2 * k + j * 0.35),
-        lip * (1 - t * t) + 0.42 * noise(k * 82 + j) - 0.18 * t,
+        lip * (1 - t * t) + (wide ? 0.42 : 0.23) * noise(k * 82 + j) - 0.18 * t,
         start + run * t,
       ]
     }
@@ -791,9 +812,9 @@ function buildPublicSpaces({ site }) {
         u = (f - 0.5) * span
       const [, , base] = section(i, 8)
       if (broken(f) || i < 3 || i > 116) {
-        rock(u, 1, 2.3, rise * (0.89 + 0.1 * noise(i)), i)
-        rock(u, 4.3, 2.7, rise * (0.64 + 0.21 * noise(i * 3)), i + 2)
-        rock(u, 7.4, 2.65, rise * (0.26 + 0.19 * noise(i * 9)), i + 3)
+        rock(u, 1, 2.3, shelf * (0.89 + 0.1 * noise(i)), i)
+        rock(u, 4.3, 2.7, shelf * (0.64 + 0.21 * noise(i * 3)), i + 2)
+        rock(u, 7.4, 2.65, shelf * (0.26 + 0.19 * noise(i * 9)), i + 3)
         if (i % 5 === 0) tree(u, 2, 5.8)
         if (!wide) {
           rock(
@@ -845,7 +866,7 @@ function buildPublicSpaces({ site }) {
             x + 0.24 * sin(j * 0.4 + k * 0.8),
             0.13 + 0.14 * (1 - t) * noise(j + k),
             (z - 1.35) * (1 - t) +
-              t * ((wide ? 21.9 : 18.3) + 1.7 * sin(j * 0.23) + 0.77 * sin(j * 1.14)),
+              t * ((wide ? 21.9 : 14.3) + 1.7 * sin(j * 0.23) + 0.77 * sin(j * 1.14)),
           ]
         }
         for (let k = 0; k < 6; k++) {
@@ -942,7 +963,7 @@ function buildPublicSpaces({ site }) {
     }
     for (let i = 0; i < 39; i++) {
       const u = span * (i / 38 - 0.5)
-      rock(u, -4, 5, rise * (0.82 + noise(i) * 0.15), i)
+      rock(u, -4, 5, shelf * (0.82 + noise(i) * 0.15), i)
       tree(u, -9 - noise(i) * 12, rise + 2 + noise(i * 4) * (wide ? 7 : 3))
       if (i % 2 === 0) tree(u, -26 - noise(i) * 9, rise + 5 + noise(i * 6) * (wide ? 7 : 4))
     }
@@ -1030,12 +1051,35 @@ function buildPublicSpaces({ site }) {
           i
         )
       for (const u of [-6, -5.6, 4, 5, 5.6]) tree(u, 29.92, 2.51 + noise(u) * 0.34)
-      tree(-10.8, 24.48, 14.8)
-      tree(-8.93, 25.7, 14.27)
+      tree(-11.3, 24.48, 13.2)
+      tree(-11.26, 23.8, 11.9)
+      // Overhanging branches on the near bank. The trunk stays outside
+      // the central cascade, with the crown leaning out over the pool.
+      for (const [u, v, h] of [
+        [-5.8, 25.1, 6.23],
+        [-3.46, 26.17, 6.66],
+      ]) {
+        uvQuad(
+          trees,
+          [u - 2, h + 0.48, v],
+          [u + 6.6, h, v + 0.7],
+          [u + 6.6, h + 4.72, v - 0.26],
+          [u - 2, h + 5, v - 1],
+          0x778865,
+          0.005,
+          0.99,
+          0.49,
+          -0.596
+        )
+      }
+      for (let j = 0; j < 19; j++) {
+        const u = (noise(j) - 0.5) * 8.7
+        scrub(u, 27.1 + noise(j * 6), 2.54 + noise(j * 4) * 0.71, 0x576b3e)
+      }
       for (let i = 0; i < 36; i++) {
         const t = i / 35,
           x = 3.15 + t * 7.12
-        rock(x, 6 + sin(t * 7) * 2, 1.28 + noise(i * 2) * 1.91, 2.01 + noise(i * 3) * 1.09, i)
+        rock(x, 6 + sin(t * 7) * 2, 1.28 + noise(i * 2) * 1.91, 1.74 + noise(i * 3) * 1.01, i)
       }
       for (let i = 0; i < 19; i++) {
         const x = -9.25 + noise(i * 0.67) * 6
@@ -1057,7 +1101,7 @@ function buildPublicSpaces({ site }) {
         rock(
           x,
           z,
-          0.96 + 0.54 * noise(i * 29),
+          0.73 + 0.47 * noise(i * 29),
           Math.max(0.44, 5 - z * 0.43) + 0.57 * noise(i * 5.89),
           i
         )
@@ -1073,7 +1117,7 @@ function buildPublicSpaces({ site }) {
     }
   }
   falls(0, 5646, -1544, 1.966, 97, 8.14)
-  falls(2, 3627, -1429, -1.96, 71, 4.19)
+  falls(2, 3627, -1429, -1.96, 71, 2.84)
   {
     const { tree, scrub, bar, d, box, label, face, surface } = site(3, 2998, 186, 2.16)
     // The disused enclosures retain an angled mesh roof and a low wall.

@@ -136,14 +136,15 @@ function drawTower(
         }
         break
       }
-      const umber = 0x776c64
-      field(umber)
+      const umber = 0x685d58
+      field(umber, 13, Math.max(1, Math.ceil(w / 3.4)), n)
       if (n === 1) {
         if (w > 5) lights(0.08, 0.92, b + h * 0.2, b + h * 0.65, Math.ceil(w / 1.08), 0.043, 0x504540)
         cap(0x6f5849)
         if (t > 48 && w > 11 && !axial) mast(10.7, 4)
       } else if (w < 6 || n > 11) {
         tiers(0.28, 0.47, 1, 0.28, 0.08, 0x383437)
+        if (street && w > 3) for (let j = 1; j < n; j += 3) condenser(w * 0.55, b + (j + 0.25) * step)
       } else {
         const bays = w >= 10 ? 2 : 1
         for (let i = 0; i < bays; i++) {
@@ -179,7 +180,14 @@ function drawTower(
         if (street)
           for (let i = 0; i < n; i++) ribbon(b + i * step, b + i * step + 0.125, 0x787c7e, 0.15)
         const bays = Math.round(w / 7.26)
-        for (let j = 0; j <= bays; j++) core(j / bays, 0.47 / w, 0xaaa79a, 0.72)
+        for (let j = 0; j <= bays; j++) {
+          core(j / bays, 0.47 / w, 0xaaa79a, 0.72)
+          if (street && j > 0 && j < bays) {
+            const u = (j * w) / bays
+            panel(u - 0.21, u + 0.21, b + 0.06, t - 0.06, 0x989488, 0.737, 9, 1)
+            panel(u + 0.17, u + 0.21, b + 0.06, t - 0.06, 0x5a5550, 0.75)
+          }
+        }
       } else if (n > 3) {
         field(0x524d49, 4, Math.ceil(w / 4.5))
         if (street) {
@@ -360,11 +368,20 @@ function drawTower(
     }
     case 100: {
       // Maxys. The taller solid stair volumes flank the recessed floors.
-      const brick = 0xaa6655
-      field(brick)
+      const brick = 0x9a5b4b
+      field(brick, 13, Math.ceil(w / 3.2), Math.max(n, 1))
       if (w > 35) {
         tiers(0.009, 0.991, Math.ceil(w / 1.6), 0.49, 0.05, shade)
         for (let x = 8; x < w; x += 13.3) pier(x, 0.54, b, t, brick, 0.15)
+        if (street && b === 0 && axial) {
+          // Recessed shop fronts under the long podium, separated by piers.
+          for (let i = 0; i + 5.72 < w; i += 5.84) {
+            panel(i + 0.26, i + 5.64, 0.12, 2.72, 0x23343a, 0.19, 8, 4)
+            panel(i + 0.26, i + 5.64, 2.72, 3.14, i % 3 < 1 ? 0x4b514d : 0x70473b, 0.25)
+            pier(i + 0.12, 0.38, 0.02, 3.17, brick, 0.36)
+          }
+          shelf(3.15, 0.31, 1.44, 0x74594f)
+        }
       } else if (n === 7) {
         const cols = Math.ceil(w / 1.07)
         tiers(0.035, 0.965, cols, 0.396, 0.085, 0x303332)
@@ -572,8 +589,17 @@ function drawTower(
     case 105: {
       // CEM. Projecting white slab edges over blue office glazing.
       if (!b) {
-        field(0xc4c1bd)
+        field(0xd3d2d0)
         tiers(0.035, 0.966, Math.ceil(w / 1.62), 0.57, 0.056, 0x34485e)
+        if (street && w > 16) {
+          for (let j = 0; j < n; j++) {
+            const y = b + step * j
+            shelf(y + 0.22, 0.24, 1.07, 0xe3dfda)
+            ribbon(y + 0.48, y + 0.71, 0x938d88, 0.81)
+            if (j === 0) grille(0.33, w - 0.33, 0.68, 2.74, 1.15, 0x9b9b94, 0.21)
+          }
+          for (let u = 0.17; u < w; u += 4.05) pier(u, 0.32, b, t, 0xf1ede7, 0.53)
+        }
         cap(ivory)
       } else if (n > 1) {
         field(0x31435b, 3, Math.ceil(w / 1.6), n)
@@ -1412,6 +1438,15 @@ function drawTower(
             panel(0.25, w - 0.25, b + j * step + 0.74, b + j * step + 2.27, 0x817b79, 0.14, 4)
           }
         balcony(0xae8b78, 0.39)
+        if (street && w > 8.5) {
+          for (let j = 0; j < n; j++) {
+            const y = b + j * step
+            for (const r of [0.19, 0.78]) {
+              if ((j + Math.round(r * 3)) % 3 === 1) condenser(r * w, y + 0.96)
+              panel(w * (r - 0.14), w * (r + 0.14), y + 0.49, y + 0.61, 0x503f38, 0.47)
+            }
+          }
+        }
         if (w > 14 || (w > 8.5 && w < 9)) {
           const scale = w > 14 ? 1 : 2.25
           core(0.51, 0.18 * scale, 0xb7a18f, 0.58)

@@ -40,8 +40,8 @@
         const landing = walkArrival(point)
         if (!landing) throw Error('Blocked arrival at ' + point[0])
         Object.assign(player, landing)
-        const bay = arrivalRoad(player.x,player.z)
-        if (bay && hyp(bay.x-player.x,bay.z-player.z)>3.3) Object.assign(car,bay)
+        const bay = arrivalRoad(player.x, player.z)
+        if (bay && hyp(bay.x - player.x, bay.z - player.z) > 3.3) Object.assign(car, bay)
         viewPitch = landmarkPitch.get(point[0]) ?? 0.035
         warmup(player)
         scene3d.draw(0, 0)
@@ -76,8 +76,15 @@
     viewPitch = 0.05
     scene3d.cam.fov = 64
     resizeTest(1280, 720)
-    const [x, z] = schoolDrive ? [1824, -363.5] : [-911, 232]
-    Object.assign(car, { x, z, a: Math.PI / 2 })
+    // A fixed route also works with the flat crossing in older builds.
+    // A hash keeps it local to this reviewer without changing the server.
+    const bridge = location.hash === '#bridge'
+    const [x, z, dx, dz] = bridge
+      ? [4276.25, -2712.68, -0.07018, -0.99753]
+      : schoolDrive
+        ? [1824, -363.5, 1, 0]
+        : [-911, 232, 1, 0]
+    Object.assign(car, { x, z, a: Math.atan2(dx, -dz) })
     warmup(car)
     let n = -60,
       last,
@@ -105,7 +112,9 @@
       }
       if (n % 50 === 0) output.textContent = 'Driving ' + n
       last = now
-      car.x = x + Math.max(0, n) * 0.285
+      const distance = Math.max(0, n) * 0.285
+      car.x = x + dx * distance
+      car.z = z + dz * distance
       scene3d.draw(1 / 60, (n + 60) * 8)
       n++
       requestAnimationFrame(advance)

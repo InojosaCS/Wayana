@@ -116,6 +116,41 @@ function roadAt(x, z, roads = cell(x, z)[0], min = 0, requireName = false) {
   best.d = Math.sqrt(best.d)
   return best
 }
+// Use the two mapped spans directly. Heights are a visual estimate from
+// the riverbank, shared by rendering, movement and the trailing camera.
+const caroniDecks = city.roads
+  .filter(([name, , bridge]) => bridge && name === 'Puente Caroní')
+  .map(([, , , [x, z, u, v]]) => {
+    const len = hyp(u - x, v - z)
+    return { x: (x + u) / 2, z: (z + v) / 2, len, dx: (u - x) / len, dz: (v - z) / len }
+  })
+function deckProfile(t, len) {
+  const k = clamp((len / 2 - Math.abs(t)) / 150, 0, 1)
+  return 0.055 + 9.25 * k * k * (3 - 2 * k)
+}
+function bridgeRise(x, z, onFoot = false) {
+  if (x < 4204 || x > 4290 || z < -3216 || z > -2684) return 0
+  for (const span of caroniDecks) {
+    const u = x - span.x,
+      v = z - span.z
+    const lateral = Math.abs(u * span.dz - v * span.dx)
+    if (lateral > 7.4) continue
+    const t = u * span.dx + v * span.dz
+    if (Math.abs(t) <= span.len / 2 + 0.001)
+      return deckProfile(t, span.len) + (onFoot && lateral > 5.22 ? 0.17 : 0)
+  }
+  return 0
+}
+// Local +Z points toward the rear axle. Use the change in road height
+// between the two axles for the vehicle and its contact shadow.
+function bridgePitch(x, z, yaw) {
+  const dx = sin(yaw),
+    dz = cos(yaw)
+  return Math.atan((bridgeRise(x - dx, z - dz) - bridgeRise(x + dx, z + dz)) / 2)
+}
+function roadHeight(x, z) {
+  return bridgeRise(x, z) || loyolaRise(x, z)
+}
 function blocked(x, z, r = 0) {
   let [a, b, , w] = cell(x, z)
   if (x < city.bounds[0] || z < city.bounds[1] || x > city.bounds[2] || z > city.bounds[3])
@@ -382,6 +417,7 @@ function paint(c, items, s, real = false) {
   }
   for (let pass = real ? 0 : 1; pass < 2; pass++) {
     for (let [n, w, b, p] of roads) {
+      if (real && b && n === 'Puente Caroní') continue
       if (!real && ((s < 0.045 && w < 7) || (s < 0.14 && w < 5) || (s < 0.35 && w < 4))) continue
 
       c.beginPath()

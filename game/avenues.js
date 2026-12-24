@@ -1,7 +1,13 @@
 // A flow is parameterised by distance from the start of a mapped way.
 // Re-indexing after a camera move never resets the phase of a vehicle.
 for (const id of oneWay) city.roads[Math.abs(id) - 1][4] = Math.sign(id)
+const baseballWalks = new Set([
+  [1400, -1922, 1405, -1913, 1402, -1908, 1410, -1904],
+  [1407, -1924, 1412, -1913, 1418, -1908],
+  [1402, -1916, 1397, -1911, 1396, -1906, 1401, -1903, 1415, -1898],
+])
 const plazaWalks = [
+  ...baseballWalks,
   [-832, 313, -779, 297],
   [-1889, 872, -1884, 875, -1887, 882],
   [-3285, 1075, -3249, 1058, -3227, 1049],
@@ -23,10 +29,6 @@ const plazaWalks = [
   [-1355, 452, -1319, 440],
   [1912, -470, 1912, -424],
   [3517, -1875, 3517, -1800],
-  // Warm-up routes inside Ferrominera and the Loefling court.
-  [1400.0, -1922.0, 1405.0, -1913.0, 1402.0, -1908.0, 1410.0, -1904.0],
-  [1407.0, -1924.0, 1412.0, -1913.0, 1421.0, -1910.0],
-  [1402.0, -1916.0, 1397.0, -1911.0, 1396.0, -1906.0, 1401.0, -1903.0, 1415.0, -1898.0],
   [455.2, 1476.4, 465.0, 1485.0, 476.0, 1492.0],
   [452.0, 1479.0, 461.9, 1487.4, 471.2, 1493.4],
   [450.3, 1484.6, 456.7, 1487.7, 460.7, 1490.8, 468.7, 1498.4],
@@ -67,6 +69,7 @@ function localWays(p, roads, radius = 200) {
           dz,
           w,
           walk,
+          baseball: walk && baseballWalks.has(points),
           motorway,
           residential,
           direction,
@@ -92,7 +95,9 @@ function sampleFlow(way, time, pedestrian, sign, visit) {
     ? 52
     : pedestrian
       ? walk
-        ? 10
+        ? way.baseball
+          ? 4
+          : 10
         : 15
       : way.direction
         ? 31
@@ -130,7 +135,7 @@ function walkingHeight(x, z) {
     if (along < 14 && across < 8) return 0.078
     if (along < 16 && across < 12) return 0.066
   }
-  return loyolaRise(x, z)
+  return bridgeRise(x, z, true) || loyolaRise(x, z)
 }
 function createAvenues({
   plates,
@@ -214,11 +219,11 @@ function createAvenues({
     }
   }
   mergeRigid(bus)
-  function pedestrian(detail) {
+  function pedestrian(detail, uniform = false) {
     const shape = detail ? smallOval : new T.SphereGeometry(1, 5, 3)
     const walker = new T.Group(),
       skin = 0xba784d,
-      denim = 0x384459
+      denim = uniform ? 0xe3e2d9 : 0x384459
     const oval = (color, ...dims) => piece(walker, shape, color, ...dims)
     profile(
       walker,
@@ -238,7 +243,7 @@ function createAvenues({
     oval(0x312524, 0, 1.597, 0.053, 0.115, 0.092, 0.092)
     oval(denim, 0, 0.838, 0, 0.18, 0.111, 0.125)
     for (const side of [-1, 1]) {
-      if (detail) {
+      if (detail || uniform) {
         oval(0x37282a, side * 0.043, 1.588, -0.116, 0.014, 0.009, 0.007)
         oval(skin, side * 0.1, 1.56, -0.014, 0.018, 0.035, 0.019)
         oval(0x543333, side * 0.012, 1.516, -0.113, 0.017, 0.004, 0.006)
@@ -251,6 +256,13 @@ function createAvenues({
       oval(0x302f32, side * 0.1, 0.065, -0.052, 0.079, 0.064, 0.144)
       oval(0xd0cabe, side * 0.1, 0.032, -0.052, 0.081, 0.032, 0.149)
     }
+    if (uniform) {
+      oval(0x1d3c78, 0, 1.698, 0, 0.135, 0.082, 0.143)
+      oval(0x24386c, 0, 1.658, -0.119, 0.126, 0.017, 0.119)
+      oval(0x322c29, 0, 1.576, 0.04, 0.119, 0.097, 0.111)
+      oval(0xfcbb44, 0, 1.24, -0.116, 0.136, 0.03, 0.015)
+      oval(0x423635, 0, 0.902, 0, 0.186, 0.029, 0.128)
+    }
     if (detail) oval(skin, 0, 1.548, -0.123, 0.017, 0.026, 0.023)
     mergeRigid(walker)
     return walker
@@ -259,7 +271,8 @@ function createAvenues({
     buses = pool(bus, 6),
     distantCars = pool(distantCar, 48),
     people = pool(pedestrian(true), 64),
-    distantPeople = pool(pedestrian(false), 64)
+    distantPeople = pool(pedestrian(false), 64),
+    team = pool(pedestrian(false, true), 64)
   // Use one animated draw per level of detail. Use per-instance colour only
   // for the fabric so that shoes, hair and skin retain their own tones.
   const clock = { value: 0 }
@@ -298,13 +311,16 @@ function createAvenues({
   people.castShadow = true
   people.customDepthMaterial = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking })
   people.customDepthMaterial.onBeforeCompile = (shader) => stride(shader, false)
-  distantPeople.material = people.material
+  team.castShadow = true
+  team.customDepthMaterial = people.customDepthMaterial
+  team.material = distantPeople.material = people.material
   const disc = new T.CircleGeometry(1, 12)
   disc.rotateX(-Math.PI / 2)
   const shadows = new T.InstancedMesh(disc, shadeMat, 118)
   shadows.frustumCulled = false
   scene.add(shadows)
   const matrix = new T.Matrix4(),
+    slope = new T.Matrix4(),
     v = new T.Vector3(),
     tint = new T.Color()
   const paint = [
@@ -318,7 +334,7 @@ function createAvenues({
   let ways = [],
     lastX = Infinity,
     lastZ = Infinity
-  const groups = [...cars, distantCars, buses, people, distantPeople, shadows]
+  const groups = [...cars, distantCars, buses, people, distantPeople, team, shadows]
   return (p, yaw, aspect, time) => {
     if (hyp(p.x - lastX, p.z - lastZ) > 36) {
       ways = localWays(p, near(p.x, p.z, 208)[0])
@@ -331,11 +347,16 @@ function createAvenues({
       sz = -cos(yaw)
     for (const mesh of groups) mesh.count = 0
     let walking = false,
+      baseball = false,
       carCount = 0
     function place(x, z, a, id, bus) {
       // The two levels of detail share the same shadow and population budget.
       if (
-        walking ? people.count + distantPeople.count >= 64 : bus ? buses.count >= 6 : carCount >= 48
+        walking
+          ? people.count + distantPeople.count + team.count >= 64
+          : bus
+            ? buses.count >= 6
+            : carCount >= 48
       )
         return
       const dx = x - p.x,
@@ -351,31 +372,37 @@ function createAvenues({
       )
         return
       const mesh = walking
-        ? range < 32 ** 2
-          ? people
-          : distantPeople
+        ? baseball
+          ? team
+          : range < 32 ** 2
+            ? people
+            : distantPeople
         : bus
           ? buses
           : range < 65 ** 2
             ? cars[fleetType(id)]
             : distantCars
-      if (!walking && range < 32 ** 2) plates?.put(x, z, a, bus ? 3 : fleetType(id), id)
+      const deck = walking ? 0 : bridgeRise(x, z)
+      const pitch = deck ? bridgePitch(x, z, a) : 0
+      if (!walking && range < 32 ** 2) plates?.put(x, z, a, bus ? 3 : fleetType(id), id, deck, pitch)
       if (!walking && !bus) carCount++
-      const rise = walking ? walkingHeight(x, z) : 0
+      const rise = walking ? (baseball ? 0.104 : walkingHeight(x, z)) : deck
       const scale = walking ? 0.93 + (id % 15) * 0.01 : 1
-      matrix
-        .makeRotationY(a)
-        .scale(v.set(scale, scale, scale))
-        .setPosition(x, rise, z)
+      matrix.makeRotationY(a)
+      if (pitch) matrix.multiply(slope.makeRotationX(pitch))
+      matrix.scale(v.set(scale, scale, scale)).setPosition(x, rise, z)
       mesh.setMatrixAt(mesh.count, matrix)
       if (!bus)
         mesh.setColorAt(
           mesh.count,
-          tint.setHex(walking ? shirts[id % shirts.length] : paint[id % paint.length])
+          tint.setHex(
+            walking ? (baseball ? 0x284ea2 : shirts[id % shirts.length]) : paint[id % paint.length]
+          )
         )
       mesh.count++
+      matrix.makeRotationY(a)
+      if (pitch) matrix.multiply(slope)
       matrix
-        .makeRotationY(a)
         .scale(v.set(walking ? 0.34 : bus ? 1.97 : 1.62, 1, walking ? 0.49 : bus ? 6.14 : 3.38))
         .setPosition(x, rise + 0.029, z)
       shadows.setMatrixAt(shadows.count++, matrix)
@@ -388,6 +415,7 @@ function createAvenues({
         sampleFlow(way, time, false, sign, place)
         if (way.dist < 110) {
           walking = true
+          baseball = way.baseball
           sampleFlow(way, time, true, sign, place)
         }
       }

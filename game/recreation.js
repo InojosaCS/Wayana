@@ -4,10 +4,13 @@ function recreationGround(x, z) {
   if (x > 1364 && x < 1515 && z > -1996 && z < -1846) return true
   if (x < -3592 && x > -3788 && z > 2836 && z < 3096) return true
   if (x > 3804 && x < 3909 && z > -2613 && z < -2563) return true
-  if (x > 4031 && x < 4090 && z > -2497 && z < -2449) return true
+  // Leave the pool deck, launching ramp and the access lane open.
+  if (x > 4026 && x < 4096 && z > -2504 && z < -2444) return true
+  if (x > 3755 && x < 3830 && z > -2663 && z < -2587) return true
+  if (x > 3800 && x < 3930 && z > -2629 && z < -2609) return true
+  if (x > 3852 && x < 3956 && z > -2696 && z < -2635) return true
   if (x > 3865 && x < 3976 && z > -2730 && z < -2651) return true
   if (x > 3805 && x < 3904 && z > -2562 && z < -2523) return true
-  if (x > 3756 && x < 3810 && z > -2655 && z < -2592) return true
   return (
     (x - 460) ** 2 + (z - 1490) ** 2 < 28 ** 2 ||
     (x - 5910) ** 2 + (z + 2075) ** 2 < 36 ** 2 ||
@@ -15,6 +18,18 @@ function recreationGround(x, z) {
   )
 }
 function recreationBarrier(x, z, r) {
+  if (x > 4204 && x < 4290 && z > -3216 && z < -2684) {
+    for (const span of caroniDecks) {
+      const u = x - span.x,
+        v = z - span.z
+      const edge = Math.abs(u * span.dz - v * span.dx)
+      if (
+        Math.abs(u * span.dx + v * span.dz) < span.len / 2 + 0.001 &&
+        Math.abs(edge - 6.91) < 0.18 + r
+      )
+        return true
+    }
+  }
   if (x > 420 && x < 492 && z > 1450 && z < 1530) {
     const u = (x - 460) * 0.8 + (z - 1490) * 0.6,
       v = (z - 1490) * 0.8 - (x - 460) * 0.6
@@ -23,9 +38,11 @@ function recreationBarrier(x, z, r) {
       (Math.abs(u + 16) < 0.31 + r && Math.abs(v) < 12 + r)
     )
   }
-  if (x > 3880 && x < 3930 && z > -2695 && z < -2650) {
+  if (x > 3870 && x < 3940 && z > -2695 && z < -2637) {
     const u = (x - 3899) * 0.99748 + (z + 2684) * 0.07094
     const v = (z + 2684) * 0.99748 - (x - 3899) * 0.07094
+    // The central breezeway connects the approach to the pontoons.
+    if (Math.abs(u - 7) < 27 + r && Math.abs(u) > 4 - r && Math.abs(v - 30) < 9.5 + r) return true
     if (Math.abs(u - 14) < 7 + r && Math.abs(v - 16) < 5 + r) return true
   }
   if (x > 5870 && x < 5950 && z > -2106 && z < -2040) {
@@ -56,10 +73,12 @@ function buildRecreation({ site }) {
   }
   // Follow the inside and outside edges of a curved stand independently.
   // Each section spans one pair of surveyed cross-sections, including bends.
-  function grandstand({ d, bar, surface }, points) {
+  function grandstand({ d, bar, surface }, points, overhang = 0) {
     function rail(i, t, h) {
       const [x, z, u, v] = points[i]
-      return [x + (u - x) * t, h, z + (v - z) * t]
+      // Ferrominera’s high leading edge opens the sightline under the roof.
+      const lift = overhang * (1 - t) * Math.max(0, Math.min(1, (h - 6.6) / 0.93))
+      return [x + (u - x) * t, h + lift, z + (v - z) * t]
     }
     for (let i = 0; i < points.length; i++) {
       const p = (t, h) => rail(i, t, h)
@@ -75,14 +94,38 @@ function buildRecreation({ site }) {
         q = (t, h) => rail(i, t, h)
       const span = (t, h, T, H, c) => d.quad(p(t, h), q(t, h), q(T, H), p(T, H), c)
       span(0, 8.13, 1, 8.63, 0x8797aa)
+      if (overhang) {
+        // Evenly spaced cross members reveal the depth of the cantilever.
+        for (let k = 1; k < 3; k++) {
+          const beam = (t, h) => {
+            const a = p(t, h),
+              b = q(t, h)
+            return a.map((val, i) => val + ((b[i] - val) * k) / 3)
+          }
+          bar(beam(0, 8.06), beam(1, 8.56), 0.041, 0x44525d)
+        }
+        // Aluminium stringers and the open back of the upper concourse.
+        for (let j = 1; j < 12; j++) {
+          const t = j / 12
+          bar(p(t, 8.12 + t * 0.5), q(t, 8.12 + t * 0.5), 0.035, 0x52616e)
+        }
+        for (const y of [7.64, 8.09]) bar(p(0.983, y), q(0.983, y), 0.03, steel)
+        for (let j = 1; j < 10; j++) {
+          const a = p(0.014, 0),
+            b = q(0.014, 0)
+          const strand = (h) => [a[0] + ((b[0] - a[0]) * j) / 10, h, a[2] + ((b[2] - a[2]) * j) / 10]
+          bar(strand(0.13), strand(8 + overhang), 0.008, 0x535d65)
+        }
+      }
       span(0, 7.94, 0, 8.13, blue)
-      surface(
-        'fence',
-        [p(0.008, 0.23), q(0.008, 0.23), q(0.008, 7.93), p(0.008, 7.93)],
-        3.7,
-        4.1,
-        0xceced7
-      )
+      if (!overhang)
+        surface(
+          'fence',
+          [p(0.008, 0.23), q(0.008, 0.23), q(0.008, 7.93), p(0.008, 7.93)],
+          3.7,
+          4.1,
+          0xceced7
+        )
       for (let j = 0; j < 4; j++) {
         const t = j * 0.25
         bar(p(t, 7.56 + t * 0.5), p(t + 0.25, 8.12 + t * 0.5), 0.055, steel)
@@ -124,7 +167,7 @@ function buildRecreation({ site }) {
           b = q(0.013, 0)
         const x = a[0] * (1 - t) + b[0] * t,
           z = a[2] * (1 - t) + b[2] * t
-        bar([x, 0, z], [x, 8.07, z], 0.014, 0x878a89)
+        bar([x, 0, z], [x, 8.07 + overhang, z], 0.014, 0x878a89)
       }
       for (const y of [0.8, 1.51, 2.12, 3.33, 4.43, 5.53, 6.63, 7.61])
         bar(p(0, y), q(0, y), 0.021, steel)
@@ -150,7 +193,7 @@ function buildRecreation({ site }) {
       for (let k = 0; k < n; k++)
         divided.push(rim[i].map((a, j) => a + ((rim[i + 1][j] - a) * k) / n))
     }
-    grandstand(stand, [...divided, rim.at(-1)])
+    grandstand(stand, [...divided, rim.at(-1)], 2.67)
     // Paint the scored section and the batters’ boxes flanking home plate.
     for (const side of [-1, 1]) {
       const line = (dx, dz) => [12 + dx * 0.88 - dz * 0.47, 0.119, -8 + dx * 0.47 + dz * 0.88]
@@ -163,9 +206,9 @@ function buildRecreation({ site }) {
     stand.surface(
       'soil',
       [ground(-3, -5), ground(26, -51), ground(73, 2), ground(40, 24)],
-      14.5,
-      17.91,
-      0xf9b68a
+      24.2,
+      28.4,
+      0xf4b6ac
     )
     for (let i = 0; i < 46; i++) {
       const x = 21 + 8 * sin(8.31 * i),
@@ -580,6 +623,54 @@ function buildRecreation({ site }) {
     }
     for (const x of [-10, 5, 11, 17]) tree(x, -17, 7)
   }
+  // Looking upriver from the marina, the paired Puente Caroní decks
+  // cross the full inlet. Each carriageway is one static batch.
+  for (const span of caroniDecks) {
+    const { len, x, z, dx, dz } = span
+    const { d, bar, box } = site('Puente Caroní', x, z, atan2(dx, dz), len / 2 + 9)
+    const point = (u, t, y = 0) => [u, deckProfile(t, len) + y, t]
+    const segments = 64
+    for (let i = 0; i < segments; i++) {
+      const a = len * (i / segments - 0.5),
+        b = a + len / segments
+      function strip(u, y, v, h, c) {
+        d.quad(point(u, a, y), point(u, b, y), point(v, b, h), point(v, a, h), c)
+      }
+      strip(-5.22, 0, 5.22, 0, 0x4d4e54)
+      strip(-6.98, -1.34, 6.98, -1.34, 0x555559)
+      const stop = a + (b - a) * 0.46
+      d.quad(
+        point(-0.076, a, 0.014),
+        point(-0.076, stop, 0.014),
+        point(0.076, stop, 0.014),
+        point(0.076, a, 0.014),
+        chalk
+      )
+      for (const s of [-1, 1]) {
+        strip(4.64 * s, 0.016, 4.79 * s, 0.016, 0xf8d88e)
+        strip(5.22 * s, 0, 5.22 * s, 0.17, 0x938980)
+        strip(5.22 * s, 0.17, 6.98 * s, 0.17, 0xb2aea2)
+        strip(6.98 * s, 0.17, 6.98 * s, -1.34, 0x9b9589)
+        for (const y of [0.61, 1.17])
+          bar(point(6.91 * s, a, y), point(6.91 * s, b, y), 0.058, 0x696566)
+        for (const t of [a, (a + b) / 2])
+          bar(point(6.91 * s, t, 0.14), point(6.91 * s, t, 1.21), 0.068, 0x878379)
+      }
+      const h = deckProfile(a, len)
+      if (i % 8 === 0 && h > 2) {
+        for (const s of [-1, 1]) {
+          d.pole(s * 3.83, -0.24, a, 1.02, h - 1.52, 0x938a7e)
+          box(s * 3.83, a, 3.47, 4.48, -0.23, 0.37, 0x766c61)
+        }
+        box(0, a, 12.86, 2.51, h - 2.31, h - 1.24, 0xa2998a)
+      }
+      if (i % 6 === 2) {
+        d.pole(-6.63, h + 0.1, a, 0.089, 8.3, steel)
+        bar(point(-6.63, a, 8.35), point(-4.11, a, 8.81), 0.08, steel)
+        box(-4.11, a, 1.16, 0.39, h + 8.67, h + 8.89, 0xbeb7a6)
+      }
+    }
+  }
   // Club Náutico. The long axis of the floating docks is perpendicular
   // to the bank, with a second finger serving Casa Bote across the inlet.
   {
@@ -669,9 +760,29 @@ function buildRecreation({ site }) {
       [39, 7],
       [-20, 17],
       [16, 20],
-      [32, 32],
+      [38, 34],
     ])
       tree(x, z, 11)
+    // The riverside clubhouse has a broad, stepped white roof. The
+    // covered terrace projects towards the water on two rows of piers.
+    box(7, 30, 54, 19, 4.44, 5.61, 0xd6ceb7, 0xf5f4ea)
+    box(-12, 30, 16, 19, 0, 4.44, 0xd6ceb7)
+    box(19, 30, 30, 19, 0, 4.44, 0xd6ceb7)
+    surface.floor('pavement', 0, 31, 8, 21, 0.09, 2, 5)
+    box(12, 29, 34, 15, 5.6, 6.07, 0xfffef3)
+    box(-9, 22, 34, 17, 4.78, 5.36, 0xf9f6ec)
+    for (const side of [-1, 1]) {
+      box(8, 30 + side * 9.43, 54, 0.26, 5.6, 6.06, chalk)
+      for (let k = 0; k < 9; k++) {
+        const x = -17 + 6 * k
+        if (Math.abs(x) < 6) continue
+        box(x, 30 + side * 9.57, 5.13, 0.11, 0.6, 4.33, 0x375264)
+        d.pole(x, 0, 13.91, 0.18, 5.1, chalk)
+      }
+    }
+    box(4, 48, 72, 17, 0, 0.07, 0xb4a78e)
+    box(-39, 61, 124, 11, 0, 0.095, 0xc7bca9)
+    for (let i = 0; i < 9; i++) tree(-26 + i * 8, 53.3, 8 + sin(i) * 2, true)
     // Sheltered ramp, dry storage and landscaped access.
     d.quad([-138, 0.099, 34], [-83, 0.099, 75], [-106, 0.099, 82], [-139, 0.099, 59], 0xc3b49d)
     for (let i = 0; i < 11; i++) tree(-136.32 + i * 4.92, 83.1 + 2.53 * cos(i), 5.54 + sin(i), true)
@@ -701,6 +812,27 @@ function buildRecreation({ site }) {
       box(-26, z, 93, 5.04, 0.02, 0.086, 0xc3b897)
       for (let k = 0; k < 13; k++) tree(-66 + k * 7.01, z + 2.78, 5.27 + 1.48 * sin(k * 5.21), true)
     }
+    // The dry dock fans out towards the river. Use the same three
+    // eaves for the slab, the pitched roof and the exposed metal truss.
+    const shed = [
+      [-141, 32],
+      [-137, 82],
+      [-80, 71],
+    ]
+    for (let j = 0; j < 3; j++) {
+      const [x, z] = shed[j],
+        [u, v] = shed[(j + 1) % 3]
+      const a = [x, 5.7, z],
+        b = [u, 5.7, v]
+      d.tri(a, b, [-120, 6.95, 66], [0xeeeae2, 0xd9d5cd, 0xe3dfd9][j])
+      bar(a, b, 0.25, chalk)
+      for (let k = 0; k < 10; k++) {
+        const sx = x + ((u - x) * k) / 10,
+          sz = z + ((v - z) * k) / 10
+        d.pole(sx, 0.03, sz, 0.15, 5.7, steel)
+        bar([sx, 5.73, sz], [-120, 6.99, 66], 0.073, 0xe9e7df)
+      }
+    }
     box(-118, 82, 31, 11, 0, 0.081, 0x9e927d)
     for (const x of [-126, -118, -110]) box(x, 52, 5, 26, 0, 0.12, 0xc6bca6)
     for (const x of [-126, -118, -110])
@@ -723,11 +855,18 @@ function buildRecreation({ site }) {
       box(-32, z, 63, 10, 0, 0.07, 0xb1a18c)
       for (let i = 0; i < 11; i++)
         for (const s of [-1, 1]) d.pole(-62 + i * 6, 0, z + s * 3.7, 0.087, 3.11, steel)
-      box(-32, z, 63, 8.44, 3.04, 3.29, chalk)
+      box(-32, z, 63, 8.44, 3.04, 3.29, 0xe9e9e0)
+      for (let i = 0; i < 10; i++) {
+        const x = -59 + i * 6
+        if (i % 4 === 0) continue
+        const color = [0xe4e6e0, 0x4f555f, 0xd1b49b, 0x852727][(i + z) % 4]
+        box(x, z, 2.1, 5.31, 0.22, 0.99, color)
+        box(x, z, 1.92, 3.4, 0.99, 1.57, 0x36404c, color)
+      }
     }
     for (let i = 0; i < 5; i++) {
       const x = -63 + i * 18.5
-      box(x, 96, 14, 31, 0.064, 0.09, 0x74a790)
+      box(x, 96, 14, 31, 0.064, 0.09, 0xa4bfaa)
       for (const s of [-1, 1]) {
         box(x + s * 5.5, 96, 0.102, 24, 0.093, 0.12, chalk)
         box(x, 96 + s * 12, 11, 0.11, 0.093, 0.12, chalk)

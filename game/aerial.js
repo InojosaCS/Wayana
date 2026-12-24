@@ -158,6 +158,7 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
   const waterLight = `
     vec3 base=diffuseColor.rgb;
     float riverMask=smoothstep(.052,.16,base.b-base.r)*smoothstep(.015,.11,base.g-base.r);
+    float waveWidth=length(fwidth(riverXY)*vec2(.35,1.9));
     if(riverMask>0.){
       vec2 area=riverXY*.00074;
       float depth=.42+.13*sin(2.85*area.y+.75*sin(area.x*3.7))+.12*sin(area.x*2.33-area.y*1.27+sin(area.y*3.5)*2.);
@@ -167,9 +168,15 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
       // Caroní cool and blend the currents approaching their confluence.
       float silt=max(1.-smoothstep(-5900.,-2600.,riverXY.x),smoothstep(2620.,3890.,riverXY.y));
       flow=mix(flow,mix(vec3(.082,.064,.045),vec3(.39,.262,.139),depth),silt*.84);
-      vec2 line=floor(riverXY*vec2(.062,.34));
+      // Narrow, staggered wavelets. Fade subpixel highlights at city
+      // scale to avoid flicker during an orbit.
+      vec2 wave=riverXY*vec2(.35,1.9);
+      wave.x+=sin(wave.y*.47+area.x*39.)*.52;
+      vec2 line=floor(wave);
       float sparkle=fract(sin(dot(line,vec2(15.2452,7.793)))*2763.91);
-      flow+=.009*floor(sparkle*4.)+smoothstep(.988,1.,sparkle)*.29;
+      float fade=1.-smoothstep(.65,2.5,waveWidth);
+      float crest=smoothstep(.12,.48,.5-abs(fract(wave.y)-.5));
+      flow+=.011+fade*(.02*(sparkle-.5)+smoothstep(.945,1.,sparkle)*crest*.37);
       diffuseColor.rgb=mix(base,flow,riverMask*.86);
     }
   `
@@ -354,6 +361,7 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
       c.lineJoin = 'round'
       for (let pass = 0; pass < 3; pass++) {
         for (const [name, w, bridge, p] of data[0]) {
+          if (bridge && name === 'Puente Caroní') continue
           if ((w < 4 && pass !== 1) || (pass === 2 && w < 7)) continue
           c.strokeStyle =
             pass === 0
@@ -514,6 +522,7 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
         for (const sign of [1, -1]) {
           sampleFlow(way, 0, false, sign, (x, z, a, id, bus) => {
             if (x < ox || x >= ox + size || z < oz || z >= oz + size) return
+            const elevation = bridgeRise(x, z)
             const hue = bus ? 0xf4ad26 : paintColors[id % paintColors.length]
             prism(
               shell,
@@ -521,8 +530,8 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
               z - oz,
               bus ? 2.55 : 2,
               bus ? 9.5 : 4.6,
-              0.08,
-              bus ? 2.95 : 1.5,
+              elevation + 0.08,
+              elevation + (bus ? 2.95 : 1.5),
               0x243648,
               hue,
               -a

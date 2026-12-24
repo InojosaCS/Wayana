@@ -171,7 +171,7 @@ function drawElevation(id, mesh, at, width, base, top, levels, street, nextWidth
         field(0xd9d5cf, 4)
         break
       }
-      field(0x9c5641, 13, Math.ceil(width / 3))
+      field(0xba765e, 13, Math.ceil(width / 3))
       const count = Math.max(1, Math.round(h / 4.5))
       for (let i = 0; i < count; i++) {
         const step = h / count,
@@ -184,7 +184,7 @@ function drawElevation(id, mesh, at, width, base, top, levels, street, nextWidth
         }
         shelf(y + 0.09, 0.16, 0.33, 0xbc8066)
       }
-      ribs(10, 0.48, 0xa3634c, 0.4)
+      ribs(6, 0.45, 0xb77860, 0.4)
       cap(concrete)
       break
     }

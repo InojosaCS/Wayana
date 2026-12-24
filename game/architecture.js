@@ -428,7 +428,10 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
     const floors = Math.max(1, Math.round((h - base) / 3.2))
     if (site) {
       if (!district) drawElevation(site, solid, at, len, 0, h, floors, street)
-      if (street && storefront && len > 7 && shopArcades.has(site)) {
+      // Alta Vista I has a vehicle ramp along the north parking deck.
+      // Keep the shop bays on the retail sides of this same footprint.
+      const parkingRamp = site === 38 && ux * side < -0.8
+      if (street && storefront && !parkingRamp && len > 7 && shopArcades.has(site)) {
         const bays = baysByEdge?.get(i) ?? new Array(Math.max(1, Math.round(len / 11))).fill(null)
         arcadeFront({
           surfaces,

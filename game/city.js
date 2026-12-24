@@ -781,7 +781,8 @@ function createWorld() {
         c.fill()
       }
       for (let [name, width, bridge, p] of data[0]) {
-        if (width < 7 || name === 'Autopista Guayana') continue
+        if (width < 7 || name === 'Autopista Guayana' || (bridge && name === 'Puente Caroní'))
+          continue
         for (let a = 2; a < p.length; a += 2) {
           let dx = p[a] - p[a - 2],
             dz = p[a + 1] - p[a - 1],
@@ -877,7 +878,8 @@ function createWorld() {
         ends.set(key, (ends.get(key) || 0) + 1)
       }
     }
-    for (let [name, width, , p, oneWay] of data[0]) {
+    for (let [name, width, bridge, p, oneWay] of data[0]) {
+      if (bridge && name === 'Puente Caroní') continue
       if (width < 7 || unmarkedWays.has(p)) continue
       const motorway = name === 'Autopista Guayana'
       let offset = 0
@@ -1309,7 +1311,11 @@ function createWorld() {
     avatar.position.set(player.x, walkingHeight(player.x, player.z), player.z)
     avatar.rotation.y = -player.a
     avatar.animate(walkTime * 2.31, speed ? (Math.abs(speed) > 4 ? 1.28 : 0.81) : 0)
-    auto.position.set(car.x, loyolaRise(car.x, car.z), car.z)
+    const autoHeight = roadHeight(car.x, car.z)
+    auto.position.set(car.x, autoHeight, car.z)
+    const pitch = autoHeight && car.x > 4204 ? bridgePitch(car.x, car.z, -car.a) : 0
+    auto.rotation.order = 'YXZ'
+    auto.rotation.x = pitch
     auto.rotation.y = -car.a
     let sx = sin(a),
       sz = -cos(a)
@@ -1335,7 +1341,7 @@ function createWorld() {
       cam.position.set(p.x + sin(p.a) * 1.04, 1.42, p.z - cos(p.a) * 1.04)
       cam.lookAt(
         cam.position.x + sx,
-        cam.position.y + Math.tan(viewPitch - 0.05),
+        cam.position.y + Math.tan(viewPitch - 0.05 + pitch),
         cam.position.z + sz
       )
     }
@@ -1346,7 +1352,7 @@ function createWorld() {
     }
     auto.visible = !(driving && hoodView && Math.abs(viewYaw) > 0.95)
     updateParking(a)
-    cam.position.y += driving ? loyolaRise(p.x, p.z) : walkingHeight(p.x, p.z)
+    cam.position.y += driving ? autoHeight : walkingHeight(p.x, p.z)
     sky.position.copy(cam.position)
     base.position.set(p.x, -0.18, p.z)
     if (ms > stamp + 4000) {

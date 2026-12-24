@@ -148,7 +148,7 @@ function fleetPlates(T, scene, texture) {
       clear() {
         plates.count = 0
       },
-      put(x, z, yaw, type, id) {
+      put(x, z, yaw, type, id, elevation = 0, pitch = 0) {
         if (plates.count >= capacity * 2) return
         const depth = type === 3 ? 4.908 : bodyTypes[type].length / 2
         const height = type === 3 ? 0.92 : type === 2 ? 0.9 : 0.695
@@ -157,7 +157,7 @@ function fleetPlates(T, scene, texture) {
           const d = end * (depth + 0.061)
           pose
             .makeRotationY(yaw + (end < 0 ? Math.PI : 0))
-            .setPosition(x + sin(yaw) * d, height, z + cos(yaw) * d)
+            .setPosition(x + sin(yaw) * d, height + elevation - d * sin(pitch), z + cos(yaw) * d)
           offset.setXY(plates.count, cell % 8, 7 - Math.floor(cell / 8))
           plates.setMatrixAt(plates.count++, pose)
         }

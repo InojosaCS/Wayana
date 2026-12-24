@@ -146,6 +146,7 @@ const frontageSpace = new Map([
 // Additional walkable views share the search and deep-link coordinates.
 // Keep these separate from the 100 primary landmark comparison cameras.
 const secondaryViews = new Map([
+  ['#puente-caroni', sites.find(([name]) => name === 'Puente Caroní')],
   ['#loyola-patio', ['Patio del Loyola', 2004, -437, 'school']],
   ['#loyola-entrada', ['Entrada del Loyola', 1871, -368.4, 'school']],
   ['#italo-piscinas', ['Piscinas del Ítalo', 2232, 1743, 'park']],
@@ -170,6 +171,7 @@ approaches['Terminal de pasajeros'] = approaches['Terminal de Pasajeros de Puert
 // Exceptions where the area centroid or the district tour misses the entrance.
 // Center x/z, short-axis extent in metres, azimuth, and camera inclination.
 const landmarkFraming = new Map([
+  ['Puente Caroní', [4247, -2949, 326, -1.08, 61]],
   ['Club Náutico Caroní', [3897, -2607, 265, -1.91, 58]],
 
   ['Plaza de la Navidad', [498, -392, 285, 0.08, 44]],

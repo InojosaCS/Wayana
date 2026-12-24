@@ -22,6 +22,32 @@ function buildCityEntrances({ site }) {
     for (const y of [10.43, 21.6]) face(0, 1.5, 18.8, y, y + 0.19, 0x9d2935)
     for (let i = -4; i < 5; i++)
       face(i * 2.05, 1.52, 1.97, 10.59, 11.98, [0xbe7864, 0x92846e, 0xceae71, 0x657d8e][(i + 4) % 4])
+    // Printed wrap on the side of the entrance, with faded colour panels
+    // and the joints in the vinyl following the anchors at the parapet.
+    for (const side of [-1, 1]) {
+      const x = side * 17.83
+      box(x, 1.08, 13.72, 1.92, 0, 22.24, 0xc8c4b6)
+      surface.wall('concrete', x, 2.06, 13.7, 0.06, 22.18, 4, 3, 0xe0ded4)
+      for (const s of [-1, 1]) {
+        const mid = x + 4.79 * s
+        face(mid, 2.1, 3.67, 2.41, 20.87, 0xe4e3db)
+        face(mid, 2.14, 3.67, 18.44, 19.33, 0x993645)
+        for (let j = 0; j < 6; j++) {
+          const u = mid + ((j % 2) - 0.5) * 1.53,
+            y = 3.15 + Math.floor(j / 2) * 4.76
+          face(
+            u,
+            2.14,
+            1.48,
+            y,
+            y + 4.33,
+            [0x8fa19e, 0xb28462, 0xafa9a3, 0x9c6758, 0x6b7987, 0xbab5ae][j]
+          )
+          face(u, 2.17, 1.1, y + 0.84, y + 1.06, 0xd9dad2)
+        }
+      }
+      for (const h of [2.39, 20.89]) bar([x - 6.61, h, 2.23], [x + 6.61, h, 2.23], 0.05, metal)
+    }
     box(0, 1.3, 23, 2.8, 22.41, 23.33, 0xeee7dd)
     label('Traki', 0, 16.4, 1.53, 18, 6.7, null, '#a51f35', 'bold italic')
     for (const s of [-1, 1]) d.pole(s * 10.4, 0, 1.58, 0.08, 21.4, 0x777772)
@@ -958,7 +984,7 @@ function buildCityEntrances({ site }) {
     windows(0, 1.09, 9.2, 0.16, 3.54, 0x192e2c, 5, 2)
     // A fan of violet light strikes the rough split-face stone at
     // each end of the sign. Encode it on the masonry at build time.
-    const wash = [0x302a24, 0x423039, 0x562447, 0x87366c, 0xb14093, 0xe86dc9, 0xffa4e9]
+    const wash = [0x342e23, 0x463236, 0x572347, 0x8f386a, 0xbe398f, 0xf566cf, 0xffade9]
     for (let j = 0; j < 39; j++) {
       const y = 3.74 + 0.144 * j
       for (let k = -4; k <= 4; k++) {
@@ -973,12 +999,12 @@ function buildCityEntrances({ site }) {
           const t = Math.abs(x + (l + r) / 2)
           const light = 5.65 - (3.8 * Math.abs(5.43 - t)) / (1 + j * 0.044) - j * 0.042
           const noise = sin(k * 49 + j * 13 + l * 62)
-          const c = wash[clamp(Math.round(light + 1.26 * noise), 0, 6)]
+          const c = wash[clamp(Math.round(light + 1.67 * noise + 0.44 * sin(14 * j + 7 * r)), 0, 6)]
           d.quad(
             [x + l, y, 1.08],
-            [x + r - 0.014, y, 1.08],
-            [x + r - 0.014, y + 0.14, 1.14 + 0.046 * noise],
-            [x + l, y + 0.14, 1.14 + 0.045 * cos(j * 11 + k)],
+            [x + r - 0.024, y, 1.08],
+            [x + r - 0.024, y + 0.127, 1.14 + 0.046 * noise],
+            [x + l, y + 0.127, 1.14 + 0.045 * cos(j * 11 + k)],
             c
           )
         }
@@ -988,7 +1014,12 @@ function buildCityEntrances({ site }) {
     box(0, 1.44, 9.8, 0.18, 3.61, 3.75, 0x24272a)
     box(0, 1.47, 9.64, 0.18, 3.51, 3.6, 0x30513c)
     face(0, 1.24, 6.34, 0.24, 3.37, 0x465848)
-    label('Lagar’s', 0, 6.85, 1.28, 10.65, 5.21, null, '#100d13', '900', true)
+    for (const s of [-1, 1]) {
+      box(s * 4.61, 1.47, 0.19, 0.41, 0.04, 3.72, 0x191e20)
+      box(s * 4.95, 1.28, 0.27, 0.53, 3.4, 3.89, 0x29282a)
+      face(s * 4.95, 1.552, 0.146, 3.67, 3.75, 0xffd8ff)
+    }
+    label('Lagar’s', 0, 7.12, 1.28, 10.88, 4.08, null, '#100d13', '900', true)
     label('Lagar’s', 0, 2.15, 1.26, 5.34, 1.78, null, '#dedcc7', 'bold italic')
     for (let i = -1; i < 2; i++) d.pole(5 + i * 0.7, 0, 1.5, 0.09, 2.4, metal)
   }

@@ -511,6 +511,24 @@ function verify() {
       }
   // Instantiate real Three.js instance buffers with primitive shape factories
   // stubbed out. Exercise the full indexing, culling, LOD and shadow paths.
+  assert.equal(caroniDecks.length, 2)
+  assert.equal(bridgeRise(4247, -2950), 0, 'Open water between decks')
+  for (const span of caroniDecks) {
+    const { x, z, len, dx, dz } = span
+    assert(bridgeRise(x, z) > 8 && bridgeRise(x, z) < 10)
+    let last = 0
+    for (let k = 0; k <= 512; k++) {
+      const t = len * (k / 512 - 0.5),
+        u = x + dx * t,
+        v = z + dz * t
+      const h = bridgeRise(u, v)
+      assert(Math.abs(h - last) < 0.11, 'Continuous approach')
+      assert.equal(walkingHeight(u, v), h)
+      assert(!obstructed(u, v, 1.02), 'Open lane')
+      assert(obstructed(u + 6.91 * dz, v - 6.91 * dx, 0.4), 'Bridge railing')
+      last = h
+    }
+  }
   const crowdScene = new THREE.Scene(),
     buffers = []
   function pool(_, capacity) {
@@ -534,15 +552,25 @@ function verify() {
     piece: () => new THREE.Object3D(),
     shadeMat: new THREE.MeshBasicMaterial(),
   })
-  const [sedans, hatches, pickups, buses, farCars, people, farPeople] = buffers
+  const [sedans, hatches, pickups, buses, farCars, people, farPeople, team] = buffers
   const shadows = crowdScene.children[0]
+  drawActors({ x: 1422, z: -1915 }, -2.15, 1.78, 0)
+  assert(team.count > 0 && team.count <= 64)
+  assert.equal(team.material, people.material)
+  assert.equal(team.customDepthMaterial, people.customDepthMaterial)
+  drawActors({ x: -61, z: -28 }, 1.23, 1.78, 0)
+  assert.equal(team.count, 0)
+  // Walk from the clubhouse entrance to the pontoon between its two wings.
+  for (let v = 12; v <= 41; v++)
+    assert(!recreationBarrier(3899 - v * 0.07094, -2684 + v * 0.99748, 0.38))
+  for (const x of [3886, 3912]) assert(recreationBarrier(x, -2654, 0.38))
   let peak = 0,
     busFrames = 0
   for (const [x, z] of Object.values(approaches))
     for (let i = 0; i < 12; i++) {
       drawActors({ x, z }, (i * TAU) / 12, 1.78, 5 * i)
       const cars = sedans.count + hatches.count + pickups.count + farCars.count,
-        walkers = people.count + farPeople.count
+        walkers = people.count + farPeople.count + team.count
       assert(cars <= 48 && buses.count <= 6 && walkers <= 64)
       assert.equal(shadows.count, cars + walkers + buses.count)
       assert(shadows.count <= shadows.instanceMatrix.count)
