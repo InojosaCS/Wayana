@@ -23,6 +23,9 @@ assert(!html.includes("$('mapLang')"))
 const expected = [...source.matchAll(/<script src="([^"]+)"><\/script>/g)]
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
 assert.equal(scripts.length, expected.length)
+// The first map frame can run between two inline scripts on a cold load.
+assert.equal(expected.at(-1)[1], 'play.js')
+assert(expected.some(([, path]) => path === 'pique.js'))
 for (const [i, match] of scripts.entries()) {
   const name = expected[i][1]
   const content = fs.readFileSync('game/' + name, 'utf8')

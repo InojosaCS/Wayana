@@ -504,5 +504,6 @@ function positionRacePin() {
     if (location.hash === '#pique') openRace()
   }
   addEventListener('hashchange', link)
-  link()
+  // Restore the city and the election clock before following a direct link.
+  addEventListener('DOMContentLoaded', link, { once: true })
 })()

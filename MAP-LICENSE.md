@@ -34,6 +34,8 @@ The [supplementary layer](game/infill.js) uses [Microsoft Global ML Building Foo
 
 [Western and southern districts](game/outskirts.js) use 21,657 additional detections from the same Microsoft tile under CDLA Permissive 2.0. [The second pass](tools/outskirts.py) excludes conflicts, simplifies outlines and stores half-metre deltas with estimated heights of 4, 6, 8 or 10 m. It brings the total after district corrections to 55,549 records. Keep the load order stable as landmark references depend on earlier indices.
 
+[Neighbourhood sections](game/neighbourhoods.js) use the same Microsoft quadkey 032320310 under [CDLA Permissive 2.0](game/CDLA.txt). The [importer](tools/city_coverage.py) clips detections against existing OpenStreetMap, Microsoft and Google Open Buildings layers and protected areas. It splits long roofs into estimated sections and appends 8,717 records after the rooflines layer. The [audit and build instructions](docs/neighbourhoods.md) describe the selection and measurement. The existing ODbL attribution and source offers apply to the combined database.
+
 Save the linked tile as `../pzo.geojsonl.gz` and run `python3 tools/infill.py ../pzo.geojsonl.gz` from the repository after any change to `game/map.js`. With Shapely 2.1.2 and the checked-in base map, `game/infill.js` has SHA-256 digest `eb0a0f5c7163c23b7d7e2a021883317ba520572abac0f10a6df1b68ddf8feb3b`.
 
 ## Satellite imagery
@@ -63,8 +65,13 @@ python3 tools/infill.py ../pzo.geojsonl.gz
 python3 tools/district.py
 python3 tools/outskirts.py ../pzo.geojsonl.gz game/outskirts.js
 python3 tools/streetscape.py ../data.ndjson game/streetscape-data.js
+# With the rooflines, grounds and height tiles described above in place
+python3 tools/city_coverage.py ../pzo.geojsonl.gz --generate
+python3 tools/education.py ../data.ndjson
+python3 tools/city_heights.py ../data.ndjson
 npm run check
 python3 tools/coverage.py
+python3 tools/city_coverage.py ../pzo.geojsonl.gz --audit ../data.ndjson
 ```
 
 The separate imagery pipeline needs network access. Reproject the pinned scene with GDAL built with WebP and remote TIFF support. The catalogue command independently refreshes metadata and can return newer acquisitions.

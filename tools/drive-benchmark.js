@@ -50,7 +50,24 @@
     car.z -= 85 * cos(car.a)
   })
   let busy = false
-  control('Drive benchmark', () => {
+  // The same 400-frame run through secondary blocks, away from Alta Vista.
+  // Keep endpoints fixed to the surveyed carriageway for cross-version checks.
+  function unare(frame) {
+    const t = frame / 400
+    const a = atan2(-558.6, 6.7)
+    driving = true
+    Object.assign(car, {
+      x: -3766.8 - t * 558.6 + 1.55 * cos(a),
+      z: 2681.9 - t * 6.7 + 1.55 * sin(a),
+      a,
+    })
+    if (full) showMap(false)
+    viewPitch = 0.055
+    viewYaw = 0
+  }
+  control('Drive benchmark', () => run((i) => rig(56 - i * 2)))
+  control('Unare', () => run(unare))
+  function run(place) {
     if (busy) return
     busy = true
     output.textContent = 'Running'
@@ -73,10 +90,10 @@
         return
       }
       last = now
-      rig(56 - Math.max(frame, 0) * 2)
+      place(Math.max(frame, 0))
       frame++
     }
-    rig(56)
-  })
+    place(0)
+  }
   bar.appendChild(output)
 }

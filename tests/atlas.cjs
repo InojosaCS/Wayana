@@ -68,7 +68,12 @@ function element(id) {
     })
   return elements.get(id)
 }
-vm.runInNewContext(source + '\n(' + verify.toString() + ')()', {
+const play = fs.readFileSync('game/play.js', 'utf8')
+const positions = play.slice(
+  play.indexOf('function resetStreet()'),
+  play.indexOf('\ntry {\n  restorePosition')
+)
+vm.runInNewContext(source + '\n' + positions + '\n(' + verify.toString() + ')()', {
   assert,
   console,
   innerWidth: 1366,
@@ -77,7 +82,7 @@ vm.runInNewContext(source + '\n(' + verify.toString() + ')()', {
   requestAnimationFrame: () => 1,
   notice() {},
   updateHud() {},
-  savePosition() {},
+  localStorage: { setItem() {} },
   tr: (s) => s,
   icon: () => '',
   drag: null,
@@ -438,6 +443,61 @@ function verify() {
     limitMap()
     assert(inPlayArea(centerX, centerZ), name + ' camera clamp')
   }
+  // Sample the actual perspective view, including the corners outside
+  // the camera's inset. El Guamo should still show a strip of context.
+  scene3d = { aerial: { release() {} }, resize() {} }
+  for (const [w, h] of [
+    [320, 640],
+    [390, 844],
+    [844, 390],
+    [1366, 768],
+    [1474, 819],
+    [3840, 2160],
+  ]) {
+    innerWidth = w
+    innerHeight = h
+    function playableSamples() {
+      let count = 0
+      for (let i = 0; i < 10; i++)
+        for (let j = 0; j < 10; j++)
+          if (inPlayArea(...unprojectMap(((i + 0.5) * w) / 10, ((j + 0.5) * h) / 10))) count++
+      return count
+    }
+    showIssues()
+    assert(playableSamples() >= 90, 'service overview at ' + w)
+    markPoint(sites[10])
+    assert(playableSamples() >= 80, 'El Guamo at ' + w)
+    const [u, v] = projectMap(...sites[10].slice(1, 3))
+    assert(Math.abs(u - w / 2) < w * 0.15 && Math.abs(v - h / 2) < h * 0.2)
+    mapZoom(0.00001)
+    assert(zoomLevel >= Math.max(w / 7600, h / 4200))
+    const camera = [centerX, centerZ, zoomLevel]
+    for (let step = 0; step < 12; step++) mapZoom(0.8, 0.1 * w, 0.9 * h)
+    assert.deepEqual([centerX, centerZ, zoomLevel], camera)
+    for (const [dx, dy] of [
+      [-4, 0],
+      [4, 0],
+      [0, 2],
+      [0, -2],
+    ]) {
+      panMap(dx * w, dy * h)
+      assert(inPlayArea(centerX, centerZ))
+      assert(playableSamples() >= 70, 'pan limit at ' + w)
+    }
+  }
+  innerWidth = 1366
+  innerHeight = 768
+
+  const saved = { car: { ...car }, player: { ...player }, destination: 10, driving: true }
+  restorePosition(saved)
+  assert.equal(destination, -3, 'Retire the old Plaza Bolívar waypoint')
+  assert.equal(car.x, saved.car.x)
+  restorePosition({ ...saved, perimeter: 2 })
+  assert.equal(waypoint()[0], 'El Guamo')
+  restorePosition({ ...saved, car: { x: 7347, z: -7915, a: 1 } })
+  assert.equal(destination, 0)
+  assert.equal(driving, false)
+  assert(inPlayArea(car.x, car.z) && inPlayArea(player.x, player.z))
   // Vía a Caruachi crosses the southern edge without a physical wall.
   // Reaching it on foot or at speed cannot bypass the map restriction.
   const edge = { x: -3500, z: 3679.95, a: Math.PI }
@@ -482,8 +542,8 @@ function verify() {
       beginPath() {},
       closePath() {},
       stroke() {},
-      fill(mode) {
-        assert.equal(mode, 'evenodd')
+      fill() {
+        assert.fail('Never shade playable blocks or the perimeter')
       },
       moveTo(a, b) {
         rings.push([a, b])

@@ -3,8 +3,9 @@
 const AERIAL_FOV = 34
 // Keep the widest normal orbit to a neighbourhood-sized view on
 // phones, ultrawide monitors and conventional landscape displays alike.
+const cityScaleFloor = () => Math.max(innerWidth / 7600, innerHeight / 4200)
 function minimumMapScale() {
-  const normal = Math.max(innerWidth / 7600, innerHeight / 4200)
+  const normal = cityScaleFloor()
   return issueView ? Math.min(normal, issueScale) : normal
 }
 let azimuth = -0.34,
@@ -13,9 +14,12 @@ function inFlight() {
   return !!scene3d?.aerial
 }
 function flightLens() {
-  const t = issueView ? 1 : clamp((zoomLevel - minimumMapScale()) / 0.185, 0, 1)
-  const pitch = ((37 + (inclination - 37) * t) * Math.PI) / 180,
-    heading = azimuth * t
+  const floor = cityScaleFloor()
+  const t = clamp((zoomLevel - floor) / 0.185, 0, 1)
+  const baseTilt = issueView ? 34 : 37
+  const bearing = issueView ? issueBearing() : 0
+  const pitch = ((baseTilt + (inclination - baseTilt) * t) * Math.PI) / 180,
+    heading = bearing + (azimuth - bearing) * t
   const distance = innerHeight / (2 * zoomLevel * Math.tan((AERIAL_FOV * Math.PI) / 360))
   return { distance, heading, cp: cos(pitch), sp: sin(pitch), ca: cos(heading), sa: sin(heading) }
 }
@@ -254,11 +258,14 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
     return root
   }
   function makeOverview() {
+    // Spend the existing texture budget on the reachable ground and its
+    // surroundings. Keep river light in metres when cropping the texture.
+    const span = 22400
     const map = texture(3200, 3200, (c) => {
       c.fillStyle = '#516334'
       c.fillRect(0, 0, 3200, 3200)
-      c.scale(0.0625, 0.0625)
-      c.translate(25600, 25600)
+      c.scale(3200 / span, 3200 / span)
+      c.translate(span / 2, span / 2)
       const land = $('regional')
       if (land.naturalWidth) c.drawImage(land, -25600, -25600, 51200, 51200)
       c.drawImage(terrain, -13000, -11000, 24000, 20000)
@@ -310,12 +317,12 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
           c.stroke()
         }
     })
-    const base = plane(scene, 51200, 51200, 0, 0, -1, map)
+    const base = plane(scene, span, span, 0, 0, -1, map)
     base.material.onBeforeCompile = (shader) => {
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <map_fragment>',
         `#include <map_fragment>
-        vec2 riverXY=(vMapUv-.5)*51200.;
+        vec2 riverXY=(vMapUv-.5)*${span}.;
         ${waterLight}
         if(base.g>base.r && base.g>base.b){
           float forest=smoothstep(.002,.07,base.g-base.r);

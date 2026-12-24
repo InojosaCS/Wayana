@@ -529,11 +529,11 @@ function drawRadar(canvas, x, z, s) {
   paint(c, near(x, z, hyp(w, h) / 2 / s), s)
   // Show the same boundary on the street radar, behind the waypoint.
   c.beginPath()
-  c.rect(x - w / s - h / s, z - w / s - h / s, (2 * (w + h)) / s, (2 * (w + h)) / s)
   path(c, playPerimeter)
   c.closePath()
-  c.fillStyle = '#0b203924'
-  c.fill('evenodd')
+  c.lineWidth = 1.5 / s
+  c.strokeStyle = '#193b60aa'
+  c.stroke()
   const [, gx, gz] = waypoint()
   if (destination !== -3) {
     c.strokeStyle = '#3172cf'

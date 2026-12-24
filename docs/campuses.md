@@ -19,6 +19,8 @@ The game ships original geometry and materials. The reference photographs stay o
 
 ## Reproduction
 
+These counts describe the v0.20.0 survey. The [v0.21.1 study](neighbourhoods.md) uses the smaller Puerto Ordaz perimeter and additional residential footprints.
+
 Use the [matching source extracts](../MAP-LICENSE.md), Node 18+, Python 3.10+, NumPy, Shapely 2 and GDAL 3.7+. From the repository root, run the following after regenerating the base map.
 
 ```sh

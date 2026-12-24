@@ -56,6 +56,8 @@ Visit the [bus terminal](https://inojosacs.github.io/puerto-ordaz-play/#pzo-90) 
 
 These stops and [Karuay](https://inojosacs.github.io/puerto-ordaz-play/#karuay) open in the same 3D map. Select **A pie** to face the building or street. The models use mapped footprints and estimates for entrances, fences and window spacing. The residential streets use repeated architectural details. [Reproduce the street comparisons](docs/architecture.md#residential-streets-and-playable-boundary).
 
+Follow the road between [Unare I](https://inojosacs.github.io/puerto-ordaz-play/#unare-1), [Unare II](https://inojosacs.github.io/puerto-ordaz-play/#unare-2) and [Unare III](https://inojosacs.github.io/puerto-ordaz-play/#unare-3) by the airport or explore [El Guamo](https://inojosacs.github.io/puerto-ordaz-play/#el-guamo). The [neighbourhood audit](docs/neighbourhoods.md) measures roof coverage, street-facing houses and rendering cost outside Alta Vista.
+
 ## Schools and universities
 
 Open the [UCAB teaching blocks](https://inojosacs.github.io/puerto-ordaz-play/#ucab-modulos), [pádel courts](https://inojosacs.github.io/puerto-ordaz-play/#ucab-padel), [Los Próceres](https://inojosacs.github.io/puerto-ordaz-play/#los-proceres), [Iberoamericano](https://inojosacs.github.io/puerto-ordaz-play/#iberoamericano) or [Gonzalo Méndez II](https://inojosacs.github.io/puerto-ordaz-play/#gonzalo-mendez). Select **A pie** to face the entrance or **En carro** to take the nearest drive.
@@ -64,7 +66,7 @@ Open the [UCAB teaching blocks](https://inojosacs.github.io/puerto-ordaz-play/#u
 | --- | --- |
 | ![UCAB lettering on the lawn and flared stage wall](docs/images/ucab-anfiteatro.jpg) | ![The two terracotta apartment towers seen from the avenue](docs/images/loefling-plaza.jpg) |
 
-[Evidence, gaps and benchmarks](docs/campuses.md) cover 20 repeatable views, the classroom renderer and 2,875 height corrections. The v0.20 campus drive maintained 120 FPS on the test Mac while median draw calls rose from 42 to 49.
+The [v0.20 campus study](docs/campuses.md) covers 20 repeatable views, the classroom renderer and 2,875 height corrections. The v0.20 campus drive maintained 120 FPS on the test Mac while median draw calls rose from 42 to 49.
 
 ## Colegio Loyola Gumilla
 

@@ -130,8 +130,11 @@ function edgeCorrection(x, z) {
 }
 function limitMap() {
   zoomLevel = Math.max(zoomLevel, minimumMapScale())
+  const lens = inFlight() ? flightLens() : null
   const probes = mapInset.map(([u, v]) => {
-    const [x, z] = unprojectMap(u * innerWidth, v * innerHeight)
+    const [x, z] = lens
+      ? flightPick(u * innerWidth, v * innerHeight, lens)
+      : unprojectMap(u * innerWidth, v * innerHeight)
     return [x - centerX, z - centerZ]
   })
   // Translation preserves the projected offsets. Resolve the largest

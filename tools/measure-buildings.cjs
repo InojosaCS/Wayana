@@ -17,7 +17,7 @@ const scripts = source.filter((_, i) =>
     'district',
     'outskirts',
     'rooflines',
-  'neighbourhoods',
+    'neighbourhoods',
     'streets',
     'streetscape-data',
     'streetscape',
@@ -69,8 +69,8 @@ function measure() {
     // in the reference sets so absent roofs still lower measured coverage.
     if (openPlazaObjects.has(b)) continue
     if (wholeCity) {
-      const [x,z,u,v] = b.b
-      if (!inPlayArea((x+u)/2,(z+v)/2)) continue
+      const [x, z, u, v] = b.b
+      if (!inPlayArea((x + u) / 2, (z + v) / 2)) continue
     }
     const roofs = []
     const sink = {

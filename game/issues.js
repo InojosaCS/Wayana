@@ -41,13 +41,15 @@ function visitIssue(i) {
 // Fit the four ground anchors through the real perspective projection.
 // Only this explicit overview can zoom further out on a narrow phone.
 let issueScale = Infinity
+function issueBearing() {
+  return inFlight() && innerHeight > innerWidth * 1.18 ? -1.39 : 0
+}
 function fitIssues() {
-  const portrait = inFlight() && innerHeight > innerWidth * 1.18
-  const top = innerWidth < 690 ? 165 : 125,
-    bottom = innerHeight < 540 ? 75 : 130
+  const top = Math.min(innerHeight * 0.29, innerWidth < 690 ? 165 : 125),
+    bottom = Math.min(innerHeight * 0.24, innerHeight < 540 ? 75 : 130)
   const pad = innerWidth < 690 ? 51 : 104
   const points = issueSites.map((i) => sites[i].slice(1, 3))
-  azimuth = portrait ? -1.39 : 0
+  azimuth = issueBearing()
   inclination = 34
   const c = cos(azimuth),
     s = sin(azimuth)
