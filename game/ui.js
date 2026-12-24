@@ -38,11 +38,14 @@ const portrait = (i) => `<div aria-hidden="true" class="portrait p${i}"></div>`
 const popup = el('popup')
 const primary = (text, action, disabled = false) =>
   `<button class="primary wide" data-act="${action}" ${disabled ? 'disabled' : ''}>${text}</button>`
-function modal(kicker, title, body, avatar = -1) {
+// Rebuild the active view for a locale change without replaying its action.
+let refreshDialog
+function modal(rebuild, kicker, title, body, avatar = -1) {
+  refreshDialog = rebuild || (() => modal(null, kicker, title, body, avatar))
   stop()
   popup.innerHTML =
     clockBar() +
-    `<article><div class="intro">${avatar < 0 ? '' : portrait(avatar)}<div><small>${kicker}</small><h2 id="heading">${title}</h2></div><button data-act="close" aria-label="Close">${icon('close')}</button></div>${body}</article>`
+    `<article><div class="intro">${avatar < 0 ? '' : portrait(avatar)}<div class="dialogTitle"><div class="dialogMeta"><small>${kicker}</small><button class="languageSwitch" onclick="changeLanguage()" aria-keyshortcuts="L">${languageLabel()}</button></div><h2 id="heading">${title}</h2></div><button data-act="close" aria-label="Close">${icon('close')}</button></div>${body}</article>`
   translate(popup)
   if (!popup.open) popup.showModal()
   popup.scrollTop = 0
@@ -86,6 +89,7 @@ function story() {
   if (g.choice >= 0) {
     let [fund, d, note, move] = forecast(g)
     return modal(
+      story,
       dateName(g.q),
       'Quarterly report',
       entry(g.log[0]) +
@@ -112,6 +116,7 @@ function project(i) {
             ? 'Insufficient funds'
             : ''
   modal(
+    () => project(i),
     zone + ' · ' + sectors[i] + ' ' + g.s[i] + '%',
     title,
     `<p>${desc}</p><div class="effects">${impact(delta(i, Math.min(10, 100 - g.s[i]), g.s[5] < 100 ? 1 : 0))}</div><p>Budget $${g.money}M · Phase ${g.built[i] + 1}</p><p class="hint">One optional project per quarter. Save enough for the council vote.</p>` +
@@ -132,6 +137,7 @@ function checklist() {
 }
 function goals() {
   modal(
+    goals,
     'Quarter ' + (g.q + 1) + ' of 16',
     'Your mandate',
     `<p>${tr('Keep all five services at 45% or higher.')}</p>${checklist()}<p>${tr('Get more votes than both rivals. A tie loses.')}</p>${poll(g)}` +
@@ -140,6 +146,7 @@ function goals() {
 }
 function stats() {
   modal(
+    stats,
     dateName(g.q),
     'City accounts',
     `<h3>Budget · $${g.money}M</h3><p>Tax revenue brings in $${income(g)}M next quarter. The base is $3M, plus $1M for every 30 points in Jobs. Annual wear costs all services 5 points between years.</p><h3>Population · ${g.pop.toLocaleString('en-US')}</h3><p>Residents move in when average services exceed 50%. Below that, they leave.</p><h3>Approval · ${g.s[5]}%</h3><p>Each service below 45% costs one approval point per quarter. If all five meet that mark, you gain one.</p><p class="hint">Below 40%, power harms water supply and water shortages hurt healthcare. Values are fictional.</p>` +
@@ -148,9 +155,10 @@ function stats() {
 }
 function settings() {
   modal(
+    settings,
     'Mayor’s office',
     'Settings',
-    `<button class="choice" onclick="changeLanguage()">${lang === 'es' ? 'Idioma · English' : 'Language · Español'}</button><button class="choice" data-act="audio">Sound effects · ${sound ? 'On' : 'Off'}</button><button class="choice" data-act="goals">How to play</button><button class="choice" data-act="about">Map & credits</button><button class="choice" data-act="restart">Restart game</button><p class="hint">${storage ? 'Progress saves automatically in this browser.' : 'Storage unavailable. Keep this tab open to play.'}</p>`
+    `<button class="choice" data-act="audio">Sound effects · ${sound ? 'On' : 'Off'}</button><button class="choice" data-act="goals">How to play</button><button class="choice" data-act="about">Map & credits</button><button class="choice" data-act="restart">Restart game</button><p class="hint">${storage ? 'Progress saves automatically in this browser.' : 'Storage unavailable. Keep this tab open to play.'}</p>`
   )
 }
 function act(action) {
@@ -164,7 +172,13 @@ function act(action) {
       save()
       render()
       chime([420, 560, 700])
-      modal('Public works', 'Project funded', entry(g.log[0]) + primary('Council vote', 'story'), 1)
+      modal(
+        null,
+        'Public works',
+        'Project funded',
+        entry(g.log[0]) + primary('Council vote', 'story'),
+        1
+      )
     }
     return
   }
@@ -205,6 +219,7 @@ function act(action) {
       return office()
     case 'log':
       return modal(
+        null,
         'Mayor’s office',
         'Decision log',
         g.log.map(entry).join('') ||
@@ -213,12 +228,14 @@ function act(action) {
       )
     case 'about':
       return modal(
+        null,
         'Ciudad Guayana · Venezuela',
         'About Puerto Ordaz',
         '<p>Roads, riverbanks, parks and building footprints are based on <a href="https://www.openstreetmap.org/copyright" target="_blank">© OpenStreetMap contributors</a>, ODbL 1.0, via Geofabrik. The terrain is flat. Building heights, architecture and street details are stylized. The people, politics and finances are fictional.</p><p>Microsoft Global ML Building Footprints · CDLA-Permissive-2.0</p><p>Wguayana · Wikimedia Commons · Poly Haven · CC0</p><p>Three.js · Nunito · AI-illustrated portraits</p>'
       )
     case 'restart':
       return modal(
+        null,
         'New campaign',
         'Restart your term?',
         '<p>This replaces your current campaign and decision history.</p>' +

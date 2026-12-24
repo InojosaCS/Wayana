@@ -704,34 +704,9 @@ dialog {
   height: 100%;
   display: block;
 }
-#lang {
-  position: absolute;
-  left: var(--edge);
-  bottom: calc(53px + clamp(144px, 15vw, 204px));
-  background: var(--shade);
-  color: white;
-  font-size: 14px;
-  border-radius: 9px;
-  padding: 7px 12px;
-}
-#waypoint:not([hidden]) ~ #lang {
-  bottom: calc(89px + clamp(144px, 15vw, 204px));
-}
 @media (max-width: 680px), (pointer: coarse) {
-  #lang,
-  #waypoint:not([hidden]) ~ #lang {
-    bottom: auto;
-    top: 238px;
-  }
   #controls {
     gap: 4px;
-  }
-}
-@media (max-height: 560px) {
-  #lang,
-  #waypoint:not([hidden]) ~ #lang {
-    top: auto;
-    bottom: 142px;
   }
 }
 :lang(es) #mission small {
@@ -835,7 +810,7 @@ dialog {
   color: white;
 }
 #views button[aria-pressed='false']:hover,
-#atlas button:not(.issuePin, #servicesMap, #nextVote, #moveHere, #mapLang):hover {
+#atlas button:not(.issuePin, #servicesMap, #nextVote, #moveHere):hover {
   background: #ebf2fd;
   filter: none;
 }
@@ -1747,7 +1722,6 @@ dialog {
 }
 
 /* Keep navigation clear of the decision card and search results. */
-#mapLang,
 #termClock {
   position: fixed;
   background: var(--navy);
@@ -1757,10 +1731,6 @@ dialog {
   box-shadow: var(--lift);
   border-radius: 20px;
   padding: 9px 14px;
-}
-#mapLang {
-  bottom: 52px;
-  left: var(--side);
 }
 #termClock {
   left: var(--edge);
@@ -1866,11 +1836,6 @@ dialog {
   font-size: 14px;
 }
 @media (max-width: 690px) {
-  #mapLang {
-    left: 10px;
-    bottom: 50px;
-    padding: 8px 11px;
-  }
   #termClock {
     font-size: 14px;
     padding: 8px 11px;
@@ -2092,5 +2057,79 @@ article:has(.decision) .intro {
   }
   .more button {
     font-size: 12px;
+  }
+}
+
+/* The same control stays attached to the view switch in both modes. */
+#views #lang,
+.dialogMeta .languageSwitch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 1;
+  font-weight: 900;
+  border-radius: 24px;
+  white-space: nowrap;
+}
+#views #lang {
+  background: #fff;
+  color: #183c5d;
+  padding: 0 13px;
+  height: 36px;
+  position: absolute;
+  top: calc(100% + 9px);
+  right: 0;
+  box-shadow: var(--lift);
+}
+#views #lang svg {
+  display: block;
+}
+#views #lang:hover,
+.dialogMeta .languageSwitch:hover {
+  background: #dfeeff;
+}
+.dialogTitle {
+  flex: 1;
+  min-width: 0;
+}
+.dialogMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.dialogMeta .languageSwitch {
+  align-self: center;
+  padding: 8px 12px;
+  background: #e7eff8;
+  color: #164572;
+}
+@media (min-width: 1450px) {
+  #views #lang {
+    position: static;
+    box-shadow: none;
+    background: #e9f2fc;
+    height: 40px;
+  }
+}
+@media (max-width: 540px) {
+  #views button:not(#lang) {
+    padding: 0 8px;
+  }
+  #views button:not(#lang) svg {
+    display: none;
+  }
+  #views #lang {
+    font-size: 13px;
+    height: 34px;
+  }
+  .intro {
+    gap: 8px;
+  }
+  .dialogMeta .languageSwitch {
+    padding: 7px 9px;
+    font-size: 13px;
   }
 }

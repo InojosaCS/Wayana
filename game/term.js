@@ -77,6 +77,7 @@ function resumeTerm() {
 function mandateIntro() {
   const pending = g.q > 0 || g.choice >= 0 || g.work >= 0
   modal(
+    mandateIntro,
     'Puerto Ordaz · 05:00',
     pending ? 'Finish your term' : 'Five minutes to fix the city',
     `<p>${pending ? tr(stories[g.q][2]) : tr('Unare has gone dark. The water pumps have stopped. In five minutes, Puerto Ordaz goes to the polls.')}</p>
@@ -144,6 +145,7 @@ function results() {
       : 'A new mayor inherits a crisis'
   const count = 16 - (g.missed || 0)
   modal(
+    results,
     g.expired ? 'Time’s up' : 'Election night',
     title,
     verdictCard(healthy, won) +

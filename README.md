@@ -20,11 +20,15 @@ Search for **Torre Maxys**, **Torre Guayana** or **Residencias Grand Palms** and
 
 ## Five minutes to election night
 
-The game opens in Spanish above Alta Vista. Select **EN** to switch to English. Explore for as long as you want. **Jugar → Empezar** starts a five-minute clock that keeps running across tab changes and reloads.
+The game opens in Spanish above Alta Vista. Select **English** or press **L** to switch languages from the map, street or a decision card. Explore for as long as you want. **Jugar → Empezar** starts a five-minute clock that keeps running across tab changes and reloads.
 
 Each of 16 rounds has two cards. Answer a protest, campaign challenge or contract offer, then decide how to spend the municipal budget. Tap a choice, swipe **← ↑ →**, or use **1 / 2 / 3**. The next card shows what happened. **Historial** keeps the details. Public works and campaign visits are optional. At 50% corruption risk, the next political event becomes an audit.
 
 On election night, **every service must reach 45%** and **you must beat each rival**. A tie loses. Missed votes harm services. Explore how a blackout, strike or audit could have changed the result. The candidates, events, budgets and polls are fictional.
+
+## Colegio Loyola Gumilla
+
+[Open the school](https://inojosacs.github.io/puerto-ordaz-play/#loyola) and choose **A pie** for the chapel or **En carro** for the drive in from Vía Colombia. Search for **Patio del Loyola** to explore the covered walks. [References, camera matching and performance](docs/loyola.md)
 
 ## Explore the city
 
@@ -37,7 +41,7 @@ Try **Carrera Guri** by car, **Costa América** on foot between Lagar’s and Ci
 | Map | Street |
 | --- | --- |
 | ![Alta Vista and Plaza Monumental CVG](docs/images/alta-vista.jpg) | ![Approach to Hotel Plaza Merú](docs/images/churum-meru.jpg) |
-| ![Colegio Loyola Gumilla, chapel and pitches](docs/images/loyola.jpg) | ![Approaching the chapel on foot](docs/images/chapel.jpg) |
+| ![Colegio Loyola Gumilla, chapel and pitches](docs/images/loyola.jpg) | ![Chapel seen from across the courtyard](docs/images/chapel.jpg) |
 | ![Cachamay stadium bowl and track](docs/images/cachamay.jpg) | ![Cachamay pedestrian entrance](docs/images/stadium-gate.jpg) |
 
 The game exports these views directly from the renderer. Five local photographs supply material samples. Street furniture, façades, traffic and storefront layouts are reconstructed. The most detailed area is Alta Vista.
@@ -52,10 +56,10 @@ The game exports these views directly from the renderer. Five local photographs 
 | Enter or exit, call car, brake | **E**, **R**, **Space** |
 | Look around, switch street camera | Drag to look. **V** switches between third person and eye level on foot, or between chase and hood views in a car |
 | Issues, City Hall, politics, council vote | **I**, **B**, **P**, **F** |
-| Help, settings | **H**, **Esc** on the street |
+| Switch language | **L** or the globe button |\n| Help, settings | **H**, **Esc** on the street |
 | Export a JPEG, show render counters | **G**, **F3** |
 
-English and Spanish are available from the map, street HUD and settings. Saves stay in browser storage. A downloaded copy and a server address can have separate saves. Gameplay runs offline.
+The globe button switches between English and Spanish. The same decision stays open and its deadline keeps running. Saves stay in browser storage. A downloaded copy and a server address can have separate saves. Gameplay runs offline.
 
 On macOS the optional preview ZIP includes a launcher for the original address. Extract it, keep the three files together and open **Play-Puerto-Ordaz.command** with Python 3 installed. The first successful load caches the build in that browser when service workers are available. Use the HTML directly for a first launch without a server.
 

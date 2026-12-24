@@ -11,6 +11,7 @@ const source = [
   'streets',
   'grounds-data',
   'grounds',
+  'loyola',
   'parking',
   'places',
   'guide',
@@ -163,6 +164,9 @@ function verify() {
     ['piscinas del italo', 'Piscinas del Ítalo'],
     ['ucab', 'UCAB Guayana'],
     ['colegio loyola gumila', 'Colegio Loyola Gumilla'],
+    ['entrada del loyola', 'Entrada del Loyola'],
+    ['capilla del loyola', 'Capilla del Loyola'],
+    ['patio del loyola', 'Patio del Loyola'],
     ['estadio cachamay', 'CTE Cachamay'],
     ['centro comercial costa america', 'C.C. Costa América'],
   ]) {

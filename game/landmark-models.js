@@ -23,10 +23,10 @@ const tours3D = [
   {
     short: 'Loyola',
     name: 'Colegio Loyola Gumilla',
-    x: 2034,
-    z: -402,
-    scale: 1.35,
-    yaw: 0.37,
+    x: 2025,
+    z: -444,
+    scale: 2.82,
+    yaw: 0.085,
     tilt: 43,
     site: 14,
   },
@@ -89,8 +89,11 @@ const approaches = {
   'Hotel Plaza Merú': [-797, 265, -794, 113],
   'CTE Cachamay': [3513, -1839, 3714, -1843],
   'Estadio Cachamay': [3513, -1839, 3714, -1843],
-  'Colegio Loyola Gumilla': [1893, -448, 1971, -446],
-  'U.E. Colegio Loyola Gumilla': [1893, -448, 1971, -446],
+  'Colegio Loyola Gumilla': [2003, -399, 1965, -440],
+  'U.E. Colegio Loyola Gumilla': [2003, -399, 1965, -440],
+  'Capilla del Loyola': [2003, -399, 1965, -440],
+  'Entrada del Loyola': [1857, -373.2, 1871, -370.6],
+  'Patio del Loyola': [1978, -419, 2038, -420],
   'Orinokia Mall': [-1325, 469, -1351, 432],
   'C.C. Costa América': [820, -947, 794, -961],
   "Lagar's Restobar": [803, -950, 798, -966],
@@ -103,7 +106,7 @@ const approaches = {
 function visitOnFoot() {
   return moveSim(waypoint(), true)
 }
-function createLandmarkModels(T, parent, batch, solid, texture, board, shops) {
+function createLandmarkModels(T, parent, batch, solid, texture, board, shops, foliage) {
   function campus(x, z) {
     const group = new T.Group()
     group.position.set(x, 0, z)
@@ -236,72 +239,8 @@ function createLandmarkModels(T, parent, batch, solid, texture, board, shops) {
   board(bowl, 'CTE CACHAMAY', 0, 14, 145, 0, 42, 5.7, '#124568')
 
   const loyola = campus(1971, -446)
-  const school = batch(loyola, solid)
-  const chapel = stage(school, (a, r, y) => [r * sin(a), y, r * cos(a)], 64)
-  chapel([20, 0], [20, 10.5], 0x9d9079)
-  chapel([20.1, 6.8], [20.1, 9.4], 0x364951)
-  for (let i = 0; i < 48; i++) {
-    const a = (TAU * i) / 48
-    school.pole(sin(a) * 20.3, 0, cos(a) * 20.3, 0.45, 11.2, 0xd8c9a8)
-  }
-  chapel([22.6, 10.5], [22.6, 12], 0xdfcfb5)
-  chapel([22.6, 12], [6, 14], 0xe6ddc9)
-  chapel([6, 14], [6, 16.5], 0x837961)
-  chapel([6.6, 16.5], [0, 16.5], 0xf4dfbe)
-  school.pole(0, 16.5, 0, 0.16, 5, 0x494642)
-  prism(school, 0, 0, 0.35, 3, 19.8, 20.1, 0x494642)
-  // Vertical fins around the chapel glazing and shaded threshold.
-  for (let j = 0; j < 96; j++) {
-    const a = (j * TAU) / 96
-    if (sin(a) < -0.91) continue
-    prism(school, 21.5 * sin(a), 21.5 * cos(a), 0.19, 1.15, 0, 10.58, 0xe2ceaa, 0xf9ead1, -a)
-  }
-  for (const z of [-8, 8]) {
-    for (let j = 0; j < 4; j++)
-      prism(school, -25 - j * 0.52, z, 1.6, 3.2, 0, 1 - j * 0.2, 0xb7a488, 0xe4d7bd)
-  }
-  prism(school, 0, 0, 3, 0.3, 19.8, 20.1, 0x494642)
-  // Shaded walks connect the auditorium, chapel, classrooms and sports pavilion.
-  function walk(x, z, x2, z2) {
-    const L = hyp(x2 - x, z2 - z),
-      a = atan2(z2 - z, x2 - x)
-    prism(school, (x + x2) / 2, (z + z2) / 2, L, 4, 3.5, 3.86, 0xb1a08a, 0xf5efe2, a)
-    for (let i = 0; i < L; i += 6) school.pole(x + i * cos(a), 0, z + i * sin(a), 0.23, 3.6, 0xa59885)
-  }
-  walk(0, -20, 0, -38)
-  walk(0, -38, 63, -38)
-  walk(63, -38, 123, 22)
-  walk(30, -38, 30, -125)
-  walk(123, 22, 123, 101)
-  walk(22, 0, 75, 0)
-  for (let i = 0; i < 10; i++) {
-    const z = 103 + i * 3.2
-    for (const x of [99, 147]) school.pole(x, 0, z, 0.25, 8, 0x67685c)
-    for (const k of [-1, 1])
-      school.quad(
-        [123, 11, z],
-        [123 + k * 25, 8, z],
-        [123 + k * 25, 8, z + 3.24],
-        [123, 11, z + 3.24],
-        i % 2 ? 0xa9bcbd : 0xbecdc9
-      )
-  }
-  // Chapel portico and pedestrian gate on the Vía Colombia side.
-  prism(school, -20, 0, 3.8, 11, 0, 5.8, 0x47382b)
-  for (let k = -2; k <= 2; k++) prism(school, -22, 2 * k, 1.1, 1.83, 0.04, 4.5, 0x473020)
-  prism(school, -23, 0, 9, 15, 5.5, 5.9, 0x987e63, 0xcebfaa)
-  for (const z of [-6.7, 6.7]) school.pole(-26.8, 0, z, 0.23, 5.6, 0xb6ab90)
-  prism(school, -46, 0, 50, 6, 0.02, 0.09, 0xb8a88e)
-  for (let i = -5; i <= 5; i++) {
-    if (!i) continue
-    prism(school, -43, i * 4, 0.55, 3.95, 0, 0.6, 0xa88c72)
-    school.pole(-43, 0, i * 4, 0.1, 2.6, 0x425553)
-    for (let j = -4; j <= 4; j++) school.pole(-43, 0, i * 4 + j * 0.42, 0.03, 2.2, 0x203f39)
-  }
-  for (let z of [-4.5, 4.5]) school.pole(-43, 0, z, 0.15, 5.4, 0x214635)
-  board(loyola, 'COLEGIO LOYOLA GUMILLA', -43.2, 4.72, 0, -Math.PI / 2, 13.2, 1.5, '#174333')
-  school.finish()
-  board(loyola, 'COLEGIO LOYOLA GUMILLA', -114, 3.3, -8, -Math.PI / 2, 17, 1.7, '#184335')
+  loyola.name = 'Loyola'
+  buildLoyola(T, loyola, batch, solid, texture, foliage)
 
   const meru = campus(-798, 113)
   meru.rotation.y = 0.345

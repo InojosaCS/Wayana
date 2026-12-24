@@ -14,6 +14,7 @@ const src = [
   'streets',
   'grounds-data',
   'grounds',
+  'loyola',
   'parking',
 ]
   .map((file) => fs.readFileSync('game/' + file + '.js', 'utf8'))

@@ -14,6 +14,8 @@ function registerGrounds() {
         groundsGrid.get(key)[kind].push(data)
       }
   }
+  // Connect the inferred gate jambs to the ends of the mapped parcel.
+  grounds.loyola.runs.push([1866, -377.5, 1871, -379.4], [1862.8, -359.2, 1871, -360.18])
   for (const site of Object.values(grounds)) {
     for (const p of site.runs) add(['', 0.3, 0, p], p, 'rails')
     for (const feature of site.features) {
@@ -40,6 +42,7 @@ function isPlayingSurface(x, z) {
   )
 }
 function paintGrounds(c, ox, oz, size) {
+  paintLoyola(c, ox, oz, size)
   c.save()
   c.lineCap = 'butt'
   c.lineJoin = 'round'

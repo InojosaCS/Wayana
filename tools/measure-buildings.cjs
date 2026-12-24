@@ -18,6 +18,7 @@ const scripts = source.filter((_, i) =>
     'streets',
     'grounds-data',
     'grounds',
+    'loyola',
     'parking',
     'places',
     'guide',

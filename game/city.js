@@ -391,6 +391,7 @@ function createWorld() {
       let mesh = new T.Mesh(geo, material)
       mesh.castShadow = material === solid || material === walls
       par.add(mesh)
+      return mesh
     }
     return { tri, quad, pole, finish }
   }
@@ -843,7 +844,17 @@ function createWorld() {
   )
   for (let i = 0; i < 8; i++)
     box(flag, 0xffffff, 1.18 + i * 0.214, 8.58 + 0.24 * sin(i * 0.45), 0.031, 0.09, 0.09, 0.02)
-  const models = createLandmarkModels(T, scene, batch, solid, texture, board, surfaces.shops)
+  const models = createLandmarkModels(
+    T,
+    scene,
+    batch,
+    solid,
+    texture,
+    board,
+    surfaces.shops,
+    surfaces.foliage
+  )
+  const schoolModel = models.find((m) => m.name === 'Loyola')
   // Market awnings and hand-painted shop signs.
   const feria = group(scene, -3097, 0, 2241)
   feria.rotation.y = 0.19
@@ -974,7 +985,8 @@ function createWorld() {
     visible.sort((a, b) => a.d - b.d)
     for (const { bay, d } of visible) {
       const style = fleetType(Math.round(bay.x * 13 + bay.z * 31))
-      const mesh = d < 54 ** 2 && detailed < 64 ? nearCars[style] : farCars
+      const radius = bay.chapel ? (z < -380 && x > 1940 ? 85 : 26) : 54
+      const mesh = d < radius ** 2 && detailed < 64 ? nearCars[style] : farCars
       if (mesh !== farCars) {
         detailed++
         if (d < 32 ** 2)
@@ -1030,6 +1042,9 @@ function createWorld() {
       a = p.a + viewYaw,
       rad = driving ? 7.43 : 5.12
     stream(p)
+    // The campus fits inside a 205 m sphere. Skip its batches beyond opaque fog.
+    if (schoolModel)
+      schoolModel.visible = (p.x - 1971) ** 2 + (p.z + 446) ** 2 < (scene.fog.far + 205) ** 2
     citizens(p, a)
     let cx = Math.round(p.x),
       cz = Math.round(p.z)
@@ -1041,10 +1056,10 @@ function createWorld() {
       shadowPlane.visible = false
     }
     avatar.visible = !driving && !eyeLevel
-    avatar.position.set(player.x, 0, player.z)
+    avatar.position.set(player.x, loyolaRise(player.x, player.z), player.z)
     avatar.rotation.y = -player.a
     avatar.animate(walkTime * 2.31, speed ? (Math.abs(speed) > 4 ? 1.28 : 0.81) : 0)
-    auto.position.set(car.x, 0, car.z)
+    auto.position.set(car.x, loyolaRise(car.x, car.z), car.z)
     auto.rotation.y = -car.a
     let sx = sin(a),
       sz = -cos(a)
@@ -1077,6 +1092,7 @@ function createWorld() {
     }
     auto.visible = !(driving && hoodView && Math.abs(viewYaw) > 0.95)
     updateParking(a)
+    cam.position.y += loyolaRise(p.x, p.z)
     sky.position.copy(cam.position)
     base.position.set(p.x, -0.18, p.z)
     if (ms > stamp + 4000) {

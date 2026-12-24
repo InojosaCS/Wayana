@@ -37,6 +37,7 @@ function showDecision() {
     return `<button class="answer" data-act="${political ? 'answer' : 'vote'}${i}" ${price > g.money ? 'disabled' : ''}><i aria-hidden="true">${['←', '↑', '→'][order.indexOf(i)]}</i><span><strong>${tr(label)}</strong><small>${effect}</small></span><b>${tr(money(price))}</b></button>`
   }
   modal(
+    showDecision,
     political ? 'Campaign' : advisors[avatar],
     title,
     `<section class="decision">

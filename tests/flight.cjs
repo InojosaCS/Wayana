@@ -12,6 +12,7 @@ const scripts = [
   'streets',
   'grounds-data',
   'grounds',
+  'loyola',
   'parking',
   'places',
   'guide',
@@ -154,6 +155,29 @@ function verify() {
     null
   )
   assert.equal(models.length, scene.children.length)
+  assert.equal(loyolaWings.size, 9)
+  assert(chapelBays.length >= 5)
+  for (const { x, z } of chapelBays) {
+    assert(parkedAt(x, z, 0.25))
+    assert(!blocked(x, z, 1))
+  }
+  for (const r of [-15, 0, 18]) {
+    let height = 1.19
+    for (let f = 20; f <= 36; f += 0.2) {
+      const y = loyolaRise(1971 + (f + r) * courtAxis, -446 + (f - r) * courtAxis)
+      assert(y >= 0 && y <= height && height - y < 0.06, 'Smooth chapel descent')
+      height = y
+    }
+    assert.equal(height, 0)
+  }
+  assert(loyolaTrees().every(([x, z]) => hyp(x - 1971, z + 446) > 23))
+  for (const wing of loyolaWings) assert(signatureBuilding(wing))
+  assert(loyolaBarrier(1871, -368.4, 0.4))
+  assert(loyolaBarrier(1961.6, -414.25, 0.4))
+  for (let x = 1857; x <= 1912; x++) {
+    for (const lane of [-373.27, -363.53])
+      assert(!obstructed(x, lane + Math.max(0, x - 1871) * 0.053, 1.2), 'Loyola driveway ' + x)
+  }
   const inventory = Object.values(grounds).flatMap((s) => s.features)
   assert.equal(inventory.filter((f) => f[1] === 'swimming_pool').length, 6)
   assert.equal(inventory.filter((f) => f[1] === 'pitch').length, 29)
@@ -180,7 +204,7 @@ function verify() {
   plates.clear()
   plates.flush()
   assert(!mesh.visible)
-  for (const keyword of ['Lagar', 'Civeta', 'Orinokia', 'UCAB', 'Ítalo', 'LOYOLA', 'CACHAMAY']) {
+  for (const keyword of ['Lagar', 'Civeta', 'Orinokia', 'UCAB', 'Ítalo', 'CACHAMAY']) {
     assert(
       signNames.some((name) => name.includes(keyword)),
       keyword

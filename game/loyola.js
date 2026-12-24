@@ -1,0 +1,794 @@
+// Loyola Gumilla. Use interior sample points so the footprint selection
+// survives a reordering of the OSM extract. Keep the source polygons for physics.
+const loyolaWings = new Set()
+for (const [x, z] of [
+  [2047, -497],
+  [1978, -500],
+  [2014, -555],
+  [2015, -529],
+  [2014, -500],
+  [2034, -471],
+  [2065, -448],
+  [2100, -412],
+  [2040, -389],
+]) {
+  const wing = cell(x, z)[1].find((b) => inside(x, z, b[2]))
+  if (wing) loyolaWings.add(wing)
+}
+function loyolaPaving(x, z) {
+  return (
+    (x > 1920 && x < 2072 && z > -493 && z < -380) || (x > 1850 && x < 1962 && z > -384 && z < -354)
+  )
+}
+// Chapel terrace axes follow the 45° alignment of the teaching wings.
+const courtAxis = Math.SQRT1_2
+function terraceEdge(r) {
+  if (r < -5) return 29.5 + (r + 5) * 0.47
+  if (r < 2) return 29.5 - (r + 5) * 0.67
+  return 24.81 + (r - 2) * 0.11
+}
+function loyolaRise(x, z) {
+  if (x < 1940 || x > 2014 || z < -470 || z > -401) return 0
+  const r = (x - z - 2417) * courtAxis,
+    f = (x + z - 1525) * courtAxis
+  if (r >= 28.74 && r <= 31.87 && f >= 12 && f <= 24)
+    return 0.21 + clamp((r - 29) / 0.52, 0, 5) * 0.17
+  if (r < -28 || r > 23 || f < 10) return 0
+  return clamp((terraceEdge(r) + 4.9 - f) / 4.9, 0, 1) * 1.19
+}
+function loyolaBarrier(x, z, r) {
+  if (x < 1850 || x > 2048 || z < -451 || z > -350) return false
+  if (Math.abs(x - 1871) < 0.56 + r) {
+    const d = z + 368.4
+    return (
+      Math.abs(d) < 1.63 + r ||
+      Math.abs(d + 8.22) < 0.33 + r ||
+      Math.abs(d - 8.22) < 0.33 + r ||
+      Math.abs(d + 10.45) < 0.55 + r
+    )
+  }
+  const lateral = (x - z - 2417) * courtAxis,
+    depth = (x + z - 1525) * courtAxis
+  return (
+    (Math.abs(lateral + 29.1) < 2.25 + r && Math.abs(depth - 15.8) < 0.72 + r) ||
+    (Math.abs(lateral - 33) < 2 + r && Math.abs(depth - 65) < 2 + r)
+  )
+}
+
+function loyolaMaterials(T, texture) {
+  // Concrete, perforated screens, pavers and steel windows share a mip chain.
+  const map = texture(1024, 1024, (c) => {
+    let seed = 5219
+    const rng = () => ((seed = Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
+    c.fillStyle = '#dddcd9'
+    c.fillRect(0, 0, 1024, 1024)
+    for (let col = 0; col < 26; col++)
+      for (let row = 0; row < 25; row++) {
+        const x = col * 19 + 10,
+          y = row * 20 + 6
+        c.fillStyle = '#d4d1ca'
+        c.fillRect(x, y, 18, 19)
+        c.fillStyle = '#68635f'
+        c.fillRect(x + 3, y + 2, 11, 15)
+        c.fillStyle = rng() < 0.72 ? '#303134' : '#414246'
+        c.fillRect(x + 3, y + 2, 9, 12)
+        c.fillStyle = '#918c80'
+        c.fillRect(x + 6, y + 13, 4, 7)
+      }
+    function veil(x, y, w, h, from, to) {
+      const g = c.createLinearGradient(0, y, 0, y + h)
+      g.addColorStop(0, from)
+      g.addColorStop(1, to)
+      c.fillStyle = g
+      c.fillRect(x, y, w, h)
+    }
+    veil(0, 0, 512, 276, '#0c1824ad', '#19213a14')
+    veil(0, 436, 512, 76, '#2a170300', '#201b1c66')
+    c.fillStyle = '#d5d6d3'
+    c.fillRect(512, 0, 512, 512)
+    for (let i = 0; i < 530; i++) {
+      c.fillStyle = 'rgba(49,42,35,' + rng() * 0.16 + ')'
+      c.fillRect(512 + 512 * rng(), 0, rng() * 4, 260 * rng() ** 3)
+    }
+    for (let i = 0; i < 8; i++) {
+      c.fillStyle = '#72685e38'
+      c.fillRect(512 + i * 64, 0, 1.6, 512)
+      if (!(i % 2)) c.fillRect(512, i * 64, 512, 2)
+    }
+    veil(512, 0, 512, 84, '#28242755', '#22242600')
+    veil(512, 402, 512, 110, '#22242600', '#2124236a')
+    c.fillStyle = '#978f89'
+    c.fillRect(0, 512, 512, 512)
+    for (let i = 0; i < 4; i++)
+      for (let j = 0; j < 4; j++) {
+        c.fillStyle = 'rgba(43,41,46,' + (0.08 + rng() * 0.24) + ')'
+        c.fillRect(i * 128, 512 + j * 128, 126, 126)
+      }
+    for (let i = 0; i < 370; i++) {
+      c.fillStyle = rng() > 0.5 ? '#171b2a1d' : '#f4ead51c'
+      c.beginPath()
+      c.ellipse(rng() * 512, 512 + rng() * 512, rng() * 18, rng() * 9, rng() * 3, 0, TAU)
+      c.fill()
+    }
+    c.fillStyle = '#802f1d'
+    c.fillRect(512, 512, 512, 512)
+    for (let i = 0; i < 12; i++)
+      for (let j = 0; j < 3; j++) {
+        c.fillStyle = rng() < 0.24 ? '#2f3333' : rng() < 0.5 ? '#635951' : '#726f66'
+        c.fillRect(516 + i * 42, 518 + j * 168, 35, 151)
+      }
+    veil(512, 512, 512, 475, '#030f18a8', '#32405208')
+    // Multi-scale aggregate, cast lines and rain streaks, baked once.
+    for (const n of [26, 96, 1024]) {
+      const tile = document.createElement('canvas')
+      tile.width = tile.height = n
+      const g = tile.getContext('2d'),
+        img = g.createImageData(n, n)
+      for (let i = 0; i < img.data.length; i += 4) {
+        img.data[i] = img.data[i + 1] = img.data[i + 2] = rng() < 0.5 ? 0 : 255
+        img.data[i + 3] = Math.floor(rng() * (i / 4 / n > n / 2 && (i / 4) % n < n / 2 ? 56 : 28))
+      }
+      g.putImageData(img, 0, 0)
+      c.drawImage(tile, 0, 0, 1024, 1024)
+    }
+  })
+  return new T.MeshBasicMaterial({ map, vertexColors: true, side: T.DoubleSide })
+}
+
+function buildLoyola(T, root, batch, solid, texture, foliage) {
+  const stone = loyolaMaterials(T, texture)
+  const shell = batch(root, solid),
+    detail = batch(root, stone)
+  const light = 0xd4d4cd,
+    grey = 0x878b92,
+    dark = 0x252127
+  const surface = (tile, a, b, c, d, tint = 0xffffff) =>
+    uvQuad(
+      detail,
+      a,
+      b,
+      c,
+      d,
+      tint,
+      (tile % 2) * 0.5 + 0.006,
+      (tile < 2 ? 0.5 : 0) + 0.006,
+      0.488,
+      0.488
+    )
+  function wall(a, b, y, h, tile, tint) {
+    surface(tile, [a[0], y, a[1]], [b[0], y, b[1]], [b[0], h, b[1]], [a[0], h, a[1]], tint)
+  }
+  const court = (r, f, y) => [(f + r) * courtAxis, y, (f - r) * courtAxis]
+  const box = (r, f, w, d, y, h, color, roof = color) =>
+    prism(shell, (f + r) * courtAxis, (f - r) * courtAxis, w, d, y, h, color, roof, -Math.PI / 4)
+  // The chapel is a low bowl. Its eaves peak at the buttresses. The cross
+  // belongs to a detached bell wall at the end of the covered walk.
+  const step = TAU / 16,
+    edge = 20.32,
+    half = edge * Math.tan(step / 2)
+  for (let j = -8; j < 8; j++) {
+    const a = Math.PI / 4 - step * j
+    const face = (u, h, v = 0) => [
+      (edge + v) * cos(a) + u * sin(a),
+      h,
+      (edge + v) * sin(a) - u * cos(a),
+    ]
+    const arc = (u, h, r) => [r * cos(a - step * u), h, r * sin(a - step * u)]
+    const panel = (l, r, b, t, tile, color, dist = 0) =>
+      surface(tile, face(l, b, dist), face(r, b, dist), face(r, t, dist), face(l, t, dist), color)
+    const entrance = j >= -2 && j <= 0
+    panel(-half, half, entrance ? 4.42 : 0, 9.54, 0, 0xe6e5dd)
+    if (entrance) {
+      for (const side of [-1, 1]) {
+        panel(side * 2.37, side * half, 1.16, 4.43, 0, 0xf2eee5)
+        shell.quad(
+          face(side * 2.37, 1.16),
+          face(side * 2.37, 1.16, -0.78),
+          face(side * 2.37, 4.46, -0.78),
+          face(side * 2.37, 4.46),
+          0x665c54
+        )
+        for (let i = 0; i < 6; i++) {
+          const u = side * (1.62 + i * 0.12)
+          shell.quad(
+            face(u, 1.19, 0.42),
+            face(u + 0.073, 1.19, 0.42),
+            face(u + 0.073, 3.97, 0.42),
+            face(u, 3.97, 0.42),
+            0x281e1a
+          )
+        }
+      }
+      shell.quad(
+        face(-2.39, 1.1, -0.76),
+        face(2.39, 1.1, -0.76),
+        face(2.39, 4.52, -0.76),
+        face(-2.39, 4.52, -0.76),
+        0x110f11
+      )
+      panel(-2.55, 2.55, 3.93, 4.75, 1, light, 0.12)
+      shell.quad(
+        face(-2.55, 3.93, 0.12),
+        face(2.55, 3.93, 0.12),
+        face(2.55, 3.93, -0.8),
+        face(-2.55, 3.93, -0.8),
+        dark
+      )
+    } else panel(-half, half, 3.63, 4.31, 1, light, 0.05)
+    const x = face(-half, 0)
+    // Splayed fins and the short struts below the folded eaves.
+    for (const side of [-1, 1]) {
+      shell.quad(
+        face(-half + side * 0.43, 0, 0.69),
+        face(-half + side * 0.18, 9.86, 0.86),
+        face(-half + side * 0.14, 10.46, 1.85),
+        face(-half + side * 0.43, 0, 0.14),
+        0x82868b
+      )
+    }
+    surface(
+      1,
+      face(-half - 0.42, 0, 0.83),
+      face(-half + 0.42, 0, 0.83),
+      face(-half + 0.18, 9.7, 0.84),
+      face(-half - 0.18, 9.7, 0.84),
+      0xcccdd1
+    )
+    prism(shell, x[0], x[2], 1.44, 0.47, 0, 10.36, 0xbac0c3, light, a + step * 0.5)
+    panel(-half, half, 9.48, 10.21, 3, 0xaba9a6)
+    panel(-half, half, 9.12, 9.52, 1, grey, 0.05)
+    for (const s of [-0.5, 0.5]) {
+      const p = arc(s, 10.94, 22.51),
+        q = arc(0, 10.61, 22.42),
+        m = arc(s, 10.56, 22.51),
+        n = arc(0, 10.23, 22.42)
+      shell.quad(m, n, q, p, 0xb8bcbb)
+      shell.quad(m, n, arc(0, 9.92, 20.2), arc(s, 10.02, 20.68), 0x55565a)
+      shell.quad(p, q, arc(0, 9.64, 5.1), arc(s, 9.64, 5.1), j % 2 ? 0xdde4e8 : 0xced9df)
+      shell.quad(
+        p,
+        arc(s + 0.004, 10.94, 22.51),
+        arc(s + 0.004, 9.64, 5.1),
+        arc(s, 9.64, 5.1),
+        0x9a9da3
+      )
+      shell.quad(
+        arc(s, 10.69, 18.7),
+        arc(0, 10.43, 18.7),
+        arc(0, 10.43, 18.6),
+        arc(s, 10.69, 18.6),
+        0xadadab
+      )
+      shell.tri(arc(0, 9.64, 5.1), arc(s, 9.64, 5.1), [0, 9.54, 0], 0xa1a4a6)
+      shell.tri(m, arc(s, 9.24, 20.85), arc(s, 10.35, 20.7), 0x646666)
+    }
+  }
+  box(-29.1, 15.8, 4.5, 1.44, 0, 14.76, 0x838584)
+  surface(
+    1,
+    court(-31.36, 16.54, 3),
+    court(-26.84, 16.54, 3),
+    court(-26.84, 16.54, 14.77),
+    court(-31.36, 16.54, 14.77),
+    0xabaeb4
+  )
+  box(-29.1, 16.57, 3.95, 0.1, 11.37, 11.96, 0x414045)
+  box(-29.1, 16.76, 0.14, 0.2, 6.23, 13.75, 0xff582d)
+  box(-29.1, 16.76, 3.34, 0.22, 11.75, 11.93, 0xff582d)
+  for (let u = -28; u < 23; u += 8.5)
+    for (let f = 10; f < 18.5; f += 8.5) {
+      surface(
+        2,
+        court(u, f, 1.19),
+        court(u + 8.5, f, 1.19),
+        court(u + 8.5, f + 8.5, 1.19),
+        court(u, f + 8.5, 1.19),
+        0xefebea
+      )
+    }
+  const joints = [-28, -20, -12, -5, 2, 9, 16, 23]
+  for (let k = 1; k < joints.length; k++) {
+    const l = joints[k - 1],
+      r = joints[k]
+    const point = (u, i, h) => court(u, terraceEdge(u) + i * 0.7, h)
+    surface(2, court(l, 18.5, 1.19), court(r, 18.5, 1.19), point(r, 0, 1.19), point(l, 0, 1.19))
+    for (let i = 0; i < 7; i++) {
+      const h = 1.19 - (i + 1) * 0.17
+      surface(1, point(l, i, h), point(r, i, h), point(r, i + 1, h), point(l, i + 1, h), 0xb7b4ad)
+      surface(
+        1,
+        point(l, i, h),
+        point(r, i, h),
+        point(r, i, h + 0.17),
+        point(l, i, h + 0.17),
+        0x706b6b
+      )
+      shell.quad(
+        point(l, i, h + 0.17),
+        point(r, i, h + 0.17),
+        point(r, i + 0.06, h + 0.17),
+        point(l, i + 0.06, h + 0.17),
+        0xb6b4ac
+      )
+    }
+  }
+  for (const r of [-28, 23]) box(r, 18.5, 0.1, 17, 0, 1.19, grey)
+  function canopy(x, z, u, v, rise = 0, end = rise) {
+    const len = hyp(u - x, v - z),
+      angle = atan2(v - z, u - x)
+    const n = Math.ceil(len / 3.9)
+    const loc = (i, d, h) => [
+      x + ((u - x) * i) / n - sin(angle) * d,
+      h + rise + ((end - rise) * i) / n,
+      z + ((v - z) * i) / n + cos(angle) * d,
+    ]
+    for (let i = 0; i < n; i++) {
+      const [a, y, b] = loc(i, 0, 3.05)
+      prism(shell, a, b, 0.28, 0.31, 0, y, 0xc7c8be, light, angle)
+      surface(
+        1,
+        loc(i, -1.85, 3.22),
+        loc(i + 1, -1.85, 3.22),
+        loc(i + 1, 1.85, 3.22),
+        loc(i, 1.85, 3.22),
+        i % 3 ? 0xe0e0da : 0xc1c0bb
+      )
+      shell.quad(
+        loc(i, -1.85, 3.05),
+        loc(i + 1, -1.85, 3.05),
+        loc(i + 1, 1.85, 3.05),
+        loc(i, 1.85, 3.05),
+        0x626260
+      )
+      for (const d of [-1.85, 1.85])
+        shell.quad(
+          loc(i, d, 3.05),
+          loc(i + 1, d, 3.05),
+          loc(i + 1, d, 3.22),
+          loc(i, d, 3.22),
+          0xc5c6c2
+        )
+    }
+  }
+  canopy(-14, 38, -1, 25, 1.19)
+  canopy(4, -21, 4, -35)
+  canopy(4, -35, 47, -34)
+  canopy(47, -34, 78, -2)
+  canopy(24, -8, 38, 6, 1.19)
+  canopy(38, 6, 50, 18, 1.19, 0)
+  canopy(50, 18, 63, 31)
+  canopy(63, 31, 76, 18)
+  canopy(76, 18, 86, 28)
+  canopy(30, -37, 30, -125)
+  // Shallow stepped apron under the north end of the walk.
+  for (let j = 0; j < 6; j++) box(29 + j * 0.52, 18, 0.55, 12, 0, 0.21 + j * 0.17, 0x575554, 0x8c8c86)
+  canopy(123, 22, 123, 103)
+  // Sports pavilion.
+  for (let i = 0; i < 10; i++) {
+    const z = 103 + i * 3.2
+    for (const s of [-1, 1]) {
+      shell.pole(123 + s * 24, 0, z, 0.25, 8, 0x67685c)
+      shell.quad(
+        [123, 11, z],
+        [123 + s * 25, 8, z],
+        [123 + s * 25, 8, z + 3.24],
+        [123, 11, z + 3.24],
+        i % 2 ? 0xa9bcbd : 0xbecdc9
+      )
+    }
+  }
+
+  // Two-storey return and screen facing the common court.
+  for (const r of [31, 35]) {
+    surface(0, court(r, 63, 0), court(r, 67, 0), court(r, 67, 7.75), court(r, 63, 7.75), 0xccc9c2)
+    box(r, 63, 0.32, 0.35, 0, 8, 0x7d756f)
+  }
+  box(33, 65, 4.2, 4.2, 7.75, 8.12, 0xb7b5ad)
+  for (const wing of loyolaWings) {
+    const p = wing[2],
+      outline = []
+    for (let i = 0; i < p.length - 2; i += 2) outline.push(new T.Vector2(p[i] - 1971, p[i + 1] + 446))
+    const auditorium = inside(2047, -497, p)
+    const roof = outline.map((pt) => [pt.x, 8.45, pt.y])
+    for (const [a, b, c] of T.ShapeUtils.triangulateShape(outline, []))
+      shell.tri(roof[a], roof[b], roof[c], auditorium ? 0x536d68 : 0xd9d8d1)
+    for (let i = 0; i < outline.length; i++) {
+      const a = outline[i],
+        b = outline[(i + 1) % outline.length]
+      const length = a.distanceTo(b),
+        angle = atan2(b.y - a.y, b.x - a.x)
+      const x = (a.x + b.x) * 0.5,
+        z = (a.y + b.y) * 0.5
+      const s = Math.ceil(length / 6.8)
+      for (let j = 0; j < s; j++) {
+        const u = [a.x + ((b.x - a.x) * j) / s, a.y + ((b.y - a.y) * j) / s],
+          v = [a.x + ((b.x - a.x) * (j + 1)) / s, a.y + ((b.y - a.y) * (j + 1)) / s]
+        const doors = length > 12 && j === Math.floor(s * 0.5) - (length > 75 ? 1 : 0)
+        wall(u, v, 0, 3.5, doors ? 3 : 0, doors ? 0xffffff : 0xd4d7dc)
+        wall(u, v, 3.5, 5.43, 1, 0xceced0)
+        wall(u, v, 5.43, 7.75, auditorium ? 1 : 3, auditorium ? 0x638079 : 0xf5ede4)
+        if (length > 6) prism(shell, u[0], u[1], 0.32, 0.64, 0, 7.96, 0xb3b3ae, light, angle)
+        // Recessed classroom doors, metal window bars and the apron handrail.
+        if (length > 22 && a.y > -44 && a.x < 110) {
+          const loc = (s, y, d) => [
+            u[0] + (v[0] - u[0]) * s - sin(angle) * d,
+            y,
+            u[1] + (v[1] - u[1]) * s + cos(angle) * d,
+          ]
+          const side = inside(
+            1971 + (u[0] + v[0]) / 2 - sin(angle),
+            -446 + (u[1] + v[1]) / 2 + cos(angle),
+            p
+          )
+            ? -1
+            : 1
+          const trim = (s, t, y, h, d, color) =>
+            shell.quad(
+              loc(s, y, d * side),
+              loc(t, y, d * side),
+              loc(t, h, d * side),
+              loc(s, h, d * side),
+              color
+            )
+          trim(0, 1, 5.37, 5.44, 0.46, 0x903123)
+          trim(0, 1, 7.25, 7.62, 0.065, 0x443c36)
+          for (const s of [0.25, 0.5, 0.75]) trim(s, s + 0.018, 5.44, 7.53, 0.05, 0x783120)
+          if (doors) {
+            for (const s of [0, 0.25, 0.5, 0.75, 0.98]) trim(s, s + 0.024, 0, 3.3, 0.06, 0x883521)
+            trim(0, 1, 1.1, 1.21, 0.07, 0x822b1b)
+            trim(0, 1, 2.62, 3.28, 0.08, 0x413631)
+          } else if (j % 3 === 0) trim(0.27, 0.47, 1.45, 2.46, 0.08, 0x32435b)
+        }
+      }
+      prism(shell, x, z, length, 2.28, 7.64, 8.46, 0x9c9e9c, 0xe3e1d9, angle)
+      if (length > 15) {
+        for (const sign of [-1, 1]) {
+          const dx = sin(angle) * sign * 1.16,
+            dz = -cos(angle) * sign * 1.16
+          for (let k = 0; k < s; k++) {
+            const at = (u) => [a.x + ((b.x - a.x) * u) / s + dx, a.y + ((b.y - a.y) * u) / s + dz]
+            wall(at(k), at(k + 1), 7.64, 8.46, 1, 0xabb0b6)
+          }
+        }
+      }
+      if (length > 10) prism(shell, x, z, length, 3.55, 3.36, 3.75, 0x979898, 0xc4c5bf, angle)
+    }
+    if (!auditorium) {
+      const [l, t, r, b] = wing.b,
+        x = (l + r) / 2 - 1971,
+        z = (t + b) / 2 + 446
+      if (inside(x + 1971, z - 446, p)) {
+        prism(shell, x, z, 4, 2.7, 8.45, 9.08, 0x8c8a84, 0x676b69)
+        prism(shell, x, z, 3.4, 2.05, 9.08, 9.17, 0xc3c4c1)
+        const angle = x > 44 && z > -50 ? -Math.PI / 4 : 0
+        for (const sign of [-1, 1]) {
+          const a = x + sign * 6 * cos(angle),
+            b = z + sign * 6 * sin(angle)
+          if (inside(a + 1971, b - 446, p)) {
+            prism(shell, a, b, 3.3, 2, 8.45, 8.92, 0x959899, 0xc0c5c3, angle)
+            prism(shell, a, b, 2.88, 1.58, 8.92, 8.99, 0x5c6b74, 0x667380, angle)
+          }
+        }
+      }
+    }
+  }
+  shell.finish()
+  detail.finish()
+  buildLoyolaGate(T, root, batch, solid, texture, stone)
+  const trees = batch(root, foliage)
+  for (const [x, z, h, angle] of loyolaTrees())
+    plant(trees, x - 1971, z + 446, h, false, angle, angle % 2 > 0.8 ? 0x88938f : 0xa7ac9d)
+  for (let i = 0; i < 10; i++) {
+    const z = 76.26 + i * 0.3,
+      x = -101.28 + cos(i) * 0.23,
+      h = 1.35 + sin(i * 1.76) * 0.46
+    for (const a of [0, 1.57]) {
+      const u = sin(a) * 0.44,
+        v = cos(a) * 0.44
+      uvQuad(
+        trees,
+        [x - u, 0.01, z - v],
+        [x + u, 0.01, z + v],
+        [x + u, h, z + v],
+        [x - u, h, z - v],
+        i % 3 ? 0xf97583 : 0x868567,
+        0.03,
+        0.39,
+        0.42,
+        0.58
+      )
+    }
+  }
+  const crown = trees.finish()
+  // Street foliage uses crossed cards. Hide their edges when looking down.
+  if (crown) crown.userData.streetTrees = true
+}
+
+function buildLoyolaGate(T, root, batch, solid, texture, stone) {
+  const shell = batch(root, solid),
+    finish = batch(root, stone)
+  const z = 77.6
+  const box = (x, d, w, l, y, h, color) => prism(shell, x, z + d, w, l, y, h, color)
+  const face = (x, d, y) => [x, y, z + d]
+  const tile = (left, right, y, h, x = -100.57) =>
+    uvQuad(
+      finish,
+      face(x, left, y),
+      face(x, right, y),
+      face(x, right, h),
+      face(x, left, h),
+      0xffffff,
+      0.506,
+      0.506,
+      0.488,
+      0.488
+    )
+  for (const [d, w, top] of [
+    [0, 3.26, 3.97],
+    [-8.22, 0.66, 3.97],
+    [8.22, 0.66, 3.97],
+    [-10.45, 1.1, 3.97],
+    [-9.22, 1.38, 3.97],
+  ]) {
+    const y = d === -9.22 ? 2.49 : 0
+    box(-100, d, 1.12, w, y, top, 0xb0afab)
+    tile(d - w / 2, d + w / 2, y, top)
+  }
+  box(-100, 0, 1.23, 22, 3.97, 4.66, 0xb9b9b3)
+  tile(-11, 11, 3.97, 4.66, -100.63)
+  // Folded steel leaves leave a clear lane on each side of the pier.
+  for (const d of [-9.8, -7.86, -1.74, 1.74, 7.86]) {
+    const span = d < -9 ? 1.35 : 3.38,
+      h = d < -9 ? 2.43 : 3.86
+    for (const y of [0.14, h * 0.55, h]) box(-100 + span / 2, d, span, 0.09, y - 0.08, y, 0x7c3125)
+    for (let i = 0; i < 16; i++) {
+      const x = -100 + (span * i) / 15
+      shell.quad(
+        face(x, d, 0.14),
+        face(x + 0.064, d, 0.14),
+        face(x + 0.064, d, h),
+        face(x, d, h),
+        0x923c2a
+      )
+    }
+  }
+  for (const d of [-8.33, -1.64, 1.64, 8.33]) {
+    box(-106, d, 0.12 + 12, 0.18, 0, 0.14, 0xe5b435)
+    prism(shell, -64, z + d + 1.91, 72, 0.19, 0, 0.14, 0xd9aa39, 0xffda53, 0.053)
+  }
+  for (const side of [-1, 1]) {
+    box(-97, 4.87 * side, 31, 0.095, 0.022, 0.027, 0xecece4)
+    prism(shell, -55.7, z + side * 4.87 + 1.45, 51.66, 0.093, 0.022, 0.027, 0xc8c6ba, 0xeaeae4, 0.056)
+  }
+  const sign = texture(1024, 256, (c) => {
+    c.fillStyle = '#d9dbd8'
+    c.fillRect(0, 0, 1024, 64)
+    c.fillStyle = '#233349'
+    c.font = '900 44px Arial'
+    c.textBaseline = 'middle'
+    c.textAlign = 'center'
+    c.shadowColor = '#172235a8'
+    c.shadowBlur = 4
+    c.shadowOffsetX = -3
+    c.shadowOffsetY = 5
+    ;['COLEGIO', 'LOYOLA', 'GUMILLA'].forEach((word, i) => {
+      Array.from(word).forEach((char, j) => c.fillText(char, 30 + i * 348 + j * 43, 32))
+    })
+    c.shadowColor = 'transparent'
+    c.fillStyle = '#e0e1dd'
+    c.fillRect(205, 78, 816, 171)
+    c.fillStyle = '#243348'
+    c.font = 'bold 98px Georgia'
+    c.fillText('L O Y O L A', 613, 174)
+    c.fillStyle = '#8f231c'
+    c.fillRect(262, 105, 700, 7)
+    c.translate(98, 76)
+    c.fillStyle = '#f3f1e9'
+    c.fillRect(-93, 0, 186, 176)
+    c.strokeStyle = '#232d40'
+    c.lineWidth = 4
+    c.beginPath()
+    c.moveTo(-62, 9)
+    c.lineTo(62, 9)
+    c.lineTo(62, 89)
+    c.quadraticCurveTo(62, 119, 0, 157)
+    c.quadraticCurveTo(-62, 119, -62, 89)
+    c.closePath()
+    c.stroke()
+    c.clip()
+    c.fillStyle = '#b92728'
+    for (let i = -61; i < 62; i += 20) c.fillRect(i, 30, 10, 140)
+    c.fillStyle = '#1b2737'
+    c.font = 'bold 20px Arial'
+    c.fillText('LOYOLA', 0, 19)
+    c.translate(0, 88)
+    c.rotate(Math.PI / 4)
+    c.fillStyle = '#eeeeea'
+    c.fillRect(-34, -34, 68, 68)
+    c.strokeRect(-34, -34, 68, 68)
+    c.rotate(-Math.PI / 4)
+    c.fillStyle = '#23303b'
+    c.font = 'bold 21px Georgia'
+    c.fillText('IHS', 0, 0)
+  })
+  const enamel = batch(root, new T.MeshBasicMaterial({ map: sign, side: T.DoubleSide }))
+  const plate = (x, left, right, y, h, u, v, w, t) =>
+    uvQuad(
+      enamel,
+      face(x, left, y),
+      face(x, right, y),
+      face(x, right, h),
+      face(x, left, h),
+      0xffffff,
+      u,
+      v,
+      w,
+      t
+    )
+  plate(-100.66, -6.55, 6.55, 3.98, 4.65, 0.002, 0.754, 0.996, 0.242)
+  plate(-100.65, -0.88, 0.88, 2.04, 3.96, 0.006, 0.02, 0.18, 0.68)
+  // Classroom inscription on the southwest-facing return of the east wing.
+  const banner = (r, h) => [(73 + r) * courtAxis, h, (73 - r) * courtAxis]
+  uvQuad(
+    enamel,
+    banner(20, 3.84),
+    banner(11, 3.84),
+    banner(11, 5.34),
+    banner(20, 5.34),
+    0xffffff,
+    0.202,
+    0.033,
+    0.79,
+    0.65
+  )
+  shell.finish()
+  finish.finish()
+  enamel.finish()
+}
+
+function paintLoyola(c, ox, oz, size) {
+  if (!touches(ox + size / 2, oz + size / 2, [1858, -498, 2060, -348], size / 2)) return
+  c.save()
+  c.translate(1971, -446)
+  c.fillStyle = '#718049'
+  c.fillRect(-112, 59, 94, 39)
+  c.fillStyle = '#738340'
+  c.fillRect(-37, -42, 46, 72)
+  c.fillRect(-76, -24, 35, 97)
+  c.fillStyle = '#a39a8a'
+  c.fillRect(-4, -41, 50, 39)
+  c.save()
+  c.rotate(-Math.PI / 4)
+  c.fillStyle = '#857e78'
+  c.fillRect(-27, -12, 83, 88)
+  for (let i = -24; i < 55; i += 4)
+    for (let j = -12; j < 76; j += 4) {
+      c.fillStyle = 'rgba(35,38,49,' + (0.12 + 0.09 * sin(i * 29 + j * 4)) + ')'
+      c.fillRect(i, j, 3.88, 3.88)
+    }
+  c.lineWidth = 0.12
+  c.strokeStyle = '#f3e8db88'
+  c.beginPath()
+  c.arc(23, 51, 5.2, 0, TAU)
+  c.stroke()
+  for (let i = 0; i < 8; i++) {
+    c.fillStyle = i % 2 ? '#eceae183' : '#ce391c95'
+    c.fillRect(23 + cos((i * TAU) / 8) * 5.2, 51 + sin((i * TAU) / 8) * 5.2, 0.44, 0.57)
+  }
+  // Broad stains on the slabs, authored in court coordinates to survive tile seams.
+  for (let i = 0; i < 580; i++) {
+    const x = 8 + 28 * sin(71 * i + 0.3),
+      y = 51 + 18 * cos(i * 11)
+    c.fillStyle = i % 2 ? '#433c3518' : '#faead021'
+    c.beginPath()
+    c.ellipse(x, y, 0.5 + 0.45 * sin(i), 0.39 + 0.36 * cos(i * 13), i, 0, TAU)
+    c.fill()
+  }
+  c.fillStyle = '#544f4a'
+  c.fillRect(-50, 15, 22, 35)
+  c.fillStyle = '#eee1cd'
+  for (let k = 0; k <= 11; k++) for (const row of [-50, -33]) c.fillRect(row, 15 + k * 3, 5, 0.105)
+  c.fillStyle = '#f4ba35'
+  c.fillRect(-28.18, 15, 0.18, 35)
+  c.fillStyle = '#2225335c'
+  c.fillRect(24, 19, 4, 56)
+  c.fillRect(-27, 73, 83, 3)
+  c.fillRect(42, 17, 10, 58)
+  c.fillStyle = '#24232869'
+  c.fillRect(24, 18, 4.1, 49)
+  c.fillRect(-26, 73, 75, 2)
+  // Occlusion along the colonnade. Fades smoothly into the open court.
+  const fade = c.createLinearGradient(0, 68, 0, 76)
+  fade.addColorStop(0, '#19233100')
+  fade.addColorStop(1, '#141b2b8a')
+  c.fillStyle = fade
+  c.fillRect(-25, 68, 78, 8)
+  c.fillStyle = '#17172469'
+  c.fillRect(-29, 15, 18, 3)
+  c.restore()
+  c.strokeStyle = '#726e69'
+  c.lineWidth = 8
+  c.beginPath()
+  c.moveTo(-41, -12)
+  c.lineTo(-39, 13)
+  c.lineTo(-26, 32)
+  c.stroke()
+  for (const d of [-4.87, 4.87]) {
+    c.lineWidth = 6.58
+    c.strokeStyle = '#807a78'
+    c.beginPath()
+    c.moveTo(-112, 77.6 + d)
+    c.lineTo(-100, 77.6 + d)
+    c.lineTo(-26, 81.4 + d)
+    c.lineTo(-13, 81.4 + d)
+    c.stroke()
+  }
+  for (let i = 0; i < 23; i++) {
+    const x = -101 + i * 3.7,
+      y = 77.6 + (x + 100) * 0.053 + sin(i * 7) * 11
+    c.fillStyle = '#172b3b70'
+    c.beginPath()
+    c.ellipse(x, y, 4 + cos(i), 6 + sin(i), 0.68, 0, TAU)
+    c.fill()
+    c.fillStyle = '#14222a38'
+    for (let k = 0; k < 65; k++) c.fillRect(x + sin(k * 5 + i) * 5, y + cos(k * 1.7) * 5, 0.78, 0.47)
+  }
+  // Shadows across the entrance, including the tree beside the median.
+  c.fillStyle = '#141c2a5e'
+  for (let i = 0; i < 96; i++) {
+    c.beginPath()
+    c.ellipse(-110 + 2 * sin(i * 31), 74 + cos(i * 7) * 3, 0.3 + sin(i) * 0.21, 0.24, i, 0, TAU)
+    c.fill()
+  }
+  c.fillStyle = '#21263870'
+  c.beginPath()
+  c.moveTo(-111, 68)
+  c.lineTo(-109, 72)
+  c.lineTo(-106, 76)
+  c.lineTo(-105, 76)
+  c.lineTo(-108, 72)
+  c.closePath()
+  c.fill()
+  for (let i = 0; i < 440; i++) {
+    c.fillStyle = i % 2 ? '#4328194a' : '#bc914479'
+    c.fillRect(-112 + ((i * 3.245) % 28), (i % 4 < 2 ? 69.55 : 75.55) + sin(i) * 0.24, 0.13, 0.12)
+  }
+  c.restore()
+}
+
+const loyolaGrove = []
+function loyolaTrees() {
+  if (loyolaGrove.length) return loyolaGrove
+  const put = (x, z, h, angle) => loyolaGrove.push([x + 1971, z - 446, h, angle])
+  for (let i = 0; i < 12; i++) {
+    const x = -94 + i * 7.4,
+      offset = 0.053 * (x + 96)
+    for (const z of [65, 89])
+      put(x + cos(i * 3 + z) * 1.7, z + offset, 15.6 + sin(i * 7 + z) * 3.1, i + z)
+    if (i % 2 === 1) put(x, 77.55 + offset, 12 + cos(i * 1.7) * 2, i * 0.3)
+  }
+  for (let i = 2; i < 19; i++) {
+    const a = 1.92 + i * 0.15,
+      r = 34 + sin(i * 8) * 3
+    put(r * cos(a), r * sin(a), 15 + sin(i * 2.7) * 4, i)
+  }
+  for (const [x, z] of [
+    [-41, 32],
+    [-45, 26],
+    [-36, 45],
+    [22, -40],
+    [12, -28],
+    [28, -26],
+    [-23, 17],
+    [-38, 10],
+    [-52, 5],
+    [35, -17],
+    [37, -12],
+    [45, -9],
+    [52, 1],
+    [30, -12],
+  ]) {
+    put(x, z, 16 + cos(x) * 3, z)
+  }
+  return loyolaGrove
+}

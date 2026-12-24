@@ -61,6 +61,8 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
   scene.background = new T.Color(0x66a9ad)
   scene.fog = new T.FogExp2(0xbcd6e1, 0.00023)
   const landmarks3D = models.map((object) => object.clone())
+  for (const model of landmarks3D)
+    for (const m of model.children) if (m.userData.streetTrees) m.visible = false
   scene.add(...landmarks3D)
   const terrain = $('terrain')
   // A repeating, deterministic ground pattern prevents the optical image from
@@ -366,7 +368,13 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
       c.fillStyle = '#08244394'
       for (const block of data[1]) {
         const [h, , p] = block
-        const rise = signatureBuilding(block) ? (p[0] < 0 ? 60 : 20) : aerialHeight(h)
+        const rise = loyolaWings.has(block)
+          ? 8
+          : signatureBuilding(block)
+            ? p[0] < 0
+              ? 60
+              : 20
+            : aerialHeight(h)
         const dx = rise * 0.83,
           dz = -rise * 0.87
         c.beginPath()
@@ -420,6 +428,9 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
           TAU
         )
         c.fill()
+      }
+      for (const [x, z, h] of loyolaTrees()) {
+        if (x >= ox && x < ox + size && z >= oz && z < oz + size) tree(x, z, h, 1)
       }
       // Chainage is measured from the start of the way. Changing tile
       // ownership cannot reset spacing along a curved avenue.
@@ -658,7 +669,7 @@ function aerialOverlay() {
     'finder',
     'views',
     'mapActions',
-    'mapLang',
+    'lang',
     'servicesMap',
     'mapStats',
     'mapDetail',

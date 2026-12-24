@@ -89,8 +89,27 @@ function parkingBays(area) {
   }
   return bays
 }
+// Two angled rows beside the Loyola chapel, visible in the school's panorama.
+const chapelBays = []
+for (const r of [-47.5, -30.5])
+  for (let i = 0; i < 11; i++) {
+    if (i === 4 || i === 7 || (!i && r > -40)) continue
+    const f = 16.5 + i * 3,
+      x = 1971 + (f + r) * courtAxis,
+      z = -446 + (f - r) * courtAxis
+    if (!blocked(x, z, 1.5) && roadAt(x, z).d > 4.8 && !loyolaBarrier(x, z, 2.1))
+      chapelBays.push({
+        x,
+        z,
+        chapel: true,
+        angle: r < -40 ? 0.785 : -2.357,
+        color: paintColors[(i * 5 + Math.round(-r)) % paintColors.length],
+      })
+  }
 function parkedCars(areas, ox, oz, size) {
-  const result = []
+  const result = chapelBays.filter(
+    (b) => b.x >= ox && b.x < ox + size && b.z >= oz && b.z < oz + size
+  )
   for (const area of areas) {
     if (area[0] !== 3) continue
     for (const bay of parkingBays(area)) {
@@ -100,6 +119,14 @@ function parkedCars(areas, ox, oz, size) {
   return result
 }
 function parkedAt(x, z, radius) {
+  if (x > 1938 && x < 1994 && z > -423 && z < -372) {
+    for (const b of chapelBays) {
+      const u = x - b.x,
+        v = z - b.z
+      if (Math.abs(u + v) * courtAxis < 1 + radius && Math.abs(u - v) * courtAxis < 2.2 + radius)
+        return true
+    }
+  }
   for (const area of cell(x, z)[2]) {
     if (area[0] !== 3 || !touches(x, z, area.b, radius)) continue
     for (const bay of parkingBays(area)) {

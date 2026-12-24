@@ -161,6 +161,11 @@ function markPoint(point, id = -2, focus = true) {
       zoomLevel = tour.scale * Math.min(1.3, innerWidth / 650, innerHeight / 635)
     }
   }
+  renderPoint(point, id, selected)
+  refreshMap()
+}
+function renderPoint(point, id, selected = districtSelection(point)) {
+  const [name, x, z] = point
   const details = $('mapDetail')
   details.hidden = false
   details.innerHTML = `<span data-symbol="location">${icon('location', 26)}</span><div><small></small><strong></strong></div><button id="moveHere" onclick="moveSim()">${tr('Move here')}</button><button id="foot" onclick="visitOnFoot()">${tr('On foot')}</button><button id="travel" onclick="travelToPoint()">${tr('Drive')}</button><button class="dismiss" onclick="clearPoint()" aria-label="${tr('Remove waypoint')}">${icon('close', 19)}</button>`
@@ -171,7 +176,6 @@ function markPoint(point, id = -2, focus = true) {
     (selected ? tr('Building') + ' · ≈' + Math.round(selected[0]) + ' m' : tr('Waypoint')) +
     ' · ' +
     metric(hyp(target().x - x, target().z - z))
-  refreshMap()
 }
 function clearPoint() {
   customPoint = null
@@ -200,6 +204,17 @@ function driveAltaVista() {
 function travelToPoint() {
   const [name, x, z] = waypoint()
   if (name === 'Alta Vista' || name === 'Carrera Guri') return driveAltaVista()
+  if (name?.includes('Loyola') && Object.hasOwn(approaches, name)) {
+    stop()
+    Object.assign(car, { x: 1856.6, z: -363.6, a: Math.PI / 2 })
+    Object.assign(player, car)
+    driving = true
+    hoodView = false
+    viewYaw = -0.06
+    viewPitch = 0.06
+    showMap(false)
+    return
+  }
   relocate(x, z, true)
   if (full) return
   const left = hyp(x - car.x, z - car.z)
@@ -256,6 +271,10 @@ function findPlaces(query) {
       .map((p, i) => [p, i])
       .concat(
         highlights.map((p) => [p, -2]),
+        [
+          [['Patio del Loyola', 2004, -437, 'school'], -2],
+          [['Entrada del Loyola', 1871, -368.4, 'school'], -2],
+        ],
         [[['Piscinas del Ítalo', 2232, 1743, 'park'], -2]],
         [...districtModels]
           .filter(([, m]) => m.name)

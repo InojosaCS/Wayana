@@ -86,8 +86,6 @@ def main(source):
         if name == "italo":
             p = list(edge.coords)
             edge = sh.LineString([p[-2], p[0], p[1], p[2]])
-        if name == "loyola":
-            edge = edge.difference(sh.Point(1878, -446).buffer(12))
         open_space = sh.union_all([r.buffer(w / 2 + 1.8) for r, w in nearby])
         runs = [pairs(a.coords) for a in sh.get_parts(edge.difference(open_space)) if a.length > 3]
         items = [

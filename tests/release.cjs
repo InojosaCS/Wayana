@@ -5,6 +5,7 @@ const vm = require('node:vm')
 const html = fs.readFileSync('Puerto-Ordaz.html', 'utf8')
 const source = fs.readFileSync('game/index.html', 'utf8')
 for (const removed of [
+  'id="mapLang"',
   'id="flat"',
   'id="tilt"',
   'id="satellite"',
@@ -15,6 +16,10 @@ for (const removed of [
 ])
   assert(!html.includes(removed), removed)
 assert(html.includes('id="termClock"'))
+assert.match(source, /<nav id="views">[\s\S]*id="lang"[\s\S]*<\/nav>/)
+assert(!html.includes('Compare views'))
+assert(!html.includes('Measure drive'))
+assert(!html.includes("$('mapLang')"))
 const expected = [...source.matchAll(/<script src="([^"]+)"><\/script>/g)]
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
 assert.equal(scripts.length, expected.length)

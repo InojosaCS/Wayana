@@ -11,6 +11,7 @@ const scripts = [
   'streets',
   'grounds-data',
   'grounds',
+  'loyola',
   'guide',
 ]
 const source = scripts.map((file) => fs.readFileSync('game/' + file + '.js', 'utf8')).join('\n')

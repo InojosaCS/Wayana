@@ -288,6 +288,7 @@ function politics() {
   const [title, msg] = debatePrompt(g)
   const val = (n, label) => (n ? ' ' + label + ' ' + (n > 0 ? '+' : '') + n : '')
   modal(
+    politics,
     dateName(g.q) + ' · Mayoral race',
     closed ? 'Election watch' : p.act === g.q ? 'On the record' : title,
     poll(g) +

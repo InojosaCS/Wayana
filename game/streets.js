@@ -238,7 +238,12 @@ function relocate(x, z, arrive = false) {
   updateHud()
 }
 function obstructed(x, z, radius) {
-  return blocked(x, z, radius) || groundsBlock(x, z, radius) || parkedAt(x, z, radius)
+  return (
+    blocked(x, z, radius) ||
+    loyolaBarrier(x, z, radius) ||
+    groundsBlock(x, z, radius) ||
+    parkedAt(x, z, radius)
+  )
 }
 function tick(dt) {
   const p = target(),

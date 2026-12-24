@@ -75,5 +75,8 @@ function verify() {
     check(n)
     check(desc)
   }
+  assert.match(languageLabel(), /English/)
+  lang = 'en'
+  assert.match(languageLabel(), /Español/)
   console.log(count, 'bilingual labels and narratives verified.')
 }

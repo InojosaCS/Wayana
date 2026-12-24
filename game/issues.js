@@ -36,6 +36,7 @@ function issue(i) {
     site = issueSites[i],
     place = works[i][0]
   modal(
+    () => issue(i),
     place + ' · ' + s + ' ' + g.s[i] + '%',
     hotIssue(i) ? stories[g.q][2] : works[i][1],
     `<p>${works[i][2]}</p><div class="meter"><i style="width:${g.s[i]}%;background:${colors[i]}"></i></div>

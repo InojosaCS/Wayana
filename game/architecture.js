@@ -126,7 +126,7 @@ function uvQuad(batch, a, b, c, d, color, u, v, w, h) {
   batch.tri(a, b, c, color, [u, v], [u + w, v], [u + w, v + h])
   batch.tri(a, c, d, color, [u, v], [u + w, v + h], [u, v + h])
 }
-function plant(batch, x, z, h, palm = false, angle = 0) {
+function plant(batch, x, z, h, palm = false, angle = 0, tint = 0xd6dfca) {
   const width = h * (palm ? 0.39 : 0.59)
   for (const a of [angle, angle + Math.PI / 2]) {
     const dx = cos(a) * width,
@@ -137,7 +137,7 @@ function plant(batch, x, z, h, palm = false, angle = 0) {
       [x + dx, -0.12, z + dz],
       [x + dx, h, z + dz],
       [x - dx, h, z - dz],
-      palm ? 0xe3edcb : 0xd6dfca,
+      palm ? 0xe3edcb : tint,
       palm ? 0.504 : 0.004,
       0.015,
       0.492,
@@ -150,7 +150,7 @@ function outdoorField(x, z) {
   return (
     hyp((x - 3714) / 116, (z + 1843) / 156) < 1 ||
     (x > 1870 && x < 2160 && z > -352 && z < -173) ||
-    hyp(x - 1971, z + 446) < 26
+    loyolaPaving(x, z)
   )
 }
 function signatureBuilding(block) {
@@ -160,6 +160,7 @@ function signatureBuilding(block) {
   return (
     hyp((x - 3714) / 115, (z + 1843) / 150) < 1 ||
     hyp(x - 1971, z + 446) < 9 ||
+    loyolaWings.has(block) ||
     hyp(x + 798, z - 113) < 9
   )
 }

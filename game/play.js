@@ -33,6 +33,7 @@ function render() {
 }
 function office() {
   modal(
+    office,
     'Mayor’s office · $' + g.money + 'M',
     'City hall',
     `<p>One optional project per quarter before the vote. Each costs $4M.</p>${sectors.map((s, i) => `<button class="choice" data-act="project${i}"><strong>${s} · ${works[i][0]} <b>${g.s[i]}%</b></strong></button>`).join('')}` +
@@ -44,6 +45,7 @@ function office() {
 }
 function help() {
   modal(
+    help,
     'Free roam · ' + Math.round(fps) + ' FPS',
     'Street controls',
     `<p>W / S to move or reverse. A / D to steer. Hold Shift to run. Drag to look around.</p><p>E to enter or leave your car. Space brakes. R brings your car to a nearby road.</p><p>Meet residents on foot within 135 m of a campaign stop. Use P for your next stop and the yellow waypoint. The dashed line shows direction, not a driving route.</p><p>Press M or tap Map and Street to switch views. Search for a place or tap the map to set a waypoint. V changes the street camera.</p><p>Drag to pan. Right-drag to rotate or tilt. Q and E rotate the aerial view. G saves a photo. F3 shows rendering statistics.</p><p>B opens City Hall. P opens politics. F answers the council call. I shows all five city issues.</p><p>When driving, press V to switch between chase and hood views.</p><button class="choice" onclick="toggleView();popup.close()">Switch camera</button><button class="choice" onclick="relocate(target().x,target().z);popup.close()">Call car</button>`
@@ -142,9 +144,10 @@ addEventListener('pagehide', savePosition)
   c.onpointerup = c.onpointercancel = () => (drag = null)
 }
 addEventListener('keydown', (e) => {
-  if (popup.open || e.metaKey || e.ctrlKey || e.altKey) return
+  if (e.metaKey || e.ctrlKey || e.altKey || e.target === $('search')) return
   const k = e.code
-  if (e.target === $('search')) return
+  if (k === 'KeyL' && !e.repeat) return changeLanguage()
+  if (popup.open) return
   if (k === 'Space' || k.startsWith('Arrow')) e.preventDefault()
   if (e.repeat) return
   if (k === 'KeyG') {
@@ -249,6 +252,7 @@ $('startup').remove()
 requestAnimationFrame(frame)
 if (scene3d?.aerial) {
   showMap(true)
+  if (location.hash === '#loyola') flyTo(tours3D.findIndex((p) => p.short === 'Loyola'))
 } else {
   $('unavailable').hidden = false
   $('unavailable').textContent = tr('Enable WebGL and reload to explore the city.')

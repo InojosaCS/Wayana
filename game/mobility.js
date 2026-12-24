@@ -60,9 +60,11 @@ function moveSim(point = waypoint(), enterStreet = false, preserveVehicle = fals
   const building = districtSelection(point)
   viewPitch = building
     ? clamp(building[0] * 0.006, 0.06, 0.235)
-    : /Torre|Hotel|CVG/.test(name)
-      ? 0.128
-      : 0.035
+    : /Loyola/.test(name)
+      ? 0.14
+      : /Torre|Hotel|CVG/.test(name)
+        ? 0.128
+        : 0.035
   clearPoint()
   normalMap()
   closeSearch()

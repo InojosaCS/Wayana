@@ -164,6 +164,8 @@ function addStreetDetails(solid, lanes, ox, oz, roads) {
       }
       const edge = r.w * 0.5 + 0.85
       const [u, , v] = local(0, edge, 0)
+      // Don't put a generated signal in either Loyola access lane.
+      if (Math.abs(ox + u - 1860) < 6 && Math.abs(oz + v + 368.4) < 9) continue
       if (blocked(ox + u, oz + v, 0.2)) continue
       solid.pole(u, 0, v, 0.105, points === busStops ? 6.2 : 5.52, 0x455259)
       if (points === busStops) {

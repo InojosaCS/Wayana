@@ -16,7 +16,7 @@ The supplied views of Alta Vista informed the placement of the camera across the
 
 | Location | Visual reference | Built into the scene |
 | --- | --- | --- |
-| Colegio Loyola Gumilla | [Fundación Arquitectura y Ciudad, postal 240](https://fundaayc.com/2020/12/13/algo-mas-sobre-la-postal-no-240/) | Circular chapel, colonnade, covered walks and sports grounds |
+| Colegio Loyola Gumilla | [Fundación Arquitectura y Ciudad, postal 240](https://fundaayc.com/2020/12/13/algo-mas-sobre-la-postal-no-240/) | [Chapel, bell wall, entrance, classroom screens and covered walks](loyola.md) |
 | Plaza Monumental CVG | [Fundación Arquitectura y Ciudad, plaza y monumento](https://fundaayc.com/2022/08/16/2004-plaza-monumento-cvg-puerto-ordaz/) | Stepped plaza and sculptural forms beside the Alta Vista avenue grid |
 | CTE Cachamay | [Estadio CTE Cachamay](https://cyberneticoscidec.wordpress.com/2011/11/11/el-estadio-cte-cachamay/) | Oval stands, track, roof panels, floodlights and west concourse |
 

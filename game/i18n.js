@@ -381,6 +381,11 @@ function translate(root) {
     if (n.nodeValue.trim()) n.nodeValue = tr(n.nodeValue)
   root.querySelectorAll('[aria-label]').forEach((b) => (b.ariaLabel = tr(b.ariaLabel)))
 }
+function languageLabel() {
+  const name = lang === 'es' ? 'English' : 'Español'
+  const code = lang === 'es' ? 'en' : 'es'
+  return `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M3 12h18"/></svg><span lang="${code}">${name}</span>`
+}
 function changeLanguage() {
   lang = lang === 'es' ? 'en' : 'es'
   try {
@@ -389,7 +394,16 @@ function changeLanguage() {
   applyLanguage()
   lastPrompt = ''
   render()
-  if (popup.open) settings()
+  if (!$('mapDetail').hidden) renderPoint(waypoint(), destination)
+  if (!matches.hidden) showMatches()
+  if (popup.open && !checkDeadline()) {
+    const scroll = popup.scrollTop
+    const expanded = popup.querySelector('details[open]')
+    refreshDialog()
+    if (expanded) popup.querySelector('details')?.setAttribute('open', '')
+    popup.scrollTop = scroll
+    popup.querySelector('.languageSwitch')?.focus({ preventScroll: true })
+  }
 }
 const fixedLabels = []
 for (let id of ['radar', 'touch', 'atlas', 'views']) {
@@ -399,9 +413,8 @@ for (let id of ['radar', 'touch', 'atlas', 'views']) {
 }
 function applyLanguage() {
   document.documentElement.lang = lang
-  $('mapLang').textContent = lang === 'es' ? 'EN' : 'ES'
-  $('mapLang').title = $('mapLang').ariaLabel = lang === 'es' ? 'English' : 'Español'
-  $('lang').textContent = lang === 'es' ? 'EN  ·  English' : 'ES  ·  Español'
+  $('lang').innerHTML = languageLabel()
+  $('lang').title = lang === 'es' ? 'Cambiar a inglés (L)' : 'Switch to Spanish (L)'
   for (let [node, label] of fixedLabels) node.nodeValue = tr(label)
   $('hud').querySelector('.gear').ariaLabel = tr('Settings')
 }
