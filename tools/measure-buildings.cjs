@@ -43,6 +43,11 @@ const scripts = source.filter((_, i) =>
     'elevations',
     'alta-vista',
     'architecture',
+    'education-data',
+    'education',
+    'campuses',
+    'height-data',
+    'height-corrections',
   ].includes(names[i])
 )
 vm.runInNewContext(scripts.join('\n') + '\n(' + measure.toString() + ')()', {

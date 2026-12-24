@@ -14,6 +14,10 @@ The [district profiles](game/district-data.js), the projected boundaries and bot
 
 [Google Research, Open Buildings 2.5D Temporal v1](https://developers.google.com/earth-engine/datasets/catalog/GOOGLE_Research_open-buildings-temporal_v1), 2023, used under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The importer reprojects the height and presence bands, tests roof support and computes a median per footprint. Contains modified Copernicus Sentinel data 2017–2026. Thirty-six Sentinel-2 scenes provide a coarse colour cue on roofs with enough coverage.
 
+## Schools and city heights
+
+The [education parcel matches](game/education-data.js) and [height corrections](game/height-data.js) form part of the same ODbL 1.0 database, with contributions from OpenStreetMap and Google Research Open Buildings 2.5D Temporal v1 (2023). The supplementary building inventory retains the Microsoft licence below. [Campus notes](docs/campuses.md) list the source pages, site-specific estimates and generation commands. Web photographs were consulted for architectural details and are not bundled with the game.
+
 ## Additional building outlines
 
 [Google Research Open Buildings V3](https://sites.research.google/gr/open-buildings/) contributes 11,747 approximate roof outlines to [the additional layer](game/rooflines.js). The project uses the [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) option. This layer and its decoder are embedded in the downloadable HTML. The [importer](tools/rooflines.py) fits oriented rectangles to the detections. Heights, finishes and roof type are estimates.

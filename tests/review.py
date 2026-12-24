@@ -58,6 +58,13 @@ class Review(unittest.TestCase):
         self.assertEqual(keyed["111"], windmill)
         self.assertEqual(len(camera_set("arrivals")), 100)
         self.assertEqual(len(camera_set(None)), 4)
+        education = camera_set("education")
+        self.assertEqual(len(education), 20)
+        self.assertEqual(len({v[0] for v in education}), 20)
+        for shot in education:
+            self.assertNotIn(shot[0], keyed)
+            self.assertIn(len(shot), (8, 10))
+            self.assertEqual(shot[1:3], [800, 480])
         residential = camera_set("residential")
         self.assertEqual(len(residential), 6)
         self.assertEqual(len({shot[0] for shot in residential}), len(residential))

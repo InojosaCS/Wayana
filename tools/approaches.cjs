@@ -19,6 +19,7 @@ const scripts = [
   'italo',
   'navidad',
   'recreation',
+  'campuses',
   'guide',
 ]
 const source = scripts.map((file) => fs.readFileSync('game/' + file + '.js', 'utf8')).join('\n')

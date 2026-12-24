@@ -19,7 +19,7 @@ URL = "https://storage.googleapis.com/open-buildings-temporal-data/v1/geotiffs/"
 ROOT = Path("../heights")
 
 
-def prepare():
+def prepare(city=False):
     ROOT.mkdir(exist_ok=True)
     paths = []
     for tile in TILES:
@@ -32,11 +32,13 @@ def prepare():
             tmp.replace(path)
         paths.append(path)
     # Different UTM sheets overlap at the tile seam. Preserve nodata during the mosaic.
+    left, top, right, bottom = (-6400, -4600, 8800, 4000) if city else (-2400, -1100, 1500, 1400)
+    step = 2 if city else 1
     extent = [
-        -62.73 - 2400 / 110163,
-        8.296 - 1400 / 110595,
-        -62.73 + 1500 / 110163,
-        8.296 + 1100 / 110595,
+        -62.73 + left / 110163,
+        8.296 - bottom / 110595,
+        -62.73 + right / 110163,
+        8.296 - top / 110595,
     ]
     subprocess.run(
         [
@@ -60,18 +62,21 @@ def prepare():
             "-te",
             *map(str, extent),
             "-ts",
-            "3900",
-            "2500",
+            str((right - left) // step),
+            str((bottom - top) // step),
             "-srcnodata",
             "-99",
             "-dstnodata",
             "-99",
             *paths,
-            ROOT / "district.bin",
+            ROOT / ("city.bin" if city else "district.bin"),
         ],
         check=True,
     )
 
 
 if __name__ == "__main__":
-    prepare()
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--city", action="store_true", help="Prepare a 2 m city grid using the same tiles")
+    prepare(parser.parse_args().city)

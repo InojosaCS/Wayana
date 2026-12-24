@@ -595,6 +595,7 @@ function createLandmarkModels(T, parent, batch, solid, texture, board, shops, fo
   buildRecreation(builders)
   buildFrontages(builders)
   buildFacilities(builders)
+  buildCampuses(builders)
   buildCityEntrances(builders)
   builders.finish()
   return [bowl, loyola, meru, ...districts]

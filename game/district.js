@@ -341,7 +341,8 @@ function drawDistrict(block, model, ox, oz, { solid, walls }, street) {
       if (len < 0.01) continue
       const corners = [at(a, low), at(b, low), at(b, eaves), at(a, eaves)]
       const site = facadeSites.get(block)
-      if (site) {
+      const campus = campusWalls.get(block)
+      if (site || campus) {
         const dx = (b.x - a.x) / len,
           dz = (b.y - a.y) / len
         const face = (d, h, f = 0) => [
@@ -349,6 +350,10 @@ function drawDistrict(block, model, ox, oz, { solid, walls }, street) {
           h,
           z + a.y + d * dz + dx * f * winding,
         ]
+        if (campus) {
+          teachingFace(campus, solid, face, len, low, eaves, street)
+          continue
+        }
         drawElevation(
           site,
           solid,

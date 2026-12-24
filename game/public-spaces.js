@@ -324,7 +324,8 @@ function landmarkTools({ T, campus, batch, solid, districts, texture, foliage })
   const labels = [],
     jobs = []
   // Pack the short signs into one-row cells and give close, tall lettering
-  // a larger share of the same texture. Each column has 32 rows of 64 px.
+  // a larger share of the same texture. Fit 40 rows per column without increasing texture memory.
+  const rowsPerColumn = 40
   const nextRow = [0, 0]
   const signs = new T.MeshBasicMaterial({ side: T.DoubleSide, alphaTest: 0.47, vertexColors: true })
   const water = new T.MeshBasicMaterial({ side: T.DoubleSide, vertexColors: true })
@@ -575,7 +576,7 @@ function landmarkTools({ T, campus, batch, solid, districts, texture, foliage })
       const column = nextRow[1] < nextRow[0] ? 1 : 0
       const row = nextRow[column]
       nextRow[column] += rows
-      if (nextRow[column] > 32) throw Error('Frontage atlas full')
+      if (nextRow[column] > rowsPerColumn) throw Error('Frontage atlas full')
       labels.push({ text, bg, fg, font, glow, column, row, rows, stacked: vertical === 'stacked' })
       const corners = [
         [x - w / 2, y - h / 2, z],
@@ -593,9 +594,9 @@ function landmarkTools({ T, campus, batch, solid, districts, texture, foliage })
           ...vertices,
           0xffffff,
           column * 0.5 + 0.002,
-          1 - (row + rows) / 32 + 0.001,
+          1 - (row + rows) / rowsPerColumn + 0.001,
           0.496,
-          rows * 0.02925
+          rows / rowsPerColumn - 0.002
         )
       panel(corners)
       // Use the same atlas coordinates on the adjoining face of a corner sign.
@@ -646,6 +647,7 @@ function landmarkTools({ T, campus, batch, solid, districts, texture, foliage })
     signs.map = texture(1024, 2048, (c) => {
       labels.forEach(({ text, bg, fg, font, glow, column, row, rows, stacked }) => {
         c.save()
+        c.scale(1, 32 / rowsPerColumn)
         c.translate(512 * column, 64 * row)
         c.scale(1, rows)
         c.beginPath()

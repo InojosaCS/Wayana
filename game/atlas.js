@@ -267,6 +267,8 @@ function inspectMap(u, v) {
     cell(x, z)[1].find((b) => touches(x, z, b.b) && inside(x, z, b[2]))
   if (b) {
     const site = districtModels.get(b)
+    const campus = campusDestinations.get(b)
+    if (campus) return markPoint(campus)
     if (site?.name) return markPoint(districtPoint(b, site), -2, false)
     const named = landmarks.find(([, px, pz]) => touches(px, pz, b.b) && inside(px, pz, b[2]))
     if (named) return markPoint(named)
@@ -288,6 +290,22 @@ function foldName(s) {
 function findPlaces(query) {
   const aliases = {
     ucab: 'ucab guayana',
+    ibero: 'colegio iberoamericano',
+    'ibero americano': 'colegio iberoamericano',
+    'entrada ucab': 'entrada de la ucab guayana',
+    'modulos ucab': 'modulos de la ucab',
+    'ucab padel': 'padel ucab',
+    'colegio ibero americano': 'colegio iberoamericano',
+    'los proseres': 'colegio los proceres',
+    'torres loefling': 'residencias loefling plaza',
+    'loefling plaza': 'residencias loefling plaza',
+    'loflin towers': 'residencias loefling plaza',
+    'colegio gonzalo mendez': 'gonzalo mendez ii',
+    'torre loefling': 'residencias loefling plaza',
+    'torres loflin': 'residencias loefling plaza',
+    'torre loflin': 'residencias loefling plaza',
+    loflin: 'residencias loefling plaza',
+    'gonzalo mendez': 'gonzalo mendez ii',
     loyola: 'colegio loyola gumilla',
     'plaza de los tubos': 'monumento de las grapas',
     'plaza benvenuto barsanti': 'monumento de las grapas',

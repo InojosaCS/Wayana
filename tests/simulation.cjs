@@ -22,6 +22,7 @@ const src = [
   'italo',
   'navidad',
   'recreation',
+  'campuses',
   'parking',
   'facilities',
 ]

@@ -172,6 +172,7 @@ function plant(batch, x, z, h, palm = false, angle = 0, tint = 0xd6dfca) {
 }
 function outdoorField(x, z) {
   if (
+    campusGround(x, z) ||
     facilitiesGround(x, z) ||
     streetClearance(x, z) ||
     isPlayingSurface(x, z) ||
@@ -577,6 +578,7 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
       'Ciudad Traki Alta Vista': 18,
     }[front?.name] || height
   const district = districtModels.get(block)
+  const campus = campusWalls.get(block)
   const site = facadeSites.get(block)
   const unare = unareColours.get(block)
   const warehouse =
@@ -586,19 +588,21 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
     !district &&
     !retailByBlock.has(block) &&
     cell(mx, mz)[2].some(([kind, ring]) => kind === 4 && inside(mx, mz, ring))
-  const h = district
-    ? street
-      ? district.podium
-      : aerialHeight(district.podium)
-    : school
-      ? 8.7
-      : mall
-        ? 21
-        : orinokia
-          ? 14
-          : street
-            ? (siteHeights[site] ?? elevation)
-            : aerialHeight(siteHeights[site] ?? elevation)
+  const h = loeflingTowers.has(block)
+    ? height
+    : district
+      ? street
+        ? district.podium
+        : aerialHeight(district.podium)
+      : school
+        ? 8.7
+        : mall
+          ? 21
+          : orinokia
+            ? 14
+            : street
+              ? (siteHeights[site] ?? elevation)
+              : aerialHeight(siteHeights[site] ?? elevation)
   if (site === 86) return drawAngi(block, ox, oz, solid, street, h)
   const seed = Math.abs(Math.round(mx * 113 + mz * 73))
   const costa = mx > 737 && mx < 822 && mz > -1040 && mz < -900 && commercial
@@ -622,17 +626,20 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
     style < 2
       ? [0xece7e2, 0xb5d0d4, 0xe2ede7, 0xe7d2bb, 0xd5dcce, 0xeac4ae, 0xfffbf7][seed % 7]
       : [0xf3e5d6, 0xe1ebee, 0xf8f5e8, 0xf5e1bf, 0xe1d8cb][seed % 5]
-  const roof = unare
-    ? 0x969696
-    : h <= 7 && !commercial && !warehouse
-      ? localRoof(seed, coverAt(mx, mz))
-      : lightRoof[seed % 6]
+  const roof = campus
+    ? campus.roof
+    : unare
+      ? 0x969696
+      : h <= 7 && !commercial && !warehouse
+        ? localRoof(seed, coverAt(mx, mz))
+        : lightRoof[seed % 6]
   const ring = []
   for (let i = 0; i < p.length - 2; i += 2) ring.push(new THREE.Vector2(p[i] - ox, p[i + 1] - oz))
   if (district) drawDistrict(block, district, ox, oz, surfaces, street)
   if (!district && !roofCache.has(block))
     roofCache.set(block, THREE.ShapeUtils.triangulateShape(ring.slice(), []))
   const pitched =
+    !campus &&
     height <= 6.5 &&
     !warehouse &&
     !commercial &&
@@ -653,6 +660,7 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
   if (
     !district &&
     !pitched &&
+    !campus &&
     !street &&
     !warehouse &&
     !site &&
@@ -673,7 +681,7 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
       solid.tri(a, b, c, roof)
     }
   const retail = retailByBlock.get(block)
-  const plainHome = !district && !site && !unare && !front && !retail && !commercial
+  const plainHome = !campus && !district && !site && !unare && !front && !retail && !commercial
   const apartments = plainHome && guayanaApartments.get(block)
   const gateEdge =
     street &&
@@ -705,6 +713,15 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
     const at = (d, y, f = 0) => [a.x + ux * d - uz * f * side, y, a.y + uz * d + ux * f * side]
     const panel = (from, to, y1, y2, f, col) =>
       solid.quad(at(from, y1, f), at(to, y1, f), at(to, y2, f), at(from, y2, f), col)
+    if (campus) {
+      // District meshes already supply their own eaves and roof planes.
+      if (!district) teachingFace(campus, solid, at, len, 0, h, street)
+      continue
+    }
+    if (loeflingTowers.has(block)) {
+      loeflingFace(solid, at, panel, len, h, street, uz * side < 0)
+      continue
+    }
     if (apartments) {
       const along = Math.abs(ux * cos(apartments.angle) + uz * sin(apartments.angle)) > 0.76
       apartmentFace(
@@ -766,7 +783,10 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
       }
       continue
     }
-    if (!district && h - base > 0.2)
+    if (!district && h - base > 0.2) {
+      // Vary the first window on neighbouring low-rise houses. Keep complete
+      // floors and the original UV scale, including on angled side walls.
+      const phase = plainHome && style < 3 ? ((seed + i * 3) % 4) * 0.25 : 0
       uvQuad(
         walls,
         at(0, base),
@@ -774,7 +794,7 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
         at(len, h),
         at(0, h),
         tint,
-        128 * style + 0.01,
+        128 * style + phase + 0.01,
         0.005,
         style === 6
           ? len / 12
@@ -783,6 +803,7 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
             : bays - 0.02,
         style === 6 ? (h - base) / 5 : floors / (style >= 4 ? 5 : 3) - 0.01
       )
+    }
     if (storefront && central) {
       const bays = baysByEdge?.get(i) ?? new Array(Math.max(1, Math.round(len / 12))).fill(null)
       arcadeFront({ surfaces, at, panel, side, len, bays, base, name: front?.name, seed: seed + i })

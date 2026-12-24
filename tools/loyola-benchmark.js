@@ -79,11 +79,15 @@
     // A fixed route also works with the flat crossing in older builds.
     // A hash keeps it local to this reviewer without changing the server.
     const bridge = location.hash === '#bridge'
-    const [x, z, dx, dz] = bridge
-      ? [4276.25, -2712.68, -0.07018, -0.99753]
-      : schoolDrive
-        ? [1824, -363.5, 1, 0]
-        : [-911, 232, 1, 0]
+    // Run the same comparison along the UCAB parking approach.
+    const [x, z, dx, dz] =
+      location.hash === '#ucab'
+        ? [1871, -126, 0.3846, 0.9231]
+        : bridge
+          ? [4276.25, -2712.68, -0.07018, -0.99753]
+          : schoolDrive
+            ? [1824, -363.5, 1, 0]
+            : [-911, 232, 1, 0]
     Object.assign(car, { x, z, a: Math.atan2(dx, -dz) })
     warmup(car)
     let n = -60,

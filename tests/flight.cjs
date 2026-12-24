@@ -37,6 +37,11 @@ const scripts = [
   'elevations',
   'alta-vista',
   'architecture',
+  'education-data',
+  'education',
+  'campuses',
+  'height-data',
+  'height-corrections',
   'issues',
   'aerial',
   'fleet',
@@ -378,6 +383,27 @@ function verify() {
     null
   )
   assert.equal(models.length, scene.children.length)
+  assert.equal(adjustedHeightCount, 2875)
+  assert.equal(campusWalls.size, 648)
+  assert.equal(new Set(educationParcels.map(([id]) => id)).size, 162)
+  const probeBlocks = Array.from({ length: 34 }, () => [0])
+  assert.equal(applyHeightCorrections('AGgBO', probeBlocks), 2)
+  assert.equal(probeBlocks[0][0], 3)
+  assert.equal(probeBlocks[33][0], 7)
+  assert.throws(() => applyHeightCorrections('A', probeBlocks))
+  assert.throws(() => applyHeightCorrections('gC-', probeBlocks))
+  for (const wing of proceresWings) {
+    assert.equal(campusDestinations.get(wing), secondaryViews.get('#los-proceres'))
+    assert(campusWalls.has(wing))
+    const [l, t, r, b] = wing.b
+    assert(blocked((l + r) / 2, (t + b) / 2, 0.3))
+  }
+  assert(campusBarrier(722, 412, 0.42))
+  assert(campusBarrier(1822.5, -72.4, 0.42))
+  for (const [x, z] of padelCenters) {
+    assert(campusBarrier(x, z, 0.42))
+    assert(!campusBarrier(x, z + 3, 0.42))
+  }
   assert.equal(loyolaWings.size, 9)
   // The new side flight should meet its landing without changing the chapel rise.
   for (let step = 0; step <= 7; step++) {

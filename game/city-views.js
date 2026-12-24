@@ -153,18 +153,44 @@ const secondaryViews = new Map([
 ])
 const landmarkLinks = new Map()
 const landmarkPitch = new Map()
-// Camera positions for the residential tour are independent of the
-// architectural references. Walking starts on the public side of the fence.
-for (const [id, name, x, z, tx, tz, pitch] of [
+// Cameras use the visitor's approach. A search hit, a map pick and a shared
+// link all lead to the same point, even for campuses with several gates.
+const campusViews = [
+  ['ucab-entrada', 'Entrada de la UCAB Guayana', 1799, -63, 1822, -72, 0.088],
+  ['ucab-sur', 'Acceso sur de la UCAB', 1921, 118, 1911, 93, 0.062],
+  ['ucab-modulos', 'Módulos de la UCAB', 2054, -87, 2067, -65, 0.212],
+  ['ucab-patio', 'Anfiteatro de la UCAB', 1994, -28, 1982, -56, 0.112],
+  ['ucab-padel', 'Pádel UCAB', 2149, -242, 2140, -264, 0.043],
+  ['los-proceres', 'Colegio Los Próceres', 1265, 1133, 1270, 1103, 0.079],
+  ['iberoamericano', 'Colegio Iberoamericano', -597, -244, -600, -262, 0.117],
+  ['gonzalo-mendez', 'Gonzalo Méndez II', 672, 353, 679, 369, 0.086],
+  ['gonzalo-mendez-i', 'Gonzalo Méndez I', 325, -1672, 317, -1699, 0.054],
+  ['torres-loefling', 'Residencias Loefling Plaza', 1475, 430, 1585, 420, 0.216, 'residential'],
+]
+for (const [id, name, x, z, tx, tz, pitch, kind] of [
+  ...campusViews.map((row) => (row.length === 7 ? [...row, 'school'] : row)),
   ['churuata', 'La Churuata · Carrera Roma', 445, 1164, 458, 1114, 0.29],
   ['villa-asia', 'Villa Asia · Carrera Pekín', 548, 1392, 511, 1364, 0.056],
   ['kamarata', 'Kamarata · Carrera Formosa', 622, 1239.9, 648, 1200, 0.29],
   ['atlantico', 'Residencias Atlántico · Calle Mediterráneo', 727, 1774, 698, 1721, 0.25],
   ['karuay', 'Residencias Karuay · Fachada sur', 882, 1160, 904, 1094, 0.245],
 ]) {
-  secondaryViews.set('#' + id, [name, tx, tz, 'residential'])
+  // Preserve the amphitheatre's original map pin. The pedestrian camera
+  // looks past the lawn at the stage, which has different coordinates.
+  const point =
+    id === 'ucab-patio' ? landmarks.find((p) => p[0] === name) : [name, tx, tz, kind ?? 'residential']
+  secondaryViews.set('#' + id, point)
   approaches[name] = [x, z, tx, tz]
   landmarkPitch.set(name, pitch)
+}
+// The long-form names also appear as original OSM school points.
+for (const [name, short] of [
+  ['U.E. Colegio Los Próceres', 'Colegio Los Próceres'],
+  ['U.E. Colegio Combinado Gonzalo Méndez I', 'Gonzalo Méndez I'],
+  ['U.E. Instituto Combinado Gonzalo Méndez II', 'Gonzalo Méndez II'],
+]) {
+  approaches[name] = approaches[short]
+  landmarkPitch.set(name, landmarkPitch.get(short))
 }
 const facadeSites = new Map()
 for (const [key, index, x, z, tx, tz, pitch] of streetViews) {
@@ -195,7 +221,15 @@ const landmarkFraming = new Map([
   ['Aeropuerto PZO', [-3259, 1058, 192, 0.446, 52]],
   ['C.C. Costa América', [799, -963, 141, 0.072, 53]],
   ['CTE Cachamay', [3714, -1843, 296, -1.05, 56]],
-  ['UCAB Guayana', [2020, -91, 158, -2.48, 58]],
+  ['UCAB Guayana', [2031, -90, 348, -2.45, 48]],
+  ['Módulos de la UCAB', [2065, -61, 175, -2.56, 51]],
+  ['Anfiteatro de la UCAB', [1981, -49, 104, 0.45, 46]],
+  ['Entrada de la UCAB Guayana', [1830, -72, 122, -1.22, 49]],
+  ['Pádel UCAB', [2140, -262, 99, 0.44, 48]],
+  ['Residencias Loefling Plaza', [1582, 422, 183, -1.26, 52]],
+  ['Colegio Los Próceres', [1257, 1121, 185, -0.52, 51]],
+  ['Colegio Iberoamericano', [-609, -283, 160, 0.42, 49]],
+  ['Gonzalo Méndez II', [718, 391, 166, -2.79, 54]],
   ['Centro Ítalo Venezolano', [2248, 1639, 350, 0.2, 49]],
   ['Terminal de pasajeros', [-1878, 864, 163, -0.39, 54]],
 ])

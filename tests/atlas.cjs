@@ -36,6 +36,11 @@ const source = [
   'elevations',
   'alta-vista',
   'architecture',
+  'education-data',
+  'education',
+  'campuses',
+  'height-data',
+  'height-corrections',
   'region',
   'issues',
   'aerial',
@@ -306,6 +311,32 @@ function verify() {
     assert.equal(findPlaces(point[0])[0][0], point, hash)
     assert(walkArrival(point), hash)
   }
+  for (const [id, name, x, z, tx, tz, pitch] of campusViews) {
+    const point = secondaryViews.get('#' + id)
+    assert.equal(point[0], name)
+    assert.equal(findPlaces(name)[0][0], point)
+    showMap(true)
+    markPoint(point)
+    assert(moveSim(point, true), name)
+    assert(!full && !driving && player.x === x && player.z === z, name)
+    assert.equal(viewPitch, pitch)
+    assert.equal(player.a, Math.atan2(tx - x, z - tz))
+    assert(walkingRadius(player, sin(player.a), -cos(player.a)) > 2, name)
+    showMap(true)
+    markPoint(point)
+    travelToPoint()
+    assert(driving && !full && !obstructed(car.x, car.z, 1), name)
+    assert(hyp(tx - car.x, tz - car.z) < 90, name + ' parking')
+  }
+  for (const [alias, id] of [
+    ['ibero', 'iberoamericano'],
+    ['torre loflin', 'torres-loefling'],
+    ['Los Proceres', 'los-proceres'],
+    ['UCAB padel', 'ucab-padel'],
+    ['Gonzalo Mendez', 'gonzalo-mendez'],
+  ])
+    assert.equal(findPlaces(alias)[0][0], secondaryViews.get('#' + id))
+  showMap(true)
   for (const [hash, point] of landmarkLinks) {
     markPoint(point)
     assert(moveSim(), hash)

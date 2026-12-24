@@ -52,6 +52,16 @@ Visit the [bus terminal](https://inojosacs.github.io/puerto-ordaz-play/#pzo-90) 
 
 These stops and [Karuay](https://inojosacs.github.io/puerto-ordaz-play/#karuay) open in the same 3D map. Select **A pie** to face the building or street. The models use mapped footprints and estimates for entrances, fences and window spacing. The residential streets use repeated architectural details. [Reproduce the street comparisons](docs/architecture.md#residential-streets-and-playable-boundary).
 
+## Schools and universities
+
+Open the [UCAB teaching blocks](https://inojosacs.github.io/puerto-ordaz-play/#ucab-modulos), [pádel courts](https://inojosacs.github.io/puerto-ordaz-play/#ucab-padel), [Los Próceres](https://inojosacs.github.io/puerto-ordaz-play/#los-proceres), [Iberoamericano](https://inojosacs.github.io/puerto-ordaz-play/#iberoamericano) or [Gonzalo Méndez II](https://inojosacs.github.io/puerto-ordaz-play/#gonzalo-mendez). Select **A pie** to face the entrance or **En carro** to take the nearest drive.
+
+| [Anfiteatro de la UCAB](https://inojosacs.github.io/puerto-ordaz-play/#ucab-patio) | [Residencias Loefling Plaza](https://inojosacs.github.io/puerto-ordaz-play/#torres-loefling) |
+| --- | --- |
+| ![UCAB lettering on the lawn and flared stage wall](docs/images/ucab-anfiteatro.jpg) | ![The two terracotta apartment towers seen from the avenue](docs/images/loefling-plaza.jpg) |
+
+[Evidence, gaps and benchmarks](docs/campuses.md) cover 20 repeatable views, the classroom renderer and 2,875 height corrections. The v0.20 campus drive maintained 120 FPS on the test Mac while median draw calls rose from 42 to 49.
+
 ## Colegio Loyola Gumilla
 
 | Entrance from Vía Colombia | Central courtyard |
@@ -100,7 +110,7 @@ On macOS the optional preview ZIP includes a launcher for the original address. 
 
 ## Engineering
 
-The client renders two views of a shared metric grid containing **9,451 road paths, 67,296 building footprints and 2,842 named places**. The current boundary leaves 2,445 of those records accessible and retains the full 100-stop tour. Three.js draws the street and aerial scenes on one WebGL context. Canvas draws labels, ground textures and the street GPS. Python prepares the geographic data and builds a single portable HTML file. The simulation runs locally without an account or API key.
+The client renders two views of a shared metric grid containing **9,451 road paths, 67,300 building footprints and 2,842 named places**. The current boundary leaves 2,445 of those records accessible and retains the full 100-stop tour. Three.js draws the street and aerial scenes on one WebGL context. Canvas draws labels, ground textures and the street GPS. Python prepares the geographic data and builds a single portable HTML file. The simulation runs locally without an account or API key.
 
 [Moving traffic](game/avenues.js) uses shared geometry and distance-based detail. At Plaza Monumental CVG the second level of detail cut a sampled frame from 118,000 to 75,000 triangles at the cost of two draw calls. [See the measurements, limits and test setup](docs/architecture.md#street-rendering-in-v06).
 

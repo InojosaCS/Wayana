@@ -1,6 +1,6 @@
 """Serve a fixed-camera review on an isolated loopback origin.
 
-Usage: python3 tools/loyola-review.py [--all | --city | --districts | --residential | --extra | --arrivals] [path/to/previous-release.html]
+Usage: python3 tools/loyola-review.py [--all | --city | --districts | --residential | --education | --extra | --arrivals] [path/to/previous-release.html]
 """
 
 import argparse
@@ -107,6 +107,7 @@ if __name__ == "__main__":
         ("city", "--city", "Review 100 sites and drive through Alta Vista"),
         ("arrivals", "--arrivals", "Render all 100 playable third-person walking arrivals"),
         ("district", "--districts", "Review 40 fixed views across seven sectors"),
+        ("education", "--education", "Review campuses and the Loefling residential towers"),
         ("residential", "--residential", "Review six residential street views south of Alta Vista"),
         ("extra", "--extra", "Inspect the club, the Christmas park and a plate close-up"),
     ):

@@ -327,14 +327,26 @@ function drive() {
 // snapped parking position. Survey checks can pass the full map instead.
 function arrivalRoad(x, z, allowed = inPlayArea) {
   if (!allowed(x, z)) return null
+  // The UCAB campus drives are mapped as 4.8 m service roads. Rejecting
+  // them would leave a visitor at the perimeter, up to 300 m from the courts.
+  const minWidth =
+    touches(x, z, grounds.ucab.bounds, 4) &&
+    (inside(x, z, grounds.ucab.outline) || hyp(x - 1911, z - 93) <= 4)
+      ? 4.8
+      : 5.4
   const roads = near(x, z, 1250)[0]
-  const r = roadAt(x, z, roads, 5.4)
+  const r = roadAt(x, z, roads, minWidth)
   if (!isFinite(r.d) || r.d > 1250) return null
   if (allowed(r.x, r.z) && !obstructed(r.x, r.z, 1)) return r
   // For a gate or a building crossing a road, walk out along the road in both directions.
   for (let offset = 3; offset < 90; offset += 3) {
     for (const sign of [-1, 1]) {
-      const probe = roadAt(r.x + offset * sign * sin(r.a), r.z - offset * sign * cos(r.a), roads, 5.4)
+      const probe = roadAt(
+        r.x + offset * sign * sin(r.a),
+        r.z - offset * sign * cos(r.a),
+        roads,
+        minWidth
+      )
       if (probe.d < 5 && allowed(probe.x, probe.z) && !obstructed(probe.x, probe.z, 1)) return probe
     }
   }
@@ -343,7 +355,7 @@ function arrivalRoad(x, z, allowed = inPlayArea) {
   if (!allowed(r.x, r.z)) {
     let closest = null
     for (const segment of roads) {
-      if (segment[1] < 5.4) continue
+      if (segment[1] < minWidth) continue
       const candidate = roadAt(x, z, [segment])
       if (
         candidate.d <= 1250 &&
@@ -394,6 +406,7 @@ function obstructed(x, z, radius) {
     navidadBarrier(x, z, radius) ||
     recreationBarrier(x, z, radius) ||
     facilitiesBarrier(x, z, radius) ||
+    campusBarrier(x, z, radius) ||
     streetBarrier(x, z, radius) ||
     groundsBlock(x, z, radius) ||
     parkedAt(x, z, radius)
