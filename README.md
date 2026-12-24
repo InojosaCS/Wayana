@@ -1,8 +1,12 @@
-# Puerto Ordaz · Alcalde
+# Wayana
 
-You have five minutes and $12M to keep Puerto Ordaz running and win another term. A new substation can bring back running water and keep vaccines cold. Spend too much on it and you may have to leave the last bus off the schedule.
+A 5–8 minute drive through Puerto Ordaz. Mamá is stranded at the terminal during a blackout. Bring a generator and the night shift to Hospital Uyapar. Hold W or ↑ to drive, steer with A/D for optional rings and make one decision at each stop. The car follows the route. Choose **Ciudad libre** to explore or play the original mayoral campaign.
 
-**[Play in your browser](https://inojosacs.github.io/puerto-ordaz-play/)** · [Download the game](https://github.com/InojosaCS/puerto-ordaz/releases/latest) · [Rendering and performance](docs/architecture.md) · [Map sources](MAP-LICENSE.md) · [Visual references](docs/art-direction.md)
+[Visit Calle Montevideo](https://inojosacs.github.io/puerto-ordaz-play/#montevideo) · [Orinokia west](https://inojosacs.github.io/puerto-ordaz-play/#orinokia-oeste) · [Classic mode](https://inojosacs.github.io/puerto-ordaz-play/#classic)
+
+The Campo B townhouses are an interpretation of the [Espacio Sideral exterior](https://espaciosideral.net/wp-content/uploads/2022/11/IMG-20221103-WA0123.jpg) on nearby mapped footprints. Exact lot placement is approximate.
+
+**[Play in your browser](https://inojosacs.github.io/puerto-ordaz-play/)** · [Source](https://github.com/InojosaCS/Wayana) · [Rendering and performance](docs/architecture.md) · [Map sources](MAP-LICENSE.md) · [Visual references](docs/art-direction.md)
 
 ![The 3D map above Chilemex, including Costa América and its palm-lined avenues](docs/images/chilemex.jpg)
 

@@ -64,6 +64,17 @@ vm.runInNewContext(source + '\n(' + verify.toString() + ')()', {
 })
 
 function verify() {
+  // At this location the owning tile center is past both fetch and eviction
+  // thresholds, while the western facade is still inside the camera fog.
+  const mall = oversizedOwners(160, 10000).get(-79999)
+  assert(mall && mall.l < -1600 && mall.r > -930)
+  for (const x of [-1650, -1720, -1840, -1720, -1650]) {
+    assert(footprintDistance({ x, z: 300 }, mall) < 250)
+  }
+  assert(oversizedOwners(480, 1000).get(-3000).l < -1600)
+  assert.equal(montevideoHomes.size, 2)
+  for (const block of montevideoHomes) assert(block.b[1] < -1780 && block.b[0] > 600)
+
   // Every refresh must restore the colour target and the shadow pass.
   // Sub-texel turns and surrounding tiles outside the cache do no GPU work.
   const street = new THREE.Scene()

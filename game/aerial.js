@@ -153,6 +153,7 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
   const cache = new Map()
   let overview = null
   const size = AERIAL_TILE
+  const oversized = oversizedOwners(size, 1000)
   function plane(root, w, h, x, z, y, map) {
     const mat = new T.MeshBasicMaterial({ map })
     const mesh = new T.Mesh(new T.PlaneGeometry(w, h), mat)
@@ -614,14 +615,17 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
             z > city.bounds[3]
           )
             continue
-          box.min.set(x - 150, 0, z - 150)
-          box.max.set(x + size + 150, 90, z + size + 150)
+          const ext = oversized.get(i * 1000 + j)
+          box.min.set((ext?.l ?? x) - 150, 0, (ext?.t ?? z) - 150)
+          box.max.set((ext?.r ?? x + size) + 150, 90, (ext?.b ?? z + size) + 150)
           if (!frustum.intersectsBox(box)) continue
           wanted.push({
             i,
             j,
             key: i * 1000 + j,
-            dist: hyp(x + size / 2 - centerX, z + size / 2 - centerZ),
+            dist: ext
+              ? footprintDistance({ x: centerX, z: centerZ }, ext)
+              : hyp(x + size / 2 - centerX, z + size / 2 - centerZ),
           })
         }
     }

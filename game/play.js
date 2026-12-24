@@ -97,6 +97,7 @@ function resetStreet() {
   savePosition()
 }
 function savePosition() {
+  if (globalThis.shortStory) return
   try {
     localStorage.setItem(
       'pzo.pos',
@@ -250,6 +251,7 @@ function frame(ms) {
   if (dt < 0.012) return
   last = ms
   if (popup.open || document.hidden || raceStartedAt !== null) return
+  if (globalThis.shortStory) return globalThis.shortStory.frame(Math.min(raw, 0.2), ms)
   if (full) return walkOnMap(dt)
   elapsed += dt
   fps += 0.04 * (1 / Math.max(0.001, raw) - fps)
@@ -284,7 +286,8 @@ resize()
 render()
 $('startup').remove()
 requestAnimationFrame(frame)
-if (scene3d?.aerial) {
+if (scene3d?.aerial && globalThis.shortStory) globalThis.shortStory.start()
+else if (scene3d?.aerial) {
   showMap(true)
   function openLandmark() {
     if (location.hash === '#loyola') flyTo(tours3D.findIndex((p) => p.short === 'Loyola'))
@@ -300,7 +303,7 @@ if (scene3d?.aerial) {
   $('unavailable').hidden = false
   $('unavailable').textContent = tr('Enable WebGL and reload to explore the city.')
 }
-resumeTerm()
+if (!globalThis.shortStory) resumeTerm()
 
 // Only the packaged loopback preview has an offline worker. Opening the HTML
 // directly needs neither an HTTP server nor service-worker support.

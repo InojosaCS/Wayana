@@ -589,3 +589,87 @@ function campoTerrace(solid, at, panel, len, base, h, style, street) {
     }
   }
 }
+
+// Calle Montevideo, Campo B. Two mapped frontages, with the three-unit
+// townhouse composition repeated at the scale of the adjacent pair.
+const montevideoHomes = new Set([city.blocks[26939], city.blocks[26693]])
+function montevideoFront(solid, at, panel, len, h, street) {
+  const units = Math.round(len / 8.5),
+    w = len / units,
+    cream = 0xfff1d9,
+    iron = 0x26252b
+  for (let i = 0; i < units; i++) {
+    const l = i * w,
+      r = l + w,
+      m = l + w * 0.57
+    panel(l, r, 0, h, 0, cream)
+    cladding(solid, at, l, m, 0, h, 0.15, 0xb96647, 13, 2, 2)
+    cladding(solid, at, m, r, h - 0.59, h, 0.15, 0xa9593a, 13, 2)
+    panel(l, r, h - 0.16, h + 0.08, 0.21, cream)
+    panel(l + 0.86, m - 0.8, 3.24, h - 1, 0.17, cream)
+    for (const [a, b] of [
+      [l + 1.42, m - 1.38],
+      [m + 0.16, r - 0.32],
+    ]) {
+      panel(a, b, 3.63, h - 1.32, 0.23, 0x233849)
+      if (street) {
+        for (let x = a; x < b; x += 0.22) panel(x, x + 0.03, 3.63, h - 1.32, 0.25, iron)
+        for (let y = 3.68; y < h - 1.34; y += 0.24) panel(a, b, y, y + 0.025, 0.26, iron)
+      }
+    }
+    panel(m + 0.23, m + 1.61, 0, 2.52, 0.2, iron)
+    panel(m + 0.33, m + 1.51, 0, 2.43, 0.22, cream)
+    panel(m + 1.73, r - 0.1, 0, 2.55, 0.19, 0x46342a)
+    const canopy = (a, b, y, d) => {
+      solid.quad(at(a, y, 0.24), at(b, y, 0.24), at(b, y - 0.35, d), at(a, y - 0.35, d), 0x9e4930)
+      panel(a, b, y - 0.48, y - 0.35, d, 0x713724)
+      if (street)
+        for (let x = a; x < b - 0.06; x += 0.19)
+          solid.quad(
+            at(x, y + 0.03, 0.24),
+            at(x + 0.055, y + 0.03, 0.24),
+            at(x + 0.055, y - 0.32, d),
+            at(x, y - 0.32, d),
+            0xcd764b
+          )
+    }
+    canopy(m, r, h - 0.46, 1)
+    canopy(m - 1.1, r, 3.09, 3.8)
+    if (!street) continue
+    // Paving spans the setback, ending just before the curb.
+    const end = len > 21 ? 12.3 : 11.4
+    for (const [a, b] of [
+      [l + 0.32, l + 1.36],
+      [m + 0.36, r - 0.1],
+    ]) {
+      for (let z = 0.1; z < end; z += 1.24) {
+        const back = Math.min(z + 1.22, end)
+        solid.quad(
+          at(a, 0.038, z),
+          at(b, 0.038, z),
+          at(b, 0.038, back),
+          at(a, 0.038, back),
+          z < 4 ? 0x9d9486 : 0xd6cbb8
+        )
+      }
+    }
+    // Deep white piers, dark iron gates and a brick garden wall.
+    const pier = (x, width, y, col) => {
+      panel(x, x + width, 0, y, 4, col)
+      for (const u of [x, x + width])
+        solid.quad(at(u, 0, 3.65), at(u, 0, 4), at(u, y, 4), at(u, y, 3.65), col)
+      panel(x - 0.04, x + width + 0.04, y, y + 0.13, 4.03, cream)
+    }
+    pier(l, 0.26, 2.75, cream)
+    pier(m + 0.12, 0.3, 2.75, cream)
+    if (i === units - 1) pier(r - 0.29, 0.29, 2.75, cream)
+    for (let x = l + 0.3; x < r; x += 0.17) panel(x, x + 0.034, 0.05, 2.47, 3.88, iron)
+    for (const y of [0.12, 0.37, 2.23, 2.45]) panel(l, r, y, y + 0.055, 3.9, iron)
+    pier(l + 1.4, 2.04, 2.52, 0xb76d4d)
+    panel(l + 1.58, l + 3.25, 0.83, 2.16, 4.02, cream)
+    for (let j = 0; j < 7; j++) {
+      const x = m - 0.45 + j * 0.13
+      panel(x, x + 0.15, 0, 0.53 + Math.sin(j * 0.57) * 0.46, 3.92, j % 2 ? 0x467233 : 0x71933e)
+    }
+  }
+}

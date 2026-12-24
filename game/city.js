@@ -986,6 +986,7 @@ function createWorld() {
     }
   }
   const cache = new Map()
+  const oversized = oversizedOwners(tile, 10000)
   function stream(p) {
     let ix = Math.floor(p.x / tile),
       iz = Math.floor(p.z / tile),
@@ -996,6 +997,13 @@ function createWorld() {
           dist = hyp((i + 0.5) * tile - p.x, (j + 0.5) * tile - p.z)
         if (dist < 396 && !cache.has(k)) queue.push([dist, k, i, j])
       }
+    for (const [key, a] of oversized) {
+      const d = footprintDistance(p, a)
+      if (d > scene.fog.far + 12 || cache.has(key)) continue
+      const existing = queue.find((item) => item[1] === key)
+      if (existing) existing[0] = Math.min(existing[0], d)
+      else queue.push([d, key, a.i, a.j])
+    }
     queue.sort((a, b) => a[0] - b[0])
     let count = 0
     for (let [d, k, i, j] of queue) {
@@ -1015,7 +1023,10 @@ function createWorld() {
           dz = t.z + child.position.z + center.z - p.z
         child.visible = dx * dx + dz * dz < (scene.fog.far + radius + 11) ** 2
       }
-      if (hyp(t.x + 80 - p.x, t.z + 80 - p.z) > 490) {
+      if (
+        hyp(t.x + 80 - p.x, t.z + 80 - p.z) > 490 &&
+        (!oversized.has(k) || footprintDistance(p, oversized.get(k)) > 490)
+      ) {
         v.dispose()
         cache.delete(k)
       }
@@ -1443,6 +1454,7 @@ function createWorld() {
   }
   return {
     draw,
+    scene,
     sprint,
     endSprint,
     resize,

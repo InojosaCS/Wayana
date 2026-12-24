@@ -55,7 +55,7 @@ function refreshDeadline() {
 }
 popup.addEventListener('close', refreshDeadline)
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) checkDeadline()
+  if (!document.hidden && !globalThis.shortStory) checkDeadline()
 })
 let ticker
 let raceStartedAt = null

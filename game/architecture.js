@@ -602,21 +602,23 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
     !retailByBlock.has(block) &&
     (survey?.use === 'industrial' ||
       cell(mx, mz)[2].some(([kind, ring]) => kind === 4 && inside(mx, mz, ring)))
-  const h = loeflingTowers.has(block)
-    ? height
-    : district
-      ? street
-        ? district.podium
-        : aerialHeight(district.podium)
-      : school
-        ? 8.7
-        : mall
-          ? 21
-          : orinokia
-            ? 14
-            : street
-              ? (siteHeights[site] ?? elevation)
-              : aerialHeight(siteHeights[site] ?? elevation)
+  const h = montevideoHomes.has(block)
+    ? 7.25
+    : loeflingTowers.has(block)
+      ? height
+      : district
+        ? street
+          ? district.podium
+          : aerialHeight(district.podium)
+        : school
+          ? 8.7
+          : mall
+            ? 21
+            : orinokia
+              ? 14
+              : street
+                ? (siteHeights[site] ?? elevation)
+                : aerialHeight(siteHeights[site] ?? elevation)
   if (site === 86) return drawAngi(block, ox, oz, solid, street, h)
   const seed = Math.abs(Math.round(mx * 113 + mz * 73))
   const costa = mx > 737 && mx < 822 && mz > -1040 && mz < -900 && commercial
@@ -669,6 +671,7 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
   if (!district && !roofCache.has(block))
     roofCache.set(block, THREE.ShapeUtils.triangulateShape(ring.slice(), []))
   const pitched =
+    !montevideoHomes.has(block) &&
     !campus &&
     !walkUp &&
     !home?.modern &&
@@ -802,6 +805,10 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
         survey?.compound,
         street
       )
+      continue
+    }
+    if (montevideoHomes.has(block) && i === 2) {
+      montevideoFront(solid, at, panel, len, h, street)
       continue
     }
     if (i === gateEdge) {
@@ -1127,4 +1134,30 @@ function prism(batch, x, z, w, d, base, top, wall, roof = wall, angle = 0) {
     const q = points[(i + 1) % 4]
     batch.quad([q[0], base, q[2]], [p[0], base, p[2]], p, q, wall)
   })
+}
+
+// A single mesh owns each building. Index exceptional overhangs once so that
+// the far side of a large footprint can request its owner independently.
+function oversizedOwners(size, stride) {
+  const owners = new Map()
+  for (const {
+    b: [l, t, r, b],
+  } of city.blocks) {
+    const i = Math.floor((l + r) / (2 * size)),
+      j = Math.floor((t + b) / (2 * size))
+    const x = i * size,
+      z = j * size,
+      k = i * stride + j
+    if (Math.max(x - l, z - t, r - x - size, b - z - size) <= 150) continue
+    const a = owners.get(k) ?? { i, j, l: x, t: z, r: x + size, b: z + size }
+    a.l = Math.min(a.l, l)
+    a.r = Math.max(a.r, r)
+    a.t = Math.min(a.t, t)
+    a.b = Math.max(a.b, b)
+    owners.set(k, a)
+  }
+  return owners
+}
+function footprintDistance(p, a) {
+  return hyp(Math.max(a.l - p.x, 0, p.x - a.r), Math.max(a.t - p.z, 0, p.z - a.b))
 }
