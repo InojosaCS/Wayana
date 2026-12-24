@@ -30,6 +30,16 @@ function fascia(name, kind) {
   )
 }
 function paintFascia(c, x, y, name, kind) {
+  if (name === 'Residencias Los Samanes Plaza') {
+    c.fillStyle = '#eee3bf'
+    c.fillRect(x, y, 256, 64)
+    c.fillStyle = '#563c30'
+    c.font = 'bold 31px Georgia'
+    c.fillText('LOS SAMANES', x + 128, y + 19, 232)
+    c.font = 'bold 24px Georgia'
+    c.fillText('P L A Z A', x + 128, y + 47, 176)
+    return
+  }
   const [bg, fg, accent] = fascia(name, kind)
   c.fillStyle = bg
   c.fillRect(x, y, 256, 64)

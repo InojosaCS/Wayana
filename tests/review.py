@@ -65,6 +65,12 @@ class Review(unittest.TestCase):
             self.assertNotIn(shot[0], keyed)
             self.assertIn(len(shot), (8, 10))
             self.assertEqual(shot[1:3], [800, 480])
+        facades = camera_set("facade")
+        self.assertEqual(len(facades), 32)
+        self.assertEqual(len({v[0] for v in facades}), len(facades))
+        for key, w, h, *pose in facades:
+            self.assertNotIn(key, keyed)
+            self.assertEqual((w, h, len(pose)), (800, 480, 7))
         residential = camera_set("residential")
         self.assertEqual(len(residential), 6)
         self.assertEqual(len({shot[0] for shot in residential}), len(residential))

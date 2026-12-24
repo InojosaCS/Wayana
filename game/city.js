@@ -732,7 +732,7 @@ function createWorld() {
         c.moveTo(p[0] + h * 0.54, p[1] - h * 0.41)
         for (let b = 2; b < p.length; b += 2) c.lineTo(p[b] + h * 0.54, p[b + 1] - h * 0.41)
         if (!ownsBlock(block, x0, z0, tile)) continue
-        buildBlock(block, x0, z0, { walls: w, solid: d, shops, signs }, true)
+        buildBlock(block, x0, z0, { walls: w, solid: d, shops, signs, leaves }, true)
         const site = facadeSites.get(block)
         if (skylineTowers.has(site)) drawTowerFront(site, x0, z0, d, leaves, signs)
       }

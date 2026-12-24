@@ -1,6 +1,6 @@
 """Serve a fixed-camera review on an isolated loopback origin.
 
-Usage: python3 tools/loyola-review.py [--all | --city | --districts | --residential | --education | --extra | --arrivals] [path/to/previous-release.html]
+Usage: python3 tools/loyola-review.py [--all | --city | --districts | --residential | --facades | --education | --extra | --arrivals] [path/to/previous-release.html]
 """
 
 import argparse
@@ -57,8 +57,8 @@ def instrument(page, group=None):
     hooks = {
         "requestAnimationFrame(frame)": "void 0",
         "if (scene3d?.aerial) {\n  showMap(true)": "if (scene3d?.aerial) {\n  full=false",
-        "  return {\n    draw,\n    resize,": (
-            "  return {\n    cam,renderer,scene,stream,\n    draw,\n    resize,"
+        "  return {\n    draw,": (
+            "  return {\n    cam,renderer,scene,stream,\n    draw,"
         ),
         "cam.aspect = innerWidth / innerHeight\n    cam.near": (
             "cam.aspect = renderer.domElement.width / renderer.domElement.height\n    cam.near"
@@ -108,6 +108,7 @@ if __name__ == "__main__":
         ("arrivals", "--arrivals", "Render all 100 playable third-person walking arrivals"),
         ("district", "--districts", "Review 40 fixed views across seven sectors"),
         ("education", "--education", "Review campuses and the Loefling residential towers"),
+        ("facade", "--facades", "Compare Puerto Ordaz housing, towers and industrial frontages"),
         ("residential", "--residential", "Review six residential street views south of Alta Vista"),
         ("extra", "--extra", "Inspect the club, the Christmas park and a plate close-up"),
     ):

@@ -14,6 +14,13 @@ Search for **Pique** or select the checkered flag. The sprint follows 1.96 km of
 
 ## A tour of Puerto Ordaz
 
+Explore [Campo B](https://inojosacs.github.io/puerto-ordaz-play/#campo-b), [Chilemex](https://inojosacs.github.io/puerto-ordaz-play/#chilemex), [Villa Alianza](https://inojosacs.github.io/puerto-ordaz-play/#villa-alianza) and [Los Olivos](https://inojosacs.github.io/puerto-ordaz-play/#los-olivos). Choose **A pie** to see the street frontage. The [building survey and driving tests](docs/facades.md) separate mapped attributes from estimates and compare 14 routes on two releases.
+
+| Carrera Colombia · Campo B | Avenida Estados Unidos · Chilemex |
+| --- | --- |
+| ![Brick and concrete terrace in Campo B](docs/images/campo-b.jpg) | ![Two-storey windows and white railings in Chilemex](docs/images/chilemex-house.jpg) |
+
+
 [Visit 100 landmarks](docs/landmarks.md#places-and-references) with direct links and a photographic reference for each. Open [CTE Cachamay](https://inojosacs.github.io/puerto-ordaz-play/#pzo-28) from the air, walk up to [Orinokia](https://inojosacs.github.io/puerto-ordaz-play/#pzo-37) or see the blue library façade at [UCAB Guayana](https://inojosacs.github.io/puerto-ordaz-play/#pzo-62). The map and street cameras share the same exterior models. See the [scores and limitations](docs/landmarks.md#visual-review) for the selected views and [40 comparisons across seven sectors](docs/city-sample.md).
 
 | [Centro Ítalo Venezolano](https://inojosacs.github.io/puerto-ordaz-play/#pzo-29) | [Plaza de la Navidad](https://inojosacs.github.io/puerto-ordaz-play/#pzo-111) |

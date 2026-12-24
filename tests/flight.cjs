@@ -43,6 +43,8 @@ const scripts = [
   'campuses',
   'height-data',
   'height-corrections',
+  'facade-data',
+  'housing',
   'issues',
   'aerial',
   'fleet',
@@ -52,7 +54,14 @@ const scripts = [
 ]
 const source = scripts.map((file) => fs.readFileSync('game/' + file + '.js', 'utf8')).join('\n')
 const cameras = JSON.parse(fs.readFileSync('tools/city-views.json', 'utf8'))
-vm.runInNewContext(source + '\n(' + verify.toString() + ')()', { assert, console, THREE, cameras })
+const driveRoutes = JSON.parse(fs.readFileSync('tools/drive-routes.json', 'utf8'))
+vm.runInNewContext(source + '\n(' + verify.toString() + ')()', {
+  assert,
+  console,
+  THREE,
+  cameras,
+  driveRoutes,
+})
 
 function verify() {
   // Every refresh must restore the colour target and the shadow pass.
@@ -647,6 +656,47 @@ function verify() {
       if (!signatureBuilding(block)) assert(triangles > before, 'Missing building geometry')
     }
   }
+  const survey = city.blocks.filter((b) => surveyedFacades.has(b))
+  assert.equal(survey.length, 1641)
+  assert.equal(survey.filter((b) => surveyedFacades.get(b).compound).length, 168)
+  const finishes = city.blocks.filter((b) => localFinishes.has(b))
+  const gates = finishes.filter((b) => residentialEdges.get(b) >= 0)
+  assert(gates.every((b) => surveyedFacades.get(b)?.use !== 'apartments' && b[0] <= 9.5))
+  assert(gates.length >= 19450)
+  assert.equal(new Set(finishes.map((b) => localFinishes.get(b).family)).size, 7)
+  for (const b of finishes) {
+    const style = localFinishes.get(b)
+    assert.equal(housingFinish(b, 0, 0, 0), style)
+    const wall = surveyedFacades.get(b)?.wall
+    if (wall != null) assert.equal(style.paint, wall)
+  }
+  console.log(
+    finishes.length,
+    'local finishes and',
+    gates.length,
+    'street fronts in the playable area'
+  )
+  const zones = new Set(driveRoutes.map((row) => row[0]))
+  assert.equal(zones.size, driveRoutes.length)
+  for (const area of ['Campo B', 'Chilemex', 'Villa Alianza', 'Los Olivos', 'Alta Vista', 'Unare'])
+    assert(zones.has(area))
+  for (const [zone, name, p] of driveRoutes) {
+    assert(p.length >= 4 && p.length % 2 === 0)
+    assert(city.roads.some((r) => r[0] === name))
+    for (let i = 2; i < p.length; i += 2) {
+      const dx = p[i] - p[i - 2],
+        dz = p[i + 1] - p[i - 1],
+        len = hyp(dx, dz)
+      assert(len > 0)
+      for (let k = 0; k <= len; k += 2) {
+        const x = p[i - 2] + (k * dx) / len,
+          z = p[i - 1] + (k * dz) / len
+        assert(roadAt(x, z).d < 0.1, zone)
+        assert(inPlayArea(x, z) && !obstructed(x - (1.55 * dz) / len, z + (1.55 * dx) / len, 1), zone)
+      }
+    }
+  }
+  console.log(zones.size, 'benchmark routes on playable roads')
   assert.equal(districtModels.size, 1079)
   const available = new Set()
   let parts = 0

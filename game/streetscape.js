@@ -1547,11 +1547,22 @@ function unareEdge(panel, len, h, tint, levels, street) {
 
 // Industrial parcels have high masonry bases, clerestory windows and
 // sheet-metal loading doors. Reuse the building's opaque batch.
-function warehouseEdge(panel, len, h, seed, street) {
+function warehouseEdge(solid, at, panel, len, h, seed, street, survey) {
   const siding = [0xc4b59b, 0xbbc0bc, 0xc5bfb1, 0x9d9584][seed % 4]
-  panel(0, len, 0, h, 0, siding)
+  cladding(
+    solid,
+    at,
+    0,
+    len,
+    0,
+    h,
+    0,
+    survey?.wall ?? siding,
+    survey?.material === 'metal' ? 4 : 9,
+    len / 4
+  )
   if (!street || len < 2) return
-  const steel = [0x665956, 0x535d5b, 0x775749][seed % 3]
+  const steel = [0x243e65, 0x335282, 0x535d5b, 0x70695e, 0x38546c][seed % 5]
   panel(0, len, 0, h * 0.26, 0.02, 0x94816b)
   panel(0, len, h - 0.26, h + 0.16, 0.08, steel)
   if (len < 6 || h < 3.3) return
@@ -1560,9 +1571,7 @@ function warehouseEdge(panel, len, h, seed, street) {
   const door = Math.min(h * 0.86, 4.7)
   for (let centre = 4.6; centre < len - 3; centre += 23) {
     panel(centre - 2.91, centre + 2.91, 0, door + 0.12, 0.08, steel)
-    panel(centre - 2.74, centre + 2.74, 0, door, 0.1, 0x82837b)
-    for (let y = 0.38; y < door - 0.08; y += 0.44)
-      panel(centre - 2.74, centre + 2.74, y, y + 0.047, 0.12, 0x54534a)
+    cladding(solid, at, centre - 2.74, centre + 2.74, 0, door, 0.1, steel, 18, 2)
   }
 }
 
@@ -1596,7 +1605,12 @@ const vergeRuns = [
   [1511, -351, 1647, -397, 0xa7795e, 1.3],
 ]
 // The side sign points away from the road and into the factory yard.
-for (const [x, z, u, v, side] of yardFrontages) vergeRuns.push([x, z, u, v, 0xb2a38c, 3.2, side])
+for (const [x, z, u, v, side] of yardFrontages) {
+  // The glazed street frontage of C.C. Suata is visible from Neverí.
+  // Omit the two estimated masonry walls in front of the shopping centre.
+  if ((x === -4156.1 && z === 1678.1) || (x === -4220.5 && z === 1641.6)) continue
+  vergeRuns.push([x, z, u, v, 0xb2a38c, 3.2, side])
+}
 const vergeWalls = new Map()
 for (const [x, z, u, v, color, height, yard = 0] of vergeRuns) {
   const length = hyp(u - x, v - z)

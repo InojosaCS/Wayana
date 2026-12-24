@@ -173,16 +173,27 @@ const campusViews = [
 ]
 for (const [id, name, x, z, tx, tz, pitch, kind] of [
   ...campusViews.map((row) => (row.length === 7 ? [...row, 'school'] : row)),
+  ['campo-b', 'Campo B · Carrera Colombia', 940.2, -1599.2, 951.8, -1604.1, 0.081],
+  ['chilemex', 'Chilemex · Avenida Estados Unidos', 716.7, -1143.5, 726, -1153.5, 0.056],
+  ['villa-alianza', 'Villa Alianza · Calle Filadelfia', 1218, -783.7, 1206.9, -771.9, 0.05],
+  ['los-olivos', 'Los Olivos · Carrera España', 1780, 1379.2, 1766.3, 1387, 0.056],
+  ['suata', 'C.C. Suata', -4162, 1625, -4190, 1660, 0.087, 'market'],
+  ['samanes-plaza', 'Residencias Los Samanes Plaza', -1332, 877, -1357, 843, 0.346, 'building'],
+  ['residencias-303', 'Residencias 303', 438.3, 57.1, 486, 40, 0.328, 'building'],
+  ['curagua', 'Curagua · Avenida Principal', -5429.6, 2941, -5425.5, 2946, 0.083],
+  ['calle-unare', 'Unare · Avenida 04', -3948, 2680, -3972, 2666, 0.049],
   ['churuata', 'La Churuata · Carrera Roma', 445, 1164, 458, 1114, 0.29],
   ['villa-asia', 'Villa Asia · Carrera Pekín', 548, 1392, 511, 1364, 0.056],
   ['kamarata', 'Kamarata · Carrera Formosa', 622, 1239.9, 648, 1200, 0.29],
   ['atlantico', 'Residencias Atlántico · Calle Mediterráneo', 727, 1774, 698, 1721, 0.25],
   ['karuay', 'Residencias Karuay · Fachada sur', 882, 1160, 904, 1094, 0.245],
 ]) {
-  // Preserve the amphitheatre's original map pin. The pedestrian camera
-  // looks past the lawn at the stage, which has different coordinates.
-  const point =
-    id === 'ucab-patio' ? landmarks.find((p) => p[0] === name) : [name, tx, tz, kind ?? 'residential']
+  // Use the same map pin as search, even where the camera aims past
+  // the entrance towards the upper storeys or a campus courtyard.
+  const entry = kind === 'building' && [...districtModels].find(([, model]) => model.name === name)
+  const point = entry
+    ? districtPoint(...entry)
+    : (landmarks.find((p) => p[0] === name) ?? [name, tx, tz, kind ?? 'residential'])
   secondaryViews.set('#' + id, point)
   approaches[name] = [x, z, tx, tz]
   landmarkPitch.set(name, pitch)

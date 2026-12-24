@@ -9,6 +9,7 @@ game/district-data.js
 game/grounds-data.js
 game/education-data.js
 game/height-data.js
+game/facade-data.js
 game/region.js
 game/places.js
 game/*.txt

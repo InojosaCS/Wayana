@@ -56,6 +56,8 @@ if __name__ == "__main__":
     artifact = build()
     if sys.argv[2:] == ["--benchmark"]:
         fixture = Path(__file__).with_name("drive-benchmark.js").read_bytes()
+        routes = Path(__file__).with_name("drive-routes.json").read_bytes()
+        fixture = fixture.replace(b"/* routes */ []", routes)
         artifact = artifact.replace(b"</body>", b"<script>" + fixture + b"</script></body>")
     destination.write_bytes(artifact)
     print(f"{destination.name}  {len(artifact):,} bytes")

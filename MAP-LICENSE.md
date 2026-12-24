@@ -2,7 +2,9 @@
 
 ## Vector map
 
-© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The derived database in [map.js](game/map.js), [places.js](game/places.js), [guide.js](game/guide.js), [arrivals.js](game/arrivals.js), [corridors.js](game/corridors.js) and [region.js](game/region.js) is available under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The source is the [Geofabrik Venezuela extract](https://download.geofabrik.de/south-america/venezuela.html).
+© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The derived database in [map.js](game/map.js), [places.js](game/places.js), [guide.js](game/guide.js), [arrivals.js](game/arrivals.js), [corridors.js](game/corridors.js), [facade-data.js](game/facade-data.js) and [region.js](game/region.js) is available under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The source is the [Geofabrik Venezuela extract](https://download.geofabrik.de/south-america/venezuela.html).
+
+The exterior survey retains only use, six-digit wall and roof colours, selected materials and compound membership. [Field notes](docs/facades.md) link to public reference pages. No real estate images, contact details or listing text are included in the game.
 
 The export selects roads, water, land use and building outlines, simplifies shapes, projects coordinates onto a local grid, rounds positions and estimates missing widths and heights. It uses published height or floor counts when available. The playable rectangle spans 19.6 km east to west and 15.1 km north to south. Public place names come from the same extract. Business signs are matched to containing polygons where possible. Their position on a particular wall is approximate.
 

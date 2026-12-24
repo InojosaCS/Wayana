@@ -42,6 +42,8 @@ const source = [
   'campuses',
   'height-data',
   'height-corrections',
+  'facade-data',
+  'housing',
   'region',
   'issues',
   'aerial',

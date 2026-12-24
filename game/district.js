@@ -52,7 +52,46 @@ function districtFinish(shader) {
    vec2 q=abs(p-.5);
    float detail=1.-smoothstep(.04,.42,max(avScale.x,avScale.y));
    vec3 paint=diffuseColor.rgb;
-   if(surface==15.){
+   if(surface==16.||surface==17.){
+     // Barred casements. The paired arched lights are common on the
+     // older two-storey homes around Curagua. All dimensions are local.
+     bool arch=surface==17.;
+     float x=arch?abs(fract(p.x*2.)-.5):q.x;
+     float radius=arch?.299:.265;
+     float top=arch?.646+.177*sqrt(max(0.,1.-x*x/(radius*radius))):.784;
+     float edge=max(x-radius,max(.276-p.y,p.y-top));
+     float phase=fract(dot(floor(st),vec2(.381,.751)));
+     float inset=1.-smoothstep(-.014,.005+avScale.x,edge);
+     float bars=abs(fract(x*(arch?13.:21.))-.5);
+     float iron=1.-smoothstep(.042,.084+avScale.x*4.,bars);
+     iron=mix(iron,.13,smoothstep(.008,.046,avScale.x));
+     vec3 glass=mix(vec3(.025,.05,.062),vec3(.147,.205,.24),phase);
+     if(phase>.56&&p.y<phase*.6+.19)glass=mix(glass,vec3(.43,.35,.24),.54);
+     glass*=.51+.49*smoothstep(.0,.14,top-p.y);
+     vec3 grille=arch?vec3(.66,.65,.6):vec3(.29,.277,.24);
+     glass=mix(glass,grille,max(iron,1.-smoothstep(.006,.015+avScale.y,q.y)));
+     float trim=1.-smoothstep(.013,.025+avScale.x,abs(edge));
+     paint*=.84+.16*smoothstep(.01,.14,p.y)-.14*smoothstep(.88,1.,p.y);
+     paint=mix(paint,glass,inset*detail);
+     paint=mix(paint,vec3(.74,.713,.64),trim*detail);
+     if(x<radius+.046&&abs(p.y-.25)<.017)paint*=1.-.48*detail;
+   }else if(surface==18.||surface==20.){
+     // Paired steel leaves with slats or an open grille at the top.
+     float rib=fract(st.y*17.);
+     float lip=1.-smoothstep(.055,.12+avScale.y*6.,rib);
+     paint*=.79+.19*rib-.37*lip*detail;
+     if(surface==20.&&p.y>.68){
+       float post=abs(fract(st.x*12.)-.5);
+       float bars=1.-smoothstep(.061,.084+avScale.x*3.,post);
+       paint=mix(vec3(.029,.038,.043),paint,mix(bars,.15,smoothstep(.02,.07,avScale.x)));
+     }
+     if(q.x>.474||q.y>.477||abs(p.y-.68)<.012)paint*=.52;
+     paint*=.67+.33*smoothstep(.0,.31,p.y);
+   }else if(surface==19.){
+     // Hollow clay ventilation blocks over privacy walls.
+     float cut=1.-smoothstep(.275,.361+avScale.y,max(q.x,q.y));
+     paint*=1.-.84*mix(.34,cut,detail);
+   }else if(surface==15.){
      // Recessed, barred openings on the low-rise street fronts. Integrate
      // the steelwork at pixel scale so the pattern fades in a moving car.
      float span=max(.001,avScale.x*15.);
@@ -122,7 +161,7 @@ function districtFinish(shader) {
      float wet=smoothstep(.64,.985,wall.y+drip*.26);
      float joint=1.-smoothstep(.0,.018+avScale.x, min(p.x,1.-p.x));
      paint*=1.-.17*joint*detail;
-     paint=mix(paint,paint*vec3(.14,.16,.12),wet*(.19+.72*drip));
+     paint=mix(paint,paint*vec3(.14,.16,.12),wet*(.063+.087*drip));
      #endif
    }else if(surface==7.){
      // Individually framed clear blue curtain wall units.
@@ -356,7 +395,8 @@ function drawDistrict(block, model, ox, oz, { solid, walls }, street) {
       const corners = [at(a, low), at(b, low), at(b, eaves), at(a, eaves)]
       const site = facadeSites.get(block)
       const campus = campusWalls.get(block)
-      if (site || campus) {
+      const tower = model.index === 25759 || model.index === 25777
+      if (site || campus || tower) {
         const dx = (b.x - a.x) / len,
           dz = (b.y - a.y) / len
         const face = (d, h, f = 0) => [
@@ -364,6 +404,10 @@ function drawDistrict(block, model, ox, oz, { solid, walls }, street) {
           h,
           z + a.y + d * dz + dx * f * winding,
         ]
+        if (tower) {
+          residentialTower(model.index, solid, face, len, low, eaves, levels, street)
+          continue
+        }
         if (campus) {
           teachingFace(campus, solid, face, len, low, eaves, street)
           continue

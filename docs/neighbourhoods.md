@@ -8,7 +8,9 @@ The [importer](../tools/city_coverage.py) clips Microsoft detections against the
 
 The [street renderer](../game/architecture.js) selects one outward-facing edge on eligible low buildings. It tests the distance and direction to the nearest road, then caches the selected edge. Small stores, warehouses, apartment complexes and school buildings have separate treatments. The style draws on the [reference catalogue](Puerto-Ordaz-40.csv), including the approaches to Guanipa and Guarapiche. Colours, gates, canopies, lot subdivisions and individual shop entrances are estimates.
 
-**17,104 of 31,328 evaluated buildings (54.60%)** outside Alta Vista received a residential frontage. The denominator includes commercial and institutional buildings. It includes playable blocks by bounding-box centre, excludes open-plaza objects, then filters by a representative point inside each footprint. The numerator requires a selected residential edge. Across the playable city the shop pass also assigned 1,009 tenants to bays on 510 blocks. Indoor tenants and special landmark models limit what can be seen from the road. The tenant count is separate from the residential measure.
+For v0.22.0, see the [updated street counts and the 14-route test](facades.md).
+
+In v0.21.1, **17,104 of 31,328 evaluated buildings (54.60%)** outside Alta Vista received a residential frontage. The denominator includes commercial and institutional buildings. It includes playable blocks by bounding-box centre, excludes open-plaza objects, then filters by a representative point inside each footprint. The numerator requires a selected residential edge. Across the playable city the shop pass also assigned 1,009 tenants to bays on 510 blocks. Indoor tenants and special landmark models limit what can be seen from the road. The tenant count is separate from the residential measure.
 
 ## Roof coverage
 

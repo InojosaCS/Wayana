@@ -67,7 +67,58 @@
   }
   control('Drive benchmark', () => run((i) => rig(56 - i * 2)))
   control('Unare', () => run(unare))
-  function run(place) {
+  // Equal frame budgets, following mapped polylines. Lengths differ, so
+  // compare releases on the same street, not speeds between districts.
+  const routes = /* routes */ []
+  function follow(points) {
+    const spans = []
+    let total = 0
+    for (let i = 2; i < points.length; i += 2) {
+      const x = points[i - 2],
+        z = points[i - 1],
+        dx = points[i] - x,
+        dz = points[i + 1] - z
+      const length = hyp(dx, dz)
+      spans.push({ x, z, dx, dz, length, start: total, a: atan2(dx, -dz) })
+      total += length
+    }
+    return (frame) => {
+      const distance = (total * frame) / 400
+      const s = spans.find((seg) => distance < seg.start + seg.length)
+      const t = (distance - s.start) / s.length
+      driving = true
+      Object.assign(car, {
+        x: s.x + s.dx * t + 1.55 * cos(s.a),
+        z: s.z + s.dz * t + 1.55 * sin(s.a),
+        a: s.a,
+      })
+      if (full) showMap(false)
+      viewYaw = 0
+      viewPitch = 0.055
+    }
+  }
+  const report = document.createElement('pre')
+  report.style.cssText =
+    'position:fixed;right:0;top:0;max-height:55vh;overflow:auto;color:white;background:#103254;z-index:111;font-size:11px'
+  document.body.appendChild(report)
+  control('Residential suite', () => {
+    if (busy) return
+    report.textContent = ''
+    function next(index) {
+      if (index === routes.length) {
+        output.textContent = 'Routes complete'
+        return
+      }
+      const [area, road, points] = routes[index]
+      run(follow(points), (line) => {
+        report.textContent += area + ' · ' + road + ' · ' + line + '\n'
+        requestAnimationFrame(() => next(index + 1))
+      })
+      output.textContent = 'Running ' + area
+    }
+    next(0)
+  })
+  function run(place, complete) {
     if (busy) return
     busy = true
     output.textContent = 'Running'
@@ -87,6 +138,7 @@
         output.textContent = `400 frames · ${(400000 / rows.reduce((s, r) => s + r[0], 0)).toFixed(1)} fps · p95 ${percentile(0, 0.95).toFixed(1)} ms · p50/p95 draws ${percentile(1, 0.5)}/${percentile(1, 0.95)} · triangles ${percentile(2, 0.5)}/${percentile(2, 0.95)}`
         busy = false
         scene3d.draw = draw
+        complete?.(output.textContent)
         return
       }
       last = now
