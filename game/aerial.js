@@ -113,6 +113,7 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
   // blue-glass sections in the existing opaque tile pass.
   const porcelain = solid.clone()
   porcelain.onBeforeCompile = (shader) => {
+    districtFinish(shader)
     shader.vertexShader =
       'varying vec3 blockPosition;\n' +
       shader.vertexShader.replace(

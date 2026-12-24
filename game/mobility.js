@@ -9,6 +9,11 @@ function walkArrival(point, preset = true) {
     return { x: u, z: v, a: atan2(a - u, v - b) }
   }
   if (!touches(x, z, city.bounds)) return null
+  const building = preset && districtSelection(point)
+  if (building) {
+    const arrival = districtArrival(building, x, z)
+    if (arrival) return arrival
+  }
   const heading = target().a
   if (free(x, z)) return { x, z, a: heading }
   for (const radius of [1.5, 3, 5, 8, 12, 17, 23, 30, 40, 55, 70, 90, 120, 145]) {
@@ -52,7 +57,12 @@ function moveSim(point = waypoint(), enterStreet = false, preserveVehicle = fals
   driving = stayDriving
   Object.assign(target(), { x: landing.x, z: landing.z, a: landing.a })
   viewYaw = 0
-  viewPitch = /Torre|Hotel|CVG/.test(name) ? 0.128 : 0.035
+  const building = districtSelection(point)
+  viewPitch = building
+    ? clamp(building[0] * 0.006, 0.06, 0.235)
+    : /Torre|Hotel|CVG/.test(name)
+      ? 0.128
+      : 0.035
   clearPoint()
   normalMap()
   closeSearch()

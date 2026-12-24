@@ -127,6 +127,9 @@ Select **Drive benchmark** at 1280 × 720 in the foreground. The fixture warms u
 | --- | ---: | ---: | ---: | ---: |
 | 0.7 baseline | 60.0 | 17.1 ms | 74 / 171 | 79,648 / 108,247 |
 | 0.8 release | 60.0 | 17.6 ms | 80 / 167 | 76,692 / 101,105 |
+| 0.9 release | 60.0 | 17.1 ms | 75 / 160 | 81,739 / 105,973 |
+
+The [Alta Vista district](alta-vista.md) adds 216 footprints and 1,032 mapped building sections. The revised lettering atlas uses eight columns and enough rows for 339 labels. Section models share the existing opaque tile material. Negative horizontal texture coordinates identify window, masonry and roof patterns. The shader fades fine detail as projected texels shrink. A cached roof triangulation serves both cameras. Only the street view adds projecting shade ledges, doors and signs. The area audit runs against the exported HTML, outside the browser render loop.
 
 An intermediate build ran at 30 FPS before the final culling and detail changes. The cause of that run was not isolated. The test has a 60 FPS cap and measures one browser. It does not establish performance on mobile GPUs.
 

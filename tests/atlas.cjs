@@ -6,6 +6,8 @@ const source = [
   'engine',
   'map',
   'infill',
+  'district-data',
+  'district',
   'streets',
   'parking',
   'places',
@@ -161,6 +163,27 @@ function verify() {
     assert.equal(findPlaces(query)[0][0][0], name)
     assert(Object.hasOwn(approaches, name))
   }
+  // When a named POI and its building coexist, arrival should face the
+  // visible entrance. A generic pin may be on the other side of the wall.
+  for (const name of ['Torre Maxys', 'Torre Guayana', 'Residencias Grand Palms']) {
+    const [point] = findPlaces(name)[0]
+    assert.equal(districtSelection(point), city.blocks[point[4]])
+    const pose = walkArrival(point)
+    assert(hyp(point[1] - pose.x, point[2] - pose.z) > 5, name)
+  }
+  let entrances = 0
+  for (const [block, m] of districtModels) {
+    if (!m.name) continue
+    const point = districtPoint(block, m)
+    const pose = walkArrival(point)
+    assert(pose && !obstructed(pose.x, pose.z, 0.42), m.name)
+    if (!Object.hasOwn(approaches, m.name)) {
+      assert(districtArrival(block, point[1], point[2]), m.name)
+    }
+    entrances++
+  }
+  assert.equal(entrances, 135)
+  console.log(entrances, 'named buildings with walkable approaches')
   assert.equal(findPlaces('plaza bolivar')[0][0][0], 'Plaza Bolívar')
   assert.equal(findPlaces('nosuchplace000').length, 0)
   clearPoint()

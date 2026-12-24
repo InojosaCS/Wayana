@@ -163,6 +163,7 @@ function pin(i) {
 }
 function markPoint(point, id = -2, focus = true) {
   const [name, x, z, kind] = point
+  const selected = districtSelection(point)
   normalMap()
   closeSearch()
   if (id === -2) customPoint = point
@@ -176,6 +177,21 @@ function markPoint(point, id = -2, focus = true) {
       azimuth = atan2(u - x, v - z) + 0.29
       inclination = 54
       zoomLevel = clamp(Math.min(innerWidth, innerHeight) / 305, 1.24, 2.6)
+    }
+    if (inFlight() && selected && !Object.hasOwn(viewpoints, name)) {
+      const [l, t, r, b] = selected.b
+      const mx = (l + r) * 0.5,
+        mz = (t + b) * 0.5
+      azimuth = atan2(x - mx, z - mz) + 0.19
+      inclination = 53
+      const shift = aerialHeight(selected[0]) * 0.52
+      centerX = mx - shift * sin(azimuth)
+      centerZ = mz - shift * cos(azimuth)
+      zoomLevel = clamp(
+        Math.min(innerWidth, innerHeight) / (105 + shift * 2 + Math.max(r - l, b - t)),
+        1.4,
+        4.3
+      )
     }
     const tour = inFlight() && tours3D.find((p) => p.site === id || p.name === name)
     if (tour) {
@@ -193,7 +209,9 @@ function markPoint(point, id = -2, focus = true) {
   details.querySelector('div').onclick = () => markPoint(point, id)
   details.querySelector('div').title = tr('Map location')
   details.querySelector('small').textContent =
-    tr('Waypoint') + ' · ' + metric(hyp(target().x - x, target().z - z))
+    (selected ? tr('Building') + ' · ≈' + Math.round(selected[0]) + ' m' : tr('Waypoint')) +
+    ' · ' +
+    metric(hyp(target().x - x, target().z - z))
   refreshMap()
 }
 function clearPoint() {
@@ -234,10 +252,15 @@ function inspectMap(u, v) {
   const [x, z] = unprojectMap(u, v)
   if (!touches(x, z, city.bounds)) return
   if (zoomLevel < 0.18) return markPoint([tr('Marked location'), x, z], -2, false)
-  const b = cell(x, z)[1].find((b) => touches(x, z, b.b) && inside(x, z, b[2]))
+  const b =
+    (inFlight() && zoomLevel >= 0.65 && districtPick(x, z)) ||
+    cell(x, z)[1].find((b) => touches(x, z, b.b) && inside(x, z, b[2]))
   if (b) {
+    const site = districtModels.get(b)
+    if (site?.name) return markPoint(districtPoint(b, site), -2, false)
     const named = landmarks.find(([, px, pz]) => touches(px, pz, b.b) && inside(px, pz, b[2]))
     if (named) return markPoint(named)
+    if (site) return markPoint(districtPoint(b, site), -2, false)
   }
   const r = roadAt(x, z, cell(x, z)[0], 0, true)
   markPoint([r.d < 85 ? r.name : tr('Marked location'), x, z], -2, false)
@@ -267,6 +290,9 @@ function findPlaces(query) {
       .map((p, i) => [p, i])
       .concat(
         highlights.map((p) => [p, -2]),
+        [...districtModels]
+          .filter(([, m]) => m.name)
+          .map(([block, m]) => [districtPoint(block, m), -2]),
         landmarks.map((p) => [p, -2])
       )
     for (const [name, w, , coords] of city.roads)
@@ -289,7 +315,13 @@ function findPlaces(query) {
       p,
       id,
       (key === q ? -2 : pos === 0 ? -1 : 0) +
-        (id >= 0 ? -0.5 : Object.hasOwn(viewpoints, p[0]) ? -0.28 : 0) +
+        (id >= 0
+          ? -0.5
+          : Object.hasOwn(viewpoints, p[0])
+            ? -0.28
+            : districtSelection(p)
+              ? -0.14
+              : 0) +
         key.length * 0.001 +
         distance * 0.000001,
       key,
@@ -432,7 +464,9 @@ function savePhoto() {
   c.drawImage(source, 0, 0)
   const credit =
     '© OpenStreetMap contributors' +
-    (full && inFlight() ? '   ·   Contains modified Copernicus Sentinel data 2024' : '')
+    (full && inFlight()
+      ? '   ·   Contains modified Copernicus Sentinel data 2024 · Google Open Buildings v1 · Sentinel-2 2017–26'
+      : '')
   const size = Math.max(11, Math.round(canvas.width / 115))
   c.font = size + 'px Arial'
   c.fillStyle = '#0c2033af'

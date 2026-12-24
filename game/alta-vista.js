@@ -90,9 +90,9 @@ function signFace(batch, id, a, b, c, d) {
     d,
     0xffffff,
     (id % 8) / 8 + 0.001,
-    1 - (Math.floor(id / 8) + 1) / 32 + 0.001,
+    1 - (Math.floor(id / 8) + 1) / signRows + 0.001,
     0.123,
-    1 / 32 - 0.002
+    1 / signRows - 0.002
   )
 }
 

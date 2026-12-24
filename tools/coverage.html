@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Alta Vista · Building coverage</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f6f4eb;
+      color: #13283c;
+      font:
+        15px system-ui,
+        sans-serif;
+    }
+    main {
+      max-width: 1200px;
+      margin: auto;
+      padding: 3vh 4vw;
+    }
+    header,
+    nav,
+    .row,
+    footer {
+      display: flex;
+      align-items: center;
+      gap: 0.7em;
+      flex-wrap: wrap;
+    }
+    header,
+    footer {
+      justify-content: space-between;
+    }
+    h1 {
+      letter-spacing: -0.05em;
+      font-size: clamp(26px, 4vw, 43px);
+      margin: 0.1em 0 0.35em;
+    }
+    b {
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      font-size: 11px;
+      color: #126557;
+    }
+    a {
+      color: inherit;
+    }
+    nav {
+      margin-bottom: 14px;
+    }
+    button,
+    select {
+      border: 1px solid #c5c9c8;
+      border-radius: 12px;
+      padding: 0.65em 0.95em;
+      font: inherit;
+      font-weight: 650;
+      background: white;
+      color: inherit;
+      cursor: pointer;
+    }
+    button[aria-pressed='true'] {
+      background: #13283c;
+      border-color: #13283c;
+      color: white;
+    }
+    button:hover,
+    select:hover {
+      border-color: #087b73;
+    }
+    #map {
+      width: 100%;
+      height: 55vh;
+      display: block;
+      touch-action: none;
+      cursor: grab;
+      background: #e3ece6;
+      border-radius: 18px;
+    }
+    .boundary {
+      fill: #fffcf3;
+      stroke: #97aaa1;
+      stroke-width: 3;
+    }
+    .unit {
+      cursor: pointer;
+      stroke: #fff;
+      stroke-width: 0.6;
+    }
+    .unit:hover,
+    .active {
+      stroke: #131e2c;
+      stroke-width: 3;
+      fill: #ffce52;
+    }
+    #tools {
+      margin-left: auto;
+    }
+    #tools button {
+      width: 40px;
+      padding: 0.6em;
+    }
+    .key {
+      height: 0.86em;
+      width: 0.86em;
+      display: inline-block;
+      border-radius: 30%;
+      margin-right: 6px;
+    }
+    #legend {
+      font-size: 13px;
+      margin: 1em 0;
+    }
+    #detail {
+      font-weight: 680;
+      min-height: 2em;
+      margin-top: 0.8em;
+    }
+    p,
+    footer {
+      max-width: 95ch;
+      line-height: 1.55;
+      color: #4a5965;
+      font-size: 14px;
+    }
+    footer {
+      font-size: 12px;
+      max-width: 100%;
+      padding-bottom: 1em;
+    }
+    strong {
+      font-size: 1.5em;
+      letter-spacing: -0.025em;
+    }
+    @media (max-width: 690px) {
+      main {
+        padding: 14px;
+      }
+      #map {
+        height: 46vh;
+      }
+      button,
+      select {
+        font-size: 12px;
+      }
+      #tools {
+        margin-left: 0;
+      }
+      #tools button {
+        width: 32px;
+      }
+      header {
+        margin-bottom: 1em;
+      }
+    }
+  </style>
+  <main>
+    <b>Puerto Ordaz &nbsp; / &nbsp; 3.85 km²</b>
+    <header>
+      <h1>Alta Vista building coverage</h1>
+      <strong id="total"></strong>
+    </header>
+    <nav aria-label="Layer">
+      <button data-layer="scene">In game</button>
+      <button data-layer="OSM">OpenStreetMap</button>
+      <button data-layer="Microsoft">Microsoft</button>
+      <select id="area" aria-label="Area">
+        <option value="">All Alta Vista</option>
+        <option>Alta Vista Norte</option>
+        <option value="center">Central Alta Vista</option>
+        <option>Alta Vista Sur</option>
+      </select>
+      <div id="tools" class="row">
+        <button id="plus" aria-label="Zoom in">+</button>
+        <button id="minus" aria-label="Zoom out">−</button>
+        <button id="reset" aria-label="Reset map">↺</button>
+      </div>
+    </nav>
+    <svg id="map" role="img" aria-label="Building plans in Alta Vista, north up"></svg>
+    <div id="legend" class="row"></div>
+    <div id="detail" aria-live="polite"></div>
+    <p id="method"></p>
+    <footer>
+      <span>
+        © OpenStreetMap contributors · ODbL 1.0 &nbsp; / &nbsp; Microsoft Global ML Building
+        Footprints · CDLA Permissive 2.0 &nbsp; / &nbsp; Google Open Buildings v1
+      </span>
+      <a href="https://inojosacs.github.io/puerto-ordaz-play/">Play Puerto Ordaz ↗</a>
+    </footer>
+  </main>
+  <script>
+    const data = /* dataset */ null
+    const el = (id) => document.getElementById(id),
+      map = el('map'),
+      legend = el('legend'),
+      detail = el('detail')
+    let layer = 'scene',
+      box,
+      drag
+    const colors = ['#32526f', '#01937c', '#db593c']
+    function reset() {
+      box = [-2380, -1070, 3900, 2450]
+      draw()
+    }
+    function draw() {
+      map.setAttribute('viewBox', box.join(' '))
+    }
+    function local(e) {
+      return new DOMPoint(e.clientX, e.clientY).matrixTransform(map.getScreenCTM().inverse())
+    }
+    function zoom(k, p = { x: box[0] + box[2] / 2, y: box[1] + box[3] / 2 }) {
+      if (box[2] * k < 160 || box[2] * k > 7500) return
+      box = [p.x + (box[0] - p.x) * k, p.y + (box[1] - p.y) * k, box[2] * k, box[3] * k]
+      draw()
+    }
+    el('plus').onclick = () => zoom(0.65)
+    el('minus').onclick = () => zoom(1.5)
+    el('reset').onclick = reset
+    map.onwheel = (e) => {
+      e.preventDefault()
+      zoom(e.deltaY > 0 ? 1.14 : 0.88, local(e))
+    }
+    map.onpointerdown = (e) => {
+      drag = { start: local(e), x: e.clientX, y: e.clientY, target: e.target }
+      map.setPointerCapture(e.pointerId)
+    }
+    map.onpointermove = (e) => {
+      if (!drag) return
+      const end = local(e)
+      box[0] += drag.start.x - end.x
+      box[1] += drag.start.y - end.y
+      draw()
+    }
+    map.onpointerup = (e) => {
+      if (
+        drag &&
+        Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 5 &&
+        drag.target.dataset.text
+      ) {
+        map.querySelector('.active')?.classList.remove('active')
+        drag.target.classList.add('active')
+        detail.textContent = drag.target.dataset.text
+      }
+      drag = null
+    }
+    map.onpointercancel = () => (drag = null)
+    function render() {
+      const scene = layer === 'scene',
+        area = el('area').value
+      const rows = data[layer].filter((r) =>
+        area === 'center' ? r[2] === 'Alta Vista' : r[2].startsWith(area)
+      )
+      const hits = rows.filter((r) => r[4]).length
+      el('total').textContent = scene
+        ? rows.length.toLocaleString() + ' footprints'
+        : hits + ' / ' + rows.length + ' · ' + ((100 * hits) / rows.length).toFixed(1) + '%'
+      for (const b of document.querySelectorAll('[data-layer]'))
+        b.setAttribute('aria-pressed', b.dataset.layer === layer)
+      map.replaceChildren()
+      for (const ring of data.boundary) {
+        const polygon = document.createElementNS('http://www.w3.org/2000/svg', 'polygon')
+        polygon.setAttribute('points', ring.join(' '))
+        polygon.setAttribute('class', 'boundary')
+        map.append(polygon)
+      }
+      for (const [d, name, zone, method, h, added] of rows) {
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+        path.setAttribute('d', d)
+        path.setAttribute('class', 'unit')
+        path.setAttribute('fill', colors[scene ? added : h ? 1 : 2])
+        const source = {
+          custom: 'Hand model',
+          parts: 'Mapped sections',
+          height: 'Mapped height',
+          levels: 'Floor count',
+          estimate: 'Model estimate',
+          fallback: 'Approximate height',
+        }
+        path.dataset.text = [
+          name,
+          zone,
+          scene
+            ? source[method] + (method === 'custom' ? '' : ' · ' + h + ' m')
+            : method + '% of outline covered',
+        ].join('   ·   ')
+        const title = document.createElementNS('http://www.w3.org/2000/svg', 'title')
+        title.textContent = path.dataset.text
+        path.append(title)
+        map.append(path)
+      }
+      const added = rows.filter((r) => r[5]).length
+      const items = scene
+        ? [
+            [0, 'Previously mapped', rows.length - added],
+            [1, 'Recovered', added],
+          ]
+        : [
+            [1, 'Covered', hits],
+            [2, 'Below threshold', rows.length - hits],
+          ]
+      legend.innerHTML = items
+        .map(
+          ([i, label, n]) =>
+            `<span><i class="key" style="background:${colors[i]}"></i>${label} · ${n}</span>`
+        )
+        .join('')
+      detail.textContent = 'Select a building for details. Drag to pan or scroll to zoom.'
+      el('method').textContent = scene
+        ? 'The game layer shows roofs from the street and aerial renderer. A connected block of houses can share one outline. Select a source to compare the model with its full set of local footprints.'
+        : 'An outline counts when rendered roofs cover at least half its area. Both sources are used to build the city. They can disagree, and detections can merge adjacent homes. Coverage measures geometry. It cannot verify storefronts or current occupancy.'
+    }
+    for (const b of document.querySelectorAll('[data-layer]'))
+      b.onclick = () => {
+        layer = b.dataset.layer
+        render()
+      }
+    el('area').onchange = render
+    reset()
+    render()
+  </script>
+</html>

@@ -1,0 +1,400 @@
+// Decode local decimetre offsets before streets.js builds the collision grid.
+// Profiles and ring offsets come from tools/district.py. Keep the exact same
+// block objects for picking, movement, street tiles and aerial tiles.
+for (const [x, z, ...offsets] of districtInfill) {
+  const p = [x / 10, z / 10, ...offsets.map((v, k) => (v + (k % 2 ? z : x)) / 10), x / 10, z / 10]
+  city.blocks.push([0, 0, p])
+}
+const districtModels = new Map()
+for (const [i, profile, edge, kind, podium, name, ...parts] of districtSites) {
+  const block = city.blocks[i]
+  const top = parts.length
+    ? Math.max(...parts.map((part) => districtStyles[part[0]][1]))
+    : districtStyles[profile][1]
+  if (name !== 'Hotel Plaza Merú') block[0] = top / 10
+  districtModels.set(block, { index: i, profile, edge, kind, podium: podium / 10, name, parts })
+}
+
+function districtPoint(block, model) {
+  const p = block[2],
+    i = model.edge * 2
+  return [
+    model.name || tr('Building'),
+    (p[i] + p[i + 2]) * 0.5,
+    (p[i + 1] + p[i + 3]) * 0.5,
+    'building',
+    model.index,
+  ]
+}
+
+// Negative u coordinates encode surface type within the existing solid pass.
+// The other city meshes only use non-negative UVs. Fade subpixel detail at
+// distance so the same material works from a car or a high aerial orbit.
+function districtFinish(shader) {
+  shader.vertexShader =
+    'varying vec2 facadeUV;\n' +
+    shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nfacadeUV=uv;')
+  shader.fragmentShader =
+    'varying vec2 facadeUV;\n' +
+    shader.fragmentShader.replace(
+      '#include <color_fragment>',
+      `
+ #include <color_fragment>
+ vec2 avScale=fwidth(facadeUV);
+ if(facadeUV.x< -1.0){
+   vec2 st=vec2(-facadeUV.x,facadeUV.y);
+   float surface=floor(st.x/256.);
+   vec2 p=fract(st);
+   vec2 q=abs(p-.5);
+   float detail=1.-smoothstep(.04,.42,max(avScale.x,avScale.y));
+   vec3 paint=diffuseColor.rgb;
+   if(surface>=5.){
+     // Ribbed tile and folded sheet roofs, with deeper seams between units.
+     float fold=smoothstep(.85,.99,p.x);
+     float join=step(.94,p.y);
+     paint*=1.-detail*(.24*fold+.18*join);
+     if(surface>5.5)paint*=mix(.74,1.1,fract(floor(st.y)*.731));
+   }else{
+     float rand=fract(dot(floor(st),vec2(.3751,.6237)));
+     bool glass=surface==3.;
+     bool metal=surface==4.;
+     bool brick=surface==2.;
+     float shade=smoothstep(.02,.19,p.y)*(1.-smoothstep(.79,.99,p.y));
+     if(brick){
+       float layer=floor(st.y*29.);
+       float seam=max(step(.93,fract(st.x*11.+.5*mod(layer,2.))),step(.91,fract(29.*p.y)));
+       paint=mix(paint,vec3(.63,.41,.29),seam*.24*detail);
+     }
+     if(metal)paint*=1.-.17*detail*step(.81,fract(p.x*24.));
+     if(glass || (!metal && q.x<.318 && q.y<.267)){
+       vec3 pane=(glass?paint:vec3(.072,.136,.167))*(.55+.51*rand+.24*p.y);
+       if(!glass && rand>.83)pane=mix(pane,paint,.41);
+       float mullion=glass?.485:.302;
+       if(q.x>mullion || q.y>(glass?.47:.235) || q.x<.012)pane=vec3(.48,.49,.46);
+       if(!glass && p.y>.7)pane*=.54;
+       paint=mix(glass?paint:paint*.66,pane,detail);
+     }else if(!metal){
+       paint*=.76+.24*shade;
+       if(p.y<.03)paint*=1.15;
+       if(q.x<.33 && abs(p.y-.216)<.02)paint*=.49;
+     }
+   }
+   diffuseColor.rgb=paint;
+ }
+ `
+    )
+}
+
+// Cut each roof triangle along the actual bearing of the ridge. Clipping
+// triangles separately also handles the concave footprints of the malls.
+function planeCut(polygon, dist) {
+  const output = []
+  for (let i = 0; i < polygon.length; i++) {
+    const a = polygon[i],
+      b = polygon[(i + 1) % polygon.length]
+    const d = dist(a),
+      e = dist(b)
+    if (d >= 0) output.push(a)
+    if (d * e < 0) output.push(a.clone().lerp(b, d / (d - e)))
+  }
+  return output
+}
+function roofPlanes(ring, faces, shape, direction) {
+  let axis = new THREE.Vector2(1, 0),
+    longest = 0
+  for (let i = 0; i < ring.length; i++) {
+    const d = ring[(i + 1) % ring.length].clone().sub(ring[i])
+    if (d.lengthSq() > longest) {
+      longest = d.lengthSq()
+      axis.set(-d.y, d.x).normalize()
+    }
+  }
+  if (direction >= 0) {
+    const angle = (direction * Math.PI) / 180
+    axis.set(sin(angle), -cos(angle))
+  }
+  const along = new THREE.Vector2(-axis.y, axis.x)
+  function extent(v) {
+    const a = ring.map((p) => p.dot(v)),
+      low = Math.min(...a),
+      high = Math.max(...a)
+    return (p) => (p.dot(v) - low) / Math.max(0.01, high - low)
+  }
+  const u = extent(axis),
+    v = extent(along)
+  // The roof is the lower envelope of these planes. Extra planes round off
+  // barrel roofs. A shallow four-plane cap stands in for the smallest domes.
+  let slopes = [() => 0]
+  if (shape === 2) slopes = [(p) => 1 - u(p)]
+  else if (shape) {
+    slopes = [(p) => 2 * u(p), (p) => 2 * (1 - u(p))]
+    if (shape === 3 || shape === 5)
+      slopes.push(
+        (p) => 2 * v(p),
+        (p) => 2 * (1 - v(p))
+      )
+    if (shape >= 4)
+      slopes.push(
+        () => 1,
+        (p) => 0.38 + u(p),
+        (p) => 1.38 - u(p)
+      )
+  }
+  const roof = [],
+    gables = []
+  for (const f of slopes) {
+    const cuts = slopes.filter((o) => o !== f).map((o) => (p) => o(p) - f(p))
+    for (const face of faces) {
+      let poly = face.map((i) => ring[i])
+      for (const cut of cuts) poly = planeCut(poly, cut)
+      for (let j = 2; j < poly.length; j++)
+        roof.push([poly[0], poly[j - 1], poly[j]].map((p) => [p, f(p)]))
+    }
+    if (!shape) continue
+    for (let i = 0; i < ring.length; i++) {
+      let a = ring[i],
+        b = ring[(i + 1) % ring.length],
+        valid = true
+      for (const cut of cuts) {
+        const d = cut(a),
+          e = cut(b)
+        if (d < 0 && e < 0) {
+          valid = false
+          break
+        }
+        if (d * e < 0) {
+          const c = a.clone().lerp(b, d / (d - e))
+          if (d < 0) a = c
+          else b = c
+        } else if (d < 0 || e < 0) {
+          valid = false
+          break
+        }
+      }
+      if (valid && Math.max(f(a), f(b)) > 0.001) gables.push([a, b, f(a), f(b)])
+    }
+  }
+  return { axis, along, roof, gables }
+}
+
+function districtMesh(block, model) {
+  const shapes = model.parts.length ? model.parts : [[model.profile]]
+  const p = block[2]
+  return shapes.map(([id, ...offsets]) => {
+    const [bottom, top, levels, material, wall, roof, shape, rise, bearing] = districtStyles[id]
+    const ring = []
+    if (offsets.length) {
+      for (let k = 0; k < offsets.length; k += 2)
+        ring.push(new THREE.Vector2(offsets[k] / 10, offsets[k + 1] / 10))
+    } else
+      for (let k = 0; k < p.length - 2; k += 2)
+        ring.push(new THREE.Vector2(p[k] - p[0], p[k + 1] - p[1]))
+    const faces = THREE.ShapeUtils.triangulateShape(ring.slice(), [])
+    const planes = roofPlanes(ring, faces, shape, bearing)
+    return {
+      ring,
+      planes,
+      bottom: bottom / 10,
+      top: top / 10,
+      levels,
+      material,
+      wall: districtPalette[wall],
+      roof: districtPalette[roof],
+      rise: rise / 10,
+    }
+  })
+}
+
+function drawDistrict(block, model, ox, oz, { solid, walls }, street) {
+  const x = block[2][0] - ox,
+    z = block[2][1] - oz
+  const scale = street ? (h) => h : aerialHeight
+  model.mesh ??= districtMesh(block, model)
+  for (const part of model.mesh) {
+    const { ring, planes, material, wall, roof, rise } = part
+    const low = scale(part.bottom),
+      high = scale(part.top),
+      eaves = high - rise
+    const at = (a, y) => [x + a.x, y, z + a.y]
+    const row = model.kind === 5
+    const levels = part.levels || Math.max(1, Math.round((part.top - part.bottom - rise) / 3.25))
+    const surface = row ? 6 : 5
+    const uv = (p) => [
+      -(surface * 256 + 120 + p.dot(planes.axis) / (row ? 1.1 : 1.65)),
+      p.dot(planes.along) / (row ? 10.5 : 1.15),
+    ]
+    for (const tri of planes.roof) {
+      solid.tri(...tri.map(([p, t]) => at(p, eaves + t * rise)), roof, ...tri.map(([p]) => uv(p)))
+    }
+    for (const [a, b, m, n] of planes.gables)
+      solid.quad(at(a, eaves), at(b, eaves), at(b, eaves + n * rise), at(a, eaves + m * rise), wall)
+    const winding = THREE.ShapeUtils.isClockWise(ring) ? 1 : -1
+    for (let i = 0; i < ring.length; i++) {
+      const a = ring[i],
+        b = ring[(i + 1) % ring.length],
+        len = a.distanceTo(b)
+      if (len < 0.01) continue
+      const corners = [at(a, low), at(b, low), at(b, eaves), at(a, eaves)]
+      if (len < 1.9 || eaves - low < 2.1) solid.quad(...corners, wall)
+      else if (material === 0 && model.kind === 1) {
+        uvQuad(
+          walls,
+          ...corners,
+          wall,
+          0.01,
+          0.005,
+          Math.max(0.235, Math.round(len / 3.5) * 0.25 - 0.015),
+          levels / 3 - 0.01
+        )
+      } else {
+        const count = Math.max(1, Math.round(len / (material === 2 ? 1.7 : 3.55)))
+        uvQuad(
+          solid,
+          ...corners,
+          wall,
+          -256 * (1 + material) - 0.01,
+          0.001,
+          -count + 0.02,
+          levels - 0.002
+        )
+      }
+      if (!street || len < 4.5 || eaves - low < 3) continue
+      const dx = ((a.y - b.y) / len) * winding,
+        dz = ((b.x - a.x) / len) * winding
+      const out = (p, y, d) => [x + p.x + dx * d, y, z + p.y + dz * d]
+      const balcony = model.kind === 2
+      if (balcony || model.kind === 3) {
+        const lip = balcony ? 0.75 : 0.29
+        for (let floor = 1; floor < levels; floor++) {
+          const h = low + ((eaves - low) * floor) / levels
+          solid.quad(at(a, h), at(b, h), out(b, h, lip), out(a, h, lip), 0xac9987)
+          solid.quad(
+            out(a, h - 0.16, lip),
+            out(b, h - 0.16, lip),
+            out(b, h + 0.11, lip),
+            out(a, h + 0.11, lip),
+            0xf3e3ca
+          )
+          if (balcony)
+            solid.quad(
+              out(a, h + 0.6, lip),
+              out(b, h + 0.6, lip),
+              out(b, h + 0.68, lip),
+              out(a, h + 0.68, lip),
+              0x484440
+            )
+        }
+      }
+    }
+  }
+}
+
+// Street-facing gates, lintels and small shade canopies stay out of the
+// aerial pass. The importer selects a road-facing edge per footprint.
+function districtDoor({ model, at, panel, len, h, side, solid, signs, storefront }) {
+  const mid = len * 0.5,
+    half = Math.min(len * 0.36, model.kind === 1 ? 1.62 : 2.12)
+  const l = mid - half,
+    r = mid + half
+  if (!storefront) {
+    let y = Math.min(2.42, h * 0.73)
+    const tone = model.kind === 1 ? 0x49413e : 0x1e3945
+    panel(l, r, 0, y, 0.13, tone)
+    panel(l - 0.16, l, 0, y, 0.17, 0xe9dbc2)
+    panel(r, r + 0.16, 0, y, 0.17, 0xe9dbc2)
+    panel(l - 0.16, r + 0.16, y, y + 0.16, 0.91, 0xffecc4)
+    solid.quad(
+      at(l - 0.16, y),
+      at(r + 0.16, y),
+      at(r + 0.16, y, 0.91),
+      at(l - 0.16, y, 0.91),
+      0xbba785
+    )
+    for (let k = l + 0.17; k < r - 0.04; k += model.kind === 1 ? 0.21 : 0.92)
+      panel(k, k + 0.042, 0.05, y, 0.17, 0x928e7f)
+    panel(l, r, 0.83, 0.87, 0.17, 0xad9a7a)
+  }
+  if (model.sign == null) return
+  const y = storefront ? Math.min(h - 0.5, 5.65) : Math.min(h - 0.48, 3.16)
+  const w = Math.min(len * 0.43, 4.8) * side,
+    depth = storefront ? 1.42 : 0.36
+  signFace(
+    signs,
+    model.sign,
+    at(mid - w, y - 0.48, depth),
+    at(mid + w, y - 0.48, depth),
+    at(mid + w, y + 0.48, depth),
+    at(mid - w, y + 0.48, depth)
+  )
+}
+
+// Store only the block number in the waypoint. Geometry stays out of saves.
+function districtSelection(point) {
+  const b = point[3] === 'building' && city.blocks[point[4]]
+  return districtModels.has(b) ? b : null
+}
+
+// A map click intersects the ground behind a tower. Walk that ray from
+// roof height back down through the existing spatial index, on clicks only.
+function districtPick(x, z) {
+  const lens = flightLens()
+  const eyeY = lens.distance * lens.cp
+  const dx = (centerX + lens.distance * lens.sp * lens.sa - x) / eyeY
+  const dz = (centerZ + lens.distance * lens.sp * lens.ca - z) / eyeY
+  for (let h = Math.min(126, eyeY - 1); h > 0; h -= 1.2) {
+    const u = x + h * dx,
+      v = z + h * dz
+    for (const b of cell(u, v)[1]) {
+      const m = districtModels.get(b)
+      if (!m || !touches(u, v, b.b) || !inside(u, v, b[2])) continue
+      if (signatureBuilding(b)) {
+        if (h < 61) return b
+        continue
+      }
+      if (aerialHeight(b[0]) < h) continue
+      if (!m.mesh || !m.parts.length) return b
+      for (const part of m.mesh) {
+        if (h < aerialHeight(part.bottom) || h > aerialHeight(part.top)) continue
+        part.bounds ??= part.ring.flatMap((p) => [p.x + b[2][0], p.y + b[2][1]])
+        if (inside(u, v, part.bounds)) return b
+      }
+    }
+  }
+  return null
+}
+
+// Rank unobstructed views of the actual doorway. Prefer the far pavement
+// on a narrow street. The player should face the selected facade.
+function districtArrival(block, x, z) {
+  const p = block[2],
+    i = districtModels.get(block).edge * 2
+  const a = atan2(p[i + 2] - p[i], p[i + 3] - p[i + 1])
+  const nx = cos(a),
+    nz = -sin(a)
+  const sign = inside(x + nx * 0.16, z + nz * 0.16, p) ? -1 : 1
+  let best,
+    score = Infinity
+  const ideal = clamp(block[0] * 0.78 + 7, 10, 35)
+  for (const angle of [0, 0.22, -0.22, 0.44, -0.44, 0.72, -0.72]) {
+    const dx = (nx * cos(angle) - nz * sin(angle)) * sign,
+      dz = (nx * sin(angle) + nz * cos(angle)) * sign
+    for (let d = 1; d <= ideal + 9; d++) {
+      const u = x + dx * d,
+        v = z + dz * d
+      if (blocked(u, v, d > 3 ? 0.85 : 0)) break
+      if (d < 4 || obstructed(u, v, 0.6)) continue
+      const r = roadAt(u, v)
+      const margin = r.d - r.w * 0.5
+      if (margin < 0.7) continue
+      // Allow for the chase camera and awnings behind the selected pavement.
+      const tight = blocked(u + dx * 3, v + dz * 3, 1.75) || blocked(u + dx * 6, v + dz * 6, 1.75)
+      const value =
+        Math.abs(margin - 1.7) + Math.abs(ideal - d) * 0.66 + Math.abs(angle) * 7 + (tight ? 19 : 0)
+      if (value < score) {
+        score = value
+        best = { x: u, z: v, a: atan2(-dx, dz) }
+      }
+    }
+  }
+  return best
+}

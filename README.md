@@ -8,6 +8,16 @@ A single-player mayoral simulation set in Ciudad Guayana, Venezuela. Walk the st
 
 [How map travel works](docs/architecture.md) · [Design review of 25 games](docs/game-design.md) · [Offline research notebook](docs/research.md)
 
+## Alta Vista
+
+[How the 3D coverage was measured](docs/alta-vista.md) · [Building inventory](docs/alta-vista.csv)
+
+Search for **Torre Maxys**, **Torre Guayana** or **Residencias Grand Palms** and select **On foot** to see the building from the street. The map and driving view use 1,079 footprints across Alta Vista, including 216 recovered in this release. A geometric check compares the rendered roofs with two local inventories. It found at least half of each reference outline covered for 492 of 498 OpenStreetMap buildings and 721 of 895 Microsoft detections.
+
+| Alta Vista Norte | Torre Maxys |
+| --- | --- |
+| ![Stepped residential towers near Calle Los Raudales](docs/images/grand-palms.jpg) | ![Walking toward Torre Maxys](docs/images/torre-maxys.jpg) |
+
 ## First visit
 
 Choose **Drive Alta Vista** to start on Carrera Guri. Follow the signs toward Avenida Las Américas and pass under the walkway between the malls. Press **V** for the view over the hood. **M** returns to the map.
@@ -49,11 +59,11 @@ On macOS the optional preview ZIP includes a launcher for the original address. 
 
 ## Engineering
 
-The client renders two views of a shared metric grid containing **9,451 road paths, 33,676 building footprints and 2,842 named places**. Three.js draws the street and aerial scenes on one WebGL context. Canvas handles labels, the road map and the fallback when WebGL is unavailable. Python prepares the geographic data and builds a single portable HTML file. The simulation runs locally without an account or API key.
+The client renders two views of a shared metric grid containing **9,451 road paths, 33,892 building footprints and 2,842 named places**. Three.js draws the street and aerial scenes on one WebGL context. Canvas handles labels, the road map and the fallback when WebGL is unavailable. Python prepares the geographic data and builds a single portable HTML file. The simulation runs locally without an account or API key.
 
 [Moving traffic](game/avenues.js) uses shared geometry and distance-based detail. At Plaza Monumental CVG the second level of detail cut a sampled frame from 118,000 to 75,000 triangles at the cost of two draw calls. [See the measurements, limits and test setup](docs/architecture.md#street-rendering-in-v06).
 
-[The current driving benchmark](docs/architecture.md#driving-alta-vista-in-v08) follows 800 metres of Calle Cuchivero. The release build sustained 60 FPS with a 17.6 ms 95th-percentile frame interval at 1280 × 720 in the test browser.
+[The current driving benchmark](docs/architecture.md#driving-alta-vista-in-v08) follows 800 metres of Calle Cuchivero. The release build sustained 60 FPS with a 17.1 ms 95th-percentile frame interval at 1280 × 720 in the test browser.
 
 ![The approach from the driver's seat](docs/images/hood.jpg)
 

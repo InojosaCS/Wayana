@@ -6,6 +6,12 @@
 
 The export selects roads, water, land use and building outlines, simplifies shapes, projects coordinates onto a local grid, rounds positions and estimates missing widths and heights. It uses published height or floor counts when available. The playable rectangle spans 19.6 km east to west and 15.1 km north to south. Public place names come from the same extract. Business signs are matched to containing polygons where possible. Their position on a particular wall is approximate.
 
+## Alta Vista
+
+The [district profiles](game/district-data.js), the projected boundaries and both audit inventories are distributed as part of the ODbL 1.0 database. © OpenStreetMap contributors. The supplementary outlines carry the Microsoft notice below. Source identifiers, geometric transformations, coverage rules and gaps appear in the [district notes](docs/alta-vista.md).
+
+[Google Research, Open Buildings 2.5D Temporal v1](https://developers.google.com/earth-engine/datasets/catalog/GOOGLE_Research_open-buildings-temporal_v1), 2023, used under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The importer reprojects the height and presence bands, tests roof support and computes a median per footprint. Contains modified Copernicus Sentinel data 2017–2026. Thirty-six Sentinel-2 scenes provide a coarse colour cue on roofs with enough coverage.
+
 ## Additional building outlines
 
 The [supplementary layer](game/infill.js) uses [Microsoft Global ML Building Footprints](https://github.com/microsoft/GlobalMLBuildingFootprints), [CDLA Permissive 2.0](game/CDLA.txt). The agreement is embedded in the offline file. The source is [Venezuela quadkey 032320310](https://bfppub.z5.web.core.windows.net/2026-11-12/global-buildings.geojsonl/RegionName=Venezuela/quadkey=032320310/part-00096-4b4e6876-7466-49a9-940f-834dab87ccde.c000.csv.gz) from the 2026-11-12 export. Its compressed SHA-256 digest is `d159b070e3ea7cec93b5d9a838d1094e3d0a81b74080ebe147201bc688ef90ff`.
@@ -36,7 +42,11 @@ python3 tools/export.py
 python3 tools/places.py
 python3 tools/region.py ../venezuela.osm.pbf
 python3 tools/infill.py ../pzo.geojsonl.gz
+# Rebuild the district against the new block order. See the district notes
+# for the raster inputs required by this offline import.
+python3 tools/district.py
 npm run check
+python3 tools/coverage.py
 ```
 
 The separate imagery pipeline needs network access. Reproject the pinned scene with GDAL built with WebP and remote TIFF support. The catalogue command independently refreshes metadata and can return newer acquisitions.

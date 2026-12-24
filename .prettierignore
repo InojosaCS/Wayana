@@ -1,6 +1,7 @@
 game/vendor
 game/map.js
 game/infill.js
+game/district-data.js
 game/region.js
 game/places.js
 game/*.txt

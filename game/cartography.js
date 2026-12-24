@@ -485,6 +485,17 @@ function drawLabels(c, roads, W, H, s) {
         continue
       place(item)
     }
+  if (mark && s >= 0.55) {
+    const selected = districtSelection(waypoint())
+    if (selected) {
+      const ring = selected[2]
+      c.beginPath()
+      for (let i = 0; i < ring.length; i += 2) c.lineTo(...projectMap(ring[i], ring[i + 1]))
+      c.strokeStyle = '#ffda54'
+      c.lineWidth = 3
+      c.stroke()
+    }
+  }
   if (mark) {
     c.save()
     c.translate(gx, gz)

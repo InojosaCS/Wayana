@@ -396,6 +396,7 @@ function createWorld() {
   // Sky variation on glazed panels without another render target.
   const reflectedTowers = surfaceImage(T, 'towers')
   solid.onBeforeCompile = (shader) => {
+    districtFinish(shader)
     shader.uniforms.reflection = { value: reflectedTowers }
     shader.fragmentShader = 'uniform sampler2D reflection;\n' + shader.fragmentShader
     shader.fragmentShader = shader.fragmentShader.replace(

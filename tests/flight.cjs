@@ -7,6 +7,8 @@ const scripts = [
   'engine',
   'map',
   'infill',
+  'district-data',
+  'district',
   'streets',
   'parking',
   'places',
@@ -250,6 +252,34 @@ function verify() {
       if (!signatureBuilding(block)) assert(triangles > before, 'Missing building geometry')
     }
   }
+  assert.equal(districtModels.size, 1079)
+  const available = new Set()
+  let parts = 0
+  for (const [block, model] of districtModels) {
+    assert.equal(city.blocks[model.index], block)
+    assert(!available.has(block))
+    available.add(block)
+    if (signatureBuilding(block)) continue
+    assert.equal(model.mesh.length, model.parts.length || 1)
+    parts += model.parts.length
+    for (const volume of model.mesh) {
+      assert(volume.planes.roof.length > 0, model.index)
+      assert(volume.top > volume.bottom)
+      assert(Number.isInteger(volume.roof) && Number.isInteger(volume.wall))
+      const area = volume.planes.roof.reduce(
+        (sum, [[a], [b], [c]]) =>
+          sum + Math.abs((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)) * 0.5,
+        0
+      )
+      const plan = Math.abs(THREE.ShapeUtils.area(volume.ring))
+      assert(
+        Math.abs(area - plan) < Math.max(0.002, plan * 0.0001),
+        `Roof mismatch on ${model.index} (${area}/${plan})`
+      )
+    }
+  }
+  assert.equal(parts, 1032)
+  console.log(districtModels.size, 'Alta Vista buildings and', parts, 'separate 3D sections')
   let installed = 0
   for (const [block, tenants] of retailByBlock) {
     const slots = tenantBays.get(block)
@@ -301,7 +331,7 @@ function verify() {
   assert.equal(vehicleShapes.size, 3)
   console.log(installed, 'distinct shop assignments across Alta Vista')
   assert(retailByBlock.size > 0)
-  assert(shopNames.length <= 256, 'Sign atlas capacity')
+  assert(shopNames.length <= signRows * 8 && signRows <= 64, 'Sign atlas capacity')
   console.log(
     picks,
     'camera picks,',

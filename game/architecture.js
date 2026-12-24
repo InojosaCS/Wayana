@@ -46,7 +46,7 @@ function streetMaterials(T, texture) {
     map: surfaceAtlas(texture, 'shops', shopSamples),
     side: T.DoubleSide,
   })
-  const signs = texture(2048, 2048, (c) => {
+  const signs = texture(2048, signRows * 64, (c) => {
     c.textAlign = 'center'
     c.textBaseline = 'middle'
     shopNames.forEach(([name, kind], i) => {
@@ -115,6 +115,12 @@ function indexShops() {
   }
 }
 indexShops()
+for (const [block, model] of districtModels) {
+  if (!model.name || namedFronts.has(block)) continue
+  const existing = shopNames.findIndex(([name]) => name === model.name)
+  model.sign = existing >= 0 ? existing : shopNames.push([model.name, 3]) - 1
+}
+const signRows = Math.ceil(shopNames.length / 8)
 
 function uvQuad(batch, a, b, c, d, color, u, v, w, h) {
   batch.tri(a, b, c, color, [u, v], [u + w, v], [u + w, v + h])
@@ -189,7 +195,20 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
       'C.C. Babilonia': 18,
       'Ciudad Traki Alta Vista': 18,
     }[front?.name] || height
-  const h = school ? 8.7 : mall ? 21 : orinokia ? 14 : street ? elevation : aerialHeight(elevation)
+  const district = districtModels.get(block)
+  const h = district
+    ? street
+      ? district.podium
+      : aerialHeight(district.podium)
+    : school
+      ? 8.7
+      : mall
+        ? 21
+        : orinokia
+          ? 14
+          : street
+            ? elevation
+            : aerialHeight(elevation)
   const seed = Math.abs(Math.round(mx * 113 + mz * 73))
   const costa = mx > 737 && mx < 822 && mz > -1040 && mz < -900 && commercial
   const patio =
@@ -215,10 +234,12 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
       : [0xf2e5cf, 0xfff1db, 0xc0d3dc, 0xf3dfc4][seed % 4]
   const ring = []
   for (let i = 0; i < p.length - 2; i += 2) ring.push(new THREE.Vector2(p[i] - ox, p[i + 1] - oz))
-  if (!roofCache.has(block)) roofCache.set(block, THREE.ShapeUtils.triangulateShape(ring.slice(), []))
+  if (district) drawDistrict(block, district, ox, oz, surfaces, street)
+  if (!district && !roofCache.has(block))
+    roofCache.set(block, THREE.ShapeUtils.triangulateShape(ring.slice(), []))
   const pitched =
     height <= 6.5 && !commercial && !school && ring.length === 4 && r - l < 29 && b - t < 29
-  if (pitched) {
+  if (!district && pitched) {
     const peak = [mx - ox, h + Math.min(3, (r - l) * 0.23), mz - oz]
     ring.forEach((p, i) => {
       const q = ring[(i + 1) % 4]
@@ -226,7 +247,7 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
       solid.tri([p.x, h, p.y], [q.x, h, q.y], peak, lit < 0 ? roof : 0xca4826)
     })
   }
-  if (!pitched)
+  if (!district && !pitched)
     for (const face of roofCache.get(block)) {
       const [a, b, c] = face.map((k) => [ring[k].x, h, ring[k].y])
       solid.tri(a, b, c, roof)
@@ -260,7 +281,7 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
     const base = storefront ? Math.min(widthOfFront, h - 0.12) : 0
     const bays = Math.max(0.24, Math.round(len / 3.65) * 0.25)
     const floors = Math.max(1, Math.round((h - base) / 3.2))
-    if (h - base > 0.2)
+    if (!district && h - base > 0.2)
       uvQuad(
         walls,
         at(0, base),
@@ -311,9 +332,9 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
             ...corners(base * 0.73, base * 0.998, 0.058),
             0xffffff,
             (id % 8) / 8 + 0.001,
-            1 - (Math.floor(id / 8) + 1) / 32 + 0.001,
+            1 - (Math.floor(id / 8) + 1) / signRows + 0.001,
             0.123,
-            1 / 32 - 0.002
+            1 / signRows - 0.002
           )
         solid.quad(
           at(u, base * 0.73, 0.06),
@@ -327,6 +348,10 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
       }
     }
     if (len < 3) continue
+    if (street && district && district.edge === i && !front && h >= 2.9) {
+      districtDoor({ model: district, at, panel, len, h, side, solid, signs, storefront })
+    }
+    if (district && !front && !mall && !orinokia) continue
     if (street || h > 11) {
       panel(0, len, h - 0.33, h + 0.24, 0.05, 0xd6d1c4)
       if (!storefront) panel(0, len, 0, 0.55, 0.055, 0x797369)
@@ -378,12 +403,12 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
         at(l, y + 0.95, 0.93),
         0xffffff,
         (id % 8) / 8 + 0.001,
-        1 - (Math.floor(id / 8) + 1) / 32 + 0.001,
+        1 - (Math.floor(id / 8) + 1) / signRows + 0.001,
         0.123,
-        1 / 32 - 0.002
+        1 / signRows - 0.002
       )
     }
-    if (front?.scheme || (central && front?.name === 'C.C. Mamy')) continue
+    if (district || front?.scheme || (central && front?.name === 'C.C. Mamy')) continue
     if (!street && h > 19 && len > 5 && style !== 6) {
       const glass = style === 7 || (style === 1 && seed % 3 === 0)
       // Inset blue glazing, pale structural piers and the warm sunlit
@@ -451,6 +476,7 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
       }
     }
   }
+  if (district) return
   // Skylight strips and rooftop service runs follow the Alta Vista street grid.
   if (mall || orinokia || hyp(mx + 336, mz - 158) < 16) {
     const angle = -0.345
