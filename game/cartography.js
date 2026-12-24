@@ -27,7 +27,7 @@ function positionIssues(c, reserve, px, py, W, H, s) {
     pin.classList.toggle('smallPin', compact)
     // Offset labels from their anchors when the whole city fits on a phone.
     const margin = compact ? 46 : 92
-    const u = clamp(x, margin, W - margin)
+    let u = clamp(x, margin, W - margin)
     const spacing = compact ? 72 : 83
     const phone = issueView && W <= 650 && H >= 580
     const high = phone ? 205 : W <= 1020 && u > W - 250 ? 186 : 62
@@ -47,15 +47,29 @@ function positionIssues(c, reserve, px, py, W, H, s) {
       best = offset
       v = row
     }
-    consider(anchor)
-    consider(py + 57)
-    consider(py - 110)
-    for (const [, row] of positions) {
-      consider(row + spacing)
-      consider(row - spacing)
+    function fitColumn() {
+      consider(anchor)
+      consider(py + 57)
+      consider(py - 110)
+      for (const [, row] of positions) {
+        consider(row + spacing)
+        consider(row - spacing)
+      }
+      consider(high)
+      consider(low)
     }
-    consider(high)
-    consider(low)
+    fitColumn()
+    // On narrow phones the mayor can occupy an entire free row.
+    // Try a neighbouring column before allowing a pin to cover the avatar.
+    if (!Number.isFinite(best)) {
+      const start = u
+      for (const column of [margin, W - margin].sort((a, b) => Math.abs(a - x) - Math.abs(b - x))) {
+        u = column
+        fitColumn()
+        if (Number.isFinite(best)) break
+        u = start
+      }
+    }
     if (hyp(u - x, v - y) > 4) {
       c.beginPath()
       c.moveTo(x, y)

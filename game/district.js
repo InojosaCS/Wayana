@@ -52,7 +52,21 @@ function districtFinish(shader) {
    vec2 q=abs(p-.5);
    float detail=1.-smoothstep(.04,.42,max(avScale.x,avScale.y));
    vec3 paint=diffuseColor.rgb;
-   if(surface==14.){
+   if(surface==15.){
+     // Recessed, barred openings on the low-rise street fronts. Integrate
+     // the steelwork at pixel scale so the pattern fades in a moving car.
+     float span=max(.001,avScale.x*15.);
+     float gap=abs(fract(p.x*15.)-.5);
+     float bars=clamp((.073-gap)/span+.5,0.,1.)-
+                clamp((-.073-gap)/span+.5,0.,1.);
+     bars=mix(bars,.146,smoothstep(.5,1.,span));
+     float rail=1.-smoothstep(.021,.027+avScale.y,abs(q.y-.29));
+     float reveal=smoothstep(.27,.45,q.y);
+     vec3 room=vec3(.038,.063,.071)*(1.-.56*reveal);
+     if(fract(floor(st.x)*.617)>.51 && p.y<.71)room=vec3(.18,.155,.126);
+     paint=mix(room,paint,max(bars,rail*detail));
+     if(q.x>.46 || q.y>.46)paint*=.64;
+   }else if(surface==14.){
      // Apartment stack. Keep the concrete apron continuous, with distinct
      // solar screens, blinds and condensers for each dwelling. The same
      // stack collapses to its coverage-weighted colour in the aerial view.

@@ -17,7 +17,7 @@ SPECIAL = {756056827, 756054751, 681001873, 881731443, 887909913, 1460798189}
 
 
 def inventory():
-    files = ["map", "infill", "district-data", "district", "outskirts", "rooflines", "streets"]
+    files = ["map", "infill", "district-data", "district", "outskirts", "rooflines", "neighbourhoods", "streets"]
     source = "\n".join(Path(f"game/{f}.js").read_text() for f in files)
     source += """
 process.stdout.write(JSON.stringify(city.blocks.map(([h, commercial, ring], i) => {

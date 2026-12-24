@@ -8,6 +8,10 @@ You have five minutes and $12M to keep Puerto Ordaz running and win another term
 
 [How map travel works](docs/architecture.md) · [Design review of 25 games](docs/game-design.md) · [Offline research notebook](docs/research.md)
 
+## [Pique · Avenida Loefling](https://inojosacs.github.io/puerto-ordaz-play/#pique)
+
+Search for **Pique** or select the checkered flag. The sprint follows 1.96 km of linked westbound road segments. Its sunset skyline and roadside scenery are original arcade art. Steer with A/D or arrow keys, collect cyan arrows and hold Space for nitro. Touch controls work too. Escape returns to the city and restores the elapsed campaign time. The personal best stays in this browser.
+
 ## A tour of Puerto Ordaz
 
 [Visit 100 landmarks](docs/landmarks.md#places-and-references) with direct links and a photographic reference for each. Open [CTE Cachamay](https://inojosacs.github.io/puerto-ordaz-play/#pzo-28) from the air, walk up to [Orinokia](https://inojosacs.github.io/puerto-ordaz-play/#pzo-37) or see the blue library façade at [UCAB Guayana](https://inojosacs.github.io/puerto-ordaz-play/#pzo-62). The map and street cameras share the same exterior models. See the [scores and limitations](docs/landmarks.md#visual-review) for the selected views and [40 comparisons across seven sectors](docs/city-sample.md).
@@ -110,7 +114,7 @@ On macOS the optional preview ZIP includes a launcher for the original address. 
 
 ## Engineering
 
-The client renders two views of a shared metric grid containing **9,451 road paths, 67,300 building footprints and 2,842 named places**. The current boundary leaves 2,445 of those records accessible and retains the full 100-stop tour. Three.js draws the street and aerial scenes on one WebGL context. Canvas draws labels, ground textures and the street GPS. Python prepares the geographic data and builds a single portable HTML file. The simulation runs locally without an account or API key.
+The client renders two views of a shared metric grid containing **9,451 road paths, 76,017 building footprints and 2,842 named places**. The current boundary leaves 2,101 of those records accessible and retains the full 100-stop tour. Three.js draws the street and aerial scenes on one WebGL context. Canvas draws labels, ground textures and the street GPS. Python prepares the geographic data and builds a single portable HTML file. The simulation runs locally without an account or API key.
 
 [Moving traffic](game/avenues.js) uses shared geometry and distance-based detail. At Plaza Monumental CVG the second level of detail cut a sampled frame from 118,000 to 75,000 triangles at the cost of two draw calls. [See the measurements, limits and test setup](docs/architecture.md#street-rendering-in-v06).
 

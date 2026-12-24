@@ -10,6 +10,7 @@ const source = [
   'district',
   'outskirts',
   'rooflines',
+  'neighbourhoods',
   'streets',
   'streetscape-data',
   'streetscape',
@@ -252,7 +253,8 @@ function verify() {
   }
   assert.equal(entrances, 135)
   console.log(entrances, 'named buildings with walkable approaches')
-  assert.equal(findPlaces('plaza bolivar')[0][0][0], 'Plaza Bolívar')
+  assert.equal(findPlaces('plaza bolivar').length, 0)
+  assert.equal(findPlaces('san felix').length, 0)
   assert.equal(findPlaces('nosuchplace000').length, 0)
   assert.equal(findPlaces('   ').length, 0)
   clearPoint()
@@ -274,7 +276,7 @@ function verify() {
     assert(drop && inPlayArea(drop.x, drop.z) && !obstructed(drop.x, drop.z, 1), name)
     available++
   }
-  assert(available > 2400 && available < landmarks.length)
+  assert.equal(available, 2101)
   for (const [name, x, z] of sites) assert(inPlayArea(x, z), name)
   for (const [index, slot] of issueSites.entries())
     assert([sites[slot][0], sites[slot][3]].includes(cityCases[index].place))
@@ -382,27 +384,35 @@ function verify() {
   )
   console.log('100 destinations verified for search, landing, street access and return')
   const excluded = [
+    ['Centro de San Félix', 7347, -7915],
+    ['Plaza Bolívar', 7271, -8140],
+    ['La Llovizna (La 45)', 6423, -3997],
+    ['La Laja', 5698, -7496],
+    ['Barrio La Cooperativa', 5719, -5113],
+    ['Campo Rojo', 3962, -3706],
+    ['Barrio Guayana', 4417, -4256],
     ['Matanzas', -8520, 1510],
     ['Cambalache', -5600, -3529],
     ['Santa Rosa', -4874, 5360],
     ['Lomas de Santa Rosa', -3380, 3983],
     ['El Llanito', -7477, 6375],
     ['Mini Fincas', 14, 4350],
-    ['Zona Industrial Unare I', -2591, 1226],
-    ['Zona Industrial Unare II', -3464, 1553],
-    ['Zona Industrial Unare III', -4481, 1898],
   ]
   const retained = [
+    'Zona Industrial Unare I',
+    'Zona Industrial Unare II',
+    'Zona Industrial Unare III',
     'Villa Asia',
     'C.C. La Churuata',
     'Alta Vista',
     'Unare I',
     'Unare II',
     'Unare III',
-    'Centro de San Félix',
-    'La Llovizna (La 45)',
-    'La Laja',
-    'Plaza Bolívar',
+    'El Guamo',
+    'Puente Angosturita',
+    'Puente Caroní',
+    'Parque La Llovizna',
+    'CTE Cachamay',
   ]
   for (const name of retained)
     assert(
@@ -450,7 +460,7 @@ function verify() {
   }
   stop()
 
-  // The dimmed overlay must agree with pointer selection after clipping a
+  // The visible boundary must agree with pointer selection after clipping a
   // ring that passes behind a tilted camera. Capture the actual 2D paths.
   for (const [x, z, yaw, tilt, zoom] of [
     [-65, -24, 0, 37, 0.045],
@@ -483,7 +493,7 @@ function verify() {
       },
     }
     const lens = flightLens()
-    playAreaOverlay(c, innerWidth, innerHeight, lens)
+    playAreaOverlay(c, lens)
     for (let i = 0; i < 15; i++)
       for (let j = 0; j < 10; j++) {
         const u = ((i + 0.31) * innerWidth) / 15,

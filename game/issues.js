@@ -37,17 +37,39 @@ function visitIssue(i) {
   if (!full) showMap(true)
   pin(issueSites[i])
 }
+// Use the long screen axis for the route from Unare to Los Olivos.
+// Fit the four ground anchors through the real perspective projection.
+// Only this explicit overview can zoom further out on a narrow phone.
+let issueScale = Infinity
 function fitIssues() {
+  const portrait = inFlight() && innerHeight > innerWidth * 1.18
   const top = innerWidth < 690 ? 165 : 125,
     bottom = innerHeight < 540 ? 75 : 130
-  const [x0, z0, x1, z1] = bounds(issueSites.flatMap((i) => sites[i].slice(1, 3)))
-  zoomLevel = Math.max(
-    0.01,
-    Math.min((innerWidth - 118) / (x1 - x0), (innerHeight - top - bottom) / (z1 - z0))
-  )
-  if (inFlight()) zoomLevel = Math.min(zoomLevel * 0.9, VERTICAL_ZOOM)
-  centerX = (x1 + x0) / 2
-  centerZ = (z1 + z0) / 2 + (bottom - top) / 2 / zoomLevel
+  const pad = innerWidth < 690 ? 51 : 104
+  const points = issueSites.map((i) => sites[i].slice(1, 3))
+  azimuth = portrait ? -1.39 : 0
+  inclination = 34
+  const c = cos(azimuth),
+    s = sin(azimuth)
+  const [l, t, r, b] = bounds(points.flatMap(([x, z]) => [x * c - z * s, x * s + z * c]))
+  const side = (l + r) / 2,
+    depth = (t + b) / 2
+  centerX = side * c + depth * s
+  centerZ = depth * c - side * s
+  let low = 0.01,
+    high = 1.5
+  for (let step = 0; step < 14; step++) {
+    zoomLevel = (low + high) / 2
+    if (
+      points.every(([x, z]) => {
+        const [u, v] = projectMap(x, z)
+        return u >= pad && u <= innerWidth - pad && v >= top && v <= innerHeight - bottom
+      })
+    )
+      low = zoomLevel
+    else high = zoomLevel
+  }
+  zoomLevel = issueScale = low
 }
 function showIssues() {
   if (!full) showMap(true)

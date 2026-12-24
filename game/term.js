@@ -58,7 +58,9 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden) checkDeadline()
 })
 let ticker
+let raceStartedAt = null
 function checkDeadline() {
+  if (raceStartedAt !== null) return false
   if (!settleDeadline(g, Date.now())) return false
   save()
   render()

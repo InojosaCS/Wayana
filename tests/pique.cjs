@@ -1,0 +1,58 @@
+const fs = require('node:fs'),
+  vm = require('node:vm'),
+  assert = require('node:assert/strict')
+const ctx = new Proxy(
+  { createLinearGradient: () => ({ addColorStop() {} }) },
+  { get: (obj, k) => obj[k] || (() => {}) }
+)
+const nodes = {}
+const node = (id) =>
+  (nodes[id] ??= { hidden: true, children: [], querySelector: node, getContext: () => ctx })
+let raf,
+  now = 10
+const events = {}
+const state = { deadline: 60000 }
+const globals = {
+  $: node,
+  document: { createElement: node },
+  performance: { now: () => now },
+  Date: { now: () => now },
+  devicePixelRatio: 1,
+  innerWidth: 1200,
+  innerHeight: 720,
+  lang: 'es',
+  popup: { open: false },
+  raceStartedAt: null,
+  checkDeadline: () => false,
+  stop() {},
+  save() {},
+  resumeTerm() {},
+  refreshMap() {},
+  g: state,
+  location: { hash: '' },
+  requestAnimationFrame: (f) => (raf = f),
+  cancelAnimationFrame() {},
+  addEventListener: (n, f) => (events[n] = f),
+  clamp: (v, a, b) => Math.max(a, Math.min(b, v)),
+}
+vm.createContext(globals)
+for (const file of ['map', 'pique'])
+  vm.runInContext(fs.readFileSync('game/' + file + '.js', 'utf8'), globals)
+const length = vm.runInContext('loeflingRoute(city.roads).length', globals)
+assert(length > 1900 && length < 2100)
+for (const nitro of [false, true]) {
+  const before = now,
+    deadline = state.deadline
+  node('racePin').onclick()
+  node('goRace').onclick()
+  for (let i = 0; i < 1100 && node('gridRace').hidden; i++) {
+    now += 50
+    if (nitro && i === 168)
+      events.keydown({ code: 'Space', stopImmediatePropagation() {}, preventDefault() {} })
+    raf(now)
+  }
+  console.log(length, node('h1').textContent, node('p').textContent)
+  assert.equal(node('h1').textContent, nitro ? '¡GANASTE!' : 'SEGUNDO')
+  node('leaveRace').onclick()
+  assert.equal(state.deadline - deadline, now - before)
+}

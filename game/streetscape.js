@@ -1160,17 +1160,13 @@ function avenueFixtures(batch, ox, oz, signs, leaves) {
       0x302e2a
     )
     if (signs && typeof palmarSign === 'number')
-      uvQuad(
+      signFace(
         signs,
+        palmarSign,
         at(1.28, 3.26, 0.14),
         at(19.4, 3.26, 0.14),
         at(19.4, 5.84, 0.14),
-        at(1.28, 5.84, 0.14),
-        0xffffff,
-        (palmarSign % 8) / 8 + 0.001,
-        1 - (Math.floor(palmarSign / 8) + 1) / signRows + 0.001,
-        0.123,
-        1 / signRows - 0.002
+        at(1.28, 5.84, 0.14)
       )
   }
   // The west end of Urimán II carries stacked outdoor display faces.
@@ -1894,17 +1890,13 @@ function bahiaFronts(solid, signs, ox, oz, street, leaves) {
   box(8, -0.55, 8.04, 1.32, 3.08, 3.35, iron)
   box(5.31, -1.14, 2.6, 0.22, 3.32, 4.24, 0xe9c887)
   if (signs)
-    uvQuad(
+    signFace(
       signs,
+      bahiaSign,
       at(6.56, -1.28, 3.41),
       at(4.17, -1.28, 3.41),
       at(4.17, -1.28, 4.19),
-      at(6.56, -1.28, 4.19),
-      0xffffff,
-      (bahiaSign % 8) / 8 + 0.001,
-      1 - (Math.floor(bahiaSign / 8) + 1) / signRows + 0.001,
-      0.123,
-      1 / signRows - 0.002
+      at(6.56, -1.28, 4.19)
     )
   for (const u of [-3.82, 3.96]) {
     const [x, , z] = at(u, 0.93, 0)

@@ -17,6 +17,7 @@ const scripts = source.filter((_, i) =>
     'district',
     'outskirts',
     'rooflines',
+  'neighbourhoods',
     'streets',
     'streetscape-data',
     'streetscape',
@@ -52,6 +53,7 @@ const scripts = source.filter((_, i) =>
 )
 vm.runInNewContext(scripts.join('\n') + '\n(' + measure.toString() + ')()', {
   THREE,
+  wholeCity: process.argv.includes('--city'),
   console,
   write: (s) => process.stdout.write(s),
 })
@@ -60,11 +62,16 @@ function measure() {
   const data = {}
   const hotel = districtSites.find((row) => row[5] === 'Hotel Plaza Merú')[0]
   const empty = { tri() {}, quad() {}, pole() {}, finish() {} }
-  for (const [i] of districtSites) {
+  const indices = wholeCity ? city.blocks.entries() : districtSites
+  for (const [i] of indices) {
     const b = city.blocks[i]
     // No roof mesh for the tree or the open plaza. These footprints remain
     // in the reference sets so absent roofs still lower measured coverage.
     if (openPlazaObjects.has(b)) continue
+    if (wholeCity) {
+      const [x,z,u,v] = b.b
+      if (!inPlayArea((x+u)/2,(z+v)/2)) continue
+    }
     const roofs = []
     const sink = {
       ...empty,
@@ -83,6 +90,7 @@ function measure() {
       if (JSON.stringify(roofs) !== street) throw new Error('Different plans for block ' + i)
     }
     data[i] = [b[2], roofs]
+    if (wholeCity) data[i].push(residentialEdges.get(b) >= 0)
   }
   // Only count the full podiums of the hotel and unfinished cathedral.
   // Exclude small shades and galleries without hardcoding projected areas.

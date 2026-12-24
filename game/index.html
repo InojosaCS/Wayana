@@ -73,6 +73,7 @@
       </button>
       <button id="mapStats" onclick="story()"></button>
       <div id="mapPins"></div>
+      <button id="racePin" hidden>🏁 Pique</button>
       <div id="moveHint">
         <button id="nextVote" onclick="story()"></button>
         <span>Drag your sim or pick a place</span>
@@ -137,6 +138,7 @@
     <script src="district.js"></script>
     <script src="outskirts.js"></script>
     <script src="rooflines.js"></script>
+    <script src="neighbourhoods.js"></script>
     <script src="campaign.js"></script>
     <script src="engine.js"></script>
     <script src="icons.js"></script>
@@ -190,5 +192,21 @@
     <script src="feed.js"></script>
     <script src="term.js"></script>
     <script src="play.js"></script>
+    <section id="pique" hidden>
+      <canvas></canvas>
+      <button id="leaveRace">✕</button>
+      <div id="gridRace">
+        <small>PUERTO ORDAZ &nbsp; / &nbsp; 01</small>
+        <h1>LOEFLING</h1>
+        <p></p>
+        <button id="goRace"></button>
+      </div>
+      <div id="raceKeys" hidden>
+        <button data-turn="-1">◀</button>
+        <button data-turn="1">▶</button>
+        <button data-turn="2">NITRO</button>
+      </div>
+    </section>
+    <script src="pique.js"></script>
   </body>
 </html>

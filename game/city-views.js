@@ -146,6 +146,10 @@ const frontageSpace = new Map([
 // Additional walkable views share the search and deep-link coordinates.
 // Keep these separate from the 100 primary landmark comparison cameras.
 const secondaryViews = new Map([
+  ['#el-guamo', sites[10]],
+  ['#unare-1', ['Zona Industrial Unare I', -2591, 1226, 'district']],
+  ['#unare-2', ['Zona Industrial Unare II', -3464, 1553, 'district']],
+  ['#unare-3', ['Zona Industrial Unare III', -4481, 1898, 'district']],
   ['#puente-caroni', sites.find(([name]) => name === 'Puente Caroní')],
   ['#loyola-patio', ['Patio del Loyola', 2004, -437, 'school']],
   ['#loyola-entrada', ['Entrada del Loyola', 1871, -368.4, 'school']],

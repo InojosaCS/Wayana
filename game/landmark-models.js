@@ -372,7 +372,7 @@ function createLandmarkModels(T, parent, batch, solid, texture, board, shops, fo
   // The direction panel sits on the east verge before the walkway.
   span.pole(7.71, 0, 88, 0.112, 7.8, 0x4e5660)
   prism(span, 5.82, 88, 4.26, 0.13, 7.51, 7.66, 0x47555a)
-  board(link, 'SAN FÉLIX    →', 4.95, 7.04, 88.21, 0, 5.5, 1.04, '#086954')
+  board(link, 'PUENTE CARONÍ', 4.95, 7.04, 88.21, 0, 5.5, 1.04, '#086954')
   board(link, '↑  AV. LAS AMÉRICAS', 4.95, 6.01, 88.21, 0, 5.5, 1.04, '#086954')
   for (const z of [23, 71, 119]) {
     span.pole(-7.8, 0, z, 0.103, 9, 0x89989c)

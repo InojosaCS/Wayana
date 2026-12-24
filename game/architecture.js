@@ -68,9 +68,12 @@ function streetMaterials(T, texture) {
     c.textAlign = 'center'
     c.textBaseline = 'middle'
     shopNames.forEach(([name, kind], i) => {
-      const x = (i % 8) * 256,
-        y = Math.floor(i / 8) * 64
-      paintFascia(c, x, y, name, kind)
+      const [x, y, size] = signSlot(i)
+      c.save()
+      c.translate(x, y)
+      c.scale(size, size)
+      paintFascia(c, 0, 0, name, kind)
+      c.restore()
     })
   })
   const letters = new T.MeshBasicMaterial({ map: signs, side: T.DoubleSide })
@@ -104,7 +107,10 @@ function indexShops() {
       }
     }
   }
-  const main = landmarks.filter((p) => ['food', 'shop', 'market', 'health', 'civic'].includes(p[3]))
+  const main = landmarks.filter(
+    ([, x, z, type]) =>
+      inPlayArea(x, z) && ['food', 'shop', 'market', 'health', 'civic'].includes(type)
+  )
   main.sort((a, b) => hyp(a[1], a[2]) - hyp(b[1], b[2]))
   for (const [name, x, z, type] of main) {
     if (
@@ -122,14 +128,12 @@ function indexShops() {
           : /market|mercado|bodeg|super|abasto/i.test(name)
             ? 2
             : 3
-    if (shopNames.length >= 256) break
     if (!retailByBlock.has(block)) retailByBlock.set(block, [])
     retailByBlock.get(block).push(shopNames.length)
     shopNames.push([name, kind, x, z])
   }
   for (const [block, ids] of retailByBlock) {
-    const [x, z] = block.b
-    if (commercialDistrict(x, z)) tenantBays.set(block, assignBays(block, ids))
+    tenantBays.set(block, assignBays(block, ids))
   }
 }
 indexShops()
@@ -140,7 +144,15 @@ for (const [block, model] of districtModels) {
 }
 const bahiaSign = shopNames.push(['Ferretería', 0]) - 1
 const palmarSign = shopNames.push(['La Perla', 0]) - 1
-const signRows = Math.ceil(shopNames.length / 8)
+// Preserve the resolution of the original large signs. Additional
+// businesses share four smaller rectangles in each remaining atlas cell.
+const largeSigns = 128
+const signRows = largeSigns / 8 + Math.ceil((shopNames.length - largeSigns) / 32)
+function signSlot(i) {
+  if (i < largeSigns) return [(i % 8) * 256, Math.floor(i / 8) * 64, 1]
+  const j = i - largeSigns
+  return [(j % 16) * 128, (largeSigns / 8) * 64 + Math.floor(j / 16) * 32, 0.5]
+}
 
 function uvQuad(batch, a, b, c, d, color, u, v, w, h) {
   batch.tri(a, b, c, color, [u, v], [u + w, v], [u + w, v + h])
@@ -558,6 +570,88 @@ function villaFront(solid, at, panel, len, h, seed, ox, oz) {
   )
 }
 
+// Low-rise streets outside the modelled apartment blocks. Use one
+// road-facing wall per building. The short rain hood and balcony project
+// from the wall, but the gate stays on the existing collision plane.
+const unarePaint = [0xe5c594, 0xdba088, 0xabc7b7, 0xeeeadb, 0xddd1b0, 0x9fbcbf]
+const castillitoPaint = [0xefe3c7, 0xd9c3aa, 0xe6d4c1, 0xc1ccbb, 0xdfbb9c, 0xe3d5ba]
+const saltosPaint = [0xf3e3be, 0xe3d6bb, 0xf7edd4, 0xeee5cb, 0xd7c9b7, 0xdfc6a6]
+
+function neighbourhoodFront(solid, at, panel, len, h, seed, x, z, roof, street) {
+  const west = x < -1650
+  const colours = west ? unarePaint : z < -900 ? castillitoPaint : saltosPaint
+  const paint = colours[(seed >>> 3) % colours.length]
+  const metal = west && seed % 4 === 0 ? 0x428a88 : [0x495356, 0x664d42, 0xc9c6b7, 0x52534a][seed % 4]
+  const upper = h >= 5.4
+  const height = upper ? 3 : h
+  const lintel = Math.min(height - 0.34, 2.52)
+  const gate = Math.min(len * 0.49, seed % 3 ? 3.32 : 4.55)
+  const left = seed % 2 === 0
+  const l = left ? 0.24 : len - gate - 0.24,
+    r = l + gate
+  const a = left ? r + 0.22 : 0.22,
+    b = left ? len - 0.22 : l - 0.22
+  const textured = (u, v, y1, y2, d, colour, slot, repeats, levels = 1) =>
+    uvQuad(
+      solid,
+      at(u, y1, d),
+      at(v, y1, d),
+      at(v, y2, d),
+      at(u, y2, d),
+      colour,
+      -slot * 256 - 0.01,
+      0.01,
+      -repeats + 0.02,
+      levels - 0.02
+    )
+  textured(0, len, 0, height, 0, paint, 9, len / 3)
+  textured(l, r, 0.04, lintel, 0.045, metal, 4, gate / 3)
+  const enclosed = x > 1100 && seed % 3 === 1
+  if (!enclosed)
+    textured(a, b, 0.93, lintel - 0.1, 0.039, metal, 15, Math.max(1, Math.round((b - a) / 3.45)))
+  if (upper)
+    textured(
+      0,
+      len,
+      height,
+      h,
+      0,
+      paint,
+      1,
+      Math.max(2, Math.round(len / 3.15)),
+      Math.round((h - height) / 3.1)
+    )
+  if (!street) return
+  const base = west && seed % 3 === 0 ? 0xb56b53 : 0x918471
+  panel(a - 0.22, b + 0.22, 0, west ? 0.72 : 0.36, 0.034, base)
+  panel(l - 0.09, r + 0.09, lintel, lintel + 0.1, 0.1, 0x625c51)
+  for (const t of [l, r]) panel(t - 0.105, t + 0.105, 0, lintel + 0.18, 0.13, paint)
+  if (!enclosed) panel(a - 0.05, b + 0.05, 0.84, 0.94, 0.17, 0xd4cbb6)
+  // Alternating flat concrete eyebrows, ribbed tiles and narrow upper
+  // galleries follow the same street bearing as the sliding gate.
+  const gallery = upper && west && seed % 3 !== 0
+  const d = gallery ? 0.92 : seed % 3 ? 0.58 : 0.39
+  const y = gallery ? height : lintel + 0.17
+  const c = gallery ? paint : roof
+  uvQuad(
+    solid,
+    at(0, y + (gallery ? 0 : 0.2)),
+    at(len, y + (gallery ? 0 : 0.2)),
+    at(len, y, d),
+    at(0, y, d),
+    c,
+    -1280.01,
+    0.01,
+    -len * 4.1,
+    2.98
+  )
+  panel(0, len, y - 0.13, y, d, c)
+  if (gallery) {
+    panel(0, len, y + 0.84, y + 0.91, d, metal)
+    for (let t = 0.12; t < len; t += 1.62) panel(t, t + 0.056, y, y + 0.84, d, metal)
+  }
+}
+
 function buildBlock(block, ox, oz, surfaces, street = false) {
   if (signatureBuilding(block)) return
   const { walls, solid, shops, signs } = surfaces
@@ -582,7 +676,7 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
   const site = facadeSites.get(block)
   const unare = unareColours.get(block)
   const warehouse =
-    mx < -3400 &&
+    mx < -2140 &&
     !front &&
     !site &&
     !district &&
@@ -647,12 +741,13 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
     ring.length === 4 &&
     r - l < 29 &&
     b - t < 29
+  const emitRoof = solid.roofTriangle ?? solid.tri
   if (!district && pitched) {
     const peak = [mx - ox, h + Math.min(3, (r - l) * 0.23), mz - oz]
     ring.forEach((p, i) => {
       const q = ring[(i + 1) % 4]
       const lit = (q.x - p.x) * 0.75 + (q.y - p.y) * 0.67
-      solid.tri([p.x, h, p.y], [q.x, h, q.y], peak, lit < 0 ? roof : shadedRoof(roof))
+      emitRoof([p.x, h, p.y], [q.x, h, q.y], peak, lit < 0 ? roof : shadedRoof(roof))
     })
   }
   // Low corrugated annexes punctuate flat residential roofs. Keep them
@@ -678,22 +773,22 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
   if (!district && !pitched)
     for (const face of roofCache.get(block)) {
       const [a, b, c] = face.map((k) => [ring[k].x, h, ring[k].y])
-      solid.tri(a, b, c, roof)
+      emitRoof(a, b, c, roof)
     }
   const retail = retailByBlock.get(block)
   const plainHome = !campus && !district && !site && !unare && !front && !retail && !commercial
   const apartments = plainHome && guayanaApartments.get(block)
+  const villa = mx > -330 && mx < 1980 && mz > 765 && mz < 2020
   const gateEdge =
-    street &&
     plainHome &&
-    height <= 8 &&
-    height >= 3.2 &&
-    mx > -330 &&
-    mx < 1980 &&
-    mz > 765 &&
-    mz < 2020 &&
+    !warehouse &&
+    !school &&
+    !apartments &&
+    height <= 9.5 &&
+    height >= 3 &&
     r - l < 44 &&
-    b - t < 44
+    b - t < 44 &&
+    inPlayArea(mx, mz)
       ? residentialEdge(block, mx, mz)
       : -1
   const baysByEdge = tenantBays.get(block)
@@ -739,7 +834,9 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
       continue
     }
     if (i === gateEdge) {
-      villaFront(solid, at, panel, len, h, seed, ox, oz)
+      if (street && villa && height >= 3.2 && height <= 8)
+        villaFront(solid, at, panel, len, h, seed, ox, oz)
+      else neighbourhoodFront(solid, at, panel, len, h, seed, mx, mz, roof, street)
       continue
     }
     if (unare) {
@@ -750,11 +847,12 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
       warehouseEdge(panel, len, h, seed, street)
       continue
     }
+    const tenants = baysByEdge?.get(i)
     const storefront =
       street &&
       len >= 6 &&
       h >= 3.3 &&
-      (retail || commercial) &&
+      (commercial || (retail && (central || costa || tenants?.some((id) => id !== null)))) &&
       !school &&
       hyp(mx - 2273, mz - 1546) > 39 &&
       !orinokia &&
@@ -804,7 +902,7 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
         style === 6 ? (h - base) / 5 : floors / (style >= 4 ? 5 : 3) - 0.01
       )
     }
-    if (storefront && central) {
+    if (storefront && (central || (!costa && tenants))) {
       const bays = baysByEdge?.get(i) ?? new Array(Math.max(1, Math.round(len / 12))).fill(null)
       arcadeFront({ surfaces, at, panel, side, len, bays, base, name: front?.name, seed: seed + i })
     } else if (storefront) {
@@ -812,7 +910,7 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
       for (let j = 0; j < count; j++) {
         const start = (len * j) / count,
           end = (len * (j + 1)) / count
-        const id = costa ? patio || 6 : (retail?.[(i + j) % retail.length] ?? (seed + i * 3 + j) % 4),
+        const id = costa ? patio || 6 : (seed + i * 3 + j) % 4,
           kind = shopNames[id][1]
         // Orient lettering toward the outside regardless of polygon winding.
         const [u, v] = side > 0 ? [start, end] : [end, start]
@@ -833,15 +931,7 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
         for (let t = start + 0.1; t < end - 0.1; t += 2.4)
           panel(t, t + 0.065, 0, base * 0.73, 0.075, 0x364348)
         if (!costa || (!patio && j === Math.floor(count / 2)))
-          uvQuad(
-            signs,
-            ...corners(base * 0.73, base * 0.998, 0.058),
-            0xffffff,
-            (id % 8) / 8 + 0.001,
-            1 - (Math.floor(id / 8) + 1) / signRows + 0.001,
-            0.123,
-            1 / signRows - 0.002
-          )
+          signFace(signs, id, ...corners(base * 0.73, base * 0.998, 0.058))
         solid.quad(
           at(u, base * 0.73, 0.06),
           at(v, base * 0.73, 0.06),
@@ -901,17 +991,13 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
         y = Math.min(5.9, h - 1.1)
       const l = (len - w * side) / 2,
         r = (len + w * side) / 2
-      uvQuad(
+      signFace(
         signs,
+        id,
         at(l, y - 0.95, 0.93),
         at(r, y - 0.95, 0.93),
         at(r, y + 0.95, 0.93),
-        at(l, y + 0.95, 0.93),
-        0xffffff,
-        (id % 8) / 8 + 0.001,
-        1 - (Math.floor(id / 8) + 1) / signRows + 0.001,
-        0.123,
-        1 / signRows - 0.002
+        at(l, y + 0.95, 0.93)
       )
     }
     if (district || front?.scheme || (central && front?.name === 'C.C. Mamy')) continue

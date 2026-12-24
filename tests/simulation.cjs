@@ -13,6 +13,7 @@ const src = [
   'district',
   'outskirts',
   'rooflines',
+  'neighbourhoods',
   'streets',
   'streetscape-data',
   'streetscape',

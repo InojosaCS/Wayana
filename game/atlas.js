@@ -45,6 +45,7 @@ function refreshMap() {
     drawStats(scene3d.aerial.render(), '3D')
     aerialOverlay()
     positionSim()
+    positionRacePin()
     const scale = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000]
       .filter((d) => d * zoomLevel <= 110)
       .pop()
@@ -92,32 +93,65 @@ function centerMap() {
   zoomLevel = inFlight() ? clamp(innerWidth / 890, 1.05, 1.68) : driving ? 0.87 : 1.38
   refreshMap()
 }
+// Constrain the visible ground, not just the crosshair. Project a small
+// octagon inside the viewport through the same lens used for picking.
+// The remaining strip gives context beyond a road or river at the edge.
+const mapInset = [
+  [0.11, 0.5],
+  [0.89, 0.5],
+  [0.5, 0.12],
+  [0.5, 0.88],
+  [0.24, 0.24],
+  [0.76, 0.24],
+  [0.24, 0.76],
+  [0.76, 0.76],
+]
+function edgeCorrection(x, z) {
+  let best = Infinity,
+    dx = 0,
+    dz = 0
+  const p = playPerimeter
+  for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) {
+    const ax = p[j],
+      az = p[j + 1],
+      u = p[i] - ax,
+      v = p[i + 1] - az
+    const t = clamp(((x - ax) * u + (z - az) * v) / (u * u + v * v), 0, 1)
+    const a = ax + t * u - x,
+      b = az + t * v - z,
+      d = a * a + b * b
+    if (d < best) {
+      best = d
+      dx = a
+      dz = b
+    }
+  }
+  return [dx, dz]
+}
 function limitMap() {
-  // Project an out-of-bounds pan onto the nearest edge. Moving a few
-  // millimetres inward removes ambiguity for taps directly on a vertex.
-  if (!inPlayArea(centerX, centerZ)) {
-    const ring = inside(centerX, centerZ, unareIndustrial) ? unareIndustrial : playPerimeter
-    let best = Infinity,
-      x = target().x,
-      z = target().z
-    for (let i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2) {
-      const a = ring[j],
-        b = ring[j + 1],
-        dx = ring[i] - a,
-        dz = ring[i + 1] - b
-      const len = hyp(dx, dz)
-      const t = clamp(((centerX - a) * dx + (centerZ - b) * dz) / (len * len), 0.001, 0.999)
-      const u = a + t * dx - (0.003 * dz) / len,
-        v = b + t * dz + (0.003 * dx) / len
-      const distance = (centerX - u) ** 2 + (centerZ - v) ** 2
-      if (distance < best) {
-        best = distance
-        x = u
-        z = v
+  zoomLevel = Math.max(zoomLevel, minimumMapScale())
+  const probes = mapInset.map(([u, v]) => {
+    const [x, z] = unprojectMap(u * innerWidth, v * innerHeight)
+    return [x - centerX, z - centerZ]
+  })
+  // Translation preserves the projected offsets. Resolve the largest
+  // violation first, then the other side of a corner. Only runs on input.
+  for (let pass = 0; pass < 24; pass++) {
+    let dx = 0,
+      dz = 0
+    for (const [u, v] of probes) {
+      const x = centerX + u,
+        z = centerZ + v
+      if (inPlayArea(x, z)) continue
+      const [a, b] = edgeCorrection(x, z)
+      if (a * a + b * b > dx * dx + dz * dz) {
+        dx = a
+        dz = b
       }
     }
-    centerX = x
-    centerZ = z
+    if (dx * dx + dz * dz < 0.0001) break
+    centerX += dx
+    centerZ += dz
   }
   refreshMap()
 }
@@ -129,16 +163,10 @@ function panMap(dx, dy) {
 }
 function mapZoom(k, u = innerWidth / 2, v = innerHeight / 2) {
   const [x, z] = unprojectMap(u, v)
-  if (zoomLevel >= 0.26) azimuth = atan2(sin(azimuth), cos(azimuth))
-  const [left, top, right, bottom] = playBounds
-  zoomLevel = clamp(
-    zoomLevel * k,
-    Math.max(
-      0.01,
-      Math.min((innerWidth - 80) / (right - left), (innerHeight - 110) / (bottom - top))
-    ),
-    inFlight() ? 4.5 : 9
-  )
+  const scale = clamp(zoomLevel * k, minimumMapScale(), inFlight() ? 4.5 : 9)
+  if (scale === zoomLevel) return
+  if (zoomLevel >= minimumMapScale() + 0.185) azimuth = atan2(sin(azimuth), cos(azimuth))
+  zoomLevel = scale
   const [newX, newZ] = unprojectMap(u, v)
   centerX += x - newX
   centerZ += z - newZ
@@ -158,7 +186,12 @@ function markPoint(point, id = -2, focus = true) {
   if (focus) {
     centerX = x
     centerZ = z
-    zoomLevel = kind === 'district' ? 0.42 : Math.max(zoomLevel, 1.18)
+    zoomLevel = Math.max(zoomLevel, 1.18)
+    if (kind === 'district') {
+      zoomLevel = Math.max(innerWidth / 1800, innerHeight / 1050)
+      azimuth = 0
+      inclination = 40
+    }
     if (inFlight() && Object.hasOwn(approaches, name)) {
       const [u, v] = approaches[name]
       azimuth = atan2(u - x, v - z) + 0.29
@@ -197,7 +230,8 @@ function markPoint(point, id = -2, focus = true) {
     }
   }
   renderPoint(point, id, selected)
-  refreshMap()
+  if (focus && kind === 'district') limitMap()
+  else refreshMap()
 }
 function renderPoint(point, id, selected = districtSelection(point)) {
   const [name, x, z] = point
@@ -289,6 +323,7 @@ function foldName(s) {
 }
 function findPlaces(query) {
   const aliases = {
+    sprint: 'pique',
     ucab: 'ucab guayana',
     ibero: 'colegio iberoamericano',
     'ibero americano': 'colegio iberoamericano',
@@ -337,6 +372,7 @@ function findPlaces(query) {
           .map(([block, m]) => [districtPoint(block, m), -2]),
         landmarks.map((p) => [p, -2])
       )
+    entries.push([['Pique · Avenida Loefling', 2515.9, 1256.3, 'race'], -2])
     for (const [name, w, , coords] of city.roads)
       if (name && w >= 4) {
         const i = 2 * Math.floor(coords.length / 4)
@@ -414,7 +450,12 @@ function showMatches() {
                   ? 'Building'
                   : 'Landmark'
           )
-    btn.onclick = () => markPoint(p, id)
+    btn.onclick = () => {
+      if (p[3] === 'race') {
+        closeSearch()
+        $('racePin').click()
+      } else markPoint(p, id)
+    }
     matches.appendChild(btn)
   }
   if (!matches.children.length) matches.textContent = tr('No places found')

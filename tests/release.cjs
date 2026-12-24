@@ -42,6 +42,7 @@ for (const [i, [, code]] of scripts.entries()) {
       'district.js',
       'outskirts.js',
       'rooflines.js',
+      'neighbourhoods.js',
     ].includes(path)
   )
     vm.runInContext(code, globals, { filename: path })

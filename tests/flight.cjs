@@ -11,6 +11,7 @@ const scripts = [
   'district',
   'outskirts',
   'rooflines',
+  'neighbourhoods',
   'streets',
   'streetscape-data',
   'streetscape',
@@ -383,9 +384,9 @@ function verify() {
     null
   )
   assert.equal(models.length, scene.children.length)
-  assert.equal(adjustedHeightCount, 2875)
-  assert.equal(campusWalls.size, 648)
-  assert.equal(new Set(educationParcels.map(([id]) => id)).size, 162)
+  assert.equal(adjustedHeightCount, 3895)
+  assert.equal(campusWalls.size, 474)
+  assert.equal(new Set(educationParcels.map(([id]) => id)).size, 88)
   const probeBlocks = Array.from({ length: 34 }, () => [0])
   assert.equal(applyHeightCorrections('AGgBO', probeBlocks), 2)
   assert.equal(probeBlocks[0][0], 3)
@@ -734,9 +735,20 @@ function verify() {
     vehicleShapes.add(extent.max.z)
   }
   assert.equal(vehicleShapes.size, 3)
-  console.log(installed, 'distinct shop assignments across Alta Vista')
+  console.log(installed, 'distinct shop assignments across Puerto Ordaz')
   assert(retailByBlock.size > 0)
-  assert(shopNames.length <= signRows * 8 && signRows <= 64, 'Sign atlas capacity')
+  assert(signRows <= 64, 'Sign atlas capacity')
+  const reserved = new Set()
+  for (let id = 0; id < shopNames.length; id++) {
+    const [x, y, scale] = signSlot(id)
+    assert(x >= 0 && x + 256 * scale <= 2048 && y >= 0 && y + 64 * scale <= signRows * 64)
+    for (let u = x; u < x + 256 * scale; u += 128)
+      for (let v = y; v < y + 64 * scale; v += 32) {
+        const slot = v * 2048 + u
+        assert(!reserved.has(slot))
+        reserved.add(slot)
+      }
+  }
   console.log(
     picks,
     'camera picks,',

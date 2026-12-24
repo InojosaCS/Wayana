@@ -13,7 +13,7 @@ const sites = [
   ['Parque Cachamay', 3650, -1470, 'Cachamay'],
   ['Terminal de pasajeros', -1890, 887, 'Unare'],
   ['Puente Caroní', 4280, -2695, 'Caroní'],
-  ['Plaza Bolívar', 7271, -8140, 'San Félix'],
+  ['El Guamo', -5737, 2346, 'district'],
   ['Plaza Monumental CVG', -805, 352, 'Alta Vista'],
   ['Salto La Llovizna', 5640, -1540, 'La Llovizna'],
   ['C.C. La Churuata', 762, 1090, 'Villa Asia'],
@@ -93,26 +93,21 @@ function touches(x, z, b, r = 0) {
 // Rings are oriented with the playable side to the left in (east, south).
 // The western shoulder retains the shops and clubs around Curagua. The
 // south edge follows the north side of Santa Rosa and Mini Fincas.
+// Keep the two bridge viewpoints and La Llovizna on this side of the
+// Caroní. Neither bridge extends the campaign onto the San Félix bank.
 const playPerimeter = [
-  -4460, -800, -2770, -2110, -2140, -3430, 1800, -8600, 8800, -8600, 8800, 800, 6400, 2200, 2700,
-  2860, 1100, 3710, -935, 3760, -2640, 3680, -3550, 3680, -3970, 3910, -4950, 3910, -6340, 3100,
-  -6340, 2190, -5590, 1720, -5300, 1430, -4630, 300,
-]
-// Unare industrial zones I–III. OSM way 900423302 simplified to 10 m
-// after a 16 m inset to leave the perimeter roads and airport accessible.
-const unareIndustrial = [
-  -5027, 1942, -4924, 2235, -2192, 1254, -2303, 971, -2882, 1167, -3041, 1336, -3188, 1393, -3334,
-  1442, -3564, 1411, -4162, 1640, -4252, 1658, -4895, 1891, -4898, 1909,
+  -4460, -800, -2770, -2110, -2140, -3430, -370, -5050, 1120, -5400, 2150, -4890, 2460, -3430, 3320,
+  -3030, 4610, -3110, 5170, -2770, 7060, -2620, 7330, -980, 6740, -280, 4150, 1520, 2700, 2860, 1100,
+  3710, -935, 3760, -2640, 3680, -3550, 3680, -3970, 3910, -4950, 3910, -6340, 3100, -6270, 2190,
+  -5590, 1720, -5300, 1430, -4630, 300,
 ]
 const playBounds = bounds(playPerimeter)
-const industrialBounds = bounds(unareIndustrial)
 function inPlayArea(x, z) {
   return (
     Number.isFinite(x) &&
     Number.isFinite(z) &&
     touches(x, z, playBounds) &&
-    inside(x, z, playPerimeter) &&
-    !(touches(x, z, industrialBounds) && inside(x, z, unareIndustrial))
+    inside(x, z, playPerimeter)
   )
 }
 
@@ -535,11 +530,9 @@ function drawRadar(canvas, x, z, s) {
   // Show the same boundary on the street radar, behind the waypoint.
   c.beginPath()
   c.rect(x - w / s - h / s, z - w / s - h / s, (2 * (w + h)) / s, (2 * (w + h)) / s)
-  for (const ring of [playPerimeter, unareIndustrial]) {
-    path(c, ring)
-    c.closePath()
-  }
-  c.fillStyle = '#0b203973'
+  path(c, playPerimeter)
+  c.closePath()
+  c.fillStyle = '#0b203924'
   c.fill('evenodd')
   const [, gx, gz] = waypoint()
   if (destination !== -3) {

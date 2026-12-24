@@ -1,14 +1,19 @@
 // Perspective projection shared by the camera, pointer picking and the label overlay.
 // At city scale use a shallow north-up perspective to keep the pins legible.
 const AERIAL_FOV = 34
-const VERTICAL_ZOOM = 0.075
+// Keep the widest normal orbit to a neighbourhood-sized view on
+// phones, ultrawide monitors and conventional landscape displays alike.
+function minimumMapScale() {
+  const normal = Math.max(innerWidth / 7600, innerHeight / 4200)
+  return issueView ? Math.min(normal, issueScale) : normal
+}
 let azimuth = -0.34,
   inclination = 58
 function inFlight() {
   return !!scene3d?.aerial
 }
 function flightLens() {
-  const t = clamp((zoomLevel - VERTICAL_ZOOM) / 0.185, 0, 1)
+  const t = issueView ? 1 : clamp((zoomLevel - minimumMapScale()) / 0.185, 0, 1)
   const pitch = ((37 + (inclination - 37) * t) * Math.PI) / 180,
     heading = azimuth * t
   const distance = innerHeight / (2 * zoomLevel * Math.tan((AERIAL_FOV * Math.PI) / 360))
@@ -35,7 +40,7 @@ function flightPick(u, v, lens = flightLens()) {
 function setHeading(delta, tilt = 0) {
   azimuth += delta
   inclination = clamp(inclination + tilt, 15, 61)
-  refreshMap()
+  limitMap()
 }
 function flyTo(i) {
   const poi = tours3D[i]
@@ -48,7 +53,7 @@ function flyTo(i) {
   azimuth = poi.yaw
   inclination = poi.tilt
   zoomLevel = poi.scale * Math.min(1.3, innerWidth / 650, innerHeight / 635)
-  refreshMap()
+  limitMap()
 }
 const AERIAL_TILE = 480,
   MAX_AERIAL_TILES = 36
@@ -690,45 +695,40 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
   }
 }
 
-// Retain the surrounding survey as geographic context. Dim it on the
-// interactive overlay only, so raw comparison renders stay reproducible.
+// Only trace the outside edge. The terrain keeps its natural colours.
 // Clip each edge just in front of the eye before projecting it. A vertex
 // behind the camera cannot be projected with the label offscreen sentinel.
-function playAreaOverlay(c, w, h, lens) {
+function playAreaOverlay(c, lens) {
   const { sa, ca, sp, distance } = lens
   const cutoff = distance * 0.9
   const depth = (x, z) => ((x - centerX) * sa + (z - centerZ) * ca) * sp
   c.save()
   c.beginPath()
-  c.rect(-4, -4, w + 8, h + 8)
-  for (const ring of [playPerimeter, unareIndustrial]) {
-    let first = true
-    function line(x, z) {
-      const [u, v] = flightProject(x, z, 0, lens)
-      if (first) c.moveTo(u, v)
-      else c.lineTo(u, v)
-      first = false
-    }
-    for (let i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2) {
-      const x = ring[i],
-        z = ring[i + 1],
-        px = ring[j],
-        pz = ring[j + 1]
-      const a = depth(px, pz),
-        b = depth(x, z)
-      const crossed = a < cutoff !== b < cutoff
-      if (crossed) {
-        const t = (cutoff - a) / (b - a)
-        line(px + t * (x - px), pz + t * (z - pz))
-      }
-      if (b < cutoff) line(x, z)
-    }
-    if (!first) c.closePath()
+  const ring = playPerimeter
+  let first = true
+  function line(x, z) {
+    const [u, v] = flightProject(x, z, 0, lens)
+    if (first) c.moveTo(u, v)
+    else c.lineTo(u, v)
+    first = false
   }
-  c.fillStyle = '#10223978'
-  c.fill('evenodd')
-  c.lineWidth = 2
-  c.strokeStyle = '#fff9ddbc'
+  for (let i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2) {
+    const x = ring[i],
+      z = ring[i + 1],
+      px = ring[j],
+      pz = ring[j + 1]
+    const a = depth(px, pz),
+      b = depth(x, z)
+    const crossed = a < cutoff !== b < cutoff
+    if (crossed) {
+      const t = (cutoff - a) / (b - a)
+      line(px + t * (x - px), pz + t * (z - pz))
+    }
+    if (b < cutoff) line(x, z)
+  }
+  if (!first) c.closePath()
+  c.lineWidth = 1.5
+  c.strokeStyle = '#ffffecc4'
   c.stroke()
   c.restore()
 }
@@ -750,7 +750,7 @@ function aerialOverlay() {
   c.lineJoin = 'round'
   const lens = flightLens(),
     [px, py] = flightProject(target().x, target().z, 1, lens)
-  playAreaOverlay(c, w, h, lens)
+  playAreaOverlay(c, lens)
   hitLabels = []
   const occupied = []
   function reserve(x, y, width, height) {

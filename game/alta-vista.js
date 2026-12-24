@@ -82,6 +82,8 @@ function assignBays(block, tenants) {
 }
 const tenantBays = new WeakMap()
 function signFace(batch, id, a, b, c, d) {
+  const [x, y, size] = signSlot(id)
+  const height = signRows * 64
   uvQuad(
     batch,
     a,
@@ -89,10 +91,10 @@ function signFace(batch, id, a, b, c, d) {
     c,
     d,
     0xffffff,
-    (id % 8) / 8 + 0.001,
-    1 - (Math.floor(id / 8) + 1) / signRows + 0.001,
-    0.123,
-    1 / signRows - 0.002
+    (x + 1) / 2048,
+    1 - (y + size * 64 - 1) / height,
+    (256 * size - 2) / 2048,
+    (64 * size - 2) / height
   )
 }
 

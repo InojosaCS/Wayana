@@ -100,7 +100,16 @@ function savePosition() {
   try {
     localStorage.setItem(
       'pzo.pos',
-      JSON.stringify({ car, player, driving, destination, customPoint, eyeLevel, bounded: true })
+      JSON.stringify({
+        car,
+        player,
+        driving,
+        destination,
+        customPoint,
+        eyeLevel,
+        bounded: true,
+        perimeter: 2,
+      })
     )
   } catch {}
 }
@@ -108,7 +117,9 @@ function restorePosition(pos) {
   if (!pos) return
   const valid = (x, z) => Number.isFinite(x) && Number.isFinite(z) && inPlayArea(x, z)
   const validActor = (actor) => actor && valid(actor.x, actor.z) && Number.isFinite(actor.a)
-  const id = pos.destination
+  // Slot 10 used to point to Plaza Bolívar across the river. Discard
+  // that waypoint without moving a player who is still in Puerto Ordaz.
+  const id = pos.destination === 10 && pos.perimeter !== 2 ? -3 : pos.destination
   const point = id === -2 ? pos.customPoint : sites[id]
   // Old site 13 was Matanzas. A saved numeric ID can now point at a
   // different place, even if the corresponding new site is inside bounds.
@@ -228,6 +239,7 @@ document.querySelectorAll('[data-move]').forEach((b) => {
 function resize() {
   if (scene3d) scene3d.resize()
   if (full && issueView) fitIssues()
+  else if (full) return limitMap()
   refreshMap()
 }
 addEventListener('resize', resize)
@@ -237,7 +249,7 @@ function frame(ms) {
     dt = Math.min(0.06, raw)
   if (dt < 0.012) return
   last = ms
-  if (popup.open || document.hidden) return
+  if (popup.open || document.hidden || raceStartedAt !== null) return
   if (full) return walkOnMap(dt)
   elapsed += dt
   fps += 0.04 * (1 / Math.max(0.001, raw) - fps)

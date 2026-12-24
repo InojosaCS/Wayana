@@ -28,18 +28,8 @@ def polygons(g):
             yield from polygons(geom)
 
 
-greens, rivers, urban, roads = [], [], [], []
-tags = (
-    ("natural", "water"),
-    ("waterway", "riverbank"),
-    ("natural", "wood"),
-    ("landuse", "forest"),
-    ("landuse", "residential"),
-    ("landuse", "industrial"),
-    ("landuse", "farmland"),
-    ("natural", "scrub"),
-    ("leisure", "park"),
-)
+rivers = []
+tags = (("natural", "water"), ("waterway", "riverbank"))
 features = (
     osm.FileProcessor(sys.argv[1])
     .with_locations("sparse_mem_array")
@@ -54,59 +44,18 @@ for feature in features:
         continue
     if not geom.intersects(area):
         continue
-    t = feature.tags
-    is_water = t.get("natural") == "water" or t.get("waterway") == "riverbank"
-    layer = (
-        rivers
-        if is_water
-        else urban
-        if t.get("landuse") in ("residential", "industrial")
-        else greens
-    )
     for poly in polygons(transform(project, geom.buffer(0).intersection(area))):
-        if play.contains(poly) or poly.area < (18000 if is_water else 100000):
+        if play.contains(poly) or poly.area < 18000:
             continue
-        p = poly.simplify(22 if is_water else 45)
-        layer.append(
+        p = poly.simplify(22)
+        rivers.append(
             [coords(p.exterior)]
             + [coords(r) for r in p.interiors if sh.Polygon(r).area > 40000]
         )
 
-with open("../data.ndjson") as stream:
-    for line in stream:
-        _, t, p = json.loads(line)
-        road = t.get("highway", "")
-        if (
-            road
-            not in (
-                "motorway",
-                "primary",
-                "trunk",
-                "secondary",
-                "tertiary",
-                "residential",
-            )
-            or len(p) < 2
-        ):
-            continue
-        geometry = sh.LineString([project(*point) for point in p])
-        if play.contains(geometry):
-            continue
-        major = road not in ("tertiary", "residential")
-        roads.append([int(major), coords(geometry.simplify(8))])
-
 with open("game/region.js", "w") as out:
     print("// © OpenStreetMap contributors. ODbL 1.0. See MAP-LICENSE.md.", file=out)
-    print("const region={", file=out)
-    for name, layer in [
-        ("urban", urban),
-        ("greens", greens),
-        ("rivers", rivers),
-        ("roads", roads),
-    ]:
-        print(name, len(layer))
-        print(name + ":[", file=out)
-        for item in layer:
-            print(json.dumps(item, separators=(",", ":")) + ",", file=out)
-        print("],", file=out)
-    print("}", file=out)
+    print("const region={\nrivers:[", file=out)
+    for item in rivers:
+        print(json.dumps(item, separators=(",", ":")) + ",", file=out)
+    print("],\n}", file=out)
