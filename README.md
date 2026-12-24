@@ -10,7 +10,7 @@ You have five minutes and $12M to keep Puerto Ordaz running and win another term
 
 ## [Pique · Avenida Loefling](https://inojosacs.github.io/puerto-ordaz-play/#pique)
 
-Search for **Pique** or select the checkered flag. The sprint follows 1.96 km of linked westbound road segments. Its sunset skyline and roadside scenery are original arcade art. Steer with A/D or arrow keys, collect cyan arrows and hold Space for nitro. Touch controls work too. Escape returns to the city and restores the elapsed campaign time. The personal best stays in this browser.
+Search for **Pique** or select the checkered flag. The sprint follows 1.96 km of linked westbound road segments. Both cars follow the mapped carriageway through the same 3D buildings, intersections and vegetation as street mode. Steer with A/D or arrow keys, collect cyan arrows and hold Space for nitro. Touch controls work too. Escape returns to the city and restores the elapsed campaign time. The personal best stays in this browser.
 
 ## A tour of Puerto Ordaz
 

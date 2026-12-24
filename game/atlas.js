@@ -37,7 +37,7 @@ function refreshMap() {
   if (!full || redraw) return
   redraw = requestAnimationFrame(() => {
     redraw = 0
-    if (!full) return
+    if (!full || raceStartedAt !== null) return
     const flight = inFlight()
     $('big').classList.toggle('flight', flight)
     $('imageryCredit').hidden = !flight

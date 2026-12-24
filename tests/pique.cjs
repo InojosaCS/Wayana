@@ -23,6 +23,7 @@ const globals = {
   lang: 'es',
   popup: { open: false },
   raceStartedAt: null,
+  scene3d: { aerial: { release() {} }, sprint() {}, endSprint() {} },
   checkDeadline: () => false,
   stop() {},
   save() {},
@@ -39,6 +40,10 @@ vm.createContext(globals)
 for (const file of ['map', 'pique'])
   vm.runInContext(fs.readFileSync('game/' + file + '.js', 'utf8'), globals)
 const length = vm.runInContext('loeflingRoute(city.roads).length', globals)
+const course = vm.runInContext('loeflingRoute(city.roads)', globals)
+assert.equal(course.pose(0).x, 2515.9)
+assert(Math.abs(course.pose(length).z - 2414.2) < 0.001)
+assert(Math.abs(course.pose(length).x - 948.9) < 0.001)
 assert(length > 1900 && length < 2100)
 for (const nitro of [false, true]) {
   const before = now,

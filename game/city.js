@@ -1248,6 +1248,7 @@ function createWorld() {
       }
     }
   }
+  const ambientStart = scene.children.length
   const avenues = createAvenues({
     plates: createPlates(54),
     T,
@@ -1264,6 +1265,7 @@ function createWorld() {
     smallOval,
     shadeMat,
   })
+  const ambient = scene.children.slice(ambientStart)
   function citizens(p, yaw) {
     march.visible = trafficPost.active
     avenues(p, yaw, cam.aspect, elapsed, march.visible)
@@ -1355,6 +1357,84 @@ function createWorld() {
     }
     renderer.render(scene, cam)
   }
+  // A separate camera and two cars share the actual street scene, tile
+  // cache, sky and materials. Neither race position enters the city save.
+  let race
+  function prepareSprint(route, padLane) {
+    const root = group(scene)
+    const driver = auto.clone()
+    root.add(driver)
+    const opponent = group(root)
+    const coupe = buildVehicle(garage, 1, 0x126cff, true)
+    mergeRigid(coupe)
+    opponent.add(coupe)
+    shade(opponent, 1.64, 3.1)
+    const camera = cam.clone()
+    const glow = new T.MeshBasicMaterial({ color: 0x38fcff, side: T.DoubleSide })
+    const arrows = batch(root, glow)
+    for (let n = 15; n * 3 < route.length; n += 26) {
+      const p = route.pose(n * 3, padLane(n) * 0.62)
+      const vertex = (x, z) => [
+        p.x + x * cos(p.a) + z * sin(p.a),
+        0.125,
+        p.z + x * sin(p.a) - z * cos(p.a),
+      ]
+      for (const side of [-1, 1])
+        for (const z of [-1, 0, 1])
+          arrows.quad(
+            vertex(0, z),
+            vertex(0.8 * side, z - 0.55),
+            vertex(0.8 * side, z - 0.2),
+            vertex(0, z + 0.35),
+            0xffffff
+          )
+    }
+    arrows.finish()
+    const end = route.pose(route.length)
+    const goal = group(root, end.x, 0, end.z)
+    goal.rotation.y = -end.a
+    for (const x of [-4, 4]) box(goal, 0x171b30, x, 2.6, 0, 0.19, 5.2, 0.19)
+    board(goal, 'META   /   LOEFLING', 0, 4.85, 0, 0, 8.4, 1, '#eaff38', '#11172d')
+    return { root, driver, opponent, camera }
+  }
+  function sprint(route, distance, offset, rival, boost, padLane) {
+    if (!race) race = prepareSprint(route, padLane)
+    const { root, driver, opponent, camera } = race
+    root.visible = driver.visible = true
+    avatar.visible = auto.visible = march.visible = false
+    for (const obj of ambient) obj.visible = false
+    const p = route.pose(distance, offset)
+    stream(p)
+    for (const m of localModels)
+      m.visible = hyp(p.x - m.position.x, p.z - m.position.z) < scene.fog.far + m.userData.siteRadius
+    if (schoolModel) schoolModel.visible = false
+    function place(model, pos) {
+      model.position.set(pos.x, roadHeight(pos.x, pos.z), pos.z)
+      model.rotation.y = -pos.a
+    }
+    place(driver, p)
+    place(opponent, route.pose(rival, 1.55))
+    const sx = sin(p.a),
+      sz = -cos(p.a)
+    camera.aspect = innerWidth / innerHeight
+    camera.fov += ((boost ? 76 : 61) - camera.fov) * 0.12
+    camera.updateProjectionMatrix()
+    const back = camera.aspect < 0.85 ? 9 : 6.6
+    camera.position.set(p.x - back * sx, 2.92, p.z - back * sz)
+    camera.lookAt(p.x + 7 * sx, 1.12, p.z + 7 * sz)
+    sky.position.copy(camera.position)
+    base.position.set(p.x, -0.18, p.z)
+    sun.target.position.set(p.x, 0, p.z)
+    sun.position.set(p.x - 52, 94, p.z + 44)
+    shadowPlane.position.set(p.x, 0.017, p.z)
+    if (sun.castShadow) skylight?.update(p.x, p.z)
+    renderer.render(scene, camera)
+  }
+  function endSprint() {
+    if (race) race.root.visible = false
+    for (const obj of ambient) obj.visible = true
+    previous.x = Infinity
+  }
   const aerial = createAerial({ T, renderer, batch, solid, surfaces, texture, models })
   function capture() {
     if (full && inFlight()) aerial.render()
@@ -1363,6 +1443,8 @@ function createWorld() {
   }
   return {
     draw,
+    sprint,
+    endSprint,
     resize,
     aerial,
     capture,

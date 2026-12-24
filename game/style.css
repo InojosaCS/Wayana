@@ -2448,10 +2448,14 @@ button.serviceCell:hover,
   padding: 6px 12px;
   white-space: nowrap;
 }
+body:has(#pique:not([hidden])) #world {
+  z-index: 9998;
+  filter: saturate(1.17) contrast(1.06);
+}
 #pique {
   position: fixed;
   inset: 0;
-  background: #131629;
+  background: transparent;
   color: white;
   z-index: 9999;
   touch-action: none;
@@ -2478,6 +2482,7 @@ button.serviceCell:hover,
   font-weight: 900;
 }
 #gridRace h1 {
+  display: block;
   font:
     italic 1000 min(13vw, 13vh) / 1 Nunito,
     sans-serif;
