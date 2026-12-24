@@ -49,7 +49,7 @@ function drawProfile(
     if (n) for (let i = 0; i <= n; i++) pier((w * i) / n, 0.49, 0, y, roof, 0.41)
   }
   function balconies(start, end, c, n = count) {
-    if (w < 4) return
+    if (w < (id === 88 ? 3.6 : 4)) return
     let x = w * start,
       X = w * end
     for (let j = 0; j < n; j++) {
@@ -66,13 +66,30 @@ function drawProfile(
   }
   switch (id) {
     case 51: // Chilemex, angled brick wings and blue strip windows
-      level(0xb45d48, 4, 0x3b5963, 0.55)
-      edges(0.71, red, 0.34)
-      if (w < 10) field(0xad5840, 2)
+      field(0xb36a54, 13, Math.ceil(w / 3.4), 4)
+      for (let i = 0; i < 4; i++) {
+        const y = b + (i * h) / 4
+        const bays = Math.max(1, Math.round(w / 4.91))
+        for (let j = 0; j < bays; j++) {
+          const x = (w * (j + 0.5)) / bays
+          panel(
+            x - (0.24 * w) / bays,
+            x + (0.24 * w) / bays,
+            y + (0.09 * h) / 4,
+            y + (0.72 * h) / 4,
+            0x28444f,
+            0.09,
+            3,
+            2
+          )
+        }
+        shelf(y + (0.74 * h) / 4, (0.25 * h) / 4, 0.46, 0x7e8c81)
+      }
+      edges(0.71, 0x995841, 0.24)
       break
     case 56:
       field(0xd7b985, 4)
-      ribbon(t * 0.6, t, 0x954737, 0.08, 2, Math.ceil(w / 2))
+      ribbon(t * 0.6, t, 0x954737, 0.08, 13, Math.ceil(w / 2))
       break
     case 58:
       field(0x6e4836, 2)
@@ -92,29 +109,101 @@ function drawProfile(
       cap(ivory)
       break
     case 84:
-      level(0x96543e, Math.max(1, Math.round(h / 3.8)), 0x392f31, 0.33)
+      if (b > 45) {
+        field(0x925542, 13)
+        shelf(t - 0.27, 0.25, 0.26, 0xab6c50)
+        break
+      }
+      level(0x925748, Math.max(1, Math.round(h / 3.8)), 0x271d22, 0.44)
       if (w > 8) {
-        strip(0.28, 0.41, 0xa7543c, 0.45)
+        strip(0.28, 0.38, 0x995038, 0.46)
         strip(0.93, 0.09, red, 0.54)
       }
       break
-    case 86:
-      level(0xbfa89c, 11, 0x4d4342, 0.45)
-      strip(0.15, 0.2, ivory)
-      strip(0.46, 0.078, ivory)
-      strip(0.79, 0.21, ivory)
-      balconies(0.32, 0.47, 0x976753, 11)
-      ribbon(0, 4, dark, 0.42, 3, 6)
-      shelf(t - 0.53, 0.51, 1.4, red)
-      break
-    case 88:
-      level(0xab947d, count, 0x63473b, 0.57)
-      if (w > 7) {
-        balconies(0.29, 0.6, 0xb7a08a)
-        for (const x of [0.1, 0.32, 0.59, 0.86]) strip(x, 0.05, 0xe6dac3, 0.57)
+    case 86: {
+      if (b === 0) {
+        field(0x9e9994)
+        ribbon(0, 3.5, 0xb5a690)
+        ribbon(5.3, t - 1.2, 0x524d49, 0.08, 3, Math.round(w / 1.28))
+        shelf(3.65, 0.27, 0.68, 0x817774)
+        shelf(t - 0.31, 0.31, 0.23, 0x58534f)
+        break
       }
-      cap(0xbaada0)
+      // Pink terracotta parapets sit in front of recessed, glazed loggias.
+      const main = t > 40,
+        cream = main ? 0xd5cdc1 : 0xa69f9b,
+        bays = main ? 9 : 8
+      field(main ? 0xaca098 : 0x91827e)
+      strip(0.087, 0.174, cream, 0.85)
+      strip(0.88, 0.24, cream, 0.86)
+      // Vents in the short returns on either side of the lift.
+      if (street && !main)
+        for (let j = 0; j < bays; j++) {
+          const y = b + ((j + 0.29) * h) / bays
+          panel(0.78 * w, 0.91 * w, y, y + 0.99, 0x48423f, 0.91, 3, 2)
+        }
+      strip(0.59, 0.105, cream, 0.82)
+      balconies(0.174, 0.538, main ? 0x9b5344 : 0x825143, bays)
+      const pitch = h / bays
+      for (let j = 0; j < bays; j++) {
+        const y = b + (j + 0.31) * pitch
+        panel(0.65 * w, 0.75 * w, y, y + pitch * 0.39, 0x423c3a, 0.16, 3, 1)
+        if (!street) continue
+        panel(0.247 * w, 0.438 * w, y - 0.24, y + 0.08, 0x383839, 1.01, 3, 2)
+        if (j % 3 !== 1) {
+          const x = w * (j % 2 ? 0.29 : 0.46)
+          panel(x - 0.49, x + 0.49, y - 0.01, y + 0.59, 0xbabab4, 1.04)
+          panel(x - 0.38, x + 0.12, y + 0.06, y + 0.51, 0x534e4a, 1.06)
+        }
+      }
+      ribbon(t - 1.86, t, 0xb1715a, 1.03)
+      if (street && main)
+        for (let x = 0.36; x < w; x += 0.41) panel(x - 0.04, x + 0.04, t - 1.87, t, 0x823b31, 1.12)
+      shelf(t - 0.21, 0.21, 1.15, 0x6b443c)
       break
+    }
+    case 88: {
+      // Latina has two narrow projections flanking a recessed stairwell.
+      if (t < 10 || h < 6) {
+        field(0xc4b19d)
+        ribbon(b + 0.34 * h, b + 0.72 * h, 0x554b44, 0.06, 3, Math.ceil(w / 2))
+        break
+      }
+      const stair = w > 7.2 && w < 7.7
+      const bay = w > 3.7 && w < 4.15
+      const stories = Math.round(h / 2.62)
+      field(stair ? 0xb77654 : bay ? 0x938071 : 0xc1af95)
+      if (bay) {
+        balconies(0.04, 0.96, 0x998573, stories)
+        break
+      }
+      const step = h / stories
+      for (let i = 0; i < stories; i++) {
+        const y = b + i * step
+        if (stair) {
+          panel(w * 0.28, w * 0.72, y + 0.51 * step, y + 0.71 * step, 0x483531, 0.13, 3, 2)
+          ribbon(y + 0.18, y + 0.36, 0x865339, 0.25)
+        } else {
+          const n = Math.max(1, Math.round(w / 4))
+          for (let j = 0; j < n; j++) {
+            const x = (w * (j + 0.5)) / n
+            panel(
+              x - (w * 0.24) / n,
+              x + (w * 0.24) / n,
+              y + step * 0.22,
+              y + step * 0.71,
+              0x5a4f46,
+              0.06,
+              3,
+              2
+            )
+          }
+        }
+      }
+      if (w > 1) edges(0.16, 0xd6c2a9, 0.23)
+      cap(0x8e7866)
+      break
+    }
     case 94:
       field(0xe7e9e6, 4)
       ribbon(0, 0.6, 0xb7b2ac)
@@ -230,5 +319,48 @@ function drawProfile(
       ribs(2.62, 0.15, 0xa89570, 0.24)
       podium(0x3c4544, 0xaa935f, 4.2)
       break
+  }
+}
+
+// Use the mapped base rectangle for collision and the commercial podium.
+// The upper floors occupy two offset wings in its local coordinate system.
+function drawAngi(block, ox, oz, mesh, street, h) {
+  const p = block[2],
+    x = p[4] - ox,
+    z = p[5] - oz
+  const w = hyp(p[6] - p[4], p[7] - p[5]),
+    depth = hyp(p[2] - p[4], p[3] - p[5])
+  const dx = (p[6] - p[4]) / w,
+    dz = (p[7] - p[5]) / w
+  const at = (u, v, y) => [x + dx * u - dz * v, y, z + dz * u + dx * v]
+  const scale = (y) => (street ? y : aerialHeight(y))
+  function wing(left, right, back, front, base, top) {
+    const corners = [
+      [left, front],
+      [right, front],
+      [right, back],
+      [left, back],
+    ]
+    mesh.quad(...corners.map(([u, v]) => at(u, v, top)), 0x978a80)
+    for (let i = 0; i < 4; i++) {
+      const [u, v] = corners[i],
+        [a, b] = corners[(i + 1) % 4]
+      const length = hyp(a - u, b - v),
+        l = (a - u) / length,
+        r = (b - v) / length
+      const edge = (d, y, f = 0) => at(u + l * d - r * f, v + r * d + l * f, y)
+      drawElevation(86, mesh, edge, length, base, top, base ? 9 : 3, street)
+    }
+  }
+  const base = scale(9.34)
+  wing(0, w, -depth, 0, 0, base)
+  wing(0.3, 14.2, -depth + 0.29, -9.8, base, scale(38.64))
+  wing(9.3, w - 0.3, -17.6, -0.6, base, h)
+  for (const [u, v, y] of [
+    [7, -18, scale(38.64)],
+    [18, -9, h],
+  ]) {
+    const [a, , b] = at(u, v, 0)
+    prism(mesh, a, b, 10.6, 9.9, y, y + 1.74, 0x393334, 0x625a53, atan2(dz, dx))
   }
 }

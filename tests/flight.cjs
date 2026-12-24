@@ -193,6 +193,27 @@ function verify() {
     assert(!blocked(bay.x, bay.z, 1), label)
     assert(road.d > road.w / 2 + 1, label)
   }
+  for (const [id, grove] of frontageTrees) {
+    for (const [x, z, height] of grove) {
+      const r = roadAt(x, z),
+        name = 'Tree at ' + id + ' near ' + x + ', ' + z
+      assert(r.d > r.w / 2 + 0.6 && !obstructed(x, z, 0.5) && !nearEntrance(x, z, 5), name)
+      const ox = Math.floor(x / tile) * tile,
+        oz = Math.floor(z / tile) * tile
+      for (const size of [tile, AERIAL_TILE]) {
+        let count = 0
+        eachFrontageTree(
+          Math.floor(ox / size) * size,
+          Math.floor(oz / size) * size,
+          size,
+          (u, v, h, palm) => {
+            if (x === u && z === v && height === (palm ? -h : h)) count++
+          }
+        )
+        assert.equal(count, 1, name)
+      }
+    }
+  }
   for (const b of curbBays) {
     const name = 'Curb at ' + b.landmark + ' near ' + b.x + ', ' + b.z
     assert(!nearEntrance(b.x, b.z, 5), name)
@@ -242,8 +263,11 @@ function verify() {
       this.tri(a, b, c, color)
       this.tri(a, c, d, color)
     },
-    pole(...parameters) {
-      vector(parameters)
+    pole(x, y, z, radius, height, color) {
+      // An omitted ground height shifts all arguments. A colour then
+      // becomes a kilometre-high pole, even if every input was finite.
+      vector([x, y, z, radius, height, color])
+      assert(radius > 0 && height > 0 && height < 150, 'Invalid pole at ' + x + ', ' + z)
     },
   }
   // Roof materials must survive long UV runs on multi-part buildings

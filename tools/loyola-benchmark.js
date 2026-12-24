@@ -4,12 +4,7 @@
   // Each row begins with landmark, width, height. Street shots continue
   // with eye and target xyz and vertical FOV. Aerial shots have center xz,
   // yaw in radians, inclination in degrees and camera distance.
-  const shots = reviewShots ?? [
-    ['capilla', 1500, 500, 2014.84, 17, -389.43, 1964.64, 10.6, -439.64, 31.5],
-    ['entrada', 1028, 570, 1855.1, 1.22, -373.14, 1871, 2.02, -370.32, 34],
-    ['patio', 1024, 680, 1970.6, 3.5, -418.3, 2038, 1.54, -417.2, 30],
-    ['campus', 717, 613],
-  ]
+  const shots = reviewShots
   const output = $('status11')
   const resizeTest = (w, h) => {
     const { cam, renderer } = scene3d
@@ -81,7 +76,7 @@
     viewPitch = 0.05
     scene3d.cam.fov = 64
     resizeTest(1280, 720)
-    const [x, z] = reviewShots ? [-911, 232] : [1824, -363.5]
+    const [x, z] = schoolDrive ? [1824, -363.5] : [-911, 232]
     Object.assign(car, { x, z, a: Math.PI / 2 })
     warmup(car)
     let n = -60,

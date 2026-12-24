@@ -40,6 +40,10 @@ const shopArcades = new Set([38, 39, 41, 43, 44, 45, 46, 47, 49, 54, 100, 101, 1
 // Work in metres along one existing footprint edge. Glazing, brick and louvres
 // use the same UV convention and shader as the rest of the district. Recesses
 // and overhangs go in the tile's existing buffer, with no per-window objects.
+const residentialGlazing = new Set([
+  79, 85, 86, 88, 101, 107, 108, 109, 110, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131,
+  132, 133, 134, 135, 136, 143, 144, 146, 147, 151, 153, 156,
+])
 function drawElevation(id, mesh, at, width, base, top, levels, street, nextWidth) {
   const h = top - base
   const chalk = 0xe4dfd4,
@@ -47,14 +51,31 @@ function drawElevation(id, mesh, at, width, base, top, levels, street, nextWidth
     pewter = 0x889096,
     concrete = 0xb4a99b,
     steel = 0x666a6e
+  const apartment = street && residentialGlazing.has(id)
   const panel = (l, r, b, t, c, f = 0, material = 0, n = 1, m = 1) => {
     if (r <= l || b >= t) return
     const q = [at(l, b, f), at(r, b, f), at(r, t, f), at(l, t, f)]
-    if (!material) mesh.quad(...q, c)
+    if (apartment && b >= 3.5 && (material === 3 || material === 8)) {
+      // Integer offsets preserve the pane pitch and vary the room across
+      // floors even when individual window rows are emitted separately.
+      const row = Math.floor(b / 3) % 4
+      const col = (Math.round(l + width * 2) + row * 3 + id) % 8
+      uvQuad(mesh, ...q, c, -2816.01 - col, row + 0.002, -Math.min(n, 246) + 0.02, m - 0.004)
+    } else if (!material) mesh.quad(...q, c)
     else uvQuad(mesh, ...q, c, -256 * material - 0.01, 0.002, -Math.min(n, 254) + 0.02, m - 0.004)
   }
   const field = (color, material = 0, count = Math.round(width / 3.4), rows = levels) =>
-    panel(0, width, base, top, color, 0, material, Math.max(count, 1), Math.max(rows, 1))
+    panel(
+      0,
+      width,
+      base,
+      top,
+      color,
+      0,
+      street && material === 0 && h > 5 ? 12 : material,
+      Math.max(count, 1),
+      Math.max(rows, 1)
+    )
   const ribbon = (b, t, color, depth = 0.08, mat = 0, n = 1, m = 1) =>
     panel(0, width, Math.max(b, base), Math.min(t, top), color, depth, mat, n, m)
   const shelf = (y, thickness, depth, color) => {
@@ -150,7 +171,7 @@ function drawElevation(id, mesh, at, width, base, top, levels, street, nextWidth
         field(0xd9d5cf, 4)
         break
       }
-      field(0x9c5641, 2, Math.ceil(width / 3))
+      field(0x9c5641, 13, Math.ceil(width / 3))
       const count = Math.max(1, Math.round(h / 4.5))
       for (let i = 0; i < count; i++) {
         const step = h / count,

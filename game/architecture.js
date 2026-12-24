@@ -315,6 +315,7 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
           : street
             ? (siteHeights[site] ?? elevation)
             : aerialHeight(siteHeights[site] ?? elevation)
+  if (site === 86) return drawAngi(block, ox, oz, solid, street, h)
   const seed = Math.abs(Math.round(mx * 113 + mz * 73))
   const costa = mx > 737 && mx < 822 && mz > -1040 && mz < -900 && commercial
   const patio =

@@ -1,6 +1,6 @@
 """Serve a fixed-camera review on an isolated loopback origin.
 
-Usage: python3 tools/loyola-review.py [--city | --districts | --extra | --arrivals] [path/to/previous-release.html]
+Usage: python3 tools/loyola-review.py [--all | --city | --districts | --extra | --arrivals] [path/to/previous-release.html]
 """
 
 import argparse
@@ -31,16 +31,29 @@ body>*:not(#world):not(#rig){display:none!important}
 """
 
 
-def instrument(page, views_file=None):
+def camera_set(name):
+    """Resolve a named review into unique capture IDs, preserving the scoring poses."""
+    def load(group):
+        return json.loads(SCRIPT.with_name(f"{group}-views.json").read_text(encoding="utf-8"))
+
+    if name == "arrivals":
+        return [[key, 800, 450] for key, *_ in load("city")]
+    if name != "all":
+        return load(name or "loyola")
+    # The published review uses the higher windmill view, four school
+    # angles instead of one arrival, and omits the plate detail.
+    views = [v for v in load("city") if v[0] not in ("61", "111")]
+    views.extend(load("district"))
+    views.extend(v for v in load("extra") if v[0] != "208")
+    views.extend(load("loyola"))
+    if len({v[0] for v in views}) != len(views):
+        raise ValueError("Two camera poses would overwrite the same capture")
+    return views
+
+
+def instrument(page, group=None):
     """Expose test hooks on this copy of the bundle only."""
-    setup = "const reviewShots = null"
-    if views_file:
-        if views_file == "arrivals-views.json":
-            guide = json.loads(SCRIPT.with_name("city-views.json").read_text())
-            views = [[key, 800, 450] for key, *_ in guide]
-        else:
-            views = json.loads(SCRIPT.with_name(views_file).read_text())
-        setup = "const reviewShots = " + json.dumps(views)
+    setup = f"const reviewShots = {json.dumps(camera_set(group))}, schoolDrive = {json.dumps(group is None)}"
     hooks = {
         "requestAnimationFrame(frame)": "void 0",
         "if (scene3d?.aerial) {\n  showMap(true)": "if (scene3d?.aerial) {\n  full=false",
@@ -90,13 +103,14 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     cameras = parser.add_mutually_exclusive_group()
     for name, flag, description in (
+        ("all", "--all", "Capture all 155 views used in the comparison"),
         ("city", "--city", "Review 100 sites and drive through Alta Vista"),
         ("arrivals", "--arrivals", "Render all 100 playable third-person walking arrivals"),
         ("district", "--districts", "Review 40 fixed views across seven sectors"),
         ("extra", "--extra", "Inspect the club, the Christmas park and a plate close-up"),
     ):
         cameras.add_argument(flag, action="store_const", dest="views",
-                             const=f"{name}-views.json", help=description)
+                             const=name, help=description)
     parser.add_argument("previous", type=Path, nargs="?")
     args = parser.parse_args()
     with ThreadingHTTPServer((HOST, PORT), Review) as server:

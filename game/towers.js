@@ -63,9 +63,9 @@ function drawTower(
     cap(ivory, 0.48)
   }
   // The highest utility room carries a flat truss inside this same mesh.
-  function mast(height, dishes = 0) {
+  function mast(height, dishes = 0, spread = 0.56) {
     const x = w / 2
-    const edge = (y, sign = 1) => at(x + sign * 0.56 * (1 - y / height), t + y)
+    const edge = (y, sign = 1) => at(x + sign * spread * (1 - y / height), t + y)
     for (const sign of [-1, 1]) {
       const p = edge(0, sign)
       mesh.quad(p, [p[0] + 0.07, p[1], p[2] - 0.09], at(x + 0.05, t + height), edge(height), 0x69605d)
@@ -166,8 +166,8 @@ function drawTower(
       const wall = 0x686461
       if (n === 1 && b > 12) {
         field(0x988f81)
-        if (w > 25 && axial) {
-          mast(11.4, 2)
+        if (w > 12 && axial && end[0] > start[0]) {
+          mast(11.4, 2, 0.99)
           for (const x of [1.25, w - 1.5]) panel(x, x + 0.135, t, t + 8.96, 0x5c5a5b)
           grille(0, w, t, t + 0.91, 0.16, 0x555451, 0.7)
         }
@@ -391,7 +391,7 @@ function drawTower(
           for (const x of [0.045, 0.955]) core(x, 0.09, brick, 0.33)
         }
       } else if (b > 30 && w > 8.9 && end[0] > start[0]) {
-        mast(17, 1)
+        mast(17, 2, 1.27)
         // Angular braces at the base of the communications tower.
         if (street)
           for (const side of [-1, 1]) {
@@ -755,6 +755,20 @@ function drawTower(
         }
         shelf(step, 0.35, 0.77, 0x8c7771)
         ribbon(t - 0.49, t, 0xb79085, 0.17)
+        if (street && axial && end[0] > start[0] && id === 108) {
+          // Recessed bank doors and the raised cream fascia of Tamanaco I.
+          ribbon(0, 2.86, 0x313638, 0.72, 8, 14)
+          shelf(2.94, 0.36, 1.53, 0xb3ac9d)
+          panel(0.04 * w, 0.42 * w, 2.65, 3.57, 0x2d3f63, 1.62)
+          for (const x of [0.12, 0.27, 0.54, 0.71, 0.92])
+            pier(w * x, 0.29, 0.04, 2.95, 0xb7afa3, 1.43)
+          for (let i = 0; i < 4; i++) {
+            const x = w * (0.06 + i * 0.089)
+            panel(x, x + 1.26, 2.98, 3.17, 0x9da5be, 1.64)
+          }
+          ribbon(5.01, 6.54, 0xd2c7bf, 0.52)
+          shelf(8.85, 0.13, 0.71, 0x7b7175)
+        }
         if (id === 124 && axial && end[0] > start[0] && street) {
           // Low concrete base and open metal fence flanking the driveway.
           for (const [l, r] of [
@@ -1045,9 +1059,23 @@ function drawTower(
         field(0xe6e3cd)
         tiers(0.02, 0.98, Math.round(w / 1.4), 0.47)
         if (street && n === 3 && axial && at(0, b, 1)[2] > start[2]) {
-          grille(0.13, w - 0.13, 0.08, 2.44, 1.27, 0xc5c0ab, 0.25)
-          for (let j = 0.15; j < w; j += 4.21) pier(j, 0.16, 0.05, 2.61, 0xd5cfc4, 1.34)
-          ribbon(2.74, 3.41, 0x8e9b81, 0.61)
+          // The bars and sliding gates stand in front of the darker storefronts.
+          ribbon(0.03, 2.68, 0x343536, 1.26, 8, Math.ceil(w / 1.8))
+          grille(0.13, w - 0.13, 0.09, 2.61, 1.71, 0xb2af9d, 0.22)
+          for (let j = 0.15; j < w; j += 4.21) {
+            pier(j, 0.16, 0.05, 2.68, 0xd5cfc4, 1.78)
+            const end = Math.min(j + 4.19, w)
+            mesh.quad(
+              at(j, 0.13, 1.82),
+              at(j, 0.21, 1.82),
+              at(end, 2.54, 1.82),
+              at(end, 2.46, 1.82),
+              0x797b73
+            )
+          }
+          ribbon(2.7, 3.46, 0x8e9b81, 1.26)
+          shelf(3.49, 0.24, 1.83, 0xb5b3a5)
+          ribbon(5.26, 7.85, 0xd1cdb9, 0.39)
           shelf(t - 0.23, 0.22, 0.84, 0x535149)
         }
         ribbon(b, b + 0.79, green, 0.16)
@@ -1085,7 +1113,7 @@ function drawTower(
         field(0x999088)
         cap(0x73675d)
         if (axial && end[0] > start[0]) {
-          mast(17.8, 1)
+          mast(17.8, 2, 1.12)
           panel(0.43, 0.59, t, t + 10.65, 0x727475)
           panel(0.29, 0.79, t + 7.48, t + 9.89, 0x8a8887)
         }
@@ -1394,7 +1422,7 @@ function drawTower(
         field(0xbca086)
         if (w > 2 && n > 1) tiers(0.29, 0.72, 1, 0.35)
         if (n === 1 && axial && end[0] > start[0]) {
-          mast(14.5)
+          mast(14.5, 0, 0.86)
           panel(w * 0.17, w * 0.17 + 0.096, t, t + 8.13, 0x724e49)
         }
       }
@@ -1793,27 +1821,9 @@ function drawTowerApron(id, ox, oz, solid, leaves, signs) {
   }
 }
 
-// The original sign mesh and tree cards belong to the same tile as the
-// footprint. Hand placement keeps trees out of the mapped driveway openings.
-function drawTowerFront(id, ox, oz, solid, leaves, c, signs) {
+// Keep attached signs and canopies with the footprint that owns them.
+function drawTowerFront(id, ox, oz, solid, leaves, signs) {
   if (towerAprons.has(id)) drawTowerApron(id, ox, oz, solid, leaves, signs)
-  const plan = towerTrees.get(id)
-  if (plan)
-    for (const [x, z, height] of plan) {
-      const palm = height < 0,
-        h = Math.abs(height)
-      plant(leaves, x - ox, z - oz, h, palm, Math.abs(sin(x + z)) * Math.PI)
-      if (c) {
-        const sx = x + 0.36 * h,
-          sz = z - 0.32 * h
-        c.moveTo(sx, sz)
-        c.ellipse(sx, sz, h * (palm ? 0.276 : 0.398), h * (palm ? 0.19 : 0.31), -0.77, 0, TAU)
-        c.moveTo(x, z)
-        c.lineTo(x + 0.21, z + 0.17)
-        c.lineTo(sx + 0.21, sz + 0.17)
-        c.lineTo(sx, sz)
-      }
-    }
   const board = towerBoards.get(id)
   if (board && signs) {
     const [x, z, u, v, y, h] = board
@@ -1904,7 +1914,25 @@ const towerBoards = new Map([
   [133, [-365.62, 289.45, -362.96, 296.83, 2.4, 0.84]],
 ])
 // [x,z,height] in metres. Negative height indicates a palm.
-const towerTrees = new Map([
+const frontageTrees = new Map([
+  [
+    38,
+    [
+      [-344, 86.9, 2.1],
+      [-352.9, 93.3, 1.6],
+      [-353.3, 102.2, 2.3],
+    ],
+  ],
+  [
+    75,
+    [
+      [-742.7, 143.1, 5.6],
+      [-744.5, 135.1, 6.4],
+      [-734.1, 128.3, 5.1],
+      [-731.1, 121, 4.3],
+      [-730.8, 115.5, 5.4],
+    ],
+  ],
   [
     79,
     [
@@ -1912,6 +1940,9 @@ const towerTrees = new Map([
       [162, 115, 7],
       [176, 152, 9],
       [206, 104, 6],
+      [165.6, 163.2, 8],
+      [156.1, 159.1, 4.7],
+      [186.6, 166, 5.9],
     ],
   ],
   [
@@ -1923,6 +1954,10 @@ const towerTrees = new Map([
       [437, 113, 9],
       [436, 107, 6],
       [442, 107, 11],
+      [476.4, 151.1, 2.6],
+      [458.8, 138.6, 4.7],
+      [476.1, 139.6, 3.2],
+      [479, 135.3, 2.4],
     ],
   ],
   [
@@ -1932,8 +1967,12 @@ const towerTrees = new Map([
       [-1291, 529, 4],
       [-1301, 544, -7],
       [-1303, 549, -8],
+      [-1290, 506, -10.2],
+      [-1319.8, 536.7, -6.8],
     ],
   ],
+  [83, [[-373, 263.2, 4.4]]],
+  [84, [[263, -214.2, 2.2]]],
   [
     85,
     [
@@ -1941,6 +1980,15 @@ const towerTrees = new Map([
       [-344, 378, 5],
       [-351, 357, 9],
       [-354, 348, 6],
+      [-299.5, 369.2, 3.7],
+      [-308.5, 352.7, 4.6],
+    ],
+  ],
+  [
+    86,
+    [
+      [1580.4, -1514.6, 12.4],
+      [1569.1, -1552.2, 8.3],
     ],
   ],
   [
@@ -1952,6 +2000,14 @@ const towerTrees = new Map([
     ],
   ],
   [
+    88,
+    [
+      [181.2, -83, 11.2],
+      [175.8, -73.3, 5.3],
+    ],
+  ],
+  [96, [[616.9, -835.6, -4.5]]],
+  [
     100,
     [
       [256, 100, 6],
@@ -1960,6 +2016,10 @@ const towerTrees = new Map([
       [280, 92, 4],
       [283, 90, 3],
       [295, 86, 4],
+      [277.1, 125.5, 6.3],
+      [274.9, 115.3, 5.6],
+      [264.7, 122.2, 3.3],
+      [283.8, 123.1, 4.3],
     ],
   ],
   [
@@ -1968,6 +2028,7 @@ const towerTrees = new Map([
       [-149, 204, 7],
       [-145, 211, 3.1],
       [-144, 215, 2.6],
+      [-162.3, 215.9, 5.8],
     ],
   ],
   [
@@ -1977,6 +2038,11 @@ const towerTrees = new Map([
       [71, -195, 13],
       [81, -199, 7],
       [80, -171, 8],
+      [31.1, -150.7, 7.1],
+      [40.6, -159.4, 16.1],
+      [41.2, -151.2, 5.8],
+      [57.6, -132.8, 7.2],
+      [61.6, -126.3, 9.5],
     ],
   ],
   [
@@ -1985,6 +2051,7 @@ const towerTrees = new Map([
       [-678, 181, 13],
       [-679, 172, 4],
       [-666, 166, 3],
+      [-700.7, 178.9, 13.4],
     ],
   ],
   [
@@ -1999,6 +2066,7 @@ const towerTrees = new Map([
     [
       [49, 161, -8],
       [20, 144, -7],
+      [26.8, 129, -7.2],
     ],
   ],
   [
@@ -2010,6 +2078,8 @@ const towerTrees = new Map([
       [-472, 110, 11],
       [-466, 105, -10],
       [-458, 105, 5],
+      [-474.9, 126.5, 7.3],
+      [-485.4, 128.9, 4.9],
     ],
   ],
   [
@@ -2017,6 +2087,7 @@ const towerTrees = new Map([
     [
       [-343, 60, 11],
       [-344, 51, 3],
+      [-339.1, 77.3, 15.7],
     ],
   ],
   [
@@ -2025,6 +2096,7 @@ const towerTrees = new Map([
       [159, 406, 10],
       [156, 414, 14],
       [152, 403, 11],
+      [151.3, 372.9, 6.9],
     ],
   ],
   [
@@ -2032,6 +2104,8 @@ const towerTrees = new Map([
     [
       [425, 158, 7],
       [450, 190, 6.6],
+      [436.2, 197.2, 6.2],
+      [442.3, 200, 3.9],
     ],
   ],
   [
@@ -2043,6 +2117,10 @@ const towerTrees = new Map([
       [1043, 89, 6],
       [1035, 92, 6],
       [1023, 97, 5],
+      [1069.7, 50.1, 4.9],
+      [1060.7, 40.9, 4.9],
+      [1051.5, 39.2, 3.8],
+      [1036.8, 43.2, 5.8],
     ],
   ],
   [
@@ -2052,6 +2130,9 @@ const towerTrees = new Map([
       [194, 163, 7],
       [209, 164, 8],
       [213, 159, 9],
+      [185.6, 185.5, 7.9],
+      [193.6, 184.9, 7],
+      [205.3, 185.2, 5.2],
     ],
   ],
   [
@@ -2062,9 +2143,19 @@ const towerTrees = new Map([
       [768, 192, 7],
       [761, 195, 7],
       [747, 200, 6],
+      [770.5, 137.6, 5.5],
+      [758.2, 158, 5.8],
+      [750.4, 160.8, 6.5],
+      [742.8, 150.8, 10],
     ],
   ],
-  [123, [[-722, 187, 3.7]]],
+  [
+    123,
+    [
+      [-722, 187, 3.7],
+      [-684.5, 186.4, 12.8],
+    ],
+  ],
   [
     124,
     [
@@ -2072,6 +2163,10 @@ const towerTrees = new Map([
       [-427, 69, 11],
       [-425, 77, 9],
       [-408, 83, -10],
+      [-433, 92.1, 11.2],
+      [-428, 89.4, 11.8],
+      [-420.2, 105.1, -7.4],
+      [-403.9, 99.1, 6.6],
     ],
   ],
   [
@@ -2079,6 +2174,8 @@ const towerTrees = new Map([
     [
       [251, -212, 4],
       [242, -209, 4],
+      [192, -231.2, 4.8],
+      [181.6, -231.5, 2.3],
     ],
   ],
   [
@@ -2089,6 +2186,11 @@ const towerTrees = new Map([
       [4, -429, 11],
       [-18, -424, 14],
       [-16, -411, 12],
+      [-37.8, -477, 8.7],
+      [-38.6, -472.7, 8.7],
+      [-41.5, -465.5, 7.3],
+      [-48.2, -464.5, 8.9],
+      [-51.8, -456.7, 9.8],
     ],
   ],
   [
@@ -2098,6 +2200,8 @@ const towerTrees = new Map([
       [117, 212, 7],
       [116, 236, 9],
       [125, 237, 8],
+      [100.3, 256.6, 4.9],
+      [109.8, 253.5, 6.3],
     ],
   ],
   [
@@ -2105,9 +2209,17 @@ const towerTrees = new Map([
     [
       [139, 231, 8],
       [150, 189, 7],
+      [166.2, 245.6, 3.4],
+      [177.5, 218, 4.7],
     ],
   ],
-  [129, [[-93, 250, 9]]],
+  [
+    129,
+    [
+      [-93, 250, 9],
+      [-101, 269.9, 7.7],
+    ],
+  ],
   [
     130,
     [
@@ -2115,6 +2227,8 @@ const towerTrees = new Map([
       [-2, 463, -10],
       [-16, 470, -13],
       [-18, 479, -13],
+      [-8.9, 445.4, -6],
+      [-25.9, 451.3, -5.9],
     ],
   ],
   [
@@ -2124,6 +2238,8 @@ const towerTrees = new Map([
       [82, 433, 7],
       [73, 444, 9],
       [72, 450, 8],
+      [56.4, 401, 4.4],
+      [42.4, 416, 4.4],
     ],
   ],
   [
@@ -2132,6 +2248,8 @@ const towerTrees = new Map([
       [-396, 614, 10],
       [-380, 609, -8],
       [-372, 628, -9],
+      [-399.1, 666, 11.6],
+      [-365.7, 652.7, -10],
     ],
   ],
   [133, [[-366, 278, 6]]],
@@ -2150,7 +2268,13 @@ const towerTrees = new Map([
       [-898, 449, 10],
     ],
   ],
-  [135, [[-1376, 880, -9.2]]],
+  [
+    135,
+    [
+      [-1376, 880, -9.2],
+      [-1371.6, 877.8, -8.6],
+    ],
+  ],
   [
     136,
     [
@@ -2159,4 +2283,52 @@ const towerTrees = new Map([
       [-1453, 860, 2],
     ],
   ],
+  [144, [[1167.6, -1861.9, 7.8]]],
+  [145, [[1671.8, -2035.1, 3.5]]],
+  [
+    147,
+    [
+      [1386.7, -2453.5, 7.1],
+      [1400.2, -2448.3, 6.2],
+    ],
+  ],
+  [149, [[1270.4, -1345.7, 2.7]]],
+  [153, [[1693.2, -2432.1, 3.9]]],
+  [159, [[1659.8, -2375.3, 5.9]]],
 ])
+// A tree can be across the road from its landmark. Index by roots so it
+// stays visible when the footprint tile streams out. Include neighbouring
+// cells for shadows, but only the cell containing the trunk emits geometry.
+const treeCells = new Map()
+for (const grove of frontageTrees.values())
+  for (const tree of grove) {
+    const [x, z] = tree,
+      key = Math.floor(x / tile) * 10000 + Math.floor(z / tile)
+    if (!treeCells.has(key)) treeCells.set(key, [])
+    treeCells.get(key).push(tree)
+  }
+function eachFrontageTree(ox, oz, size, visit) {
+  const pad = 28
+  for (let i = Math.floor((ox - pad) / tile); i <= Math.floor((ox + size + pad) / tile); i++)
+    for (let j = Math.floor((oz - pad) / tile); j <= Math.floor((oz + size + pad) / tile); j++) {
+      const grove = treeCells.get(i * 10000 + j)
+      if (!grove) continue
+      for (const [x, z, h] of grove)
+        if (x >= ox - pad && x < ox + size + pad && z >= oz - pad && z < oz + size + pad)
+          visit(x, z, Math.abs(h), h < 0)
+    }
+}
+function drawFrontageTrees(c, leaves, ox, oz) {
+  eachFrontageTree(ox, oz, tile, (x, z, h, palm) => {
+    if (x >= ox && x < ox + tile && z >= oz && z < oz + tile)
+      plant(leaves, x - ox, z - oz, h, palm, Math.abs(sin(x + z)) * Math.PI)
+    const sx = x + 0.36 * h,
+      sz = z - 0.32 * h
+    c.moveTo(sx, sz)
+    c.ellipse(sx, sz, h * (palm ? 0.276 : 0.398), h * (palm ? 0.19 : 0.31), -0.77, 0, TAU)
+    c.moveTo(x, z)
+    c.lineTo(x + 0.21, z + 0.17)
+    c.lineTo(sx + 0.21, sz + 0.17)
+    c.lineTo(sx, sz)
+  })
+}

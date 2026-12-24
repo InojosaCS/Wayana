@@ -469,6 +469,7 @@ function createWorld() {
 
   // Sky variation on glazed panels without another render target.
   const reflectedTowers = surfaceImage(T, 'towers')
+  const homes = apartmentWindows(T, texture)
   solid.onBeforeCompile = (shader) => {
     shader.fragmentShader = '#define STREET_FINISH 1\n' + shader.fragmentShader
     districtFinish(shader)
@@ -477,6 +478,7 @@ function createWorld() {
     shader.uniforms.reflectedSky = { value: skyTexture }
     // One reused mipmapped texture for street-scale concrete and paint wear.
     shader.uniforms.patina = { value: grit }
+    shader.uniforms.homes = { value: homes }
     shader.vertexShader =
       'varying vec3 localSurface;\n' +
       shader.vertexShader.replace(
@@ -484,13 +486,14 @@ function createWorld() {
         '#include <begin_vertex>\nlocalSurface=position;'
       )
     shader.fragmentShader =
-      'varying vec3 localSurface;uniform sampler2D patina;\n' + shader.fragmentShader
+      'varying vec3 localSurface;uniform sampler2D patina, homes;\n' + shader.fragmentShader
     shader.fragmentShader = 'uniform sampler2D reflection, reflectedSky;\n' + shader.fragmentShader
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <opaque_fragment>',
       `
+      bool residential=facadeUV.x < -2816. && facadeUV.x > -3072.;
       bool curtain=facadeUV.x < -768. && facadeUV.x > -1024.;
-      if(curtain || (facadeUV.x > -2048. && diffuseColor.b>diffuseColor.r*1.68 && diffuseColor.b>.055 && diffuseColor.b>diffuseColor.g*1.18)){
+      if(curtain || residential || (facadeUV.x > -2048. && diffuseColor.b>diffuseColor.r*1.68 && diffuseColor.b>.055 && diffuseColor.b>diffuseColor.g*1.18)){
         vec3 skyDir=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
         float horizon=smoothstep(-.15,.21,skyDir.y);
         vec3 frameLight=outgoingLight;
@@ -506,6 +509,7 @@ function createWorld() {
           environment=(environment+vec3(.26,.212,.162)*cloud)*(.46+.91*tint);
           pane=mix(.235,.83,smoothstep(.024,.21,vColor.g));
         }
+        if(residential) pane=.125+.14*horizon;
         outgoingLight=outgoingLight*.69+environment*(.68+fresnel)*pane;
         if(facadeUV.x < -1792. && facadeUV.x > -2048.){
           vec3 bright=vec3(.32,.53,.88)*smoothstep(.03,.76,skyDir.y);
@@ -714,8 +718,9 @@ function createWorld() {
         if (!ownsBlock(block, x0, z0, tile)) continue
         buildBlock(block, x0, z0, { walls: w, solid: d, shops, signs }, true)
         const site = facadeSites.get(block)
-        if (skylineTowers.has(site)) drawTowerFront(site, x0, z0, d, leaves, c, signs)
+        if (skylineTowers.has(site)) drawTowerFront(site, x0, z0, d, leaves, signs)
       }
+      drawFrontageTrees(c, leaves, x0, z0)
       c.fill()
       for (let k = 0; k < 146; k++) {
         let x = x0 + rand() * tile,
@@ -1196,7 +1201,9 @@ function createWorld() {
     visible.sort((a, b) => a.d - b.d)
     for (const { bay, d } of visible) {
       const style = bay.style ?? fleetType(Math.round(bay.x * 13 + bay.z * 31))
-      const radius = bay.chapel ? (z < -380 && x > 1940 ? 85 : 26) : 54
+      // The little nose-in forecourts are visible across wide roads. Reuse
+      // the same 64-car pool and prioritize near traffic as before.
+      const radius = bay.chapel ? (z < -380 && x > 1940 ? 85 : 26) : bay.curb ? 86 : 54
       const mesh = d < radius ** 2 && detailed < 64 ? nearCars[style] : farCars
       if (mesh !== farCars) {
         detailed++

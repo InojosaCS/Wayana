@@ -2,6 +2,8 @@
 
 import csv
 import json
+import runpy
+import sys
 from pathlib import Path
 import unittest
 from urllib.parse import urlsplit
@@ -37,6 +39,25 @@ class Review(unittest.TestCase):
                     self.assertIn(url.scheme, ("https", "http"))
                     self.assertTrue(url.hostname)
         return rows
+
+    def test_comparison_cameras(self):
+        tools = ROOT / "tools"
+        sys.path.insert(0, str(tools))
+        try:
+            camera_set = runpy.run_path(str(tools / "loyola-review.py"))["camera_set"]
+        finally:
+            sys.path.pop(0)
+        all_views = camera_set("all")
+        keyed = {v[0]: v for v in all_views}
+        self.assertEqual(len(all_views), 155)
+        self.assertEqual(len(keyed), len(all_views))
+        self.assertTrue({"entrada", "capilla", "patio", "campus"} <= keyed.keys())
+        self.assertNotIn("208", keyed)
+        self.assertNotIn("61", keyed)
+        windmill = next(v for v in camera_set("extra") if v[0] == "111")
+        self.assertEqual(keyed["111"], windmill)
+        self.assertEqual(len(camera_set("arrivals")), 100)
+        self.assertEqual(len(camera_set(None)), 4)
 
     def test_landmarks(self):
         rows = self.check_report("city", 100, "similitud_pct", "proporciones", "fuentes")

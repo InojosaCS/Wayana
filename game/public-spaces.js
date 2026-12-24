@@ -531,7 +531,8 @@ function landmarkTools({ T, campus, batch, solid, districts, texture, foliage })
       font = 'bold',
       glow = false,
       vertical = false,
-      slope = 0
+      slope = 0,
+      sideWallX = null
     ) {
       const rows = glow && w / h < 4 ? 3 : 1
       const column = nextRow[1] < nextRow[0] ? 1 : 0
@@ -549,15 +550,19 @@ function landmarkTools({ T, campus, batch, solid, districts, texture, foliage })
       // corners before changing glyph direction so both share the same plane.
       if (slope) for (const p of corners) p[2] += (p[1] - y) * slope
       if (vertical) corners.push(corners.shift())
-      uvQuad(
-        paint,
-        ...corners,
-        0xffffff,
-        column * 0.5 + 0.002,
-        1 - (row + rows) / 32 + 0.001,
-        0.496,
-        rows * 0.02925
-      )
+      const panel = (vertices) =>
+        uvQuad(
+          paint,
+          ...vertices,
+          0xffffff,
+          column * 0.5 + 0.002,
+          1 - (row + rows) / 32 + 0.001,
+          0.496,
+          rows * 0.02925
+        )
+      panel(corners)
+      // Use the same atlas coordinates on the adjoining face of a corner sign.
+      if (sideWallX !== null) panel(corners.map(([u, y]) => [sideWallX, y, u - x]))
     }
     function tree(x, z, h, palm = false) {
       plant(trees, x, z, h, palm, sin(x * 7 + z) * 0.6)
@@ -617,6 +622,15 @@ function landmarkTools({ T, campus, batch, solid, districts, texture, foliage })
         const bar = text === 'Lagar’s',
           cafe = text === 'C I V E T A'
         c.font = font + (bar ? ' 49px Georgia' : ' 45px Arial')
+        if (Array.isArray(text)) {
+          c.font = font + ' ' + Math.floor(55 / text.length) + 'px Arial'
+          c.fillStyle = fg
+          c.translate(256, 0)
+          c.scale(7, 1)
+          text.forEach((line, i) => c.fillText(line, 0, 3 + ((i + 0.5) * 59) / text.length, 63))
+          c.restore()
+          return
+        }
         if (stacked) {
           // Vertical UVs run from the foot to the top of a sign. Put the
           // first glyph at the right edge and keep each letter upright.

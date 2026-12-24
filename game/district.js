@@ -52,7 +52,24 @@ function districtFinish(shader) {
    vec2 q=abs(p-.5);
    float detail=1.-smoothstep(.04,.42,max(avScale.x,avScale.y));
    vec3 paint=diffuseColor.rgb;
-   if(surface==10.){
+   if(surface==11.){
+     #ifdef STREET_FINISH
+     vec3 room=texture2D(homes,st*vec2(.125,.25)).rgb;
+     vec3 glass=mix(paint,room,.81);
+     paint=glass*(.73+.27*smoothstep(.13,.31,p.y));
+     #endif
+   }else if(surface==12.){
+     #ifdef STREET_FINISH
+     // Runoff collects at the edge of the slab above each level.
+     vec2 uv=vec2(st.x-3072.,st.y);
+     float trail=texture2D(patina,uv*vec2(.63,.082)).r;
+     float joint=1.-smoothstep(.0,.025+avScale.y,min(p.y,1.-p.y));
+     float wet=smoothstep(.6,.99,p.y+trail*.24);
+     float soffit=smoothstep(.79,.99,p.y);
+     paint*=1.-detail*(.145*joint+.21*soffit+.29*wet*trail);
+     paint*=.94+.12*trail;
+     #endif
+   }else if(surface==10.){
      // Brushed aluminium. The uplight is applied after diffuse lighting.
      paint*=.76+.21*sin(p.x*3.14159)-.095*detail*step(.97,fract(st.y*9.));
    }else if(surface==9.){
@@ -72,7 +89,7 @@ function districtFinish(shader) {
      // Individually framed clear blue curtain wall units.
      paint*=.78+.11*fract(st.x*.57)+.09*p.y;
      paint*=mix(vec3(1.),vec3(.76,.88,1.),.45+.45*p.x);
-   }else if(surface>=5.){
+   }else if(surface>=5. && surface!=13.){
      // Ribbed tile and folded sheet roofs, with deeper seams between units.
      float fold=smoothstep(.85,.99,p.x);
      float join=step(.94,p.y);
@@ -83,7 +100,9 @@ function districtFinish(shader) {
      float rand=fract(dot(cell,vec2(.3751,.6237))+.0713*cell.x*cell.y);
      bool glass=surface==3.;
      bool metal=surface==4.;
-     bool brick=surface==2.;
+     // Slot 2 includes procedural openings. Slot 13 leaves the brick
+     // continuous when the building geometry already has windows.
+     bool brick=surface==2. || surface==13.;
      float shade=smoothstep(.02,.19,p.y)*(1.-smoothstep(.79,.99,p.y));
      if(brick){
        float layer=floor(st.y*29.);
@@ -91,7 +110,7 @@ function districtFinish(shader) {
        paint=mix(paint,vec3(.63,.41,.29),seam*.24*detail);
      }
      if(metal)paint*=1.-.17*detail*step(.81,fract(p.x*24.));
-     if(glass || (!metal && q.x<.318 && q.y<.267)){
+     if(glass || (!metal && surface!=13. && q.x<.318 && q.y<.267)){
        vec3 pane=(glass?paint:vec3(.072,.136,.167))*(.55+.51*rand+.24*p.y);
        // Curtains, blinds and half-open panes. Fade the narrow slats out
        // once the pixel footprint becomes too large to resolve them.
@@ -119,7 +138,7 @@ function districtFinish(shader) {
        pane*=1.-.45*reveal;
        paint=mix(glass?paint:paint*.66,pane,detail);
        paint=mix(paint,trim,frameCoverage);
-     }else if(!metal){
+     }else if(!metal && surface!=13.){
        paint*=.76+.24*shade;
        if(p.y<.03)paint*=1.15;
        if(q.x<.33 && abs(p.y-.216)<.02)paint*=.49;

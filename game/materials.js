@@ -235,6 +235,67 @@ function cloudDensity(T) {
   return texture
 }
 
+// Eight columns of windows over four storeys, painted once in a repeating
+// sheet. Continuous UVs let the GPU pick mip levels normally while driving.
+// The dark border around each bay doubles as a gutter in the mip chain.
+function apartmentWindows(T, texture) {
+  const sheet = texture(512, 256, (c) => {
+    let seed = 2948
+    const pick = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
+    function rect(x, y, w, h, colour) {
+      c.fillStyle = colour
+      c.fillRect(x, y, w, h)
+    }
+    for (let unit = 0; unit < 32; unit++) {
+      c.save()
+      c.translate((unit % 8) * 64, (unit >> 3) * 64)
+      const dusk = ['#23242b', '#36454c', '#57575a', '#292529'][unit % 4]
+      rect(0, 0, 64, 64, '#202329')
+      rect(2, 2, 60, 60, dusk)
+      const shade = c.createLinearGradient(0, 0, 0, 64)
+      shade.addColorStop(0, 'rgba(8,10,15,.9)')
+      shade.addColorStop(0.44, 'rgba(20,22,25,.16)')
+      shade.addColorStop(1, 'rgba(41,32,25,.6)')
+      if (unit % 3 === 0) {
+        // Split curtain, different amount pulled to either side.
+        const opening = 12 + pick() * 19
+        for (let x = 3; x < 61; x++) {
+          if (x > opening && x < opening + 13) continue
+          const value = 102 + Math.round(76 * (0.5 + 0.5 * cos(x * 1.22)))
+          rect(x, 4, 1, 55, 'rgb(' + value + ',' + (value - 8) + ',' + (value - 15) + ')')
+        }
+      } else if (unit % 3 === 1) {
+        const stop = 14 + pick() * 42
+        for (let y = 4; y < stop; y += 3) {
+          rect(3, y, 58, 2.7, '#817b71')
+          rect(3, y, 58, 1.6, unit % 2 ? '#d3cdbc' : '#acb0ad')
+        }
+        rect(3, stop, 58, 1.8, '#e9e4d6')
+      } else {
+        const x = pick() * 24 + 14
+        rect(x, 17, 11, 23, '#76868c')
+        rect(x + 5, 17, 1, 23, dusk)
+        rect(x - 6, 34, 28, 21, '#202027')
+        rect(4, 44, 56, 15, '#181c20')
+      }
+      rect(2, 2, 60, 60, shade)
+      const frame = unit % 4 === 1 ? '#b7b4aa' : '#777879'
+      rect(31, 2, 2, 60, frame)
+      rect(2, 2, 1.6, 60, frame)
+      rect(60, 2, 1.6, 60, frame)
+      rect(1, 60, 62, 2, frame)
+      if (unit % 2 === 0) rect(2, 15, 60, 1.5, frame)
+      if (unit % 5 === 0) {
+        rect(34, 17, 26, 42, '#10131bcc')
+        rect(33, 15, 28, 2, frame)
+      }
+      c.restore()
+    }
+  })
+  sheet.wrapS = sheet.wrapT = T.RepeatWrapping
+  return sheet
+}
+
 function skyLighting(shader, density) {
   shader.uniforms.density = { value: density }
   shader.fragmentShader =

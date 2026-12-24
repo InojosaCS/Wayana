@@ -513,6 +513,15 @@ function buildFacilities({ site }) {
   {
     const m = entrance(76)
     const { d, tree, box, windows, bar, flat, face, surface } = m
+    // The driveway light and the cable running above the planted island.
+    d.pole(9.24, 0, 22.2, 0.062, 8.34, 0x524d45)
+    d.pole(9.24, 8.24, 22.2, 0.19, 0.32, 0xe9b448)
+    d.pole(9.24, 8.56, 22.2, 0.25, 0.091, 0x393839)
+    for (let j = 0; j < 12; j++) {
+      const point = (k) => [-21 + k * 2.52, 8.45 - 0.58 * sin((k * Math.PI) / 12), 22.2]
+      bar(point(j), point(j + 1), 0.014, 0x504845)
+    }
+    d.pole(-21, 0, 22.2, 0.076, 8.65, 0x564d44)
     const marble = 0xf6f6f2,
       brick = 0xad6a4b
     box(-38, -28, 44, 14, 8.85, 23.58, marble)
@@ -533,6 +542,24 @@ function buildFacilities({ site }) {
       m.scrub(u, v, 1.03 + sin(k * 42) * 0.45, k % 2 ? 0xcc7c51 : 0x817d56)
     }
     tree(8.89, 22.71, 6.53, true)
+    for (const x of [7.78, 9.51, 10.61]) {
+      m.scrub(x, 22.84, 1.74, 0x739c54)
+      tree(x + 0.38, 22.14, 3.04, true)
+    }
+    for (let i = 0; i < 14; i++) {
+      m.scrub(
+        6.74 + i * 0.39,
+        23.02 + sin(i) * 0.4,
+        0.89 + 0.38 * cos(i),
+        i % 2 ? 0xdf6880 : 0xd9af4b
+      )
+      m.scrub(
+        -11.7 + i * 0.39,
+        17.7 + sin(i) * 0.5,
+        1.09 + 0.25 * cos(i),
+        i % 2 ? 0xa7ce62 : 0xc4ce46
+      )
+    }
     m.band(8.43, 22.28, 1.66, 0.12, 1.69, 0.31, 0xefba3d)
     m.band(8.43, 22.28, 1.69, 0.31, 0, 0.51, 0x63813e)
     for (let k = 0; k < 8; k++)
@@ -546,7 +573,7 @@ function buildFacilities({ site }) {
       m.scrub(-18 + i * 0.81, 18.3 + sin(i), 1.3 + 0.59 * cos(i * 2.91), 0x68824b)
     for (let j = -2; j < 4; j++) flat(j * 4.21, 13.32, 0.044, 26.2, 0.089, 0x92887c)
     for (let i = 0; i < 6; i++) flat(0, 3 + i * 4.25, 48, 0.047, 0.091, 0x938777)
-    surface.floor('concrete', 1, 16.6, 49, 33, 0.086, 3.42, 2.8, 0xe3d8c7)
+    surface.floor('concrete', 1, 16.6, 49, 33, 0.086, 3.42, 2.8, 0xcdbfb0)
     surface.wall('concrete', 0, 3.294, 51.96, 0.09, 9.4, 8.7, 2.1, 0xfffdfa)
     for (let k = 0; k < 6; k++) {
       const x = 1.7 + k * 4

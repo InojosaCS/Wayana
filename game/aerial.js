@@ -507,6 +507,7 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
           tree(x, z, 9.4 + random() * (green ? 16 : 11), kind)
         }
       }
+      eachFrontageTree(ox, oz, size, (x, z, h, palm) => tree(x, z, h, palm ? 2 : 1))
       // Keep the overview inexpensive. Road traffic here is a snapshot of
       // the same directional flow sampled by the street renderer.
       for (const way of localWays({ x: ox + size / 2, z: oz + size / 2 }, data[0], 345)) {

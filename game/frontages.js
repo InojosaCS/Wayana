@@ -277,13 +277,31 @@ function buildFrontages({ site }) {
     flat(0, 5, 35, 11, 0.091, 0xbca587)
     for (let i = -4; i <= 4; i++) flat(i * 3, 5, 0.12, 10, 0.094, 0xeab238)
     box(0, 0.42, 7, 0.58, 0.05, 3.86, 0x853337)
-    for (let i = 0; i < 26; i++) box(0, 0.71, 5.53, 0.08, i * 0.102, 0.08 + i * 0.102, 0x617485)
-    for (let j = 0; j < 16; j++) face(0, 0.88, 5.47, 0.14 + j * 0.163, 0.22 + j * 0.163, 0x575965)
-    surface.wall('shutter', 0, 0.76, 5.55, 0.08, 2.81, 1, 2, 0x989fb4)
+    // Rolled blue shutter and the rust band above the worn threshold.
+    surface.wall('shutter', 0, 0.94, 5.52, 0.22, 2.95, 1, 1, 0x81a8d1)
+    for (let i = 0; i < 17; i++) {
+      const x = -2.57 + i * 0.321
+      face(x, 0.961, 0.331, 0.18, 0.47 + 0.09 * sin(i * 2.72), i % 3 ? 0x6c4231 : 0x57362a)
+      face(x, 0.977, 0.31, 0.27, 0.33, 0x97705a)
+    }
+    for (let i = -8; i <= 8; i++)
+      for (const y of [3.83, 4.89]) face(i * 0.338, 0.763, 0.14, y, y + 0.041, 0xa63237)
+    for (const x of [-2.92, 2.92])
+      for (let i = 0; i < 4; i++) face(x, 0.765, 0.06, 3.98 + i * 0.24, 4.1 + i * 0.24, 0xaa383a)
+    for (let i = 0; i < 10; i++) {
+      const f = i / 10
+      box(2.96 + 2 * f, 2.28, 2.59, 0.19, 3.51 + f * 0.21, 3.57 + f * 0.21, 0x595654, 0x716e67, -0.39)
+    }
     surface.floor('pavement', 1, 5, 16, 9, 0.08, 4, 3, 0xc5aea2)
-    for (const x of [-4.0, -3.35]) d.pole(x, 0, 3.51, 0.023, 1.47, 0x963236)
-    box(-3.67, 3.51, 0.87, 0.047, 0.74, 1.48, 0xe9d037)
-    label('PESCADERÍA', 0, 4.36, 0.73, 6, 1.21, '#e8e6d5', '#334655')
+    for (const x of [-4.11, -3.64]) d.pole(x, 0, 3.51, 0.022, 1.41, 0x953236)
+    box(-3.87, 3.5, 0.81, 0.043, 0.39, 1.57, 0x9f3431)
+    label(['SI', 'HAY', 'POLLO'], -3.87, 1, 3.537, 0.75, 1.11, '#f0ef1b', '#312122', '900')
+    label('PESCADERÍA', 0, 4.36, 0.73, 6, 1.21, '#d6d3bf', '#4a5359')
+    surface.wall('concrete', -5.51, 0.78, 4.08, 0.11, 3.34, 1.81, 1.46, 0xd3c5af)
+    face(-5.18, 0.8, 1.07, 1.83, 2.49, ink)
+    for (let j = 0; j < 8; j++) face(-5.62 + 0.12 * j, 0.82, 0.036, 1.84, 2.48, 0x625748)
+    box(0, 1.51, 6.19, 1.48, 0.15, 0.24, 0x886447)
+    for (const x of [-3.12, 3.12]) box(x, 1.22, 0.28, 1.94, 0.06, 0.44, 0xb68a66)
     box(8, 2.4, 8, 4.5, 0, 3.62, 0x335072)
     windows(8, 4.72, 4.39, 0.1, 2.6, 0x1e3441, 7, 1)
     box(8, 3.31, 8.4, 6.4, 3.27, 3.49, 0x555553)
@@ -542,11 +560,45 @@ function buildFrontages({ site }) {
       mast(a, x, 0.9, 53.8, 9, 1.25)
       a.d.pole(x, 53.8, 2, 0.12, 3.8, paper)
     }
-    a.label('movistar', 0, 52.14, 5.34, 8.6, 1.67, null, '#f3f5dc')
+    // Lettering wraps the upper cube, including the face seen from the west.
+    a.label(
+      'movistar',
+      -0.18,
+      52.14,
+      5.34,
+      8.6,
+      1.67,
+      null,
+      '#f3f5dc',
+      'bold',
+      false,
+      false,
+      0,
+      -5.18
+    )
+    for (const x of [-3.4, -1.1, 0.88, 3.1]) {
+      a.d.pole(x, 53.75, 3.05, 0.088, 6.4, steel)
+      a.box(x, 3.05, 0.52, 0.42, 55.25, 58.65, 0xd2c9b7)
+      a.box(x, 3.1, 0.59, 0.45, 56.2, 56.32, 0x5e6362)
+    }
   }
   {
-    const a = site(88, 159, -143, 0.34, 83)
+    const a = site(88, 159, -143, 0.34, 105)
     mast(a, 0, 0, 60, 8, 0.75)
+    // Twin yellow supports and slack overhead cables along the frontage.
+    for (const x of [-16, 6]) {
+      a.d.pole(x, 0, 82, 0.136, 16, 0x997239)
+      a.box(x, 82, 0.29, 2.14, 15.34, 15.53, 0x674d35)
+    }
+    for (const dz of [-0.88, 0.88]) {
+      const cable = (u) => [u, 15.6 - 1.26 * (1 - ((u + 5) / 11) ** 2), 82 + dz]
+      for (let i = -16; i < 6; i += 2) a.bar(cable(i), cable(i + 2), 0.023, 0x363335)
+    }
+    // External split units sit below alternate balcony windows.
+    for (const x of [-6.05, 5.29])
+      for (let j = 0; j < 17; j += 2) condenser(a.box, x, 7.52 + j * 2.61, 5.55)
+    a.box(-4.8, 2.7, 6.1, 4, 57.23, 59.4, 0xd9cfc0)
+    a.box(-4.8, 2.7, 6.6, 4.41, 59.36, 59.65, 0x514e52)
     for (let k = -2; k <= 2; k++) {
       a.box(k * 2, 1.21, 1.62, 1.94, 58.7, 60.17, 0x8b776a)
       a.d.pole(k * 2, 60.08, 1.2, 0.054, k ? 2.16 : 4.94, paper)
@@ -603,8 +655,41 @@ function buildFrontages({ site }) {
       a.scrub(x + 0.59, 5.63, 0.94 + 0.39 * cos(k), 0x8b9866)
     }
     for (const h of [3.45, 6.92, 10.46]) {
-      box(4.42, 0.68, 15.9, 1.96, h - 0.16, h + 0.03, 0x874735)
-      lintel(box, 4.42, 1.64, 15.9, h, 0x794036)
+      box(4.42, 0.5, 15.9, 0.35, h - 0.62, h + 0.15, 0x909687)
+      for (let x = -2.51; x < 12; x += 1.24) a.face(x, 0.69, 0.023, h - 0.61, h + 0.12, 0x49514b)
+    }
+    for (const [left, right] of [
+      [-14, -8.3],
+      [-3.2, 5.4],
+      [10.5, 21.1],
+    ]) {
+      const mid = (left + right) / 2
+      box(mid, 3.08, right - left, 0.31, 0.03, 0.4, 0x8e8577)
+      for (const y of [0.46, 1.94]) box(mid, 3.08, right - left, 0.074, y, y + 0.09, 0x364843)
+      for (let u = left; u <= right; u += 0.22) a.face(u, 3.11, 0.044, 0.46, 2.21, 0x263734)
+    }
+    for (const x of [-8.49, 2.4, 12.83]) {
+      a.d.pole(x, 0, 5, 0.06, 5.1, 0x685c57)
+      for (const s of [-1, 1]) {
+        a.bar([x, 4.61, 5], [x + 0.78 * s, 5.64, 5], 0.036, 0x565857)
+        box(x + 0.85 * s, 5, 0.62, 0.21, 5.57, 5.72, 0x524f4d)
+      }
+    }
+    // Rosettes of pointed leaves between the palms and the street.
+    for (const x of [-5.61, 0.43, 3.04, 8.18, 9.52, 14.07]) {
+      for (let i = 0; i < 28; i++) {
+        const angle = i * 2.4,
+          l = 0.41 + 0.023 * i
+        const base = [x, 0.11, 7.01]
+        const tip = [x + cos(angle) * l, 1.41 - i * 0.029, 7.01 + sin(angle) * l]
+        const edge = (s) => [
+          x + cos(angle) * l * 0.41 + 0.098 * s * sin(angle),
+          0.37,
+          7.01 + sin(angle) * l * 0.41 - 0.098 * s * cos(angle),
+        ]
+        a.d.tri(base, edge(1), tip, 0x6e7e3e)
+        a.d.tri(base, tip, edge(-1), 0x939952)
+      }
     }
     flat(5, 4.2, 30, 5.4, 0.087, 0x687039)
     for (const x of [3, 11, 16]) tree(x, 3.8, x === 3 ? 7.4 : 6.5, true)
@@ -630,14 +715,18 @@ function buildFrontages({ site }) {
       box(x + 0.59, 5.18, 0.1, 0.48, 4.4, 10.77, stone)
     }
     flat(0, 8, 35, 8, 0.084, 0xa09993)
-    // Staggered terraces and the recessed brick facade over the Angi podium.
-    for (let j = 0; j < 8; j++) {
-      const y = 10 + j * 3.25
-      box(4.82, 1.16, 8.01, 3.4, y, y + 0.37, 0xc1ac91)
-      box(4.82, 2.84, 8.01, 0.48, y + 0.3, y + 1.17, 0xa46550)
-      windows(4.82, 2.65, 7.98, y + 1.11, y + 3.11, 0x372f33, 6, 1)
-      if (j % 3) condenser(box, 9.85, y + 0.63, 2.37)
+    // Enclosed office and shaded roof terrace at the corner.
+    box(-11.8, 2.7, 8.1, 4.64, 13.81, 15.62, 0x393838)
+    box(-11.8, 2.7, 8.69, 5.11, 15.61, 15.83, 0xe0ded4)
+    box(-15.94, -3.6, 1.54, 14.45, 3.53, 3.87, 0xd4d1ca)
+    for (const z of [-8.42, -5.43, -2.44]) {
+      box(-15.91, z, 0.21, 2.22, 0.88, 2.58, 0x423f40)
+      box(-16, z, 0.14, 0.08, 0.88, 2.58, 0x948a82)
     }
+    windows(-11.75, 5.06, 6.7, 10.38, 12.45, 0x534e4b, 5, 1)
+    box(-0.4, 6.44, 6.8, 3.96, 3.64, 3.91, 0xdbd4cb)
+    box(-0.4, 8.35, 6.87, 0.15, 3.55, 3.68, 0x554943)
+    for (let i = 0; i < 10; i++) box(-0.24 + i * 0.87, 5.42, 0.18, 0.77, 3.94, 11.1, 0x96513a)
     tree(17, 7, 11)
   }
   {
