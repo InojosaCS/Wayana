@@ -55,9 +55,9 @@ const AERIAL_TILE = 480,
 function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) {
   const scene = new T.Scene(),
     cam = new T.PerspectiveCamera(AERIAL_FOV, 1, 1, 50000)
-  const sun = new T.DirectionalLight(0xfff4da, 3.85)
+  const sun = new T.DirectionalLight(0xfff4e1, 3.28)
   sun.position.set(-50, 76, 60)
-  scene.add(sun, new T.HemisphereLight(0xe1f5ff, 0x91b9e5, 1.94))
+  scene.add(sun, new T.HemisphereLight(0xe1f5ff, 0x91b9e5, 1.81))
   scene.background = new T.Color(0x66a9ad)
   scene.fog = new T.FogExp2(0xbcd6e1, 0.00023)
   const landmarks3D = models.map((object) => object.clone())
@@ -104,7 +104,7 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
         #include <map_fragment>
         float cap=fract(vMapUv.y*2.);
         float edge=fract(vMapUv.x*3.);
-        diffuseColor.rgb*=mix(vec3(.42,.63,.71),vec3(1.21,1.23,.94),smoothstep(.08,.94,cap+.24*(.5-edge)));
+        diffuseColor.rgb*=mix(vec3(.43,.55,.6),vec3(1.13,1.08,.95),smoothstep(.08,.94,cap+.24*(.5-edge)));
       `
     )
   }
@@ -159,11 +159,11 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
       vec2 area=riverXY*.00074;
       float depth=.42+.13*sin(2.85*area.y+.75*sin(area.x*3.7))+.12*sin(area.x*2.33-area.y*1.27+sin(area.y*3.5)*2.);
       depth+=.14*sin(area.x*1.7+sin(area.y*.94)*3.9);
-      vec3 flow=mix(vec3(.001,.108,.172),vec3(.001,.454,.48),depth);
+      vec3 flow=mix(vec3(.006,.044,.078),vec3(.002,.311,.362),depth);
       // The sediment-rich Orinoco enters from the west. Keep the lower
       // Caroní cool and blend the currents approaching their confluence.
-      float silt=1.-smoothstep(-5900.,-2600.,riverXY.x);
-      flow=mix(flow,mix(vec3(.16,.121,.077),vec3(.52,.43,.215),depth),silt*.84);
+      float silt=max(1.-smoothstep(-5900.,-2600.,riverXY.x),smoothstep(2620.,3890.,riverXY.y));
+      flow=mix(flow,mix(vec3(.082,.064,.045),vec3(.39,.262,.139),depth),silt*.84);
       vec2 line=floor(riverXY*vec2(.062,.34));
       float sparkle=fract(sin(dot(line,vec2(15.2452,7.793)))*2763.91);
       flow+=.009*floor(sparkle*4.)+smoothstep(.988,1.,sparkle)*.29;
@@ -247,7 +247,7 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
       const land = $('regional')
       if (land.naturalWidth) c.drawImage(land, -25600, -25600, 51200, 51200)
       c.drawImage(terrain, -13000, -11000, 24000, 20000)
-      c.fillStyle = '#71b4225a'
+      c.fillStyle = '#71b42229'
       c.fillRect(-25600, -25600, 51200, 51200)
       // The broad city layer is rendered only once. Bake a miniature shadow
       // for each footprint so the service overview keeps the same sun angle.
@@ -259,10 +259,13 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
         c.fill()
       }
       // Keep built-up areas visible beyond the close-detail tile budget.
-      c.lineWidth = 8.5
+      c.lineWidth = 5.5
       for (const [h, commercial, ring] of city.blocks) {
-        const shade = Math.abs(Math.trunc(ring[0] + ring[1])) % 3
-        c.fillStyle = h <= 7 && !commercial ? ['#ed6134', '#ff8554', '#f6ad63'][shade] : '#ffebca'
+        const shade = Math.abs(Math.round(ring[0] * 113 + ring[1] * 73))
+        c.fillStyle =
+          h <= 7 && !commercial
+            ? '#' + localRoof(shade, coverAt(ring[0], ring[1])).toString(16)
+            : '#fce4c8'
         c.strokeStyle = c.fillStyle
         c.beginPath()
         path(c, ring)
@@ -301,7 +304,7 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
         ${waterLight}
         if(base.g>base.r && base.g>base.b){
           float forest=smoothstep(.002,.07,base.g-base.r);
-          diffuseColor.rgb*=mix(vec3(1.),vec3(.73,1.47,.69),forest);
+          diffuseColor.rgb*=mix(vec3(1.),vec3(.85,1.24,.81),forest);
         }`
       )
     }
@@ -325,14 +328,14 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
       c.drawImage(terrain, -13000, -11000, 24000, 20000)
       // Evaluate the same colour ramp on both sides of every tile boundary.
       const undergrowth = c.createRadialGradient(0, 0, 1650, 0, 0, 4100)
-      undergrowth.addColorStop(0, '#a4ca3bd5')
-      undergrowth.addColorStop(1, '#a4ca3b3d')
+      undergrowth.addColorStop(0, '#99b93346')
+      undergrowth.addColorStop(1, '#84a32b10')
       c.fillStyle = undergrowth
       c.fillRect(ox, oz, size, size)
       for (const [k, p] of data[2].sort(
         (a, b) => (b[0] === 3 ? -1 : b[0]) - (a[0] === 3 ? -1 : a[0])
       )) {
-        c.fillStyle = ['', '#398227f5', '#7bbb33f7', '#858077ed', '#c59c6055', '#be956544'][k]
+        c.fillStyle = ['', '#39822754', '#7bbb33a8', '#878378c3', '#c59c603e', '#be956527'][k]
         c.beginPath()
         path(c, p)
         c.fill()
@@ -376,7 +379,7 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
       c.fillStyle = c.createPattern(grain, 'repeat')
       c.fillRect(ox, oz, size, size)
       // Draw roof silhouettes and walls into the ground texture once for long shadows.
-      c.fillStyle = '#08244394'
+      c.fillStyle = '#0b213eaa'
       for (const block of data[1]) {
         const [h, , p] = block
         const rise = loyolaWings.has(block)
@@ -386,8 +389,8 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
               ? 60
               : 20
             : aerialHeight(h)
-        const dx = rise * 0.83,
-          dz = -rise * 0.87
+        const dx = rise * 0.91,
+          dz = -rise * 0.94
         c.beginPath()
         for (let j = 2; j < p.length; j += 2) {
           const x = p[j - 2],
@@ -414,20 +417,21 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
       function tree(x, z, h, kind) {
         const bottom = [x - ox, -h, z - oz],
           top = [x - ox, h, z - oz]
-        uvQuad(
-          leaves,
-          bottom,
-          bottom,
-          top,
-          top,
-          random() < 0.28 ? 0xdcebdd : 0xffffff,
-          (kind % 3) / 3 + 0.003,
-          kind < 3 ? 0.504 : 0.004,
-          1 / 3 - 0.006,
-          0.492
-        )
+        if (x >= ox && x < ox + size && z >= oz && z < oz + size)
+          uvQuad(
+            leaves,
+            bottom,
+            bottom,
+            top,
+            top,
+            random() < 0.28 ? 0xdcebdd : 0xffffff,
+            (kind % 3) / 3 + 0.003,
+            kind < 3 ? 0.504 : 0.004,
+            1 / 3 - 0.006,
+            0.492
+          )
         const palm = kind === 2
-        c.fillStyle = palm ? '#123629a3' : '#09332076'
+        c.fillStyle = palm ? '#123629a3' : '#0933205c'
         c.beginPath()
         c.ellipse(
           x + h * 0.37,
@@ -441,7 +445,7 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
         c.fill()
       }
       for (const [x, z, h] of loyolaTrees()) {
-        if (x >= ox && x < ox + size && z >= oz && z < oz + size) tree(x, z, h, 1)
+        if (x >= ox - 30 && x < ox + size + 30 && z >= oz - 30 && z < oz + size + 30) tree(x, z, h, 1)
       }
       // Chainage is measured from the start of the way. Changing tile
       // ownership cannot reset spacing along a curved avenue.
@@ -458,7 +462,7 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
             for (const offset of [-w * 0.5 - 2.65, w * 0.5 + 2.65]) {
               const x = ax + (dx * next - dz * offset) / len,
                 z = az + (dz * next + dx * offset) / len
-              if (x < ox || x >= ox + size || z < oz || z >= oz + size) continue
+              if (x < ox - 20 || x >= ox + size + 20 || z < oz - 20 || z >= oz + size + 20) continue
               const rd = roadAt(x, z)
               if (
                 rd.d < rd.w * 0.5 + 1 ||
@@ -467,26 +471,38 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
                 outdoorField(x, z)
               )
                 continue
-              tree(x, z, 12 + random() * 3.5, 2)
+              tree(x, z, 13.75 + Math.sin(x + z) * 1.75, 2)
             }
           }
           next -= len
         }
       }
-      for (let i = 0; i < 1970; i++) {
-        const x = ox + random() * size,
-          z = oz + random() * size
-        if (clearApproach(x, z) || outdoorField(x, z) || blocked(x, z, 0.6)) continue
-        const [roads, , areas] = cell(x, z)
-        const rd = roadAt(x, z, roads)
-        if (rd.d < rd.w / 2 + (rd.w >= 8 ? 6 : 2.6)) continue
-        const green = areas.some(([k, p]) => k === 1 && inside(x, z, p))
-        if (!green && random() > streetCanopy(x, z)) continue
-        if (!green && rd.d > rd.w / 2 + 8 && random() < 0.26) continue
-        if (areas.some(([k, p]) => (k === 2 || k === 3) && inside(x, z, p))) continue
-        const v = random()
-        const kind = v < 0.019 ? 4 : v < 0.049 ? 5 : v < 0.25 ? 1 : v < 0.49 ? 3 : 0
-        tree(x, z, 9.4 + random() * (green ? 16 : 11), kind)
+      // Generate the same jittered sites on both sides of a tile boundary.
+      // The 30 m fringe contains the full shadow of the largest crown.
+      const step = 11
+      for (let u = Math.floor((ox - 30) / step); u <= (ox + size + 30) / step; u++) {
+        for (let v = Math.floor((oz - 30) / step); v <= (oz + size + 30) / step; v++) {
+          let hash = Math.imul(u, 73856093) ^ Math.imul(v, 19349663)
+          hash = Math.imul(hash ^ (hash >>> 16), 0x85ebca6b)
+          seed = hash ^ (hash >>> 13)
+          const x = (u + random()) * step,
+            z = (v + random()) * step
+          const cover = coverAt(x, z)
+          const density = cover === 2 ? 0.04 : cover === 3 ? 0.25 : cover === 1 ? 0.74 : 0.76
+          const chance = random()
+          if (chance > density) continue
+          if (clearApproach(x, z) || outdoorField(x, z) || blocked(x, z, 0.6)) continue
+          const [roads, , areas] = cell(x, z)
+          const rd = roadAt(x, z, roads)
+          if (rd.d < rd.w / 2 + (rd.w >= 8 ? 6 : 2.6)) continue
+          if (areas.some(([k, p]) => (k === 2 || k === 3) && inside(x, z, p))) continue
+          const green = areas.some(([k, p]) => k === 1 && inside(x, z, p))
+          if (!green && (cover !== 1 || x < -6200) && chance > density * streetCanopy(x, z)) continue
+          if (!green && rd.d > rd.w / 2 + 8 && random() < 0.26) continue
+          const roll = random()
+          const kind = roll < 0.019 ? 4 : roll < 0.049 ? 5 : roll < 0.25 ? 1 : roll < 0.49 ? 3 : 0
+          tree(x, z, 9.4 + random() * (green ? 16 : 11), kind)
+        }
       }
       // Keep the overview inexpensive. Road traffic here is a snapshot of
       // the same directional flow sampled by the street renderer.

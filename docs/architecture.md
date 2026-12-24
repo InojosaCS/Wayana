@@ -158,3 +158,13 @@ An intermediate build ran at 30 FPS before the final culling and detail changes.
 The map ingests all source arrays at startup. Streaming bounds GPU residency and geometry construction, while source parsing still scales with city size. The next useful measurements would be cold-start time and texture residency on mobile hardware. Moving the renderer to native code would still leave the same GPU submission and fill costs.
 
 The model has flat terrain, simplified bridges, ambient traffic and approximate pedestrian entrances. It does not provide turn-by-turn routing. Walking starts in third person. V changes the walking camera or cycles through chase, hood and overhead views while driving. WebGL failure leaves a playable top-down Canvas view. Three.js is pinned to the vendored r160 classic build for the offline script loader. Its deprecation warning appears in the headless camera test. A library upgrade should include a change to the module bundling strategy.
+
+## Rendering in v0.14
+
+The base geometry contains 55,549 footprints. A [second detector](../tools/rooflines.py) supplies another 11,747 roofs outside surveyed central blocks. Its output fits in 95,040 bytes including the decoder. Each oriented rectangle uses two half-metre centre coordinates, two integer dimensions and a heading. The importer quantizes candidates before checking conflicts. Decoded polygons enter the existing spatial grid before movement, parking and camera picks are indexed. The [data notes](../MAP-LICENSE.md) record the source tile and build recipe.
+
+The aerial view samples the bundled Sentinel scene once into a 1,200 × 1,000 byte grid. Vegetation, exposed earth and pale roof colours influence the local material palette. A deterministic jittered grid seeds tree positions across tile boundaries. Adjacent tiles draw overlapping shadow margins, while only one owns each tree mesh.
+
+A street tile groups shop lettering, cutout foliage, glazing, road paint and solid geometry by material. The visible buildings share material atlases. Close windows use a view-dependent reflection and a repeated dirt texture. A 1,024 × 1,024 directional shadow map follows the player. The ground shadow fades before the edge of its projection. On slow frames the game can turn off that pass and keep the baked shadows.
+
+The [fixed drive](landmarks.md#driving-comparison) measures browser frame intervals with requestAnimationFrame. It records main-pass draw calls and triangles separately. A display-limited result bounds the observed cost on this hardware. It cannot predict performance on a low-end phone.

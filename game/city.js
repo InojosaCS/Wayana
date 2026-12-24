@@ -19,23 +19,39 @@ function createWorld() {
     )
     renderer.setSize(innerWidth, innerHeight, false)
   }
-  scene.fog = new T.Fog(0xbed8e2, 162, 386)
-  const hemi = new T.HemisphereLight(0xd9edff, 0xeac398, 1.58),
-    sun = new T.DirectionalLight(0xffedce, 2.98)
+  scene.fog = new T.Fog(0xcbdae1, 190, 393)
+  const hemi = new T.HemisphereLight(0xe4efff, 0xe8d9c9, 1.92),
+    sun = new T.DirectionalLight(0xfff0d9, 3.65)
   sun.position.set(-55, 92, 42)
   scene.add(hemi, sun, sun.target)
   renderer.shadowMap.enabled = true
-  renderer.shadowMap.type = T.PCFShadowMap
+  renderer.shadowMap.type = T.PCFSoftShadowMap
   sun.castShadow = true
   sun.shadow.mapSize.set(1024, 1024)
-  Object.assign(sun.shadow.camera, { left: -33, right: 33, top: 33, bottom: -33, near: 12, far: 146 })
+  Object.assign(sun.shadow.camera, { left: -51, right: 51, top: 51, bottom: -51, near: 1, far: 193 })
   sun.shadow.camera.updateProjectionMatrix()
-  sun.shadow.bias = -0.00035
-  sun.shadow.normalBias = 0.048
+  sun.shadow.bias = -0.00016
+  sun.shadow.normalBias = 0.061
   const shadowPlane = new T.Mesh(
-    new T.PlaneGeometry(54, 54),
-    new T.ShadowMaterial({ opacity: 0.28, color: 0x172f43 })
+    new T.PlaneGeometry(114, 114),
+    new T.ShadowMaterial({ opacity: 0.54, color: 0x0a1e2d })
   )
+  // Let the dynamic shadows settle into the baked tree and roof silhouettes
+  // before the edges of the light frustum. Keep the light centre on full metres.
+  shadowPlane.material.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      'varying vec2 footprint;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nfootprint=position.xy;'
+      )
+    shader.fragmentShader =
+      'varying vec2 footprint;\n' +
+      shader.fragmentShader.replace(
+        '#include <tonemapping_fragment>',
+        'gl_FragColor.a*=1.-smoothstep(35.,50.,length(footprint));\n#include <tonemapping_fragment>'
+      )
+  }
   shadowPlane.rotation.x = -Math.PI / 2
   shadowPlane.receiveShadow = true
   scene.add(shadowPlane)
@@ -44,6 +60,17 @@ function createWorld() {
     new T.SphereGeometry(510, 48, 32),
     new T.MeshBasicMaterial({ map: skyTexture, side: T.BackSide, depthWrite: false, fog: false })
   )
+  sky.material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <map_fragment>',
+      `#include <map_fragment>
+      float altitude=smoothstep(.49,.735,vMapUv.y);
+      float cloud=smoothstep(.28,.79,diffuseColor.r);
+      vec3 tropical=mix(vec3(.66,.82,.92),vec3(.066,.34,.73),altitude);
+      diffuseColor.rgb=mix(tropical,diffuseColor.rgb*vec3(1.55,1.62,1.52),.36+cloud*.59);
+      `
+    )
+  }
   sky.rotation.y = 1.55
   sky.scale.x = 1
   scene.add(sky)
@@ -111,7 +138,15 @@ function createWorld() {
   const shadeMat = new T.MeshBasicMaterial({
     color: 0x192b40,
     transparent: true,
-    opacity: 0.39,
+    opacity: 0.72,
+    map: texture(64, 64, (c) => {
+      const edge = c.createRadialGradient(32, 32, 6, 32, 32, 32)
+      edge.addColorStop(0, '#ffffff')
+      edge.addColorStop(0.48, '#ffffffbc')
+      edge.addColorStop(1, '#ffffff00')
+      c.fillStyle = edge
+      c.fillRect(0, 0, 64, 64)
+    }),
     depthWrite: false,
   })
   function shade(par, w, d) {
@@ -299,7 +334,7 @@ function createWorld() {
     auto = group(scene)
   const sedan = buildVehicle(garage, 0, 0x963729, true)
   auto.add(sedan)
-  shade(auto, 1.23, 2.71)
+  shade(auto, 1.67, 3.34)
   const createPlates = fleetPlates(T, scene, texture)
   const parkingPlates = createPlates(64)
   const plateMat = new T.MeshBasicMaterial({ map: plateTexture(texture) })
@@ -309,6 +344,7 @@ function createWorld() {
     if (end < 0) plate.rotation.y = Math.PI
     auto.add(plate)
   }
+  onSurface('terrain', sampleCover)
   const surfaces = streetMaterials(T, texture)
   const tarmac = surfaceImage(T, 'asphalt')
   tarmac.wrapS = tarmac.wrapT = T.RepeatWrapping
@@ -346,6 +382,27 @@ function createWorld() {
     polygonOffsetFactor: -1,
     polygonOffsetUnits: -1,
   })
+  // Wear and patches in thermoplastic road markings. Sample in world
+  // metres so stripes do not change when the street tile is evicted.
+  paintMat.onBeforeCompile = (shader) => {
+    shader.uniforms.wear = { value: grit }
+    shader.vertexShader =
+      'varying vec2 roadXY;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nroadXY=(modelMatrix*vec4(position,1.)).xz;'
+      )
+    shader.fragmentShader =
+      'uniform sampler2D wear;varying vec2 roadXY;\n' +
+      shader.fragmentShader.replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+      float abrasion=texture2D(wear,roadXY*.29).r;
+      float roadWear=texture2D(wear,roadXY*.039).r;
+      diffuseColor.rgb*=.37+.56*smoothstep(.16,.77,abrasion+.42*(roadWear-.5));
+      if(abrasion+.4*roadWear<.4) discard;`
+      )
+  }
   const walls = surfaces.wall
   const solid = new T.MeshLambertMaterial({
     vertexColors: true,
@@ -389,7 +446,8 @@ function createWorld() {
         geo.setAttribute(k, new T.Float32BufferAttribute(v, l))
       geo.computeVertexNormals()
       let mesh = new T.Mesh(geo, material)
-      mesh.castShadow = material === solid || material === walls
+      mesh.receiveShadow = material.isMeshLambertMaterial === true
+      mesh.castShadow = mesh.receiveShadow || material === surfaces.foliage
       par.add(mesh)
       return mesh
     }
@@ -415,19 +473,35 @@ function createWorld() {
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <opaque_fragment>',
       `
-      if(diffuseColor.b>diffuseColor.r*1.68 && diffuseColor.b>.055 && diffuseColor.b>diffuseColor.g*1.18){
+      bool curtain=facadeUV.x < -768. && facadeUV.x > -1024.;
+      if(curtain || (facadeUV.x > -2048. && diffuseColor.b>diffuseColor.r*1.68 && diffuseColor.b>.055 && diffuseColor.b>diffuseColor.g*1.18)){
         vec3 skyDir=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
         float horizon=smoothstep(-.15,.21,skyDir.y);
         float haze=.05*smoothstep(.3,.9,sin(skyDir.x*18.+skyDir.y*9.)+.3*cos(skyDir.z*11.));
         vec2 streetUV=vec2(abs(fract((skyDir.x-skyDir.z)*1.23)*2.-1.),clamp(.5+skyDir.y*.99,.19,.88));
         vec3 street=texture2D(reflection,streetUV).rgb;
-        outgoingLight=outgoingLight*.56+vec3(.036,.092,.139)*horizon+vec3(haze*.5)+street*vec3(.14,.18,.21);
+        vec3 environment=street*vec3(.32,.34,.39)+vec3(.072,.154,.245)*horizon+vec3(haze);
+        float fresnel=pow(1.-max(0.,dot(normal,normalize(vViewPosition))),3.);
+        float pane=mix(.105,1.01,smoothstep(.031,.19,diffuseColor.g));
+        outgoingLight=outgoingLight*.69+environment*(.68+fresnel)*pane;
+        if(facadeUV.x < -1792. && facadeUV.x > -2048.){
+          vec3 bright=vec3(.32,.53,.88)*smoothstep(.03,.76,skyDir.y);
+          float shine=pow(max(0.,dot(skyDir,normalize(vec3(-.4,.79,-.46)))),7.);
+          outgoingLight=diffuseColor.rgb*.44+bright*(.36+.6*abs(skyDir.x))+environment*.49+vec3(.21,.29,.37)*shine;
+        }
       }
       float proximity=1.-smoothstep(32.,102.,length(vViewPosition));
-      vec2 wallCoord=vec2(localSurface.x+localSurface.z*.83,localSurface.y);
-      float variation=texture2D(patina,wallCoord*vec2(.09,.041)).r-.5;
-      float occlusion=mix(.71,1.,smoothstep(0.,1.15,localSurface.y));
-      outgoingLight*=mix(1.,occlusion*(1.+variation*.38),proximity);
+      if (proximity>0.) {
+        vec3 n=inverseTransformDirection(normal,viewMatrix);
+        vec2 wallCoord=abs(n.y)>.75 ? localSurface.xz
+          : vec2(dot(localSurface.xz,vec2(n.z,-n.x)),localSurface.y);
+        float rain=texture2D(patina,wallCoord*vec2(.25,.026)).r-.5;
+        float grain=texture2D(patina,wallCoord*.65).r-.5;
+        float base=1.-smoothstep(.0,1.27,localSurface.y+.44*rain);
+        float streak=abs(n.y)>.75 ? .39 : .56;
+        float patinaMix=1.+grain*.26+rain*streak-base*(.40+.38*rain);
+        outgoingLight*=mix(1.,patinaMix,proximity*(curtain?.22:1.));
+      }
       #include <opaque_fragment>
     `
     )
@@ -458,7 +532,9 @@ function createWorld() {
       // over the rear windscreen. Use its plane for the reflected skyline.
       vec3 face=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));
       vec3 refl=inverseTransformDirection(reflect(-normalize(vViewPosition),face),viewMatrix);
-      vec3 pane=mix(vec3(.015,.027,.037),vec3(.043,.084,.121),smoothstep(-.23,1.,refl.y));
+      float skyline=.06+.074*sin(refl.x*24.)+.047*sin(refl.z*19.);
+      vec3 pane=mix(vec3(.009,.016,.021),vec3(.067,.122,.16),smoothstep(skyline-.03,skyline+.09,refl.y));
+      outgoingLight*=.87+.13*smoothstep(-.42,.6,r.y);
       outgoingLight=mix(outgoingLight,pane,glass*step(vColor.r,.024));
       #include <opaque_fragment>`
     )
@@ -534,16 +610,36 @@ function createWorld() {
       c.fillRect(0, 0, 768, 768)
       c.scale(s, s)
       c.translate(-x0, -z0)
+      // Preserve the transition from red laterite to grass in undeveloped lots.
+      // All masks are under the street and sidewalk passes.
+      for (let u = 0; u < tile; u += 20)
+        for (let v = 0; v < tile; v += 20) {
+          const x = x0 + u + 10,
+            z = z0 + v + 10
+          const cover = coverAt(x, z)
+          if (!cover) continue
+          const gradient = c.createRadialGradient(x, z, 2, x, z, 21)
+          gradient.addColorStop(
+            0,
+            cover === 2 ? '#af734ce0' : cover === 1 ? '#3f682abe' : '#bdab86b0'
+          )
+          gradient.addColorStop(
+            1,
+            cover === 2 ? '#af734c00' : cover === 1 ? '#3f682a00' : '#bdab8600'
+          )
+          c.fillStyle = gradient
+          c.fillRect(x - 21, z - 21, 42, 42)
+        }
       paint(c, data, s, true)
       if (nearMall) paintAvenues(c, data[0], x0, z0)
       paintGrounds(c, x0, z0, tile)
       paintRepairs(c, x0, z0, data[0])
       paintParking(c, bays)
-      paintStreetscape(c, data, x0, z0, tile, d, signs)
+      paintStreetscape(c, data, x0, z0, tile, d, signs, leaves)
       c.fillStyle = '#ffffff13'
       for (let k = 1; k < 2600; k++)
         c.fillRect(x0 + ((k * 3.38) % 160), z0 + ((k * k * 1.91) % 160), 0.28, 0.21)
-      c.fillStyle = '#16253659'
+      c.fillStyle = '#13243663'
       c.beginPath()
       for (let block of data[1]) {
         const [h, , p] = block
@@ -551,13 +647,21 @@ function createWorld() {
         for (let b = 2; b < p.length; b += 2) c.lineTo(p[b] + h * 0.54, p[b + 1] - h * 0.41)
         if (!ownsBlock(block, x0, z0, tile)) continue
         buildBlock(block, x0, z0, { walls: w, solid: d, shops, signs }, true)
+        const site = facadeSites.get(block)
+        if (skylineTowers.has(site)) drawTowerFront(site, x0, z0, d, leaves, c, signs)
       }
       c.fill()
       for (let k = 0; k < 146; k++) {
         let x = x0 + rand() * tile,
           z = z0 + rand() * tile,
           rd = roadAt(x, z, data[0])
-        if (clearApproach(x, z) || outdoorField(x, z) || rd.d < rd.w / 2 + 1.7 || blocked(x, z, 0.5))
+        if (
+          palmarApron(x, z) ||
+          clearApproach(x, z) ||
+          outdoorField(x, z) ||
+          rd.d < rd.w / 2 + 1.7 ||
+          blocked(x, z, 0.5)
+        )
           continue
         if (rd.name === 'Autopista Guayana' && rd.d < rd.w / 2 + 8) continue
         if (data[2].some(([k, p]) => (k === 2 || k === 3 || k === 4) && inside(x, z, p))) continue
@@ -570,12 +674,19 @@ function createWorld() {
           (Math.abs(x + 799) < 13 && z < 307 && z > 122)
         )
           continue
-        let tall = close && rand() > (nearMall ? 0.36 : 0.8)
+        const boulevard = nearMall && commercialDistrict(x, z)
+        if (close && !boulevard && coverAt(x, z) !== 1 && rand() < 0.42) continue
+        let tall = close && rand() > (boulevard ? 0.36 : 0.89)
         if (tall) palm(x - x0, z - z0, 6 + rand() * 5)
         else tree(x - x0, z - z0)
-        c.fillStyle = '#132d408c'
+        const roots = c.createRadialGradient(x, z, 0.12, x, z, tall ? 1.65 : 3.64)
+        roots.addColorStop(0, '#0b1b24ae')
+        roots.addColorStop(1, '#0b1b2400')
+        c.fillStyle = roots
+        c.fillRect(x - 4, z - 4, 8, 8)
+        c.fillStyle = '#0d19285c'
         c.beginPath()
-        c.ellipse(x + 3.1, z - 2.8, tall ? 3.8 : 5.3, tall ? 2.5 : 4, -0.65, 0, TAU)
+        c.ellipse(x + 3.8, z - 3.3, tall ? 4.4 : 6.2, tall ? 2.5 : 4.35, -0.65, 0, TAU)
         c.moveTo(x, z)
         c.lineTo(x + 0.23, z)
         c.lineTo(x + 3.4, z - 2.7)
@@ -600,6 +711,7 @@ function createWorld() {
               z < z0 ||
               z >= z0 + tile ||
               bahiaAccess(x, z) ||
+              palmarApron(x, z) ||
               roadAt(x, z, data[0]).d < width * 0.49
             )
               continue
@@ -644,6 +756,7 @@ function createWorld() {
           '#include <map_fragment>',
           `#include <map_fragment>
     float rough=texture2D(grit,vMapUv*18.).r-.5;
+    float soil=texture2D(grit,vMapUv*.92).r-.5;
     float mottling=texture2D(grit,vMapUv*3.).r-.5;
     vec3 albedo=diffuseColor.rgb;
     float isRoad=(1.-smoothstep(.01,.055,abs(albedo.r-albedo.g)+abs(albedo.g-albedo.b)))*(1.-smoothstep(.11,.22,albedo.g));
@@ -651,7 +764,9 @@ function createWorld() {
     diffuseColor.rgb*=1.+rough*.57+mottling*.45;
     diffuseColor.rgb*=mix(vec3(1.),clamp(scan*2.15,vec3(.49),vec3(1.9)),.28+.72*isRoad);
     float turf=smoothstep(.04,.14,albedo.g-albedo.r);
-    diffuseColor.rgb*=mix(vec3(1.),vec3(.75,.91,.73)*(1.+rough*.46),turf);
+    vec3 grass=mix(vec3(.36,.52,.32),vec3(1.42,1.21,1.16),smoothstep(-.2,.2,soil+mottling*.39+rough*.22));
+    diffuseColor.rgb*=mix(vec3(1.),grass*(1.+rough*.52),turf);
+    diffuseColor.rgb+=isRoad*vec3(.028,.035,.039)*smoothstep(0.,.36,soil+rough*.44);
   `
         )
     }
@@ -660,11 +775,20 @@ function createWorld() {
     root.add(ground)
     addStreetDetails(d, lanes, x0, z0, data[0])
     // Lane stripes are geometry, so they stay sharp up close without larger ground textures.
-    for (let [name, width, , p, oneWay] of data[0]) {
+    // Positions shared by different carriageways are junctions. Leave the
+    // mouth unpainted instead of crossing multiple centre-lines over it.
+    const ends = new Map()
+    const node = (p, i) => Math.round(p[i] * 10) * 1000000 + Math.round(p[i + 1] * 10)
+    for (const [, width, , p] of data[0]) {
       if (width < 7) continue
-      // Two lanes and paved shoulders per carriageway on Autopista Guayana.
+      for (const i of [0, p.length - 2]) {
+        const key = node(p, i)
+        ends.set(key, (ends.get(key) || 0) + 1)
+      }
+    }
+    for (let [name, width, , p, oneWay] of data[0]) {
+      if (width < 7 || unmarkedWays.has(p)) continue
       const motorway = name === 'Autopista Guayana'
-      const edgeLine = motorway ? 3.82 : width / 2 - 0.39
       let offset = 0
       for (let a = 2; a < p.length; a += 2) {
         const x = p[a - 2] - x0,
@@ -674,15 +798,23 @@ function createWorld() {
         const dx = (p[a] - p[a - 2]) / L,
           dz = (p[a + 1] - p[a - 1]) / L
         const vertex = (t, edge) => [x + dx * t - dz * edge, 0.011, z + dz * t + dx * edge]
+        // Three through lanes along the Alcasa approach. Farther west the
+        // outer strips taper to broad shoulders on the same carriageway.
+        const middleX = (p[a] + p[a - 2]) * 0.5
+        const alcasa = motorway && width >= 12 && middleX > -8900 && middleX < -7800
+        const startGap = !motorway && a === 2 && ends.get(node(p, 0)) > 2 ? Math.min(9, L / 2) : 0
+        const endGap =
+          !motorway && a === p.length - 2 && ends.get(node(p, a)) > 2 ? Math.min(9, L / 2) : 0
+        const edgeLine = motorway ? (alcasa ? 5.42 : 3.82) : width / 2 - 0.39
         if (L > 16 && width < 18) {
           let [px, , pz] = vertex(L / 2, 0)
           if (px >= 0 && px < tile && pz >= 0 && pz < tile) {
             for (let edge of [-edgeLine - 0.05, edgeLine - 0.05]) {
               lanes.quad(
-                vertex(0.1, edge),
-                vertex(0.1, edge + 0.1),
-                vertex(L - 0.1, edge + 0.1),
-                vertex(L - 0.1, edge),
+                vertex(startGap + 0.1, edge),
+                vertex(startGap + 0.1, edge + 0.1),
+                vertex(L - endGap - 0.1, edge + 0.1),
+                vertex(L - endGap - 0.1, edge),
                 0xd2c7a4
               )
             }
@@ -714,13 +846,13 @@ function createWorld() {
           }
         }
         for (let start = -offset; start < L; start += 7) {
-          let l = Math.max(0, start),
-            h = Math.min(L, start + 3.27)
+          let l = Math.max(startGap, start),
+            h = Math.min(L - endGap, start + 3.27)
           if (l >= h) continue
           let [u, , v] = vertex((l + h) * 0.5, 0)
           if (u < 0 || v < 0 || u >= tile || v >= tile) continue
-          if (oneWay && width >= 13 && !motorway)
-            for (const e of [-width / 4, width / 4]) {
+          if (alcasa || (oneWay && width >= 13 && !motorway))
+            for (const e of alcasa ? [-1.8, 1.8] : [-width / 4, width / 4]) {
               lanes.quad(
                 vertex(l, e - 0.061),
                 vertex(h, e - 0.061),
@@ -729,6 +861,7 @@ function createWorld() {
                 0xdfdece
               )
             }
+          if (alcasa) continue
           lanes.quad(
             vertex(l, -0.084),
             vertex(h, -0.084),
@@ -931,7 +1064,7 @@ function createWorld() {
     geo.setAttribute('color', new T.Float32BufferAttribute(color, 3))
     geo.setAttribute('normal', new T.Float32BufferAttribute(normals, 3))
     const merged = new T.Mesh(geo, smooth)
-    merged.castShadow = true
+    merged.castShadow = merged.receiveShadow = true
     parent.add(merged)
   }
   ;[...fleet, distantCar, march, auto, avatar, flag, feria, gardens].forEach(mergeRigid)
@@ -1052,10 +1185,10 @@ function createWorld() {
     }
     for (const m of cascades) if (m.parent.visible) m.material.map.offset.y = -ms * 0.00055
     citizens(p, a)
-    let cx = Math.round(p.x),
-      cz = Math.round(p.z)
+    let cx = Math.round(p.x + sin(a) * 13),
+      cz = Math.round(p.z - cos(a) * 13)
     sun.target.position.set(cx, 0, cz)
-    sun.position.set(cx - 37, 67, cz + 31)
+    sun.position.set(cx - 52, 94, cz + 44)
     shadowPlane.position.set(cx, 0.017, cz)
     if (fps < 27 && sun.castShadow && ms > 4000) {
       sun.castShadow = false

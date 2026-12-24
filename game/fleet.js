@@ -190,7 +190,7 @@ function buildVehicle(
     rubber = 0x181e24,
     chrome = 0xb2bbc1
   const add = (...args) => box(frame, ...args)
-  const skin = (col, rows) => profile(frame, col, rows, hero ? 44 : 16, 0.27)
+  const skin = (col, rows) => profile(frame, col, rows, hero ? 44 : 16, 0.34)
   const cabin = (rows) =>
     rows.map(([y, b, front, rear]) => [y, b, (rear - front) / 2, (rear + front) / 2])
   skin(rubber, [
@@ -292,6 +292,14 @@ function buildVehicle(
   add(rubber, 0, belt - 0.226, -d + 0.018, 0.764, 0.248, 0.079)
   for (const y of [-0.26, -0.18, -0.1]) add(chrome, 0, belt + y, -d - 0.027, 0.732, 0.019, 0.022)
   add(rubber, 0, r + 0.108, -d + 0.009, 1.2, 0.149, 0.065)
+  // Keep the tailgate recess, high brake light and bumper in the shared
+  // traffic mesh. Plate quads stay separate so their numbers can vary.
+  if (!hero) {
+    add(rubber, 0, belt - 0.231, d - 0.007, 0.57, 0.227, 0.071)
+    add(chrome, 0, belt - 0.093, d - 0.021, truck ? 0.68 : 0.96, 0.034, 0.076)
+    add(0x951e1a, 0, roof - 0.131, roofBack + 0.049, 0.33, 0.039, 0.043)
+    add(0x30343a, 0, r - 0.051, d - 0.03, 1.46, 0.089, 0.095)
+  }
   if (hero) {
     add(rubber, 0, belt - 0.227, d - 0.005, 0.61, 0.267, 0.074)
     add(chrome, 0, belt - 0.072, d - 0.022, 1.06, 0.04, 0.089)

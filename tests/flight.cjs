@@ -10,6 +10,7 @@ const scripts = [
   'district-data',
   'district',
   'outskirts',
+  'rooflines',
   'streets',
   'streetscape-data',
   'streetscape',
@@ -47,6 +48,46 @@ const cameras = JSON.parse(fs.readFileSync('tools/city-views.json', 'utf8'))
 vm.runInNewContext(source + '\n(' + verify.toString() + ')()', { assert, console, THREE, cameras })
 
 function verify() {
+  // Aerial roof colours use a low-resolution sample of the bundled scene.
+  // Exercise the classifier directly so the fallback needs no canvas in Node.
+  assert.equal(classifyCover(63, 99, 66), 1)
+  assert.equal(classifyCover(103, 84, 60), 2)
+  assert.equal(classifyCover(172, 168, 162), 3)
+  assert.equal(classifyCover(56, 55, 54), 0)
+  assert.equal(coverAt(0, 0), 0)
+  assert.equal(shadedRoof(0xf08020), 0xd2701c)
+  for (const cover of [0, 1, 2, 3]) {
+    const values = new Set()
+    for (let i = 0; i < 160; i++) {
+      const colour = localRoof(i, cover)
+      assert.equal(colour, localRoof(i, cover))
+      assert(colour >= 0x100000 && colour <= 0xffffff)
+      values.add(colour)
+    }
+    assert(values.size > 6)
+  }
+  const normals = []
+  prism(
+    {
+      quad: (a, b, c) => {
+        const u = new THREE.Vector3().fromArray(b).sub(new THREE.Vector3().fromArray(a))
+        const v = new THREE.Vector3().fromArray(c).sub(new THREE.Vector3().fromArray(a))
+        normals.push(u.cross(v).normalize())
+      },
+    },
+    0,
+    0,
+    4,
+    8,
+    0,
+    7,
+    0xffffff
+  )
+  assert.equal(normals[0].y, 1)
+  assert.equal(normals[1].z, -1)
+  assert.equal(normals[2].x, 1)
+  assert.equal(normals[3].z, 1)
+  assert.equal(normals[4].x, -1)
   let picks = 0
   // Use a real camera as an independent reference for the lightweight label projection.
   for (const [width, height] of [
@@ -180,6 +221,17 @@ function verify() {
     pole(...parameters) {
       vector(parameters)
     },
+  }
+  // Roof materials must survive long UV runs on multi-part buildings
+  // such as Orinokia. A material overflow can shade roofing as glazing.
+  const roofMaterials = new Set()
+  sink.roofTriangle = (a, b, c, colour, ...uv) => {
+    for (const [u] of uv) {
+      const slot = Math.floor(-u / 256)
+      assert(slot === 5 || slot === 6, 'Roof texture outside its slot')
+      roofMaterials.add(slot)
+    }
+    sink.tri(a, b, c, colour, ...uv)
   }
   // Exercise the real entrance geometry and board call signatures. A missing
   // yaw used to pass the background colour as height and produce NaN bounds.
@@ -390,6 +442,7 @@ function verify() {
       )
     }
   }
+  assert(roofMaterials.has(5) && roofMaterials.has(6))
   assert.equal(parts, 1032)
   console.log(districtModels.size, 'Alta Vista buildings and', parts, 'separate 3D sections')
   let installed = 0

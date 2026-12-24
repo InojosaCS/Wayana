@@ -466,7 +466,7 @@ function savePhoto() {
   const credit =
     '© OpenStreetMap contributors' +
     (full && inFlight()
-      ? '   ·   Contains modified Copernicus Sentinel data 2024 · Google Open Buildings v1 · Sentinel-2 2017–26'
+      ? '   ·   Contains modified Copernicus Sentinel data 2024 · Google Open Buildings v1 & v3 · Sentinel-2 2017–26'
       : '')
   const size = Math.max(11, Math.round(canvas.width / 115))
   c.font = size + 'px Arial'

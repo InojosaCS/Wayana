@@ -128,10 +128,10 @@ function createLandmarkModels(T, parent, batch, solid, texture, board, shops, fo
     root.add(plane)
   }
   function pitch(c) {
-    c.fillStyle = '#568939'
+    c.fillStyle = '#3b6235'
     c.fillRect(-42, -60, 84, 120)
     for (let i = -54; i < 54; i += 12) {
-      c.fillStyle = '#70a747'
+      c.fillStyle = '#436f3e'
       c.fillRect(-34, i, 68, 6)
     }
     c.lineWidth = 0.38
@@ -172,9 +172,9 @@ function createLandmarkModels(T, parent, batch, solid, texture, board, shops, fo
   // A stadium plan has two straights joined by semicircles.
   const point = (a, r, y) => [sin(a) * r, y, cos(a) * r + Math.tanh(cos(a) * 9) * 41]
   const band = stage(d, point, 112)
-  band([0, 0.04], [89, 0.04], 0x6a9642)
-  band([38, 0.08], [48, 0.08], 0xc8664d)
-  band([48, 0.1], [59, 0.1], 0xb65c42)
+  band([0, 0.04], [89, 0.04], 0x3c623a)
+  band([38, 0.08], [48, 0.08], 0x9c4838)
+  band([48, 0.1], [59, 0.1], 0x8d483d)
   for (let i = 0; i < 9; i++) band([38 + i * 1.15, 0.11], [38.12 + i * 1.15, 0.11], 0xffe7c7)
   ground(bowl, 0, 0, 72, 114, pitch, 0.15)
   // Seats and risers share the stadium batch. Narrow radial steps interrupt the lower flag.
@@ -187,7 +187,7 @@ function createLandmarkModels(T, parent, batch, solid, texture, board, shops, fo
       if (i < 10 && j >= 21 && j <= 34) return [0xb53238, 0x234d93, 0xdaa72c][Math.floor(i * 0.299)]
       if (i < 10 && j >= 52 && j <= 55) return j % 2 === 0 ? 0x276344 : 0x3d5d8e
       if (i > 19 && j % 7 === 4) return 0x404040
-      return onAisle(j) ? 0xcaa359 : i < 10 ? 0xbcb8aa : 0xadaea8
+      return onAisle(j) ? 0xcaa359 : i < 10 ? 0xb3afa8 : 0x828383
     })
     band([a + 1.76, h + 0.81], [a + 1.76, h + 0.9], 0x6c635b)
   }
@@ -212,12 +212,25 @@ function createLandmarkModels(T, parent, batch, solid, texture, board, shops, fo
   }
   band([97, 0], [101, 24], 0x454448)
   band([101, 10], [102, 18], 0x233645)
-  band([102, 18], [102, 19], 0xeab242)
+  band([102, 18], [102, 19], 0xb88835)
+  // Open concourse under the fabric scallops. Horizontal slabs, railings and
+  // diagonal struts share the stand mesh, including its dark ground contact.
+  for (let y = 2; y < 24; y += 5) {
+    band([101.85, y], [104.9, y + 0.24], 0x847e73)
+    band([104.9, y + 0.24], [104.9, y + 0.63], 0x676364)
+    band([104.3, y + 1.49], [104.3, y + 1.62], 0x827b76)
+  }
+  band([99, 0.16], [108, 0.16], 0x45413e)
   for (let i = 0; i < 112; i++) {
     const a = (i * TAU) / 112,
       b = ((i + 1) * TAU) / 112
     const [x, , z] = point(a, 103, 0)
     d.pole(x, 0, z, 0.64, 26, 0x41475a)
+    for (const y of [2.6, 12.6]) {
+      const start = point(a, 104, y),
+        end = point(b, 104, y + 9.4)
+      d.quad(start, end, point(b, 104, y + 9.93), point(a, 104, y + 0.53), 0x777978)
+    }
     // Paired panels form the fabric vaults around the two ends and the east stand.
     // The west roof is a separate straight run between the two stair drums.
     if (sin((a + b) * 0.5) < -0.937) continue
@@ -320,7 +333,7 @@ function createLandmarkModels(T, parent, batch, solid, texture, board, shops, fo
         10.6,
         h,
         0,
-        [0x527a91, 0x648da9, 0x86a4b5, 0x426184, 0x446f96][(i * 7 + 5 + side) % 5]
+        [0x516e77, 0x67858e, 0x768f95, 0x425966, 0x34566b][(i * 7 + 5 + side) % 5]
       )
       strip(i, i + 0.042, 10.6, h, 0.035, 0x243b57)
       strip(i, i + 1, h - 0.42, h + 0.27, 0.09, 0xbdc9d0)
@@ -329,6 +342,8 @@ function createLandmarkModels(T, parent, batch, solid, texture, board, shops, fo
       if (i % 4 === 0 && i)
         glass.quad(at(i, h - 4.4), at(i, h), inner(i, h), inner(i, h - 4.4), 0xc4c7c7)
       for (let y = 13; y < h - 1; y += 3.29) {
+        if ((Math.round(y * 11) + i * 7) % 6 === 1)
+          strip(i + 0.04, i + 0.54, y + 0.09, y + 1.94, 0.031, 0x636f71)
         strip(i, i + 1, y, y + 0.07, 0.04, 0x25415b)
         if ((Math.round(y * 9) + i * 17) % 15 === 1) {
           strip(i + 0.17, i + 0.85, y + 0.35, y + 1.34, 0.15, 0x152536)
@@ -602,15 +617,15 @@ function addLandmarkDetails({ T, campus, solid, batch, stage, board, bowl, distr
     const drum = (a, r, y) => [-91 + r * cos(a), y, end * 74 + r * sin(a)]
     const wrap = stage(west, drum, 36)
     for (let i = 0; i < 5; i++) {
-      wrap([18, i * 6], [18, i * 6 + 5.32], 0xf3ac29)
+      wrap([18, i * 6], [18, i * 6 + 5.32], 0xd49a21)
       wrap([17.78, i * 6 + 5.3], [17.78, (i + 1) * 6], 0x534333)
     }
     for (let i = 0; i < 36; i++) {
       const a = (i * TAU) / 36,
         b = ((i + 1) * TAU) / 36
       const top = (t) => 33.36 - 3.18 * cos(t)
-      west.quad(drum(a, 18, 30), drum(b, 18, 30), drum(b, 18, top(b)), drum(a, 18, top(a)), 0xffbf38)
-      west.tri(drum(a, 18, 29.86), drum(b, 18, 29.86), [-91, 29.86, end * 74], 0x716d69)
+      west.quad(drum(a, 18, 30), drum(b, 18, 30), drum(b, 18, top(b)), drum(a, 18, top(a)), 0xdaa024)
+      west.tri(drum(a, 18, 29.86), drum(b, 18, 29.86), [-91, 29.86, end * 74], 0x48454a)
       west.quad(
         drum(a, 18, top(a)),
         drum(b, 18, top(b)),
@@ -634,6 +649,22 @@ function addLandmarkDetails({ T, campus, solid, batch, stage, board, bowl, distr
         prism(west, -91 + 17.5 * cos(a), end * 74, 0.4, len, top(a) - 0.26, top(a) + 0.08, 0xb6bfbe)
       }
       if (i % 2 === 0) west.pole(...drum(a, 17.9, 30), 0.17, top(a) - 29, 0xc2c2bb)
+    }
+  }
+  // Switchback landings disappear into the two stair drums.
+  for (const sign of [-1, 1]) {
+    for (let j = 0; j < 5; j++) {
+      const y = j * 5
+      const r = (k, h, x) => [x, y + h, sign * (44 + k)]
+      west.quad(r(0, 0, -110), r(16, 5, -110), r(16, 5, -99), r(0, 0, -99), 0x837f73)
+      for (const h of [0, 1.25])
+        west.quad(
+          r(0, h, -110),
+          r(16, 5 + h, -110),
+          r(16, 5.24 + h, -110),
+          r(0, 0.24 + h, -110),
+          0xb4ac96
+        )
     }
   }
   for (let bay = -4; bay <= 4; bay++) {

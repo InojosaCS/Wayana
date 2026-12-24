@@ -8,6 +8,8 @@ const plazaWalks = [
   [-3018, 2286, -3018, 2265],
   [1744, -1456, 1760, -1451],
   [-687, 1247, -675, 1236],
+  [-665.4, 1238.0, -669.0, 1241.5, -673.1, 1245.6, -674.1, 1246.7],
+  [-666.1, 1241.1, -668.7, 1238.3, -671.7, 1236.6, -675.5, 1239.0],
   [960, -2258, 985, -2247],
   [723, 1077, 727, 1106],
   [-39, 44, -53, 35, -65, 43],
@@ -21,12 +23,31 @@ const plazaWalks = [
   [-1355, 452, -1319, 440],
   [1912, -470, 1912, -424],
   [3517, -1875, 3517, -1800],
+  // Warm-up routes inside Ferrominera and the Loefling court.
+  [1400.0, -1922.0, 1405.0, -1913.0, 1402.0, -1908.0, 1410.0, -1904.0],
+  [1407.0, -1924.0, 1412.0, -1913.0, 1421.0, -1910.0],
+  [1402.0, -1916.0, 1397.0, -1911.0, 1396.0, -1906.0, 1401.0, -1903.0, 1415.0, -1898.0],
+  [455.2, 1476.4, 465.0, 1485.0, 476.0, 1492.0],
+  [452.0, 1479.0, 461.9, 1487.4, 471.2, 1493.4],
+  [450.3, 1484.6, 456.7, 1487.7, 460.7, 1490.8, 468.7, 1498.4],
+  // Paths through the forecourts, clear of parking bays.
+  [4576.7, -2175.1, 4578.0, -2168.9, 4580.5, -2162.4],
+  [953.7, -2184.2, 947.2, -2187.4, 946.7, -2193.2, 951.1, -2202.2, 956.0, -2205.3],
+  [-5.0, 1762.0, 12.0, 1762.0, 19.0, 1763.0, 24.0, 1761.0],
+  [488.0, -481.0, 499.0, -481.0, 502.0, -483.0, 502.0, -488.0],
 ]
 function localWays(p, roads, radius = 200) {
   const nearby = []
   function add(w, points, walk, direction = 0, motorway = false) {
     let chainage = 0
     const seed = Math.abs(Math.round(points[0] * 137 + points[1] * 79))
+    // Keep density constant for the entire way so vehicles and pedestrians
+    // never change phase when crossing a tile or a district boundary.
+    const residential =
+      !walk &&
+      !motorway &&
+      !commercialDistrict(points[0], points[1]) &&
+      (w < 9 || Math.abs(points[0]) > 1100 || Math.abs(points[1]) > 700)
     for (let i = 2; i < points.length; i += 2) {
       const x = points[i - 2],
         z = points[i - 1],
@@ -47,6 +68,7 @@ function localWays(p, roads, radius = 200) {
           w,
           walk,
           motorway,
+          residential,
           direction,
           seed,
           chainage,
@@ -73,16 +95,17 @@ function sampleFlow(way, time, pedestrian, sign, visit) {
         ? 10
         : 15
       : way.direction
-        ? 22
+        ? 31
         : w >= 9
-          ? 32
-          : 42
+          ? 41
+          : 51
   const speed = pedestrian ? 1.18 + (seed % 4) * 0.09 : 6.8 + (seed % 5) * 0.72
   const phase = sign * speed * time + (seed % step) + (sign === 1 ? step * 0.42 : 0) - chainage
   const verge = walk ? 0.49 : w * 0.5 + 1.44
   for (let k = Math.ceil((lo - phase) / step); k * step + phase < hi; k++) {
     const t = k * step + phase,
       id = Math.abs(seed + k * 17 + (sign < 0 ? 11 : 0))
+    if (way.residential && id % (pedestrian ? 3 : 2)) continue
     const bus = !pedestrian && w >= 9 && id % 7 === 0
     const lane = way.direction && !bus && id % 2 ? -1 : 1
     const laneDistance = way.motorway
@@ -131,6 +154,9 @@ function createAvenues({
   )
   box(bus, glass, 0, 2.13, -4.83, 2.2, 1.29, 0.11)
   box(bus, glass, 0, 2.13, 4.82, 2.08, 1.04, 0.11)
+  for (let k = -3; k <= 3; k++) box(bus, 0x34424c, 0, 1.16 + k * 0.082, 4.879, 1.59, 0.044, 0.058)
+  box(bus, trim, 0, 1.57, 4.89, 2.12, 0.09, 0.052)
+  box(bus, 0x99332d, 0, 2.87, 4.77, 0.67, 0.085, 0.094)
   box(bus, 0x171e25, 0, 2.75, -4.9, 1.94, 0.3, 0.07)
   for (let k = 0; k < 11; k++)
     box(bus, 0xfac452, (k - 5) * 0.113, 2.76, -4.944, 0.079, 0.09 + (k % 3) * 0.026, 0.02)
@@ -296,7 +322,7 @@ function createAvenues({
         along = dx * sx + dz * sz
       if (along < -14 || Math.abs(dx * sz - dz * sx) > 16 + (along + 12) * aspect * 0.71) return
       const range = dx * dx + dz * dz
-      if (range > (walking ? 95 * 95 : 157 * 157) || range < (walking ? 1 : bus ? 45 : 14)) return
+      if (range > (walking ? 95 * 95 : 157 * 157) || range < (walking ? 1 : bus ? 90 : 45)) return
       if (
         walking
           ? blocked(x, z) || groundsBlock(x, z, 0.25)
@@ -328,7 +354,7 @@ function createAvenues({
       mesh.count++
       matrix
         .makeRotationY(a)
-        .scale(v.set(walking ? 0.34 : bus ? 1.58 : 1.22, 1, walking ? 0.49 : bus ? 5.64 : 2.72))
+        .scale(v.set(walking ? 0.34 : bus ? 1.97 : 1.62, 1, walking ? 0.49 : bus ? 6.14 : 3.38))
         .setPosition(x, 0.029, z)
       shadows.setMatrixAt(shadows.count++, matrix)
     }

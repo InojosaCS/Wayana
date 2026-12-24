@@ -59,14 +59,14 @@ function buildNavidad({ site }) {
   // Molino de la Navidad, OSM way 676670495. North-facing lattice sails,
   // six corrugated faces and a timber entrance on the opposite elevation.
   {
-    const { band, box, d, face, bar, tree } = site(111, 502, -494, 0, 57)
+    const { band, box, d, face, bar, tree, surface, scrub } = site(111, 502, -494, 0, 57)
     // The red earth around the foundation stops before the concrete path.
     const dirt = (j, inner) => {
-      const a = (TAU * j) / 31,
-        r = (inner ? 7 : 9) + sin(a * 5 + 0.6) * 0.83 + 0.4 * sin(13 * a)
-      return [r * sin(a), inner ? 0.036 : 0.027, r * cos(a)]
+      const a = (TAU * j) / 49,
+        r = (inner ? 6.2 : 11.3) + sin(a * 5 + 0.6) * 0.93 + 0.45 * sin(13 * a)
+      return [r * sin(a), inner ? 0.055 : 0.045, r * cos(a)]
     }
-    for (let j = 0; j < 31; j++) {
+    for (let j = 0; j < 49; j++) {
       d.quad(
         dirt(j, true),
         dirt(j + 1, true),
@@ -74,9 +74,34 @@ function buildNavidad({ site }) {
         dirt(j, false),
         j % 3 ? 0xb39763 : 0xbca06a
       )
-      d.tri(dirt(j, true), dirt(j + 1, true), [0, 0.037, 0], 0xc19b69)
+      d.tri(dirt(j, true), dirt(j + 1, true), [0, 0.063, 0], 0xc19b69)
+      const patched = (n, outer) => {
+        const [x, y, z] = dirt(n, !outer)
+        return [x, y + 0.014, z]
+      }
+      surface(
+        'soil',
+        [patched(j, false), patched(j + 1, false), patched(j + 1, true), patched(j, true)],
+        0.34,
+        1.3,
+        j % 3 ? 0xf8e7d3 : 0xf3e2c6
+      )
+      if (j % 6 === 0) {
+        const [x, , z] = dirt(j, false)
+        if (Math.abs(x) > 2.65) scrub(x, z, 0.27 + 0.13 * sin(x), 0xada35e)
+      }
     }
     box(0, 8.56, 2.5, 6.68, 0.036, 0.08, 0xc9b899)
+    surface.floor('pavement', 0, 8.56, 2.5, 6.68, 0.094, 1, 3)
+    surface.floor('soil', 0, 0, 11.53, 11.53, 0.085, 3, 3)
+    for (const s of [-1, 1]) {
+      bar([s * 1.29, 0.145, 5.27], [s * 1.29, 0.11, 11.84], 0.047, 0xc3aa90)
+      for (let i = 0; i < 5; i++) {
+        const x = s * (6.38 + 1.32 * i),
+          z = 7.61 + 1.12 * sin(i * 6.73)
+        surface.wall('grass', x, z, 0.79, 0.035, 0.42 + 0.17 * cos(i), 1, 1, 0xcfc388)
+      }
+    }
     const mesh = 0x466453
     // Leave access gaps on both pedestrian approaches.
     function fence(x, z, u, v, n) {
@@ -86,6 +111,14 @@ function buildNavidad({ site }) {
         const p = point(i, 0)
         d.pole(p[0], 0, p[2], 0.044, 1.91, mesh)
         if (i % 3 === 0 && i < n) bar(point(i, 1.73), point(i + 1, 0.24), 0.028, mesh)
+        if (i < n)
+          surface(
+            'fence',
+            [point(i, 0.24), point(i + 1, 0.24), point(i + 1, 1.73), point(i, 1.73)],
+            2.6,
+            1.4,
+            0x9eac8d
+          )
       }
     }
     fence(-39, 18, -9, -12, 13)
@@ -98,12 +131,14 @@ function buildNavidad({ site }) {
       const a = (side * TAU) / 6,
         b = ((side + 1) * TAU) / 6
       // u follows a single face. Trim and windows share the taper.
-      function panel(u, v, y, h, color, offset = 0) {
+      function panel(u, v, y, h, color, offset = 0, tile) {
         function point(t, l) {
           const r = (l < 3.05 ? 4.65 : 5.27 - 0.118 * (l - 3.32)) + offset
           return [r * (sin(a) * (1 - t) + sin(b) * t), l, r * (cos(a) * (1 - t) + cos(b) * t)]
         }
-        d.quad(point(u, y), point(v, y), point(v, h), point(u, h), color)
+        const q = [point(u, y), point(v, y), point(v, h), point(u, h)]
+        if (tile) surface(tile, q, 2.25, 3.39, color)
+        else d.quad(...q, color)
       }
       panel(0, 1, 0.26, 3, 0xfff3d8)
       panel(0, 1, 2.7, 3, 0xc5af95, 0.014)
@@ -125,13 +160,11 @@ function buildNavidad({ site }) {
       }
 
       panel(0, 1, 3.3, 14.7, 0xa73428)
-      for (let j = 1; j < 32; j++) {
-        panel((j - 0.32) / 32, j / 32, 3.32, 14.55, j % 4 ? 0x82262a : 0x742429, 0.019)
-        panel(j / 32, (j + 0.23) / 32, 3.32, 14.55, j % 7 ? 0xc25239 : 0xc26b47, 0.021)
-      }
-      for (let h = 4.05; h < 14; h += 0.9) panel(0.02, 0.98, h, h + 0.028, 0x88312a, 0.031)
+      panel(0, 1, 3.3, 14.6, side % 2 ? 0xf7dadd : 0xf8e6de, 0.017, 'brickRed')
+      for (let h = 4.05; h < 14; h += 0.9) panel(0.02, 0.98, h, h + 0.017, 0x753029, 0.031)
       panel(0, 1, 14.05, 14.7, 0x681f24, 0.035)
-      panel(-0.014, 0.018, 3.27, 14.55, ivory, 0.062)
+      panel(-0.016, 0.023, 3.27, 14.55, ivory, 0.062)
+      panel(0.022, 0.03, 3.3, 14.53, 0x70291f, 0.063)
       for (let i = 0; i < 3; i++) {
         const y = [5.36, 9.39, 12.5][i]
         for (let j = 0; j < 3 - i; j++) {
@@ -140,6 +173,9 @@ function buildNavidad({ site }) {
           panel(s - w - 0.012, s + w + 0.012, y, y + 1.09, ivory, 0.052)
           panel(s - w, s + w, y + 0.055, y + 1.035, 0x24202a, 0.068)
           panel(s - w, s + w, y + 0.06, y + 0.16, 0x403139, 0.079)
+          panel(s - w - 0.014, s + w + 0.014, y - 0.035, y + 0.049, 0xd1b295, 0.11)
+          panel(s - w - 0.01, s + w + 0.01, y - 0.11, y - 0.036, 0x6c2721, 0.09)
+          panel(s - w + 0.008, s + w - 0.008, y + 0.95, y + 1.02, 0x4f3835, 0.089)
         }
       }
     }
@@ -150,6 +186,15 @@ function buildNavidad({ site }) {
     }
     for (const side of [-1, 1]) {
       face(side * 0.09, 4.725, 0.08, 1.28, 1.51, iron)
+      for (let i = 0; i < 7; i++) {
+        const x = side * (0.118 + i * 0.181)
+        face(x, 4.719, 0.007, 0.29, 2.54, 0x552d1f)
+        face(x + 0.013, 4.717, 0.014, 0.27, 2.54, 0xae6334)
+      }
+      box(side * 0.09, 4.79, 0.053, 0.103, 1.28, 1.51, 0x372219)
+      box(side * 1.51, 4.73, 0.18, 0.12, 0.14, 2.67, 0x4d261a)
+      box(side * 1.61, 4.63, 0.14, 0.27, 0.14, 0.41, 0x805137)
+      box(side * 0.82, 4.73, 1.63, 0.23, 2.67, 2.74, 0x936238)
       for (const y of [0.45, 2.37]) face(side * 1.3, 4.72, 0.32, y, y + 0.085, ivory)
     }
     // The cap has flat front and rear faces above the corners of the body.
@@ -163,15 +208,22 @@ function buildNavidad({ site }) {
         d.quad(corner(i, r, b), corner(i + 1, r, b), corner(i + 1, R, t), corner(i, R, t), col)
       eave(3.4, 14.32, 4.85, 14.4, 0x221e26)
       eave(4.85, 14.4, 4.66, 15.62, 0x30303a)
-      eave(4.66, 15.62, 2.45, 18.15, i % 2 ? 0x373742 : 0x34333b)
+      eave(4.66, 15.62, 2.45, 18.15, i % 2 ? 0x393846 : 0x3e3c46)
+      eave(4.89, 14.35, 4.91, 14.46, 0x2b2630)
+      eave(4.72, 15.58, 4.71, 15.63, 0x50484b)
+      for (let j = 1; j < 4; j++) {
+        const t = j * 0.25
+        const p = (r, h) => corner(i, r, h).map((a, k) => a * (1 - t) + corner(i + 1, r, h)[k] * t)
+        bar(p(4.701, 15.61), p(2.48, 18.16), 0.015, 0x514f56)
+      }
       d.tri(corner(i, 2.45, 18.15), corner(i + 1, 2.45, 18.15), [0, 18.16, 0], iron)
       bar(corner(i, 4.66, 15.62), corner(i, 2.45, 18.15), 0.035, 0x24242b)
     }
     const folded = [
-      [-0.9, 17.24, 3.2],
-      [-0.34, 16.29, 3.97],
-      [0.31, 17.24, 3.2],
-      [0.9, 16.29, 3.97],
+      [-0.9, 17.24, 3.29],
+      [-0.34, 16.29, 4.09],
+      [0.31, 17.24, 3.29],
+      [0.9, 16.29, 4.09],
     ]
     for (let k = 1; k < folded.length; k++) bar(folded[k - 1], folded[k], 0.116, ivory)
     for (const s of [-1, 1]) {
@@ -182,6 +234,8 @@ function buildNavidad({ site }) {
     // lattice strips share one mesh and avoid individual shadow casters.
     box(0, -4.84, 0.68, 1.8, 14.79, 15.5, iron)
     box(0, -5.91, 1.7, 0.48, 14.3, 16, 0x171e2a)
+    for (const x of [-0.71, 0.71])
+      for (const h of [14.49, 15.8]) box(x, -6.17, 0.097, 0.1, h, h + 0.1, 0x5d6976)
     const rotor = (a, r, w) => [r * sin(a) + w * cos(a), 15.15 + r * cos(a) - w * sin(a), -5.85]
     for (let i = 0; i < 4; i++) {
       const a = (i * TAU) / 4 + 0.098,
@@ -198,6 +252,10 @@ function buildNavidad({ site }) {
       for (let j = 0; j <= 3; j++) {
         const w = (j - 1.5) * 0.442
         strip(0.77, 11.15, w - 0.054, w + 0.054)
+      }
+      for (let j = 0; j < 5; j++) {
+        const h = 0.87 + 2.52 * j
+        bar(rotor(a, h, -0.72), rotor(a, h, 0.72), 0.044, c)
       }
       for (let n = 0; n <= 35; n++) {
         const r = 0.8 + n * 0.294
@@ -218,9 +276,16 @@ function buildNavidad({ site }) {
   // Alejandro Otero's aluminum tree (676670474). Ten rings of suspended
   // vanes leave gaps through to the wire diagonals and central shaft.
   {
-    const { box, band, bar, d, tree } = site(111, 526, -271, 0, 84)
+    const { box, band, bar, d, tree, surface, scrub } = site(111, 526, -271, 0, 84)
     const steel = [0x798f9a, 0xf7eaca, 0xcbcbcb, 0xe8dfd9, 0x97afbd, 0xecebe9]
     box(0, 0, 4.2, 4.2, 0, 0.12, 0xb2a790)
+    surface.floor('pavement', 0, 0, 4.21, 4.21, 0.138, 1.5, 1.5)
+    for (let i = 0; i < 14; i++) {
+      const a = (i * TAU) / 14
+      const x = 10 * sin(a),
+        z = 10 * cos(a)
+      if (z < 4) scrub(x, z, 1.25 + 0.32 * cos(a * 4), 0x6b864f)
+    }
     band(0, 0, 0.64, 0.12, 0.34, 0.69, 0xc8c6c1, 10)
     band(0, 0, 0.34, 0.69, 0.17, 19.9, steel[0], 10)
     for (let j = 0; j < 10; j++) {
@@ -259,6 +324,19 @@ function buildNavidad({ site }) {
             steel[(k + side + j) % 6]
           )
           d.quad(point(-1, 0.18), point(-0.88, 0.18), point(-0.88, 1.68), point(-1, 1.68), 0xffefdb)
+          const polished = (f, h) => [
+            x + f * u - (0.021 * v) / step,
+            y + h,
+            z + f * v + (0.021 * u) / step,
+          ]
+          surface(
+            'aluminum',
+            [polished(-0.87, 0.18), polished(1, 0.18), polished(1, 1.68), polished(-0.87, 1.68)],
+            1,
+            1,
+            steel[(k + side + j * 2) % 6]
+          )
+          bar(point(-0.83, 0.17), point(-0.83, 1.69), 0.018, 0xabaeb3)
         }
       }
     }
@@ -304,6 +382,10 @@ function buildNavidad({ site }) {
     band(33, -72, 1.57, 0, 1.57, 1.05, 0xa36144, 12)
     band(33, -72, 1.72, 1.05, 1.1, 1.13, ivory, 12)
     band(33, -72, 1.15, 0.91, 0, 0.91, 0x215568, 12)
+    for (let i = 0; i < 12; i++) {
+      const point = (j, y) => [33 + 1.584 * sin((j * TAU) / 12), y, -72 + 1.584 * cos((j * TAU) / 12)]
+      surface('brick', [point(i, 0), point(i + 1, 0), point(i + 1, 1.05), point(i, 1.05)], 0.43, 0.5)
+    }
     for (const s of [-1, 1]) {
       box(33 + s * 1.36, -72, 0.19, 0.19, 1, 2.74, beam)
       d.quad(

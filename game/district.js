@@ -44,11 +44,16 @@ function districtFinish(shader) {
  if(facadeUV.x< -1.0){
    vec2 st=vec2(-facadeUV.x,facadeUV.y);
    float surface=floor(st.x/256.);
+   if(surface==8.) surface=3.; // Matte glazing retains the same panel joints.
    vec2 p=fract(st);
    vec2 q=abs(p-.5);
    float detail=1.-smoothstep(.04,.42,max(avScale.x,avScale.y));
    vec3 paint=diffuseColor.rgb;
-   if(surface>=5.){
+   if(surface==7.){
+     // Individually framed clear blue curtain wall units.
+     paint*=.78+.11*fract(st.x*.57)+.09*p.y;
+     paint*=mix(vec3(1.),vec3(.76,.88,1.),.45+.45*p.x);
+   }else if(surface>=5.){
      // Ribbed tile and folded sheet roofs, with deeper seams between units.
      float fold=smoothstep(.85,.99,p.x);
      float join=step(.94,p.y);
@@ -68,9 +73,21 @@ function districtFinish(shader) {
      if(metal)paint*=1.-.17*detail*step(.81,fract(p.x*24.));
      if(glass || (!metal && q.x<.318 && q.y<.267)){
        vec3 pane=(glass?paint:vec3(.072,.136,.167))*(.55+.51*rand+.24*p.y);
+       // Curtains, blinds and half-open panes. Fade the narrow slats out
+       // once the pixel footprint becomes too large to resolve them.
+       float resolved=1.-smoothstep(.012,.05,avScale.y);
+       float off=fract(rand*17.);
+       if(rand>.79 && p.y>.25+.68*off){
+         float slat=step(.66,fract(23.*p.y))*resolved;
+         pane=mix(pane,vec3(.38,.33,.29),(.43-.18*slat)*detail);
+       }
        if(!glass && rand>.83)pane=mix(pane,paint,.41);
+       if(!glass && off>.75 && p.x>.5)pane*=.49;
+       if(!glass && off<.24 && p.x<.46)pane=mix(pane,vec3(.41,.41,.39),.36);
+       if(!glass && max(q.x*1.08,q.y*1.28)>.301)pane*=.49;
+       if(glass && p.y>.88)pane*=.68;
        float mullion=glass?.485:.302;
-       if(q.x>mullion || q.y>(glass?.47:.235) || q.x<.012)pane=vec3(.48,.49,.46);
+       if(q.x>mullion || q.y>(glass?.47:.235) || q.x<.012)pane=vec3(.31,.32,.30);
        if(!glass && p.y>.7)pane*=.54;
        paint=mix(glass?paint:paint*.66,pane,detail);
      }else if(!metal){
@@ -221,12 +238,25 @@ function drawDistrict(block, model, ox, oz, { solid, walls }, street) {
     const row = model.kind === 5
     const levels = part.levels || Math.max(1, Math.round((part.top - part.bottom - rise) / 3.25))
     const surface = row ? 6 : 5
+    // Fit the entire run in one material slot. The long mall wings can
+    // extend several hundred metres from the parent polygon's first vertex.
+    if (!part.roofUV) {
+      let lo = Infinity,
+        hi = -Infinity
+      for (const p of ring) {
+        const a = p.dot(planes.axis)
+        lo = Math.min(lo, a)
+        hi = Math.max(hi, a)
+      }
+      part.roofUV = { start: lo, spacing: Math.max(row ? 1.1 : 1.65, (hi - lo) / 254) }
+    }
     const uv = (p) => [
-      -(surface * 256 + 120 + p.dot(planes.axis) / (row ? 1.1 : 1.65)),
+      -(surface * 256 + 1 + (p.dot(planes.axis) - part.roofUV.start) / part.roofUV.spacing),
       p.dot(planes.along) / (row ? 10.5 : 1.15),
     ]
+    const emitRoof = solid.roofTriangle ?? solid.tri
     for (const tri of planes.roof) {
-      solid.tri(...tri.map(([p, t]) => at(p, eaves + t * rise)), roof, ...tri.map(([p]) => uv(p)))
+      emitRoof(...tri.map(([p, t]) => at(p, eaves + t * rise)), roof, ...tri.map(([p]) => uv(p)))
     }
     for (const [a, b, m, n] of planes.gables)
       solid.quad(at(a, eaves), at(b, eaves), at(b, eaves + n * rise), at(a, eaves + m * rise), wall)

@@ -26,12 +26,28 @@ function buildItalo({ site }) {
   // Gran Salón faces the inner red plaza. Its longitudinal axis differs
   // from both pool decks and the road entrance.
   {
-    const { d, box, flat, face, windows, bar, label, tree } = site(29, 2265, 1573.2, -0.264, 84)
+    const { d, box, flat, face, windows, bar, label, tree, scrub, surface } = site(
+      29,
+      2265,
+      1573.2,
+      -0.264,
+      84
+    )
     const copper = 0xa17750
     flat(3, 15, 74, 32, 0.087, 0xaf4029)
     for (let x = -33; x <= 40; x += 4) flat(x, 15, 0.023, 32, 0.091, 0x813a30)
     for (let z = 1; z < 31; z += 4) flat(3, z, 74, 0.023, 0.091, 0x813a30)
     flat(0, 1.5, 42, 5, 0.098, 0x793226)
+    // The cantilever shelters the lobby and casts a deep band of shade
+    // across the inner edge of the red plaza.
+    surface.floor('concrete', 3, 19.8, 74, 22, 0.105, 11, 4, 0xd3513b)
+    surface.floor('concrete', 0, 4.3, 48, 8.6, 0.107, 8, 2, 0x843429)
+    surface.floor('concrete', -15, 19.8, 3.2, 22, 0.125, 1, 4, 0x9d3b30)
+    for (const sign of [-1, 1]) {
+      const x = sign * 10
+      box(x, 7.79, 6.3, 1.18, 0.1, 0.46, 0x845d44, 0xb09778)
+      for (let i = -2; i <= 2; i++) scrub(x + 1.1 * i, 7.74, 1 + 0.16 * cos(i))
+    }
     // Recessed lobby, side terraces and three strips of dark glass.
     box(0.6, -30, 38.7, 54, 0, 8.4, 0x83634c)
     box(-29, -9, 20.8, 16, 0, 4.2, 0xb9906d, cream)
@@ -51,7 +67,17 @@ function buildItalo({ site }) {
         d.quad([f, 0.5, z], [f, 0.5, z + 0.085], [f, 8.11, z + 0.085], [f, 8.11, z], 0x948063)
       }
     }
-    box(-11, -0.8, 15.5, 4.8, 2.7, 7.35, 0xc79d72)
+    box(-11, 0.5, 15.5, 6.8, 2.7, 7.35, 0xc79d72)
+    surface.wall('concrete', -11, 3.94, 15.5, 2.7, 7.35, 5, 2, 0xd8b38d)
+    for (const x of [-15, -14.3, -11, -7, -6.3]) face(x, 3.99, 0.11, 2.72, 7.33, 0x856948)
+    // Deep reveals, tinted sidelights and the paired entrance portals.
+    face(0.4, 1.08, 4.96, 0.21, 4.08, 0x402d21)
+    for (const x of [5.1, 8.1, 11.1]) {
+      face(x, -2.83, 2.92, 2.12, 4.12, 0x2e2829)
+      for (const dx of [-1.36, 0, 1.36]) face(x + dx, -2.77, 0.066, 2.12, 4.12, 0x987b57)
+      for (const dx of [-0.13, 0.13]) face(x + dx, -2.74, 0.038, 2.68, 3.22, 0xe4d8bd)
+    }
+    for (const x of [-16, -12, -8]) d.pole(x, 7.33, 1.13, 0.79, 1.14, 0x956b46)
     for (const x of [-15, -7, 15, 18]) d.pole(x, 0, 1.2, 0.62, 8.45, copper)
     box(-1.3, -0.3, 3.4, 5.5, 0, 8.4, 0xe0c8a0)
     box(17.9, -0.95, 4.1, 4.2, 0, 8.4, copper)
@@ -75,11 +101,20 @@ function buildItalo({ site }) {
     face(7, 5.01, 16, 5.36, 6.15, 0x352c24)
     for (const h of [5.4, 5.62, 6.13]) face(7, 5.04, 16, h, h + 0.061, cream)
     for (let j = -1; j <= 15; j += 2) face(j, 5.05, 0.072, 5.36, 6.17, cream)
-    box(6, 1.4, 6.2, 2.7, 6.22, 8.41, 0xddbe95)
+    box(6, 1.4, 6.2, 2.7, 6.22, 8.41, 0xc59d72)
+    for (const x of [1.1, 12.4]) {
+      face(x, 2.84, 4.09, 6.14, 8.29, 0x261b18)
+      for (const off of [-1.2, 0.12, 1.34]) face(x + off, 2.92, 0.062, 6.14, 8.29, 0x714c32)
+    }
+    // Pendant lights beneath the deep upper soffit.
+    for (let x = -18; x < 19; x += 5) {
+      flat(x, 4.05, 0.39, 0.39, 8.31, 0xe4cea7)
+      flat(x, 4.05, 0.26, 0.26, 8.29, 0xf1edcf)
+    }
     for (let j = 0; j < 12; j++) flat(1 + j, 3, 0.1, 0.1, 4.09, 0xfff4ac)
     label('Gran Salón', 6, 7.15, 2.8, 4.31, 0.62, null, '#563b27')
     // A splayed cornice with closely spaced concrete sunbreaks on all sides.
-    flat(0, -27, 47, 65, 8.35, 0x7c4323)
+    flat(0, -27, 47, 65, 8.35, 0x613a23)
     box(0, -27, 48, 66, 10.56, 13.65, 0x392d23, 0xc0ab91)
     for (const sign of [-1, 1]) {
       for (const axial of [true, false]) {
@@ -114,12 +149,20 @@ function buildItalo({ site }) {
             p(j + 0.135, 10.56, 0.54),
             p(j + 0.135, 13.65, 0.54),
             p(j, 13.65, 0.54),
-            axial ? 0xb79469 : 0x916c49
+            axial ? 0xa48d70 : 0x6a543f
           )
         }
       }
     }
-    box(0, -27, 49.1, 67.1, 13.64, 13.86, 0xa88865, 0xdbc9a8)
+    box(0, -27, 49.1, 67.1, 13.64, 13.86, 0x80664e, 0xdbc9a8)
+    for (const side of [-1, 1]) {
+      for (const z of [-59.6, 5.94]) {
+        const x = side * 24.21
+        box(x, z, 0.65, 0.55, 10.49, 13.71, 0x907459)
+        for (let j = 0; j < 3; j++)
+          box(x + 0.46 * side, z, 0.38, 0.36, 10.83 + j * 1.16, 11.09 + j * 1.16, 0x373330)
+      }
+    }
     for (let j = -1; j <= 1; j++) box(j * 10, -34, 7, 16, 13.86, 14.55, 0xa69783, 0xe1d3be)
     for (let j = -18; j <= 19; j += 3) {
       if (j === 3 || j === 6) continue
@@ -132,11 +175,25 @@ function buildItalo({ site }) {
       const x = -17 + 3 * i,
         z = 17.1 - 1.9 * i
       d.pole(x, 0, z, 0.055, 8.6, 0xb3b3a0)
-      for (let j = 0; j < 3; j++) {
-        const k = 8.24 - j * 1.31
-        if (i === 0) face(x - 0.2 - j * 0.48, z, 0.49, 4.3, 8.24, [0x148355, chalk, 0xbe3732][j])
-        else face(x - 0.5, z, 1.64, k - 1.32, k, i === 1 ? [0xe9b731, 0x20408a, 0xc92629][j] : chalk)
-      }
+      const flag = (u, v) => [
+        x - 1.12 * u - 0.42 * v,
+        8.34 - 4.62 * v - 0.54 * u * u,
+        z + 1.14 * u + 0.21 * sin(8 * u + i) * v,
+      ]
+      for (let j = 0; j < 6; j++)
+        for (let k = 0; k < 3; k++) {
+          const a = j / 6,
+            b = (j + 1) / 6,
+            c = k / 3,
+            dn = (k + 1) / 3
+          const col =
+            i === 0
+              ? [0x148355, chalk, 0xbe3732][j >> 1]
+              : i === 1
+                ? [0xe9b731, 0x20408a, 0xc92629][k]
+                : chalk
+          d.quad(flag(a, c), flag(b, c), flag(b, dn), flag(a, dn), col)
+        }
     }
     // Small shield beneath the gallery. The colours identify the club
     // without reproducing an official crest.
@@ -145,13 +202,16 @@ function buildItalo({ site }) {
       face(x, 2.48, 0.62, 1.64, 2.96, c)
       d.tri([x - 0.31, 1.64, 2.48], [x + 0.31, 1.64, 2.48], [-1.14, 1.1, 2.48], c)
     }
-    for (const x of [-12, 9, 18]) {
+    for (const x of [-13, 8, 16]) {
       d.pole(x, 0, 10.5, 0.075, 3.3, steel)
       bar([x - 0.5, 3.3, 10.5], [x + 0.5, 3.3, 10.5], 0.052, steel)
-      for (const s of [-0.46, 0.46]) d.pole(x + s, 3.26, 10.5, 0.205, 0.39, 0xf7efda)
+      for (const s of [-0.51, 0.51]) {
+        d.pole(x + s, 3.25, 10.5, 0.223, 0.34, 0xf7efda)
+        d.pole(x + s, 3.2, 10.5, 0.134, 0.057, steel)
+      }
     }
     for (const x of [-23, -9, 15, 17]) tree(x, 4.1, x === 17 ? 7.3 : 5.5, true)
-    for (let i = -6; i <= 6; i++) tree(-24 + i * 3.5, 9.4, 1.1 + 0.36 * cos(i))
+    for (let i = -6; i <= 6; i++) scrub(-18 + i * 2.1, 9.4, 1.45 + 0.36 * cos(i))
     for (let i = -5; i <= 5; i++) tree(-32, 8 + i * 3, 5.5 + sin(i) * 2)
     box(-45, 30, 24, 14, 0, 3.7, 0xc18e62, terracotta)
     windows(-45, 37.02, 22, 0.7, 3.4, 0x263336, 12, 1)
@@ -159,12 +219,23 @@ function buildItalo({ site }) {
 
   // Calle de Los Clubes. Keep the mapped drive-through clear.
   {
-    const { box, face, windows, label, tree, flat } = site(29, 2236, 1504, -2.63, 37)
+    const { box, face, windows, label, tree, flat, surface, scrub } = site(29, 2236, 1504, -2.63, 37)
     box(0, 0, 22, 5.5, 4.52, 5.76, 0xd2bb94, cream)
     flat(0, 0, 22, 5.5, 4.52, 0x8b674b)
     for (const x of [-9.6, 9.6]) {
       box(x, 0, 2.4, 4, 0, 4.52, cream)
       windows(x, 2.03, 2.2, 1.13, 2.72, 0x284252, 3, 1)
+      box(x, 2.08, 2.52, 0.32, 0.99, 1.13, 0x80624a)
+      box(x, 2.29, 2.88, 0.67, 2.72, 2.88, 0x765034)
+      for (const s of [-1, 1]) face(x + s * 0.48, 2.07, 0.056, 1.11, 2.71, 0xd4d1c3)
+      const side = Math.sign(x),
+        u = x + side * 6.32
+      box(u, 1.86, 10.25, 0.45, 0, 0.38, 0x866b54)
+      surface.wall('grill', u, 1.88, 10.25, 0.37, 2.82, 4, 1)
+      for (let j = -2; j <= 2; j++) {
+        box(u + j * 2.5, 1.87, 0.18, 0.32, 0.36, 2.94, 0x665e53)
+        scrub(u + j * 2.45, 2.86, 0.98 + 0.12 * sin(j))
+      }
       for (let i = 0; i < 4; i++) tree(x * 1.6 + 3.5 * i * Math.sign(x), -0.1, 8 + sin(i) * 2, true)
     }
     for (let j = -1; j <= 1; j++)
@@ -175,7 +246,7 @@ function buildItalo({ site }) {
   function parasol({ d, flat, bar, box }, x, z, striped = false) {
     d.pole(x, 0.08, z, 0.038, 2.63, steel)
     const segments = striped ? 24 : 12
-    const color = striped ? [0x253447, chalk] : [0xf7bc4b, 0xebb03e]
+    const color = striped ? [0x1d2a3f, chalk] : [0xe9af3c, 0xd69b2e]
     for (let k = 0; k < 8; k++) {
       const shade = (a) => [
         x + 0.5 + 1.55 * cos((a * TAU) / 8),
@@ -190,14 +261,20 @@ function buildItalo({ site }) {
     for (let j = 0; j < segments; j++) {
       const a = rim(j),
         b = rim(j + 1)
-      d.tri(a, b, [x, 2.74, z], color[j % 2])
-      if (striped) d.quad(a, b, [b[0], 1.94, b[2]], [a[0], 1.94, a[2]], color[j % 2])
+      if (striped) {
+        const lower = (p) => [p[0], 1.86, p[2]]
+        const bend = (p) => [x + 0.81 * (p[0] - x), 2.32, z + 0.81 * (p[2] - z)]
+        d.tri(bend(a), bend(b), [x, 2.74, z], color[j % 2])
+        d.quad(a, b, bend(b), bend(a), color[j % 2])
+        d.quad(a, b, lower(b), lower(a), color[j % 2])
+      } else d.tri(a, b, [x, 2.66, z], color[j % 2])
     }
 
     for (let i = 0; i < 10; i++) {
       const p = (k) => [x + 0.58 * cos((k * TAU) / 10), 0.79, z + 0.58 * sin((k * TAU) / 10)]
       d.tri([x, 0.79, z], p(i), p(i + 1), striped ? 0x7c6655 : cream)
     }
+    if (striped) d.pole(x, 0.11, z, 0.23, 0.62, cream)
     for (const i of [-1, 1]) {
       const c = x + i * 1.15
       flat(c, z, 0.55, 0.61, 0.5, 0x34496c)
@@ -210,7 +287,7 @@ function buildItalo({ site }) {
         [c + i * 0.22, 0.5, z + 0.3],
         [c + i * 0.34, 1, z + 0.3],
         [c + i * 0.34, 1, z - 0.3],
-        0x314871
+        striped ? 0x302426 : 0x3b4a68
       )
     }
   }
@@ -219,7 +296,7 @@ function buildItalo({ site }) {
   // Looking south from the shallow end puts El Mirador on the left.
   {
     const deck = site(29, 2232.2, 1743.2, 0.244, 64)
-    const { d, box, flat, flow, bar, tree } = deck
+    const { d, box, flat, flow, bar, tree, surface } = deck
     const blue = 0x347495
     flat(1, 0, 45, 76, 0.08, 0xd9be99)
     for (let x = -20; x <= 20; x += 5) flat(x, 0, 0.1, 76, 0.092, 0xb58361)
@@ -262,11 +339,27 @@ function buildItalo({ site }) {
       const t = x + 0.45
       d.quad([t, h, 24.5], [t, h, -22.5], [t, h - 0.063, -22.5], [t, h - 0.063, 24.5], 0xf2d5a7)
     }
+    // Steel handrail at the upper deck and stair access.
+    surface(
+      'fence',
+      [
+        [-21.1, 3, -22.5],
+        [-21.1, 3, 24.5],
+        [-21.1, 4.16, 24.5],
+        [-21.1, 4.16, -22.5],
+      ],
+      19,
+      1
+    )
+    for (const y of [3.1, 4.19]) bar([-21.1, y, -22.5], [-21.1, y, 24.5], 0.05, steel)
+    for (let z = -22; z < 25; z += 3.5) d.pole(-21.1, 3, z, 0.039, 1.24, steel)
+    for (const z of [-15, -1, 13]) bar([-14, 0.87, z - 0.61], [-20.94, 3.67, z - 0.61], 0.044, steel)
     // Removable metal platform at the west edge of the lanes.
     box(-8.6, 8.8, 5.55, 1.47, 0.136, 0.31, steel, 0xb2aba0)
     for (const z of [8.12, 9.48]) {
       for (const x of [-11.2, -8.5, -5.9]) d.pole(x, 0.28, z, 0.025, 0.98, steel)
       bar([-11.2, 1.24, z], [-5.9, 1.24, z], 0.029, steel)
+      bar([-11.2, 0.68, z], [-5.9, 0.68, z], 0.026, steel)
     }
     for (const z of [-21, -2, 22]) {
       d.pole(-21, 0.15, z, 0.073, 5.54, 0x4a5742)
@@ -358,6 +451,23 @@ function buildItalo({ site }) {
       }
     }
     box(tower, 7.25, 4.75, 4.75, 12.69, 12.85, steel)
+    surface(
+      'fence',
+      [
+        [tower + 2.33, 0, 5],
+        [tower + 2.33, 0, 9.5],
+        [tower + 2.33, 13.68, 9.5],
+        [tower + 2.33, 13.68, 5],
+      ],
+      2,
+      5
+    )
+    surface.wall('fence', tower, 4.91, 4.62, 0.18, 13.68, 2, 5)
+    for (let j = 0; j < 5; j++) {
+      const y = j * 2.57
+      bar([tower + 2.35, y, 4.96], [tower + 2.35, y + 2.56, 9.54], 0.075, 0x487488)
+      bar([tower + 2.35, y + 2.56, 4.96], [tower + 2.35, y, 9.54], 0.075, 0x487488)
+    }
     for (const [height, r] of [
       [12.75, 6.9],
       [10.3, 5.25],
@@ -390,7 +500,7 @@ function buildItalo({ site }) {
   // The rectangular basin, fountain jets and promenade are in the foreground.
   {
     const deck = site(29, 2240.25, 1636, 0.471, 102)
-    const { d, flow, bar, tree, flat, box, windows } = deck
+    const { d, flow, bar, tree, flat, box, windows, scrub, surface } = deck
     flat(-5, 0, 49, 24, 0.08, 0xd2b58b)
     flat(0, 0, 26.8, 12.8, 0.09, chalk)
     flow.quad(
@@ -404,6 +514,20 @@ function buildItalo({ site }) {
     )
     for (const x of [-10, -5, 0, 5, 10]) parasol(deck, x, 8.9, true)
     box(1, -5.5, 20, 1.65, 0.02, 0.89, 0x25618a, 0x36adc2)
+    surface.wall('basin', 1, -4.62, 20, 0.12, 0.94, 9, 1, 0x83b6f1)
+    box(1, -4.65, 20, 0.16, 0.9, 0.99, 0xcae2dc)
+    for (let j = -8; j <= 10; j += 2) {
+      const x = j - 0.53
+      bar([x, 1.39, -6.21], [x, 1.99, -6.21], 0.035, chalk)
+      bar([x, 1.97, -6.21], [x + 1.04, 1.97, -6.21], 0.038, chalk)
+      bar([x + 1.04, 1.97, -6.21], [x + 1.04, 1.39, -6.21], 0.035, chalk)
+    }
+    // Parallel canopy over the loungers between the two pools.
+    box(-1, -10.8, 24, 3, 2.97, 3.13, 0xbbb395)
+    for (let j = -13; j <= 11; j += 4) {
+      d.pole(j, 0.08, -11.21, 0.081, 2.91, 0xede2cb)
+      scrub(j, -9.14, 0.94)
+    }
     box(1, -6.26, 20, 0.18, 0.89, 1.55, 0xa6ab79)
     for (let j = -8; j <= 10; j += 2) {
       d.pole(j, 1.47, -6.25, 0.029, 0.63, chalk)
@@ -418,6 +542,11 @@ function buildItalo({ site }) {
     }
     bar([-8, 2.08, -6.25], [10, 2.08, -6.25], 0.039, chalk)
     box(-9.6, -5, 2.9, 2.3, 0, 2.02, 0x2a7394, 0x84c9cd)
+    surface.wall('basin', -9.6, -3.81, 2.92, 0.19, 2.01, 2, 1)
+    for (const x of [-14, -12.8, -10.9, -9.5]) {
+      tree(x, -8.67, 5.71 + sin(x), true)
+      scrub(x, -7.21, 2.08)
+    }
     for (const [x, z, h] of [
       [-9.6, -3.5, 2],
       [-11.9, -2.7, 1.1],

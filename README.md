@@ -16,6 +16,8 @@ A single-player mayoral simulation set in Ciudad Guayana, Venezuela. Walk the st
 | --- | --- |
 | ![Deep overhang and fins above the club entrance](docs/images/italo-front.jpg) | ![Multicoloured blades above the playground](docs/images/navidad.jpg) |
 
+[Compare the 100 landmarks](docs/Puerto-Ordaz-100.csv) and [40 urban views](docs/city-sample.md) with the previous release. On the same subjective five-part scale the landmarks went from 81.59 to 85.98 and the city sample from 65.98 to 80.25. These estimates describe the chosen views. The separate [roof audit](docs/alta-vista.md) measures geometric coverage.
+
 ## Alta Vista
 
 [How the 3D coverage was measured](docs/alta-vista.md) · [Building inventory](docs/alta-vista.csv)
@@ -74,11 +76,11 @@ On macOS the optional preview ZIP includes a launcher for the original address. 
 
 ## Engineering
 
-The client renders two views of a shared metric grid containing **9,451 road paths, 55,549 building footprints and 2,842 named places**. Three.js draws the street and aerial scenes on one WebGL context. Canvas draws labels, ground textures and the street GPS. Python prepares the geographic data and builds a single portable HTML file. The simulation runs locally without an account or API key.
+The client renders two views of a shared metric grid containing **9,451 road paths, 67,296 building footprints and 2,842 named places**. Three.js draws the street and aerial scenes on one WebGL context. Canvas draws labels, ground textures and the street GPS. Python prepares the geographic data and builds a single portable HTML file. The simulation runs locally without an account or API key.
 
 [Moving traffic](game/avenues.js) uses shared geometry and distance-based detail. At Plaza Monumental CVG the second level of detail cut a sampled frame from 118,000 to 75,000 triangles at the cost of two draw calls. [See the measurements, limits and test setup](docs/architecture.md#street-rendering-in-v06).
 
-[The v0.13 driving comparison](docs/landmarks.md#driving-comparison) recorded the same 71 median draw calls and 1,696 fewer median triangles on a 114 m route through Alta Vista. Both releases reached the 120 Hz display limit on the test Mac. The [earlier 800 m route](docs/architecture.md#driving-alta-vista-in-v08) uses different display conditions.
+[The v0.14 driving comparison](docs/landmarks.md#driving-comparison) measured 73 median draw calls and a 9.3 ms p95 frame interval over 114 m in Alta Vista. Both builds reached the test Mac’s 120 Hz display limit. The [earlier 800 m route](docs/architecture.md#driving-alta-vista-in-v08) uses different display conditions.
 
 ![The approach from the driver's seat](docs/images/hood.jpg)
 

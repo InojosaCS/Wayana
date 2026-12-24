@@ -16,6 +16,7 @@ const scripts = source.filter((_, i) =>
     'district-data',
     'district',
     'outskirts',
+    'rooflines',
     'streets',
     'streetscape-data',
     'streetscape',
@@ -62,8 +63,10 @@ function measure() {
     const roofs = []
     const sink = {
       ...empty,
-      tri(a, b, c, _, u) {
-        if (u && u[0] < -1200) roofs.push([a[0], a[2], b[0], b[2], c[0], c[2]])
+      // Take only the triangles emitted for roof planes. Wall and window
+      // materials can vary between cameras without changing the roof plan.
+      roofTriangle(a, b, c) {
+        roofs.push([a[0], a[2], b[0], b[2], c[0], c[2]])
       },
     }
     if (!signatureBuilding(b)) {

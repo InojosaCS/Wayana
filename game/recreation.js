@@ -7,7 +7,7 @@ function recreationGround(x, z) {
   if (x > 4031 && x < 4090 && z > -2497 && z < -2449) return true
   if (x > 3865 && x < 3976 && z > -2730 && z < -2651) return true
   if (x > 3805 && x < 3904 && z > -2562 && z < -2523) return true
-  if (x > 3756 && x < 3793 && z > -2640 && z < -2604) return true
+  if (x > 3756 && x < 3810 && z > -2655 && z < -2592) return true
   return (
     (x - 460) ** 2 + (z - 1490) ** 2 < 28 ** 2 ||
     (x - 5910) ** 2 + (z + 2075) ** 2 < 36 ** 2 ||
@@ -33,7 +33,7 @@ function recreationBarrier(x, z, r) {
     const v = 0.3193 * (x - 5909) + 0.94765 * (z + 2081)
     if (u < 11 + r && v > -9 - r && v < 8 + r) return true
     if (Math.abs(u - 12.8) < 0.58 + r && Math.abs(v) < 8 + r) return true
-    if (u > 12.3 - r && u < 18 + r && Math.abs(v - 8.3) < 0.51 + r) return true
+    if (u > 12.3 - r && u < 16.21 + r && Math.abs(v - 8.3) < 0.51 + r) return true
     if (u > 0.68 && u < 21.3 + r && v > 13.3 - r && v < 32.4 + r) return true
   }
   if (x > -206 && x < -174 && z > 223 && z < 255) return hyp(x + 190, z - 239) < 4.7 + r
@@ -56,7 +56,7 @@ function buildRecreation({ site }) {
   }
   // Follow the inside and outside edges of a curved stand independently.
   // Each section spans one pair of surveyed cross-sections, including bends.
-  function grandstand({ d, bar }, points) {
+  function grandstand({ d, bar, surface }, points) {
     function rail(i, t, h) {
       const [x, z, u, v] = points[i]
       return [x + (u - x) * t, h, z + (v - z) * t]
@@ -76,6 +76,19 @@ function buildRecreation({ site }) {
       const span = (t, h, T, H, c) => d.quad(p(t, h), q(t, h), q(T, H), p(T, H), c)
       span(0, 8.13, 1, 8.63, 0x8797aa)
       span(0, 7.94, 0, 8.13, blue)
+      surface(
+        'fence',
+        [p(0.008, 0.23), q(0.008, 0.23), q(0.008, 7.93), p(0.008, 7.93)],
+        3.7,
+        4.1,
+        0xceced7
+      )
+      for (let j = 0; j < 4; j++) {
+        const t = j * 0.25
+        bar(p(t, 7.56 + t * 0.5), p(t + 0.25, 8.12 + t * 0.5), 0.055, steel)
+        bar(p(t, 7.56 + t * 0.5), p(t + 0.25, 7.69 + t * 0.5), 0.071, blue)
+        bar(p(t, 7.56 + t * 0.5), p(t, 8.09 + t * 0.5), 0.042, steel)
+      }
       span(1, 8.35, 1, 8.63, blue)
       for (let j = 0; j < 4; j++) bar(p(j / 4, 8 + j * 0.125), q(j / 4, 8 + j * 0.125), 0.052, steel)
       for (let j = 0; j < 11; j++) {
@@ -83,6 +96,8 @@ function buildRecreation({ site }) {
           h = 2.96 + j * 0.31
         span(t, h, t + 0.079, h, 0xc7c3b1)
         span(t, h, t, h - 0.21, 0xb7b3aa)
+        span(t - 0.002, h - 0.21, t - 0.002, h - 0.249, 0x605b54)
+        span(t - 0.001, h, t - 0.001, h - 0.028, 0xdfd8c9)
       }
       for (const y of [6.29, 6.74, 7.19]) bar(p(0.983, y), q(0.983, y), 0.034, steel)
       span(0.018, 2.59, 0.018, 2.81, 0xd25d38)
@@ -136,6 +151,28 @@ function buildRecreation({ site }) {
         divided.push(rim[i].map((a, j) => a + ((rim[i + 1][j] - a) * k) / n))
     }
     grandstand(stand, [...divided, rim.at(-1)])
+    // Paint the scored section and the batters’ boxes flanking home plate.
+    for (const side of [-1, 1]) {
+      const line = (dx, dz) => [12 + dx * 0.88 - dz * 0.47, 0.119, -8 + dx * 0.47 + dz * 0.88]
+      const inner = side * 0.54,
+        outer = side * 1.6
+      for (const x of [inner, outer]) bar(line(x, -0.82), line(x, 0.82), 0.036, chalk)
+      for (const z of [-0.82, 0.82]) bar(line(inner, z), line(outer, z), 0.035, chalk)
+    }
+    const ground = (x, z) => [x, 0.093, z]
+    stand.surface(
+      'soil',
+      [ground(-3, -5), ground(26, -51), ground(73, 2), ground(40, 24)],
+      14.5,
+      17.91,
+      0xf9b68a
+    )
+    for (let i = 0; i < 46; i++) {
+      const x = 21 + 8 * sin(8.31 * i),
+        z = -8 + 6 * cos(i * 3.71)
+      const p = (dx, dz) => [x + dx, 0.103, z + dz]
+      d.tri(p(-0.73, -0.05), p(0.6, 0.12), p(-0.21, 0.18), i % 2 ? 0x98583b : 0xbb7951)
+    }
     const line = [
       ...rim,
       [105.6, 51.6],
@@ -233,7 +270,7 @@ function buildRecreation({ site }) {
       tree(s * 7.4, 10.7, 5.6, true)
     }
     for (const [x, z] of [
-      [8, 15],
+      [13, 15],
       [-3, 16],
       [-21, 10],
       [19, 8],
@@ -247,13 +284,21 @@ function buildRecreation({ site }) {
     ])
       lamps(stand, x, z, 15)
     box(0, 15, 27, 8, 0, 0.056, 0xcfb292)
+    stand.surface.floor('pavement', 0, 15, 27, 8, 0.086, 8, 3, 0xd9c6ab)
+    stand.surface.floor('soil', 3, 21, 22, 5, 0.079, 6.44, 1.8, 0xc7ba98)
+    for (let i = 0; i < 15; i++)
+      stand.scrub(-11.51 + i * 1.32, 17.09 + 0.23 * sin(i), 1.04 + 0.14 * sin(i), 0x66673b)
+    for (const x of [-9.85, 14.82]) {
+      stand.d.pole(x, 0, -0.57, 0.11, 15.38, steel)
+      for (let j = 0; j < 4; j++) box(x, 0.04, 0.91, 0.31, 13.72 + j * 0.35, 13.85 + j * 0.35, steel)
+    }
     const sign = site(31, -3629.72, 3089, -0.64, 20)
     sign.box(0, 0, 2.76, 0.08, 0.74, 3.38, steel)
     for (const s of [-1, 1]) sign.d.pole(s * 0.99, 0, 0, 0.033, 0.87, steel)
     sign.face(0, 0.047, 2.72, 0.77, 3.35, 0xfff7e8)
     sign.face(0, 0.052, 2.72, 2.57, 3.35, 0xcd773b)
-    sign.label('BIENVENIDOS', 0, 2.82, 0.057, 1.54, 0.29, null, '#241d31')
-    sign.label('POLIDEPORTIVO CVG VENALUM', 0, 2.34, 0.058, 2.37, 0.21, null, '#282339')
+    sign.label('BIENVENIDOS', 0, 2.82, 0.057, 1.49, 0.28, null, '#241d31')
+    sign.label('POLIDEPORTIVO CVG VENALUM', 0, 2.34, 0.058, 2.62, 0.258, null, '#282339')
     sign.label('NORMAS GENERALES', 0, 1.73, 0.058, 1.55, 0.18, null, '#b85a32')
     for (const x of [-0.24, 0.07, 0.24]) {
       sign.d.tri([x - 0.09, 3.28, 0.06], [x + 0.11, 3.29, 0.06], [x + 0.025, 3.14, 0.06], chalk)
@@ -272,7 +317,59 @@ function buildRecreation({ site }) {
         i % 3 ? blue : 0xe98534
       )
     }
-    for (let i = 0; i < 13; i++) sign.tree(-2.31, i * 0.54 - 2.86, 1.24 + 0.14 * sin(i))
+    for (let i = 0; i < 13; i++) {
+      const x = -2.5 + sin(i) * 0.54,
+        z = 2.69 - i * 0.43
+      sign.surface.wall('grass', x, z, 1.07, 0, 0.61 + 0.15 * cos(i), 1, 1, 0xded0a3)
+      if (i % 4 === 0) sign.scrub(x, z, 0.72, 0xa28f49)
+    }
+    for (let i = 0; i < 10; i++) sign.scrub(-2.31, i * 0.49 - 2.96, 0.81 + 0.14 * sin(i), 0x656440)
+    for (let i = 0; i < 8; i++) {
+      const x = -1.15 + 0.31 * i
+      sign.surface.wall('grass', x, 0.09, 0.42, 0, 0.24 + 0.13 * sin(i), 1, 1, 0xd9ce9e)
+    }
+    for (const x of [-1.31, 1.31])
+      for (const y of [0.85, 3.29]) sign.face(x, 0.059, 0.028, y, y + 0.028, 0x393536)
+    for (let j = 0; j < 4; j++)
+      for (const x of [-0.88, 0.01, 0.91])
+        sign.face(x, 0.057, 0.61 - 0.062 * sin(j), 1.902 + j * 0.028, 1.913 + j * 0.028, 0x7a7367)
+    sign.face(0, 0.056, 2.41, 2.18, 2.21, 0xcf8c44)
+    // Original pictogram of the ball and a pair of running shoes.
+    for (let i = 0; i < 16; i++) {
+      const pt = (k) => [
+        0.16 + 0.182 * sin((k * TAU) / 16),
+        1.25 + 0.182 * cos((k * TAU) / 16),
+        0.063,
+      ]
+      sign.d.tri(pt(i), pt(i + 1), [0.16, 1.25, 0.063], 0xe9e4dc)
+      sign.bar(pt(i), pt(i + 1), 0.009, 0x634738)
+    }
+    for (const s of [-1, 1]) {
+      sign.face(0.16 + s * 0.071, 0.068, 0.031, 1.232, 1.294, 0x3c3839)
+      sign.bar([0.16 + s * 0.055, 1.11, 0.068], [0.16 + s * 0.128, 0.97, 0.068], 0.014, 0x7c6448)
+      sign.face(0.16 + s * 0.154, 0.07, 0.115, 0.94, 0.987, 0x935337)
+      sign.face(0.16 + s * 0.153, 0.073, 0.117, 0.935, 0.948, 0x302424)
+      const stitch = (i) => [0.16 + s * (0.103 + i * i * 0.0034), 1.25 + i * 0.026, 0.073]
+      for (let i = -4; i < 4; i++) sign.bar(stitch(i), stitch(i + 1), 0.005, 0x9a4c30)
+      sign.bar([0.16 + s * 0.149, 1.17, 0.072], [0.16 + s * 0.24, 1.267, 0.072], 0.013, 0x593531)
+      sign.face(0.16 + s * 0.244, 0.073, 0.061, 1.248, 1.31, 0x694636)
+      sign.bar([0.16, 1.158, 0.069], [0.16 + s * 0.052, 1.185, 0.069], 0.007, 0x4f3a27)
+    }
+    sign.d.quad(
+      [0.041, 1.423, 0.074],
+      [0.343, 1.392, 0.074],
+      [0.324, 1.486, 0.074],
+      [0.114, 1.513, 0.074],
+      0xb34d32
+    )
+    sign.bar([-0.078, 1.445, 0.077], [0.334, 1.394, 0.077], 0.016, 0x874130)
+    sign.face(0.13, 0.081, 0.098, 1.445, 1.463, 0xffead1)
+    for (let i = 0; i < 14; i++) {
+      const angle = (i * TAU) / 14,
+        x = 0.827 + 0.275 * cos(angle),
+        y = 1.166 + 0.275 * sin(angle)
+      sign.face(x, 0.083, 0.036, y - 0.018, y + 0.018, chalk)
+    }
   }
   // Football pitch and red perimeter track, on the long axis of OSM 138185604.
   {
@@ -296,7 +393,7 @@ function buildRecreation({ site }) {
   // Loefling's covered court. The rear mural is an original panorama inspired
   // by the landscape and birds on the school's wall.
   {
-    const { d, box, bar, face, flat, band, tree } = site(67, 460, 1490, -0.6435, 50)
+    const { d, box, bar, face, flat, band, tree, surface } = site(67, 460, 1490, -0.6435, 50)
     const bronze = 0x927759
     flat(0, 0, 32, 24, 0.066, 0x863f36)
     flat(0, 0, 28, 16, 0.078, 0x2f5747)
@@ -316,6 +413,7 @@ function buildRecreation({ site }) {
         box(s * 15.9, z, 0.245, 0.258, 0, 5.75, bronze)
         box(s * 4.17, z, 0.4, 0.29, 7.19, 7.39, 0x29232b)
         box(s * 4.17, z, 0.33, 0.26, 7.14, 7.21, 0xcdff99)
+        face(s * 4.17, z + 0.136, 0.188, 7.131, 7.24, 0x77e556)
       }
     }
     box(-16, 0, 0.27, 24, 0, 5.69, 0x7c906b)
@@ -333,6 +431,29 @@ function buildRecreation({ site }) {
         )
       }
     }
+    // Folded roof seams, bracing and the rear safety net.
+    surface.wall('fence', 0, -11.94, 31.6, 2.59, 5.84, 13, 2.4, 0xb2b6c4)
+    for (let i = -5; i <= 5; i++) bar([i * 3, 2.59, -11.91], [i * 3, 5.81, -11.91], 0.023, bronze)
+    for (let i = -2; i <= 2; i++) {
+      const z = i * 5.98
+      for (const s of [-1, 1]) {
+        bar([15.79 * s, 4.42, z], [13.47 * s, 5.97, z], 0.067, bronze)
+        bar([15.79 * s, 5.31, z], [12.92 * s, 6.12, z], 0.049, bronze)
+        bar([0, 7.69, z], [7 * s, 6.68, z], 0.051, 0xad9468)
+      }
+    }
+    surface(
+      'grill',
+      [
+        [-14.82, 0.18, -5.22],
+        [-14.82, 0.18, -1.96],
+        [-14.82, 2.19, -1.96],
+        [-14.82, 2.19, -5.22],
+      ],
+      2.6,
+      1.8,
+      0xdddad6
+    )
     // Small goal frames beneath the wall-mounted hoops.
     for (const z of [-5.25, -1.95]) d.pole(-14.8, 0.05, z, 0.062, 2.16, chalk)
     bar([-14.8, 2.21, -5.25], [-14.8, 2.21, -1.95], 0.061, chalk)
@@ -415,6 +536,9 @@ function buildRecreation({ site }) {
     for (let i = 0; i < 4; i++) {
       const x = -11.34 + i * 7.53
       d.pole(x, 0, -10.28, 0.061, 3.89, 0x29232b)
+      box(x, -10.29, 0.31, 0.23, 0.05, 1.05, 0x412827)
+      bar([x, 2.42, -10.26], [x, 3.62, -11.91], 0.051, 0x514b43)
+      bar([x, 3.05, -10.26], [x, 3.05, -11.91], 0.051, 0x514b43)
       box(x, -10.26, 1.88, 0.09, 2.91, 4.07, 0x3b302a)
       face(x, -10.19, 1.75, 2.96, 4, 0xe5d4c0)
       face(x, -10.17, 0.63, 3.07, 3.54, 0x392a27)
@@ -431,15 +555,40 @@ function buildRecreation({ site }) {
         )
       }
     }
+    for (const x of [-12, -8, -5, -2, 2, 5, 9, 13]) {
+      const y = 0.43 + sin(x * 3.8) * 0.077
+      for (let j = 0; j < 10; j++) {
+        const a = (TAU * j) / 10
+        const u = 1.49 * cos(a),
+          v = 0.18 * sin(a)
+        d.tri(
+          [x, 0.21, -11.712],
+          [x + u, y + v, -11.712],
+          [x + u + 0.63, y + v - 0.05, -11.712],
+          j % 2 ? 0x719a94 : 0x5999ac
+        )
+      }
+    }
     for (const x of [-10, 5, 11, 17]) tree(x, -17, 7)
   }
   // Club Náutico. The long axis of the floating docks is perpendicular
   // to the bank, with a second finger serving Casa Bote across the inlet.
   {
-    const { d, box, bar, tree } = site(34, 3899, -2684, -0.071, 179)
+    const { d, box, bar, tree, surface, flat } = site(34, 3899, -2684, -0.071, 179)
     box(0, 5, 46, 12, 0, 0.38, 0x93775a, 0xb8b29e)
     for (let i = 0; i < 15; i++) box(0, -1 - i * 3, 3.12, 2.97, 0, 0.43, 0x836749, 0xbfaa88)
     box(0, -41, 17, 1.36, 0.01, 0.46, 0x836749, 0xaf9e89)
+    surface.floor('pavement', 0, 5.05, 46, 11.91, 0.39, 15, 4.17)
+    for (let k = 0; k < 94; k++) {
+      const z = -0.61 - k * 0.46
+      flat(0, z, 3.09, 0.034, 0.447, 0x6a5a49)
+    }
+    for (const side of [-1, 1]) {
+      for (let k = 0; k < 14; k++) {
+        const z = -0.49 - k * 3
+        box(side * 1.5, z, 0.12, 2.46, 0.42, 0.48, k % 2 ? chalk : 0xe5a946)
+      }
+    }
     box(17.5, -50, 26.9, 1.65, 0, 0.43, 0x836749, 0xb8aa92, -0.76)
     for (let i = 0; i < 5; i++) {
       d.pole(8.6 + 4.75 * i, 0, -40.4 - 4.5 * i, 0.12, 1.13, steel)
@@ -475,6 +624,17 @@ function buildRecreation({ site }) {
         box(s * 7, z, 2.68, 2, 1.83, 1.95, n % 3 === 1 ? blue : chalk)
         box(s * 2.74, z, 0.44, 0.59, 0.04, 1.12, 0x353942)
         bar(hull(8.1, 0, 1.84), hull(8, 0, 3.16), 0.031, steel)
+        for (const side of [-1, 1]) {
+          bar(
+            hull(2.9, side * 1.17, 0.51),
+            hull(9.87, side * 1.09, 0.63),
+            0.079,
+            n % 2 ? blue : 0x7c373b
+          )
+          bar(hull(3.15, side * 1.06, 0.91), hull(1.57, side * 1.66, 0.59), 0.025, 0xb09c79)
+          bar(hull(6.18, side * 0.88, 1.87), hull(8.31, side * 0.81, 1.87), 0.049, chalk)
+          bar(hull(7.15, side * 0.89, 0.91), hull(7.15, side * 0.84, 1.87), 0.042, chalk)
+        }
       }
     }
     box(14, 16, 14, 10, 0, 4.7, 0xd5d0c0)
@@ -503,7 +663,18 @@ function buildRecreation({ site }) {
       [32, 32],
     ])
       tree(x, z, 11)
+    // Sheltered ramp, dry storage and landscaped access.
+    d.quad([-138, 0.099, 34], [-83, 0.099, 75], [-106, 0.099, 82], [-139, 0.099, 59], 0xc3b49d)
+    for (let i = 0; i < 11; i++) tree(-136.32 + i * 4.92, 83.1 + 2.53 * cos(i), 5.54 + sin(i), true)
+    for (let i = 0; i < 6; i++) {
+      const x = -140 + i * 4.14
+      box(x, 46, 1.69, 5.89, 0.11, 0.46, 0xe1dbc6)
+      bar([x, 0.51, 48.7], [x, 0.47, 43.8], 0.12, 0xe3d4be)
+    }
     box(-121, 68, 33, 18, 0, 0.12, 0xc6bca6)
+    d.quad([-135, 0.086, 35], [-135, 0.087, 57], [-84, 0.087, 71], [-118, 0.086, 35], 0xb5a897)
+    for (let i = 0; i < 10; i++) flat(-134.5 + i * 3.14, 70.11, 0.1, 4.56, 0.14, chalk)
+    box(-110, 80.77, 46, 5.02, 0.02, 0.076, 0xbab1a3)
     // The approach and ramp share the same alignment as the dry parking.
     box(-120, 46, 32, 24, 0, 0.077, 0xbcae9c)
     box(-102, 76, 48, 9, 0, 0.076, 0xb3a78a)
@@ -533,6 +704,11 @@ function buildRecreation({ site }) {
           for (const b of [-1, 1]) box(x + 0.86 * a, z + b * 1.39, 0.24, 0.62, 0.13, 0.56, 0x26272b)
       }
     box(-26, 96, 95, 39, 0, 0.063, 0xb7c9af)
+    for (const side of [-1, 1]) {
+      const z = 96 + side * 18.5
+      surface.wall('fence', -26, z, 92.5, 0.14, 3.67, 36.1, 3.8)
+      for (let i = 0; i < 11; i++) d.pole(-72.25 + i * 9.25, 0.08, z, 0.059, 3.6, 0x41575d)
+    }
     // A pair of open-sided parking shelters behind the tennis courts.
     for (const z of [134, 151]) {
       box(-32, z, 63, 10, 0, 0.07, 0xb1a18c)
@@ -555,9 +731,10 @@ function buildRecreation({ site }) {
     }
   }
   {
-    const { flat, box, d, tree } = site(34, 4061, -2474, 0.55, 63)
+    const { flat, box, d, tree, surface } = site(34, 4061, -2474, 0.55, 63)
     flat(0, 0, 57, 29, 0.069, 0xe5d9b7)
     flat(0, 0, 49.5, 20, 0.074, 0x26acb6)
+    surface.floor('basin', 0, 0, 49.43, 19.91, 0.079, 13, 6, 0x92fcff)
     for (let i = -3; i <= 3; i++) flat(0, i * 2.5, 49.5, 0.11, 0.088, 0x236d91)
     for (let k = -4; k <= 4; k++)
       for (const s of [-1, 1]) {
@@ -579,11 +756,17 @@ function buildRecreation({ site }) {
   // Teatro de Piedra. An open granite stage, stepped seating and paired
   // banks of lamps. The centre aisle stays at ground level for walking.
   {
-    const { box, d, flat, tree } = site(5, 5909, -2081, 0.325, 70)
-    const stones = [0x796552, 0x766d63, 0x524943, 0xab9279, 0x938975, 0x635b54]
+    const { box, d, flat, tree, bar, surface, scrub } = site(5, 5909, -2081, 0.325, 70)
     box(0, 0, 22, 16, 0.04, 0.82, 0x584942, 0xa58d75)
     flat(0, 0, 0.055, 16, 0.837, 0x473c33)
     flat(0, 0, 22, 0.056, 0.84, 0x473c33)
+    surface.floor('pavement', 0, 0, 21.96, 15.97, 0.83, 4, 3, 0xb8b5af)
+    for (let i = 0; i < 4; i++) {
+      const y = 0.128 + 0.169 * i,
+        z = 8.86 - 0.213 * i
+      box(0, z, 21.96, 0.242, 0.01, y, 0x5f584f, 0x887d6d)
+      surface.wall('rubble', 0, z + 0.138, 21.96, 0.02, y, 5, 0.17, 0xabafa0)
+    }
     function granite(x, z, w, angle) {
       const c = cos(angle),
         s = sin(angle)
@@ -598,28 +781,38 @@ function buildRecreation({ site }) {
         0x95816a,
         angle
       )
-      const point = (u, h) => [x - c * u, h, z - s * u]
-      const n = Math.round(w * 1.62)
-      const corner = (j, k) =>
-        point(
-          ((j + 0.145 * sin(j * 8 + k * 3) + (k % 2) * 0.27) * w) / n,
-          0.32 * k + 0.024 + 0.073 * cos(j * 5.7 + k * 8.17)
+      // Split the exposed cap from the coursed granite. The atlas
+      // keeps individual stones legible without geometry for every joint.
+      const point = (u, h, t = 0) => [x - c * u + s * t, h, z - s * u - c * t]
+      for (const t of [-0.016, 1.035]) {
+        surface(
+          'rubble',
+          [point(w, 0.04, t), point(0, 0.04, t), point(0, 4.39, t), point(w, 4.39, t)],
+          w * 0.314,
+          1.83
         )
-      for (let k = 0; k < 13; k++)
-        for (let j = 0; j < n - 1; j++) {
-          const a = corner(j, k),
-            b = corner(j + 1, k),
-            c = corner(j + 1, k + 1),
-            e = corner(j, k + 1)
-          const color = stones[(j * j + k * 7 + j * k) % 6]
-          d.tri(a, b, c, color)
-          d.tri(a, c, e, k % 3 === 0 ? stones[(j + k) % 6] : color)
-        }
+      }
+      for (const u of [-0.015, w + 0.016]) {
+        surface(
+          'rubble',
+          [point(u, 0.03, 0), point(u, 0.03, 1.02), point(u, 4.39, 1.02), point(u, 4.39, 0)],
+          0.32,
+          1.83
+        )
+      }
+      surface(
+        'pavement',
+        [point(0, 4.488), point(w, 4.488), point(w, 4.488, 1.02), point(0, 4.488, 1.02)],
+        w * 0.46,
+        0.5,
+        0xafa292
+      )
+      bar(point(0, 4.42), point(w, 4.42), 0.073, 0x8d8171)
     }
-    granite(11, -8, 22, 0)
+    granite(12.34, -8, 24.68, 0)
     for (const s of [-1, 1]) {
       granite(12.3 * s, 8 * s, 16, (s * Math.PI) / 2)
-      granite(s > 0 ? 18 : -12.3, 8.8, 5.7, 0)
+      granite(s > 0 ? 16.21 : -12.3, 8.8, 3.91, 0)
       for (let k = 0; k < 6; k++)
         box(s * 11.61, 8.74 - k * 0.34, 1.19, 0.35, 0.04, 0.14 * k + 0.13, 0x6a5e51, 0xaf9e91)
       for (let k = 0; k < 3; k++) {
@@ -634,22 +827,47 @@ function buildRecreation({ site }) {
           h = 0.32 + k * 0.32
         box(11 * s, z, 20.6, 1.37, 0, h, 0x786d60, 0x9b8a74)
         flat(11 * s, z - 0.12, 20.6, 0.73, h + 0.016, 0x789350)
+        surface.floor('rubble', 11 * s, z + 0.485, 20.6, 0.36, h + 0.024, 8.1, 0.16)
+        surface.floor('soil', 11 * s, z - 0.17, 20.6, 0.935, h + 0.021, 5.1, 0.27, 0x99cc73)
+        for (let j = 0; j < 4; j++)
+          surface.wall(
+            'grass',
+            s * (2.96 + j * 5.04),
+            z - 0.07,
+            5.61,
+            h + 0.025,
+            h + 0.25 + 0.054 * sin(k * 83 + j * 17),
+            7.25,
+            1,
+            0x92b659
+          )
       }
     }
     flat(0, 11.1, 39, 5.44, 0.058, 0x736554)
+    surface.floor('pavers', 0, 11.38, 39, 4.52, 0.072, 12, 2, 0xafa896)
+    for (let j = 0; j < 17; j++) {
+      scrub(-22 + j * 2.75, -10.11, 0.97 + 0.33 * sin(j * 2.7), 0x6d7f48)
+      if (j % 2 === 0) tree(-37 + j * 4.6, -48 - (j % 4) * 2, 11.51 + sin(j) * 2.41)
+    }
     for (let k = 0; k < 15; k++)
-      tree(-27 + k * 3.54, -22 - 9 * sin(k * 4.76), 7 + 3 * cos(k * 3), true)
+      tree(-29 + k * 4.13, -23 - 10 * sin(k * 4.76), 6.35 + 2.3 * cos(k * 3), true)
     for (let k = 0; k < 8; k++) tree(-33 + k * 8, -42, 11 + 2 * cos(k * 5))
   }
   // Benvenuto Barsanti (Plaza de Los Tubos). The OSM artwork point is at
   // the south approach. Centre the cup fountain on the circular terrace.
   {
-    const { d, bar, band, tree, flat, box } = site(24, -190, 239, 0.344, 53)
-    const green = 0x436e63,
+    const { d, bar, band, tree, flat, box, surface, scrub } = site(24, -190, 239, 0.344, 53)
+    const green = 0x487761,
       stone = 0xc2bcad,
-      sky = 0x89afaa
+      sky = 0xa8d1cc
     band(0, 0, 23, 0.056, 17, 0.095, 0x73924e, 52)
     band(0, 0, 17, 0.1, 0, 0.1, 0x968e83, 52)
+    surface.floor('pavers', 0, 0, 23.98, 23.98, 0.116, 10.7, 11.67, 0xbab7ad)
+    for (let i = 0; i < 120; i++) {
+      const a = (TAU * i) / 120
+      const p = (h) => [4.626 * sin(a), h, 4.626 * cos(a)]
+      bar(p(0.11), p(0.487), 0.019, 0x142e27)
+    }
     band(0, 0, 4.61, 0.1, 4.61, 0.49, 0x264939, 40)
     band(0, 0, 4.74, 0.49, 4.74, 0.61, stone, 40)
     band(0, 0, 4.74, 0.61, 4.02, 0.61, 0xd9d2bf, 40)
@@ -666,14 +884,39 @@ function buildRecreation({ site }) {
         z = cos(a) * 2.28
       d.pole(x, 1.16, z, 0.032, 0.24, 0x526473)
       box(x, z, 0.061, 0.061, 1.41, 1.47, 0x18273e)
+      const u = 2.312 * sin(a),
+        v = 2.312 * cos(a)
+      bar([u, 1.18, v], [u, 1.386, v], 0.026, 0x4a6f85)
+      for (const h of [1.382, 1.485]) bar([x, h, z], [u, h, v], 0.018, 0xcacccd)
+    }
+    // Rolled metal cups with inset rims and a ring of up-lights.
+    function rolledBand(x, z, r, b, h, c, n) {
+      const p = (j, y) => [
+        x + (r + 0.007) * sin((j * TAU) / n),
+        y,
+        z + (r + 0.007) * cos((j * TAU) / n),
+      ]
+      for (let j = 0; j < n; j++)
+        surface(
+          'aluminum',
+          [p(j, b), p(j + 1, b), p(j + 1, h), p(j, h)],
+          2 / n,
+          1,
+          c,
+          0.26 + (j * 2) / n
+        )
     }
     function cup(x, z, r, h, c) {
       band(x, z, r * 0.36, 1.5, r * 0.36, h - 0.66, c, 14)
       band(x, z, r * 0.36, h - 0.66, r, h - 0.54, 0x435566, 18)
       band(x, z, r, h - 0.54, r, h, c, 20)
       band(x, z, r, h, 0, h, 0x444e59, 20)
+      band(x, z, r + 0.009, h - 0.03, r + 0.009, h + 0.015, 0xcfd6d5, 20)
+      band(x, z, r + 0.009, h - 0.56, r + 0.009, h - 0.535, 0x344559, 20)
+      rolledBand(x, z, r, h - 0.53, h - 0.03, c, 20)
+      rolledBand(x, z, r * 0.36, 1.53, h - 0.66, c, 14)
     }
-    cup(0, 0, 0.81, 5.17, 0x8597a6)
+    cup(0, 0, 0.81, 4.94, 0xc0cedb)
     for (let i = 0; i < 7; i++) {
       const a = -0.22 + (i * TAU) / 7,
         x = sin(a) * 1.57,
@@ -682,20 +925,44 @@ function buildRecreation({ site }) {
         x,
         z,
         0.54,
-        3.57 - i * 0.23 + (i > 3 ? 1.28 : 0),
-        [0x8996ac, sky, 0x276097, 0x3c7a85, 0x7da698, blue, green][i]
+        3.34 - i * 0.18 + (i > 3 ? 1.13 : 0),
+        [0xb4c1d6, sky, 0x276097, 0x3c7a85, 0x7da698, blue, green][i]
       )
       const point = (r, h) => [r * sin(a), h, r * cos(a)]
       bar(point(0.65, 5.03), point(1, 5.03), 0.04, steel)
       bar(point(1, 5.03), point(1.1, 4.9), 0.042, steel)
       bar(point(1.1, 4.91), point(1.1, 1.58), 0.04, steel)
-      box(2.71 * sin(a), 2.71 * cos(a), 0.41, 0.25, 1.14, 1.35, 0x292d37)
+      const x0 = 2.71 * sin(a),
+        z0 = 2.71 * cos(a)
+      box(x0, z0, 0.39, 0.19, 1.24, 1.44, 0x23232b, 0x39495b, -a)
+      const lens = (w, v, h) => [x0 + w * cos(a) + v * sin(a), h, z0 - w * sin(a) + v * cos(a)]
+      d.quad(
+        lens(-0.18, -0.094, 1.24),
+        lens(0.18, -0.094, 1.24),
+        lens(0.18, 0.037, 1.466),
+        lens(-0.18, 0.037, 1.466),
+        0x3487c9
+      )
+      for (let j = 0; j < 6; j++) {
+        const b = a + (j * TAU) / 42
+        d.pole(2.93 * sin(b), 1.12, 2.93 * cos(b), 0.029, 0.149, 0x205692)
+      }
+      for (const t of [-1, 1]) d.pole(x0 + 0.14 * t, 1.12, z0, 0.018, 0.17, 0x2e3341)
+      bar(point(0.71, 4.84), point(0.71, 5.06), 0.04, steel)
+      bar(point(1.1, 3.52), point(1.53, 3.24), 0.052, steel)
     }
     for (let i = 0; i < 19; i++) {
       const a = (i * TAU) / 19,
         x = sin(a),
         z = cos(a)
       tree(x * 15.2, z * 15.2, 9.37 + sin(i) * 2.67, true)
+      for (let j = -1; j <= 1; j++)
+        scrub(
+          x * 16.32 + z * j * 1.41,
+          z * 16.32 - x * j * 1.41,
+          1.11 + 0.36 * cos(i * 2.31 + j),
+          0x67774f
+        )
       if (i % 5 === 0) continue
       box(x * 12, z * 12, 3.89, 0.67, 0.1, 0.65, green, stone, -a)
       box(x * 12.23, z * 12.23, 3.89, 0.16, 0.64, 1.09, sky, stone, -a)
@@ -716,8 +983,26 @@ function buildRecreation({ site }) {
         bar([x + side * 0.73, 5.42, z], [x + side * 1.67, 5.67, z], 0.069, steel)
       }
     }
+    // Blue radial expansion strips in the paving.
+    for (let k = 0; k < 4; k++) {
+      const a = (k * TAU) / 4
+      bar(
+        [4.78 * sin(a), 0.132, 4.78 * cos(a)],
+        [11.88 * sin(a), 0.132, 11.88 * cos(a)],
+        0.017,
+        0x4479ab
+      )
+    }
     flat(0, 23, 4.31, 13, 0.08, 0xa6988a)
     for (let i = 0; i < 11; i++) flat(0, 17 + i * 0.38, 4.31, 0.071, 0.09, 0xeee0c9)
-    for (let i = -2; i <= 2; i++) flat(i * 2, 8, 0.083, 16, 0.109, 0x69899d)
+    for (let i = 0; i < 16; i++) {
+      const a = (TAU * i) / 16
+      bar(
+        [4.86 * sin(a), 0.122, 4.86 * cos(a)],
+        [10.83 * sin(a), 0.122, 10.83 * cos(a)],
+        0.023,
+        0xac9c8d
+      )
+    }
   }
 }

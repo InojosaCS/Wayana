@@ -7,7 +7,10 @@ function indexForecourt(id, x, z, yaw, width, length, walls, bays = []) {
     s = sin(yaw)
   const court = { id, x, z, yaw, width, length, c, s, walls, bays: [] }
   facilityCourts.set(id, court)
-  const extent = Math.ceil(hyp(width, length)) + 5
+  // A side wing can project beyond the cleared forecourt. Include its
+  // entire frontage in the collision bounds without clearing more trees.
+  court.wallReach = walls.reduce((reach, [u, , w]) => Math.max(reach, Math.abs(u) + w), width)
+  const extent = Math.ceil(hyp(court.wallReach, length)) + 5
   for (let i = Math.floor((x - extent) / 64); i <= Math.floor((x + extent) / 64); i++) {
     for (let j = Math.floor((z - extent) / 64); j <= Math.floor((z + extent) / 64); j++) {
       const key = 10000 * i + j
@@ -129,6 +132,8 @@ indexForecourt(
   [
     [-5, 14.01, 19, 3.44],
     [-2, 19, 5.5, 2.45],
+    [-29.92, 18.77, 7.28, 2.88],
+    [-30.3, 22.06, 4.49, 1.32],
   ],
   [
     [9.3, 23, 0.06, 0x959aa1],
@@ -144,6 +149,7 @@ function facilitiesGround(x, z) {
     const u = (x - f.x) * f.c - (z - f.z) * f.s,
       v = (x - f.x) * f.s + (z - f.z) * f.c
     if (Math.abs(u) < f.width && v > -1 && v < f.length) return true
+    if (f.id === 95 && Math.abs(u) < 31 && v > 14 && v < 43.3) return true
   }
   return false
 }
@@ -153,7 +159,7 @@ function facilitiesBarrier(x, z, r = 0) {
   for (const f of courts) {
     const u = (x - f.x) * f.c - (z - f.z) * f.s,
       v = (x - f.x) * f.s + (z - f.z) * f.c
-    if (Math.abs(u) > f.width + 4 || v < -10 || v > f.length + 4) continue
+    if (Math.abs(u) > f.wallReach + 4 || v < -10 || v > f.length + 4) continue
     for (const [a, b, w, l] of f.walls)
       if (Math.abs(u - a) < w + r && Math.abs(v - b) < l + r) return true
     for (const bay of f.bays) if (inBay(x, z, r, bay, 1, 2.2)) return true
@@ -193,8 +199,26 @@ function buildFacilities({ site }) {
   // through the break in the two low concrete walls.
   {
     const m = entrance(4)
-    const { d, box, face, windows, flat, bar, label, band } = m
-    flat(0, 7, 37.5, 14, 0.073, 0xb8a588)
+    const { d, box, face, windows, flat, bar, label, band, surface } = m
+    flat(0, 7, 37.5, 14, 0.045, 0xb8a588)
+    surface.floor('concrete', 0, 7, 37.5, 14, 0.079, 7.8, 3.4, 0xcebda6)
+    for (let i = -18; i <= 17; i++) {
+      const x = i * 1.03
+      if (x < -4 || x > 7)
+        surface.wall(
+          'grass',
+          x,
+          9.41 + 0.15 * sin(i),
+          1.08,
+          0.069,
+          0.21 + 0.07 * cos(i * 4),
+          1,
+          1,
+          0xb3ab8a
+        )
+      const u = x - 0.38
+      d.tri([u, 0.092, 9.4], [u + 0.42, 0.092, 9.63], [u + 0.39, 0.092, 9.4], 0x978962)
+    }
     for (let i = 0; i < 9; i++) {
       const x = -15 + i * 3.4
       bar([x - 2.7, 0.083, 8.57], [x + 2.6, 0.083, 13.89], 0.051, 0x7f8351)
@@ -202,9 +226,14 @@ function buildFacilities({ site }) {
     box(0, 1.5, 38.2, 3, 0, 9.22, 0xbf4d40)
     box(0, 1.54, 38.2, 3.02, 9.21, 10.42, 0xc2bbab)
     box(0, -5.01, 20.3, 10.07, 10, 12.51, 0xb4b1a8)
+    surface.wall('concrete', 0, 3.013, 38.18, 0.04, 9.21, 8.2, 2.26, 0xd04a45)
+    surface.wall('concrete', 0, 3.057, 38.18, 9.225, 10.42, 7, 0.46, 0xc8c6c0)
+    surface.wall('concrete', 0, 0.031, 20.3, 10.48, 12.51, 5.1, 0.61, 0xd3d0c7)
+    surface.wall('concrete', 15, -10.762, 5.2, 10.38, 18, 1.4, 1.66, 0xcac8bf)
+    for (let x = -18; x <= 18; x += 2.22) face(x, 3.022, 0.028, 0.05, 9.22, 0x9a594e)
     face(1.36, 0.04, 10.4, 10.42, 11.66, 0x635e50)
     stains(m, 37.5, 10.41, 3.061, 114, 0xa69e8f)
-    box(15, -14, 5.2, 6.41, 10, 18, 0xb5b0a1)
+    box(15, -14, 5.2, 6.41, 0, 18, 0xb5b0a1)
     for (let i = 0; i < 3; i++) d.pole(12.91 + 2.1 * i, 18, -14, 0.045, 3.3, iron)
     for (let i = 0; i < 5; i++)
       box(15, -10.77, 5.2, 0.22, 10.3 + i * 1.28, 10.34 + i * 1.28, 0x807665)
@@ -223,17 +252,46 @@ function buildFacilities({ site }) {
       const x = 1.64 + 1.88 * s
       box(x, 3.31, 1.63, 0.15, 3.7, 9.84, ivory)
       face(x, 3.4, 1.45, 4.03, 4.15, 0xb6ac9e)
-      for (let k = 0; k < 6; k++) {
-        const y = 4.78 + k * 0.7,
-          u = x + 0.33 * sin(k * 2)
-        d.quad(
-          [u - 0.42, y, 3.42],
-          [u, y + 0.43, 3.42],
-          [u + 0.42, y, 3.42],
-          [u, y - 0.43, 3.42],
-          [0x98342e, 0x37434a, 0xc1a951, 0x616476][(k + 1 + s) % 4]
-        )
+      // Two different exhibition banners hang from the roof truss.
+      if (s === 1) {
+        for (let k = -1; k <= 1; k++)
+          for (let j = 0; j < 4; j++) {
+            const y = 5.52 + j * 0.75 + k * 0.4,
+              u = x + k * 0.422
+            d.quad(
+              [u - 0.256, y, 3.42],
+              [u, y + 0.34, 3.42],
+              [u + 0.256, y, 3.42],
+              [u, y - 0.34, 3.42],
+              [0x9b403a, 0x242c31, 0x806d5a, 0x5a7492][(k + j + 1) % 4]
+            )
+          }
+      } else {
+        face(x, 3.417, 1.52, 9.18, 9.83, 0xa1252c)
+        for (let j = 0; j < 5; j++) {
+          const u = x - 0.586 + 0.291 * j
+          face(u, 3.42, 0.274, 7.61, 8.58, j % 2 ? 0x252731 : 0x686067)
+          face(u, 3.421, 0.126, 7.79, 8.36, 0xd3b99b)
+          face(u, 3.423, 0.267, 5.48, 6.87, [0xc29159, 0x989264, 0x96647b, 0x8e6138, 0xb2b843][j])
+        }
       }
+      for (const y of [4.38, 4.58, 4.77, 4.92]) face(x, 3.421, 1.14, y, y + 0.039, 0x686865)
+      const pane = 1.64 + 4.04 * s
+      surface.wall('grill', 1.64 + s * 6.98, 3.164, 2.48, 0.08, 3.37, 1.67, 1.76, 0x787878)
+      box(pane, 3.181, 0.117, 0.14, 0.051, 3.46, 0x505052)
+      box(1.64 + s * 1.61, 3.211, 0.088, 0.21, 0.063, 3.49, 0x303434)
+      box(1.64 + s * 1.61, 3.347, 0.036, 0.06, 0.81, 1.76, iron)
+      surface.wall(
+        'concrete',
+        s < 0 ? -11.2 : 13.5,
+        9.118,
+        s < 0 ? 15.6 : 11,
+        0.081,
+        1.28,
+        3.4,
+        0.32,
+        0xd7cfc5
+      )
       box(1.5 + s * 6.5, 5.92, 0.32, 5.74, 0, 1.03, stone)
       for (let j = 0; j < 3; j++)
         bar(
@@ -259,7 +317,9 @@ function buildFacilities({ site }) {
     for (let i = -2; i <= 2; i++) {
       const x = 1.56 + i * 2.49
       d.pole(x, 0.09, 10.71, 0.35, 0.47, 0xb7ac9b)
-      d.pole(x, 0.35, 10.71, 0.371, 0.11, iron)
+      band(x, 10.71, 0.362, 0.19, 0.364, 0.3, 0xb7ac9b, 12)
+      face(x, 11.072, 0.35, 0.218, 0.37, 0x3e3831)
+      band(x, 10.71, 0.362, 0.49, 0.374, 0.53, 0xaca696, 12)
       band(x, 10.71, 0.37, 0.54, 0, 0.59, stone, 12)
     }
   }
@@ -267,12 +327,27 @@ function buildFacilities({ site }) {
   // cantilevered upper floors. Most of the shutters in the reference are down.
   {
     const m = entrance(15)
-    const { d, box, windows, flat, bar, label, face } = m
+    const { d, box, windows, flat, bar, label, face, surface } = m
     const plaster = 0xd7bf95,
       steel = 0x736e5e
-    flat(-6.3, 16.4, 53.5, 32.74, 0.094, 0x857769)
+    flat(-6.3, 16.4, 53.5, 32.74, 0.069, 0x857769)
     for (let i = -4; i < 3; i++) flat(-0.72 + i * 3.59, 8.56, 0.078, 4.89, 0.096, 0xc0ae8d)
     flat(-1.3, 3.48, 44, 6.96, 0.107, 0xb8ab97)
+    surface.floor('concrete', -6.3, 16.4, 53.5, 32.74, 0.101, 5.8, 3.31, 0xa79682)
+    surface.floor('pavers', -1.3, 3.48, 44, 6.96, 0.116, 13, 2, 0xd0c3b2)
+    for (let i = -8; i < 8; i++) {
+      const x = -9 + 0.56 * i,
+        z = 8.7 + sin(i * 6.4) * 0.7
+      d.quad(
+        [x - 0.68, 0.113, z - 0.44],
+        [x + 0.84, 0.113, z - 0.39],
+        [x + 0.61, 0.113, z + 0.27],
+        [x - 0.33, 0.113, z + 0.19 + cos(i) * 0.33],
+        0x625441
+      )
+    }
+    for (let i = -5; i <= 4; i++) flat(0.43 + 3.56 * i, 13.81, 0.121, 1.2, 0.128, 0xdac399)
+    surface.wall('concrete', 0, 4.314, 50, 6.89, 7.38, 9, 0.22, 0xc5ad87)
     box(0, 1.89, 49, 4.77, 3.06, 3.48, 0x968061, 0xd1bd92)
     box(0, 4.08, 49, 0.31, 3.26, 3.74, 0xb2a483)
     box(0, 2, 50, 4.6, 6.87, 7.37, plaster)
@@ -282,10 +357,15 @@ function buildFacilities({ site }) {
       const x = -20.7 + i * 4.6
       if (i !== 3 && i !== 8) {
         face(x, 1.16, 4.42, 0.12, 2.75, i % 3 === 0 ? 0xb9b6a3 : 0xa89887)
-        for (let k = 0; k < 18; k++)
-          face(x, 1.174, 4.32, 0.15 + 0.145 * k, 0.165 + 0.145 * k, 0x796a5f)
+        surface.wall('shutter', x, 1.18, 4.29, 0.143, 2.72, 1, 1, i % 3 === 0 ? 0xe9e0d1 : 0xb8a796)
+        box(x, 1.21, 4.33, 0.069, 0.14, 0.19, 0x615348)
       } else {
         windows(x, 1.17, 4.35, 0.16, 2.91, 0x363e3b, 4, 2)
+      }
+      surface.wall('grill', x, 0.916, 4.46, 3.78, 5.93, 1.75, 1.21, 0x938b78)
+      for (const level of [2.91, 6.81]) {
+        box(x, 2.76, 0.51, 0.32, level - 0.04, level, 0x332e22)
+        box(x, 2.76, 0.31, 0.14, level - 0.067, level - 0.036, 0xbba87a)
       }
       face(x, 0.79, 4.52, 5.91, 6.89, [0x743a28, 0x304760, 0x43412a][i % 3])
       for (let k = 0; k < 17; k++) {
@@ -304,6 +384,13 @@ function buildFacilities({ site }) {
     }
     for (const x of [-15.57, 16.9]) {
       box(x, 1.94, 18.16, 4.5, 7.37, 10.79, 0xdac6a0)
+      surface.wall('concrete', x, 4.205, 18.1, 7.38, 10.76, 4.9, 0.91, 0xdfc9aa)
+      surface.wall('concrete', x, 4.351, 18.27, 10.46, 10.87, 6.22, 0.25, 0xa99373)
+      for (const h of [7.79, 9.79, 10.38]) face(x, 4.24, 18.11, h, h + 0.023, 0x8a775b)
+      for (const k of [-1, 1]) {
+        const u = x + k * 7.06
+        bar([u, 7.4, 4.24], [u, 10.47, 4.24], 0.034, 0x574f42)
+      }
       for (let k = -1; k <= 1; k++) {
         const u = x + k * 5.49
         windows(u, 4.212, 4.77, 8.03, 10.04, 0x3a3530, 3, 1)
@@ -321,6 +408,17 @@ function buildFacilities({ site }) {
       for (let i = 0; i < 19; i++)
         bar([-22 + i * 0.31, 0.18 + i * 0.183, z], [-22 + i * 0.31, 1.18 + i * 0.183, z], 0.02, steel)
     }
+    for (let i = 0; i < 18; i++) {
+      const x = -21.98 + i * 0.31
+      surface.wall('rubble', x, 6.437, 0.315, 0.02, 0.176 * (i + 1), 0.17, 0.094 * (i + 1), 0xc6b599)
+    }
+    for (const x of [-13.71, -4.44, 9.37, 18.61]) {
+      d.pole(x, 0, 4.14, 0.042, 6.93, 0x736244)
+      for (const y of [1.38, 4.96]) bar([x - 0.15, y, 4.168], [x + 0.13, y, 4.168], 0.038, iron)
+      box(x, 4.21, 0.39, 0.11, 3.07, 3.47, 0x6c5743)
+      box(x, 4.26, 0.32, 0.054, 3.15, 3.33, 0x564d44)
+    }
+    surface.wall('concrete', 4, 4.793, 12, 3.12, 4.51, 3, 0.57, 0xd5c6aa)
     box(-15.17, 5.31, 2.35, 2.21, 3.05, 3.47, plaster)
     box(4, 4.42, 12, 0.73, 3.1, 4.51, 0xbcb398)
     stains(m, 48, 7.36, 4.31, 56, 0xb29c7b)
@@ -332,13 +430,18 @@ function buildFacilities({ site }) {
   // the open ground floor and the recessed upper gallery.
   {
     const m = entrance(63)
-    const { d, box, windows, flat, tree, bar, label, face } = m
+    const { d, box, windows, flat, tree, bar, label, face, surface } = m
     const concrete = 0xd0c8bc
     flat(-2, 10, 47, 20, 0.092, 0xa9a293)
     flat(-2, 17, 47, 6, 0.102, 0x80786a)
+    surface.floor('soil', 0, 23.11, 47, 5.81, 0.061, 11.7, 1.31, 0xc0b288)
+    surface.floor('concrete', -2, 17, 47, 5.87, 0.116, 4, 1.2, 0x857b72)
+    flat(-2, 19.46, 47, 0.11, 0.128, 0xc29e53)
     box(0, 1.6, 36.1, 3.18, 4.36, 5.4, concrete)
     box(0, 1.48, 36.05, 3, 0, 4.36, 0x232628)
     windows(0, 3.01, 34.4, 0.09, 4.32, 0x2f3237, 18, 1)
+    surface.wall('concrete', 0, 4.456, 36, 4.31, 5.36, 7, 0.38, 0xded9d1)
+    surface.wall('concrete', 0, 4.129, 36.49, 15.49, 16.06, 8, 0.39, 0xaba8a1)
     for (let i = -3; i <= 3; i++) box(i * 5.83, 4.03, 0.5, 0.58, 0, 4.38, 0xb8ab9a)
     box(0, 3.64, 36, 1.6, 4.29, 5.37, concrete)
     for (let i = 0; i < 13; i++)
@@ -350,8 +453,21 @@ function buildFacilities({ site }) {
     for (const y of [5.42, 9.04]) {
       face(0, 1.41, 35.77, y, y + 3.62, 0x974f34)
       windows(0, 1.46, 35.4, y + 0.6, y + 3.57, 0x34393b, 34, 1)
-      for (let k = -16; k <= 16; k++)
-        box(k * 1.074, 2.16, 0.218, 1.52, y, y + 3.62, 0x964627, 0xd79355)
+      for (let k = -16; k <= 16; k++) {
+        const x = k * 1.074
+        box(x, 2.16, 0.224, 1.52, y, y + 3.62, 0xbc6640, 0xd79355)
+        surface.wall('brick', x, 2.943, 0.228, y, y + 3.49, 0.16, 1.43, 0xf5b78a)
+        for (const sign of [-1, 1]) {
+          const p = (v, h) => [x + sign * 0.129, h, v]
+          surface(
+            'brick',
+            [p(1.5, y), p(2.91, y), p(2.91, y + 3.52), p(1.5, y + 3.52)],
+            0.62,
+            1.47,
+            0xad775c
+          )
+        }
+      }
       box(0, 2.19, 36.07, 2.24, y + 3.45, y + 3.74, concrete)
     }
     windows(0, 1.55, 36, 12.81, 15.57, 0x505760, 31, 2)
@@ -365,13 +481,23 @@ function buildFacilities({ site }) {
       windows(20.7, 3.13, 4.9, 0.4 + j * 4.03, 3.58 + j * 4.03, 0x4a5357, 3, 1)
     for (const x of [18.2, 23.2]) box(x, 3.18, 0.26, 0.62, 0, 16.63, 0xc4b6aa)
     for (let k = 0; k < 4; k++) d.pole(19.16 + k, 16.35, -2.15, 0.043, 3.67 + sin(k * 4.2), iron)
+    for (let k = -10; k <= 10; k++) d.pole(k * 1.51, 15.79, 3.84, 0.027, 0.964, iron)
+    bar([-15.62, 16.06, 3.89], [15.62, 16.06, 3.89], 0.034, iron)
+    for (let j = 0; j < 8; j++) {
+      const x = 20.63 + 0.54 * (j % 2)
+      bar([x, 16.43 + j * 0.42, -1.98], [41.8 - x, 16.85 + j * 0.42, -1.98], 0.029, iron)
+    }
+    for (const x of [19.42, 21.94])
+      for (const y of [17.3, 18.42, 19.17]) box(x, -1.86, 0.126, 0.164, y, y + 0.41, 0xb9bbbe)
+    for (let i = 0; i < 16; i++)
+      m.scrub(-17.18 + 2.2 * i, 8.73, 0.31 + 0.18 * sin(i * 6.98), 0x708755)
     label(
       'CONJUNTO VICERRECTORADO PUERTO ORDAZ',
       0,
       16.38,
       4.06,
-      31.2,
-      1.38,
+      31.7,
+      1.55,
       null,
       '#285a77',
       'bold italic'
@@ -386,7 +512,7 @@ function buildFacilities({ site }) {
   // The frame of the two-storey glass corner continues around its return.
   {
     const m = entrance(76)
-    const { d, tree, box, windows, bar, flat, face } = m
+    const { d, tree, box, windows, bar, flat, face, surface } = m
     const marble = 0xf6f6f2,
       brick = 0xad6a4b
     box(-38, -28, 44, 14, 8.85, 23.58, marble)
@@ -400,7 +526,7 @@ function buildFacilities({ site }) {
       }
     }
     box(-38, -21, 44.4, 0.78, 22.92, 23.57, brick)
-    flat(1, 16.6, 49, 33, 0.081, 0xcfc2ae)
+    flat(1, 16.6, 49, 33, 0.041, 0xcfc2ae)
     for (let k = 0; k < 11; k++) {
       const u = 10.4 + k * 1.2,
         v = 25.32 + sin(k) * 0.93
@@ -420,6 +546,15 @@ function buildFacilities({ site }) {
       m.scrub(-18 + i * 0.81, 18.3 + sin(i), 1.3 + 0.59 * cos(i * 2.91), 0x68824b)
     for (let j = -2; j < 4; j++) flat(j * 4.21, 13.32, 0.044, 26.2, 0.089, 0x92887c)
     for (let i = 0; i < 6; i++) flat(0, 3 + i * 4.25, 48, 0.047, 0.091, 0x938777)
+    surface.floor('concrete', 1, 16.6, 49, 33, 0.086, 3.42, 2.8, 0xe3d8c7)
+    surface.wall('concrete', 0, 3.294, 51.96, 0.09, 9.4, 8.7, 2.1, 0xfffdfa)
+    for (let k = 0; k < 6; k++) {
+      const x = 1.7 + k * 4
+      box(x, 3.48, 0.28, 0.57, 0.11, 9.43, 0xf8f6ee)
+      box(x, 4.06, 0.41, 0.39, 4.11, 4.51, 0xe7e7de)
+    }
+    box(10.83, 3.91, 25.28, 1.26, 4.11, 4.33, 0xe5e4e1)
+    box(10.83, 3.85, 25.28, 1.18, 8.59, 8.97, 0xe2e0da)
     box(0, 1.23, 52, 4.1, 0, 9.42, marble)
     for (const x of [0, 4, 8, 12, 16, 20, 24]) {
       windows(x, 3.31, 0.99, 0.08, 3.24, blueGlass, 1, 1)
@@ -444,13 +579,32 @@ function buildFacilities({ site }) {
       box(-14, 14.07, 18.93, 0.72, y, y + 0.09, 0xa2a5a2)
       box(-4.69, 8.31, 0.73, 11.79, y, y + 0.09, 0xa2a5a2)
     }
+    for (let i = 0; i < 8; i++) {
+      const x = -21.68 + i * 2.27
+      box(x, 13.91, 0.083, 0.192, 0.12, 7.93, 0xb2b8ad)
+    }
+    for (const h of [3.12, 4.92, 7.62]) box(-14, 13.94, 17.96, 0.14, h, h + 0.12, 0x939e92)
     box(-9.4, 13.86, 4.22, 0.28, 0.1, 3.01, 0x172025)
     windows(-9.4, 14.02, 4.14, 0.11, 2.41, 0x36484b, 4, 1)
     box(-9.4, 14.26, 5.59, 1.23, 2.95, 3.11, 0xcdccbf)
     face(-9.4, 14.05, 0.07, 0.11, 2.94, ivory)
+    for (let i = -1; i <= 1; i += 2) {
+      box(-9.4 + i * 0.163, 14.132, 0.037, 0.052, 0.89, 1.46, 0xcbc7b4)
+      const x = -9.4 + i * 2.92
+      box(x, 14.06, 0.91, 0.07, 0.22, 2.11, iron)
+      face(x, 14.11, 0.81, 0.28, 2.02, 0x173549)
+      face(x, 14.115, 0.67, 1.81, 1.89, 0xe8ded2)
+      face(x, 14.115, 0.52, 0.44, 0.49, 0x85afa2)
+    }
     // White, panelled, flat porte-cochère with a visible underside.
     box(-2.61, 13.81, 18.12, 8.26, 4.29, 5.46, 0xeae9e3)
     flat(-2.59, 13.81, 18.02, 8.26, 4.286, 0xedeae0)
+    surface.wall('concrete', -2.61, 17.951, 18.12, 4.31, 5.45, 4, 0.45, 0xfefefb)
+    for (let j = 0; j < 4; j++) {
+      const x = -8.06 + 3.72 * j
+      box(x, 15.39, 0.31, 0.31, 4.211, 4.266, 0x696666)
+      box(x, 15.39, 0.23, 0.23, 4.194, 4.212, 0xf6f5df)
+    }
     for (let k = 0; k <= 10; k++) {
       const x = -11.53 + k * 1.78
       box(x, 13.8, 0.026, 8.19, 4.256, 4.29, 0x928d82)
@@ -476,6 +630,12 @@ function buildFacilities({ site }) {
           )
       }
       tree(x, z, x === 3.91 ? 3.35 : 7.98, true)
+      for (let j = 0; j < 8; j++) {
+        const u = x + r * 0.8 * sin(j * 0.83),
+          v = z + r * 0.52 * cos(j * 0.83)
+        m.scrub(u, v, 0.81 + 0.31 * sin(j * 2.23), j % 2 ? 0xea727b : 0xc8cc48)
+        surface.wall('blooms', u, v + 0.31, 0.96, 0.29, 0.96, 1, 1, j % 2 ? 0xff9e8f : 0xe8e084)
+      }
     }
     for (let i = 0; i < 4; i++) tree(23, 12 + 3 * i, 10.5 + i * 0.69, true)
     for (let k = 0; k < 9; k++) bar([8 + k, 4.54, 4.07], [8 + k, 5.42, 4.07], 0.026, iron)
@@ -485,10 +645,15 @@ function buildFacilities({ site }) {
   // Hotel Rasil. The pair of palms and low basin sit on a single island.
   {
     const m = entrance(77)
-    const { box, d, windows, band, flat, tree, face, bar } = m
+    const { box, d, windows, band, flat, tree, face, bar, surface } = m
     const cream = 0xfff1cf
     flat(0, 11.5, 44, 22.9, 0.1, 0x91877c)
+    surface.floor('concrete', 0, 11.5, 44, 22.9, 0.119, 4.2, 2.3, 0x948c81)
+    surface.floor('pavers', 0, 6.43, 35.7, 6, 0.141, 11, 1.8, 0xead9bc)
     box(0, 1, 36, 3, 3.8, 33.85, cream)
+    surface.wall('concrete', 0, 2.519, 35.97, 4.87, 33.8, 5.11, 4.1, 0xfff2d9)
+    for (const x of [-10.8, -9.2, 4.61, 6.19]) box(x, 2.75, 0.16, 0.53, 4.9, 33.8, 0xd5c5a3)
+    for (const x of [-5.09, 1.1]) box(x, 2.84, 0.19, 0.69, 4.9, 33.8, 0xdfc59e)
     windows(-2, 2.57, 5.9, 4.63, 33.73, 0x526578, 4, 16)
     windows(-2, 2.64, 8, 0.22, 3.91, 0x2b302e, 5, 1)
     for (let i = 0; i < 8; i++) {
@@ -496,6 +661,7 @@ function buildFacilities({ site }) {
       for (const x of [-16, -12, -8, 3, 8, 12, 16])
         windows(x, 2.58, 1.88, y, y + 1.36, 0x62696a, 2, 1)
       for (const x of [5.4, -10]) {
+        box(x, 2.82, 1.62, 0.62, y - 0.99, y - 0.89, 0xb09e89)
         box(x, 2.59, 1.43, 0.19, y - 0.98, y + 1.87, 0x766d63)
         box(x, 2.94, 1.19, 0.57, y - 0.94, y - 0.14, 0xd4cdbe)
         box(x, 3.25, 0.63, 0.06, y - 0.82, y - 0.26, 0x928d80)
@@ -515,6 +681,21 @@ function buildFacilities({ site }) {
         box(s * x, 8.21, 0.64, 0.74, 0.18, 0.67, 0x776651)
       }
       tree(s * 4.27, 12, 11.04, true)
+      d.pole(s * 4.27, 0.31, 12, 0.176, 6.18, 0x544336)
+      for (let j = 0; j < 14; j++)
+        band(s * 4.27, 12, 0.193, 0.71 + j * 0.34, 0.181, 0.779 + j * 0.34, 0x362a25, 8)
+      for (let k = 0; k < 9; k++)
+        surface.wall(
+          'grass',
+          s * (1.04 + 0.623 * k),
+          10.52,
+          0.95,
+          4.98,
+          5.26 + 0.07 * sin(k),
+          1,
+          1,
+          0x6f814a
+        )
       for (let j = 0; j < 7; j++) tree(s * (2.82 + j * 0.51), 12 + sin(j), 1.26)
       for (let j = 0; j < 5; j++) flat(s * (5.68 + j * 3.1), 18, 0.103, 5.2, 0.134, ivory)
       band(s * 4.51, 12, 2.48, 0.11, 2.45, 0.55, 0x976a46)
@@ -525,17 +706,25 @@ function buildFacilities({ site }) {
     band(0, 12.4, 3.22, 0.12, 3.26, 0.44, 0x89633f, 24)
     band(0, 12.4, 3.21, 0.45, 0, 0.45, 0x327797, 24)
     for (let i = 0; i < 8; i++)
-      bar([-9, 0.124, 16.6 + i * 0.5], [-6.21, 0.124, 17.21 + i * 0.5], 0.055, ivory)
+      bar([-9, 0.146, 16.6 + i * 0.5], [-6.21, 0.146, 17.21 + i * 0.5], 0.055, ivory)
     band(-8, 17, 0.37, 0.12, 0.47, 0.65, ivory, 10)
     tree(-8, 17, 2.22, true)
     for (let i = 0; i < 8; i++) m.scrub(-9.99 + 2.69 * i, 8.98, 0.83)
-    tree(12.61, 21.02, 15.13, true)
+    for (let j = 0; j < 7; j++) flat(-10.34 + j * 0.36, 20.56, 0.079, 1.58, 0.151, ivory)
+    for (let k = 0; k < 12; k++)
+      bar(
+        [1.9 * sin(0.52 * k), 0.46, 12.4 + 1.16 * cos(0.52 * k)],
+        [1.78 * sin(0.52 * k), 0.71, 12.4 + 1.11 * cos(0.52 * k)],
+        0.016,
+        0xb3d4dd
+      )
+    tree(10.51, 23.11, 15.13, true)
     tree(-11.71, 20.56, 14.92, true)
   }
   // Embajador. Cladding joints, individually tilted vents and the
   // blue pedestrian stair roof are visible from opposite directions.
   {
-    const { d, box, windows, face, bar, tree, label, flat } = entrance(78)
+    const { d, box, windows, face, bar, tree, label, flat, surface, scrub } = entrance(78)
     box(0, 0.45, 24.65, 1.76, 0.02, 34.6, 0x1d5b74)
     windows(0, 1.37, 24.57, 0.14, 34.57, 0x2b86a7, 19, 16)
     box(0, -7.8, 24.54, 16, 30.8, 34.6, 0x1c697c, 0xafa595)
@@ -548,6 +737,20 @@ function buildFacilities({ site }) {
     ]) {
       const depth = red ? 1.97 : 1.61
       box(x, 1.41, w, 2 * (depth - 1.41), y, h, red ? 0xbb4954 : 0xe0c49e)
+      if (red)
+        surface.wall(
+          'cladding',
+          x,
+          depth + 0.012,
+          w,
+          y,
+          h,
+          Math.ceil(w / 1.31) * 0.25,
+          5.75,
+          0xe66166
+        )
+      else
+        surface.wall('concrete', x, depth + 0.012, w, y, h, Math.ceil(w / 1.31) * 0.23, 2.7, 0xefd6b0)
       const cols = Math.ceil(w / 1.31)
       for (let i = 1; i < cols; i++)
         face(x - w / 2 + (w * i) / cols, depth + 0.035, 0.038, y, h, red ? 0x812634 : 0xd4b689)
@@ -572,6 +775,11 @@ function buildFacilities({ site }) {
     for (const s of [-1, 1]) bar([s * 8.51, 34.64, 1], [s * 9.4, 36.13, 1.12], 0.06, iron)
     box(0, 0.41, 18, 0.11, 35.33, 35.48, iron)
     label('embajador', 0, 36.26, 1.17, 17.4, 3.54, null, '#b3313b')
+    for (let j = -1; j <= 1; j++) {
+      const u = j * 8.56
+      box(u, 1.11, 1.17, 0.28, 34.54, 34.73, iron)
+      for (const k of [-1, 1]) bar([u + k * 0.4, 34.65, 1.11], [u, 35.29, 1.15], 0.032, iron)
+    }
     box(0, 3.04, 12.56, 4.97, 3.09, 3.61, 0x283333)
     flat(0, 2.99, 12.56, 4.91, 3.076, 0x6f6258)
     for (const x of [-4.83, 4.83]) box(x, 4.92, 0.56, 0.47, 0, 3.09, stone)
@@ -579,7 +787,8 @@ function buildFacilities({ site }) {
       if (i === 0 || i === 1) continue
       const x = i * 1.95
       box(x, 5.3, 1.87, 1.35, 0.05, 0.57, 0x504637)
-      tree(x, 5.38, 2.17)
+      scrub(x, 5.38, 2.17, 0x607644)
+      scrub(x + 0.76, 5.72, 2.02, 0x899f55)
     }
     for (let i = 0; i < 23; i++) {
       const z = 1.92 + i * 0.342,
@@ -596,7 +805,21 @@ function buildFacilities({ site }) {
       d.quad(p(i, 1.64), p(i + 1, 1.64), p(i + 1, 9.86), p(i, 9.86), 0x547897)
       bar(p(i, 9.9), p(i + 1, 9.9), 0.061, stone)
     }
-    flat(0, 10, 25, 20, 0.084, 0x98897e)
+    for (const side of [-1, 1]) {
+      bar([-10.41 + side * 1.13, 5.32, 1.92], [-10.41 + side * 1.13, 1.36, 9.61], 0.055, iron)
+      for (let j = 0; j < 4; j++) {
+        const z = 1.91 + j * 2.54,
+          h = 6.49 - 0.51 * (z - 1.64)
+        bar([-10.41 + side * 1.29, h, z], [-10.41 + side * 1.15, h - 1.41, z], 0.037, iron)
+      }
+    }
+    surface.floor('concrete', 0, 10, 25, 20, 0.09, 3.76, 2.62, 0x938c82)
+    box(-5, 7, 0.13, 0.13, 0.08, 6.95, iron)
+    for (const s of [-1, 1]) {
+      box(-5 + s * 0.31, 7, 0.48, 0.36, 6.73, 7.04, iron)
+      box(-5 + s * 0.31, 7.16, 0.41, 0.114, 6.82, 6.99, 0xe4dec3)
+    }
+    flat(0, 10, 25, 20, 0.047, 0x98897e)
     for (let k = -4; k <= 4; k++) flat(k * 2.89, 11.82, 0.08, 5.1, 0.095, 0xdbcaab)
     d.pole(7.93, 0.07, 7.1, 0.085, 4.04, ivory)
     for (let j = -1; j <= 1; j++) {
@@ -604,13 +827,96 @@ function buildFacilities({ site }) {
       box(7.93 + j * 0.62, 7.1, 0.36, 0.36, 3.97, 4.26, ivory)
     }
   }
+  // The exposed masonry annex next to the Embajador occupies footprint
+  // 24778. Its long axis runs from the service entrance to the street.
+  {
+    const [x, z, u, v, p, q, r, t] = city.blocks[24778][2]
+    const w = hyp(p - u, q - v),
+      l = hyp(u - x, v - z)
+    const { d, box, bar, surface, windows } = site(
+      78,
+      (x + p) / 2,
+      (z + q) / 2,
+      atan2(u - x, v - z),
+      36
+    )
+    const brick = 0x9d5943,
+      stone = 0xc7bdab
+    const edge = l / 2,
+      side = w / 2
+    box(0, 0, w, l, 0, 3.9, stone)
+    box(0, -0.23, w - 0.51, l - 0.84, 3.9, 8.2, brick)
+    box(0, -0.18, w - 0.33, l - 0.48, 8.2, 11.73, brick, 0x876b5b)
+    box(0.61, -0.7, 9.9, 13.26, 11.73, 13.81, brick, 0x6d6053)
+    for (const y of [3.83, 8.02, 11.65]) box(0, 0, w + 0.33, l + 0.21, y, y + 0.21, 0x918477, stone)
+    for (const s of [-1, 1]) {
+      for (const level of [0, 4.1, 8.3]) {
+        const point = (k, j, e = 0.01) => [s * (side + e), level + j, k]
+        const wall = (u, v, b, h, e) => [
+          point(u, b, e),
+          point(v, b, e),
+          point(v, h, e),
+          point(u, h, e),
+        ]
+        if (level > 0)
+          surface('brick', wall(-edge + 0.12, edge - 0.21, 0.06, 3.36, 0.016), 12, 1.6, 0xcd8d6e)
+        else surface('concrete', wall(-edge, edge, 0.03, 3.78, 0.014), 7, 1.11, 0xe8e1d1)
+        for (let j = 0; j < 7; j++) {
+          const a = -edge + 5 * j
+          if (level === 0) surface('shutter', wall(a + 0.18, a + 4.7, 0.14, 3.29, 0.036))
+          else if (j === 4 && level > 7) {
+            d.quad(...wall(a + 0.14, a + 4.81, 0.07, 3.24, 0.041), 0x302722)
+            for (let k = 0; k < 16; k++)
+              box(
+                s * (side + 0.032),
+                a + 0.46 + 0.239 * k,
+                0.31,
+                0.24,
+                level + 0.18 * k,
+                level + 0.18 + 0.18 * k,
+                stone
+              )
+            bar(point(a + 0.3, 0.97, 0.31), point(a + 4.38, 3.31, 0.31), 0.039, iron)
+          } else {
+            uvQuad(
+              d,
+              ...wall(a + 0.43, a + 4.37, 0.81, 3.15, 0.041),
+              0x3e3e3d,
+              -768.01,
+              0.003,
+              -2.98,
+              0.994
+            )
+            if (level < 7) d.quad(...wall(a + 0.08, a + 4.8, 0.071, 1.02, 0.094), 0xc8bcb1)
+          }
+          box(s * side, a, 0.245, 0.194, level + 0.05, level + 3.61, 0xab9f8e)
+        }
+      }
+      box(s * side, 0, 0.78, l, 3.22, 3.49, 0x934437)
+      for (const y of [4.05, 8.25]) {
+        surface.wall('brick', 0, s * (edge + 0.038), w - 0.48, y, y + 3.38, 8, 1.35, 0xb9765f)
+        windows(0, s * (edge + 0.059), w - 2.61, y + 0.8, y + 2.91, 0x49464a, 11, 1)
+        for (const i of [-1, 0, 1]) box(i * w * 0.304, s * edge, 0.22, 0.27, y, y + 3.6, stone)
+      }
+      for (let i = -1; i <= 1; i++)
+        surface.wall('shutter', i * 5.99, s * (edge + 0.043), 5.5, 0.19, 3.21, 1, 1)
+      box(0, s * edge, w, 1.16, 3.21, 3.49, 0x953d2e)
+    }
+  }
   // Hospital Uyapar. The narrow vertical sun screens in front of the
   // wards continue behind the weathered drop-off canopy.
   {
     const m = entrance(93)
-    const { d, box, windows, label, flat, face, tree, bar } = m
+    const { d, box, windows, label, flat, face, tree, bar, surface } = m
     box(0, 3.99, 23.9, 6.64, 0, 17.92, 0xad9778)
+    surface.wall('concrete', 0, 7.329, 23.84, 4.58, 17.9, 6, 3, 0xcab198)
     face(0, 7.34, 23.86, 0, 4.73, 0x7392a6)
+    surface.wall('concrete', 0, 7.353, 23.86, 0.07, 4.61, 6, 1.24, 0x85a9c8)
+    for (const s of [-1, 1]) {
+      windows(s * 8.31, 7.37, 3.11, 1.68, 3.11, 0x324256, 4, 1)
+      box(s * 8.31, 7.46, 3.13, 0.22, 1.58, 1.69, ivory)
+      surface.wall('grill', s * 8.31, 7.43, 3.11, 1.68, 3.11, 1.6, 0.79, 0xa5a6a7)
+    }
     box(0, 3.85, 24.2, 7.25, 17.91, 18.47, 0xb8ae9b)
     for (let i = 0; i < 4; i++) {
       const y = 4.61 + i * 3.29
@@ -629,7 +935,19 @@ function buildFacilities({ site }) {
       box(x, 7.78, 0.085, 0.17, 4.26, 18.41, 0xe6e7de)
       bar([x, 7.2, 18.21], [x, 7.81, 18.21], 0.051, stone)
     }
-    windows(-0.5, 7.38, 12, 0.15, 3.4, 0x303b41, 10, 1)
+    windows(-1.71, 7.38, 9.42, 0.15, 3.38, 0x242e39, 8, 1)
+    for (let j = 0; j < 7; j++) {
+      const x = 1.2 + 0.746 * j
+      box(x, 8.034, 0.713, 0.39, 0.57, 0.65, 0x363c4a)
+      box(x, 7.83, 0.714, 0.062, 0.64, 1.23, 0x334c5c)
+      box(x, 8.031, 0.143, 0.277, 0.14, 0.59, iron)
+    }
+    box(4.27, 7.44, 2.19, 0.09, 1.56, 2.79, 0x3a5063)
+    for (let k = 0; k < 4; k++) {
+      const x = 3.55 + 0.46 * k
+      face(x, 7.51, 0.391, 1.72, 2.56, ivory)
+      for (let i = 0; i < 4; i++) face(x, 7.517, 0.287, 2.31 - i * 0.08, 2.329 - i * 0.08, 0x938475)
+    }
     box(0, 8.91, 15.1, 7.01, 3.71, 5.54, 0xf1edeb)
     flat(0, 8.91, 15.03, 6.98, 3.7, 0xe1ddd5)
     box(0, 9.23, 15.11, 6.53, 0.05, 0.19, 0x827b6e)
@@ -638,9 +956,33 @@ function buildFacilities({ site }) {
       box(x, 11.41, 0.46, 0.48, 0.17, 1.21, 0xa8a398)
       box(x, 9.1, 0.54, 1.05, 3.58, 3.71, ivory)
     }
+    surface.wall('concrete', 0, 12.423, 15.02, 3.73, 5.53, 3.2, 0.651, 0xf6f3f1)
+    surface.floor('ceramic', 0, 9.33, 15.06, 6.21, 0.204, 4, 1.3, 0xbfaea0)
+    for (const side of [-1, 1]) {
+      const pt = (z, y) => [7.569 * side, y, z]
+      surface(
+        'concrete',
+        [pt(7.48, 3.74), pt(12.41, 3.74), pt(12.41, 5.54), pt(7.48, 5.54)],
+        1.32,
+        0.52
+      )
+      for (let j = 0; j < 11; j++) {
+        const i = (j * 7) % 11,
+          x = side * (0.31 + i * 0.654)
+        const top = 5.5 - 0.27 * sin(j * 5.47),
+          y = top - 0.33 - 0.11 * cos(j * 8.2)
+        d.tri(
+          [x - 0.083, top, 12.439],
+          [x + 0.1, top - 0.05, 12.439],
+          [x + 0.038, y, 12.439],
+          0x987f73
+        )
+      }
+      box(7.46 * side, 10.08, 0.09, 0.11, 3.53, 5.52, 0xb2a198)
+    }
     label('H O S P I T A L   U Y A P A R', 0, 4.64, 12.45, 11.6, 1.06, null, '#352e2d', '500')
-    stains(m, 15, 5.5, 12.43, 74, 0xcbbbaf)
-    stains(m, 14.5, 4.19, 12.43, 37, 0xc5b3ac)
+    stains(m, 15, 5.5, 12.43, 74, 0xad9d92)
+    stains(m, 14.5, 4.19, 12.43, 37, 0xafa39d)
     for (const s of [-1, 1]) {
       tree(s * 9.01, 9.34, 4.41, true)
       for (let i = 0; i < 8; i++) tree(s * (8.54 + i * 0.63), 11.14 + sin(i) * 0.28, 1.06)
@@ -658,17 +1000,38 @@ function buildFacilities({ site }) {
   // Clínica Puerto Ordaz. Match the radius of the main mapped drum. The
   // dark glazing is continuous behind the individual off-white spandrels.
   {
-    const { box, d, windows, flat, bar, tree, band } = entrance(95)
-    const porcelain = 0xcac9c2
+    const { box, d, windows, flat, bar, tree, band, surface, scrub } = entrance(95)
+    const porcelain = 0xbebdbc
     const arc = (k, r, h) => [0.59 + r * sin(k * 0.115), h, -0.26 + r * cos(k * 0.115)]
     for (let i = -15; i < 15; i++) {
       const panel = (r, y, t, c) =>
         d.quad(arc(i, r, y), arc(i + 1, r, y), arc(i + 1, r, t), arc(i, r, t), c)
-      panel(15.84, 2, 23.96, 0x343040)
+      panel(15.84, 2, 23.96, 0x343847)
+      uvQuad(
+        d,
+        arc(i, 15.857, 2.15),
+        arc(i + 1, 15.857, 2.15),
+        arc(i + 1, 15.857, 23.96),
+        arc(i, 15.857, 23.96),
+        i % 4 === 2 ? 0x4a4e59 : 0x303444,
+        -768.01,
+        0.003,
+        -1.98,
+        6.994
+      )
       for (let j = 0; j < 7; j++) {
         const y = 22.27 - 3.18 * j
         panel(16.04, y, y + 1.82, porcelain)
         panel(16.08, y - 0.15, y, 0x6b6c73)
+        panel(16.07, y + 1.69, y + 1.8, 0x9f9fa4)
+        const q = (k, h) => arc(k, 16.066, h)
+        surface(
+          'concrete',
+          [q(i, y + 0.02), q(i + 1, y + 0.02), q(i + 1, y + 1.69), q(i, y + 1.69)],
+          0.466,
+          0.381,
+          0xcfcecf
+        )
         bar(arc(i, 16.08, y), arc(i, 16.08, y + 1.81), 0.014, 0x999792)
         bar(arc(i, 15.89, y - 1.39), arc(i, 15.89, y - 0.15), 0.027, 0x9d9d95)
       }
@@ -680,6 +1043,33 @@ function buildFacilities({ site }) {
         arc(i, 12.91, 24.4),
         stone
       )
+    }
+    // Curved corner of the neighbouring clinical wing, tangential to
+    // the long frontage, with brick piers and continuous horizontal glazing.
+    const west = (k, r, h) => [-30.31 + r * sin(k * 0.073), h, 11.4 + r * cos(k * 0.073)]
+    for (let i = -9; i < 9; i++) {
+      const arcStrip = (r, b, h, c) =>
+        d.quad(west(i, r, b), west(i + 1, r, b), west(i + 1, r, h), west(i, r, h), c)
+      arcStrip(11.86, 0.11, 16.21, 0x292d37)
+      for (let j = 0; j < 5; j++) {
+        const h = 1.65 + j * 3.25
+        arcStrip(12.1, h, h + 1.77, 0xc8beb1)
+        arcStrip(12.12, h + 1.76, h + 1.83, 0x817569)
+        bar(west(i, 11.95, h - 1.46), west(i, 11.95, h), 0.018, 0x6f6867)
+      }
+      d.quad(
+        west(i, 12.1, 16.5),
+        west(i + 1, 12.1, 16.5),
+        west(i + 1, 4.3, 16.5),
+        west(i, 4.3, 16.5),
+        0xbdb1a2
+      )
+    }
+    for (const x of [-36.94, -23.27]) {
+      box(x, 18.52, 2.31, 6.82, 0.07, 16.91, 0xaf7359)
+      surface.wall('brick', x, 21.951, 2.29, 0.07, 16.88, 1.37, 7, 0xc1886a)
+      for (let j = 0; j < 5; j++)
+        windows(x, 21.98, 1.27, 1.66 + 3.18 * j, 2.79 + 3.18 * j, 0x424049, 1, 1)
     }
     box(-6.89, 13.86, 36, 6.71, 0.04, 4.85, 0xbfbcb6)
     windows(-6.81, 17.25, 35.89, 0.18, 4.72, 0x30333c, 21, 2)
@@ -698,8 +1088,23 @@ function buildFacilities({ site }) {
       for (let k = 0; k < 5; k++) d.pole(x, 2.42 - k * 0.531, 17.74 + 0.93 * k, 0.035, 1.08, iron)
       bar([x, 3.48, 17.74], [x, 1.36, 21.46], 0.044, iron)
     }
-    flat(-4, 23, 48, 13.37, 0.074, 0x897d74)
-    flat(-3.1, 36.41, 51, 13.5, 0.074, 0x5b5650)
+    surface.wall('concrete', -2, 20.57, 11.2, 5.94, 7.28, 2.1, 0.41, 0xbcbab7)
+    for (let j = 0; j < 5; j++) box(-6.51 + j * 2.29, 20.61, 0.035, 0.082, 5.97, 7.28, 0x7f7d7b)
+    surface.floor('concrete', -4, 23, 48, 13.37, 0.078, 5.2, 2.9, 0xaaa096)
+    surface.floor('concrete', -3.1, 36.41, 51, 13.5, 0.079, 3.4, 1.08, 0x666264)
+    for (let j = 0; j < 6; j++) {
+      const x = -2.23 + j * 1.03
+      scrub(x, 27.82, 0.41 + 0.14 * cos(j), 0x729354)
+      surface.wall('blooms', x, 27.97, 0.98, 0.11, 0.72, 1, 1)
+    }
+    for (let j = 0; j < 4; j++) {
+      const x = 13.28 + j * 3.08,
+        z = 25.1 + sin(j * 3.62) * 1.86
+      tree(x, z, 6.7 + sin(j * 2.27) * 1.04)
+      scrub(x, z, 1.24, 0x626b3e)
+    }
+    flat(-4, 23, 48, 13.37, 0.044, 0x897d74)
+    flat(-3.1, 36.41, 51, 13.5, 0.044, 0x5b5650)
     flat(-3.1, 29.87, 51, 0.26, 0.082, 0xd9ac5b)
     for (let i = -4; i < 4; i++) flat(i * 6.18, 37.14, 2.35, 0.11, 0.084, ivory)
     for (let i = -7; i < 6; i++) if (i < -3 || i > 1) flat(i * 3.1 + 1.54, 23, 0.11, 5, 0.085, ivory)
@@ -712,6 +1117,13 @@ function buildFacilities({ site }) {
     d.pole(4.92, 0.09, 24.93, 0.092, 8.28, 0x51565d)
     bar([4.92, 6.97, 24.93], [4.92, 8.13, 22.93], 0.055, iron)
     bar([4.92, 8.31, 24.93], [4.92, 8.13, 9.49], 0.076, iron)
+    bar([4.92, 8.28, 24.93], [1.19, 9.08, 24.93], 0.068, iron)
+    bar([4.92, 6.97, 24.93], [2.48, 8.78, 24.93], 0.039, iron)
+    for (const x of [1.34, 2.83]) {
+      box(x, 24.96, 0.239, 0.28, 8.15, 8.93, 0x292627)
+      for (let k = 0; k < 3; k++)
+        box(x, 25.119, 0.12, 0.08, 8.23 + k * 0.217, 8.36 + k * 0.217, k === 2 ? 0xb4502e : 0x453c35)
+    }
     for (let i = 0; i < 3; i++) {
       box(4.92, 9.99 + i * 4.13, 0.34, 1.11, 7.82, 8.32, 0x393439)
       box(4.72, 9.99 + i * 4.13, 0.09, 0.85, 7.89, 8.13, 0x966951)

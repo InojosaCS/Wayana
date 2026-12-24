@@ -2,6 +2,7 @@ game/vendor
 game/map.js
 game/infill.js
 game/outskirts.js
+game/rooflines.js
 game/streetscape-data.js
 game/district-data.js
 game/grounds-data.js

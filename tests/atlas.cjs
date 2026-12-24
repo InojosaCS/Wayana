@@ -9,6 +9,7 @@ const source = [
   'district-data',
   'district',
   'outskirts',
+  'rooflines',
   'streets',
   'streetscape-data',
   'streetscape',

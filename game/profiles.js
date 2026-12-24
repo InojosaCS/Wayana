@@ -92,14 +92,14 @@ function drawProfile(
       cap(ivory)
       break
     case 84:
-      level(0xa6523b, Math.max(1, Math.round(h / 3.8)), 0x392f31, 0.33)
+      level(0x96543e, Math.max(1, Math.round(h / 3.8)), 0x392f31, 0.33)
       if (w > 8) {
         strip(0.28, 0.41, 0xa7543c, 0.45)
         strip(0.93, 0.09, red, 0.54)
       }
       break
     case 86:
-      level(0xd8ccc0, 11, 0x505360, 0.39)
+      level(0xbfa89c, 11, 0x4d4342, 0.45)
       strip(0.15, 0.2, ivory)
       strip(0.46, 0.078, ivory)
       strip(0.79, 0.21, ivory)
@@ -179,7 +179,7 @@ function drawProfile(
       shelf(t - 0.53, 0.5, 1.22, 0x5c4335)
       break
     case 145:
-      glass(0x466471, 4)
+      field(0x334747, 8, Math.ceil(w / 1.67), 5)
       ribs(6.8, 0.65, 0xd2ccbc, 0.48)
       for (let i = 1; i <= 2; i++) ribbon((i * h) / 3 - 0.34, (i * h) / 3 + 0.33, 0x41494b, 0.24)
       edges(0.49, stone, 0.16)

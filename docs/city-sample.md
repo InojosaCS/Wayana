@@ -30,30 +30,29 @@ Se consultaron metadatos de Wikimedia Commons en torno a 16 puntos de la región
 
 Cada comparación de vista tiene cinco criterios de 0 a 20. En plantas se juzgan forma de las manzanas, entorno, elementos distintivos, tonos de las superficies y ubicación relativa. En calles se observan además la sección vial, los frentes, los cierres y los postes. Una ausencia completa vale 0. Alrededor de 5 hay escasos indicios, 10 indica coincidencia parcial, 12 indica que aún hay diferencias grandes en una escena reconocible, 16 equivale al nivel de referencia de Loyola propuesto por el usuario y 20 exigiría coincidencia muy estrecha. Los vehículos, la meteorología y los peatones cambian y no deben coincidir uno por uno. Cada vista pesa lo mismo. Se separan planos, calles y las 14 vistas de contraste. Las cifras no son independientes y no justifican intervalos de confianza.
 
+Se mantuvieron los mismos 40 encuadres y criterios en la versión 0.14. Las dos series ya se habían visto al ajustar el modelo. La columna `anterior_pct` del CSV corresponde a la versión 0.13 y `actual_pct` a la 0.14.
+
 | Serie | Planos | Calle | Media |
 | --- | ---: | ---: | ---: |
-| Los 26 iniciales en la versión anterior | 56,38 | 45,69 | 51,04 |
-| Los 26 iniciales tras el primer ajuste | 71,69 | 60,23 | 65,96 |
-| Los 26 iniciales en la versión actual | 72,00 | 62,62 | 67,31 |
-| Los 14 adicionales en la versión anterior | 50,71 | 48,86 | 49,79 |
-| Los 14 adicionales en su primera lectura | 66,71 | 52,29 | 59,50 |
-| Los 14 adicionales después de los ajustes | 68,29 | 58,71 | 63,50 |
-| Los 40 en la versión anterior | 54,40 | 46,80 | 50,60 |
-| Los 40 tras el primer ajuste | 69,95 | 57,45 | 63,70 |
-| Los 40 en la versión actual | 70,70 | 61,25 | 65,975 |
+| 26 iniciales · 0.13 | 72,000 | 62,615 | 67,308 |
+| 26 iniciales · 0.14 | 82,462 | 79,154 | 80,808 |
+| 14 adicionales · 0.13 | 68,286 | 58,714 | 63,500 |
+| 14 adicionales · 0.14 | 79,714 | 78,714 | 79,214 |
+| 40 en conjunto · 0.13 | 70,700 | 61,250 | 65,975 |
+| 40 en conjunto · 0.14 | 81,500 | 79,000 | 80,250 |
 
-En 36 encuadres subió la valoración, en tres se mantuvo y en uno bajó un punto. En el 331 se aclaró demasiado la franja de bosque. Las medias de los 20 planos y de las 20 calles superan por separado los 60 puntos. Siete vistas individuales quedan por debajo de ese umbral. Entre ellas están el acceso aproximado de Villa Bahía y el muro industrial de Matanzas. La media de calle en el grupo adicional de siete vistas tampoco llega a 60. La media de todo el conjunto es orientativa y no supone que cada lugar de Puerto Ordaz esté representado con esa calidad.
+En 28 de los 40 encuadres se alcanzaron al menos 80 puntos. Las calles aún presentan diferencias de relieve, sombras, retiros y fachadas vecinas. Las notas evalúan lo visible en el encuadre. Los resultados de la versión anterior se conservan en [el informe de la 0.13](https://github.com/InojosaCS/puerto-ordaz/blob/v0.13.0/docs/city-sample.md).
 
-| Sector | Vistas | Anterior | Actual |
+| Sector | Vistas | 0.13 | 0.14 |
 | --- | ---: | ---: | ---: |
-| Oeste industrial | 5 | 39,20 | 60,20 |
-| Suroeste | 4 | 36,25 | 70,00 |
-| Unare | 7 | 47,86 | 66,29 |
-| Sur | 7 | 43,29 | 68,00 |
-| Centro | 6 | 68,17 | 70,00 |
-| Norte | 6 | 56,50 | 62,50 |
-| Este | 5 | 59,40 | 64,60 |
+| Oeste industrial | 5 | 60,20 | 78,20 |
+| Suroeste | 4 | 70,00 | 80,00 |
+| Unare | 7 | 66,29 | 79,86 |
+| Sur | 7 | 68,00 | 81,71 |
+| Centro | 6 | 70,00 | 82,00 |
+| Norte | 6 | 62,50 | 78,33 |
+| Este | 5 | 64,60 | 81,20 |
 
 ## Comprobación de huellas
 
-Se hizo un diagnóstico complementario del área ocupada por las huellas en las siete ventanas iniciales del oeste, sur y Unare. Se comparó una rasterización de polígonos del juego a 2 m por píxel con la banda 3 de [Open Buildings 2.5D Temporal de Google Research](https://developers.google.com/earth-engine/datasets/catalog/GOOGLE_Research_open-buildings-temporal_v1) de junio de 2023, con umbral de presencia de 0,50. De unas 248 ha de techos detectadas, las huellas de la base y el relleno central coincidían con 32,4 ha. El relleno nuevo elevó el solapamiento a 112,5 ha. Esto solo orientó dónde faltaban casas. El sensor estima presencia, no comprueba el estado de cada inmueble. El juego usa esa fuente en el centro para ajustar alturas. Ningún resultado de este cruce se incorporó a las notas visuales.
+En la versión 0.13 se hizo un diagnóstico complementario del área ocupada por las huellas en las siete ventanas iniciales del oeste, sur y Unare. Se comparó una rasterización de polígonos del juego a 2 m por píxel con la banda 3 de [Open Buildings 2.5D Temporal de Google Research](https://developers.google.com/earth-engine/datasets/catalog/GOOGLE_Research_open-buildings-temporal_v1) de junio de 2023, con umbral de presencia de 0,50. De unas 248 ha de techos detectadas, las huellas de la base y el relleno central coincidían con 32,4 ha. El relleno nuevo elevó el solapamiento a 112,5 ha. Esto solo orientó dónde faltaban casas. El sensor estima presencia, no comprueba el estado de cada inmueble. El juego usa esa fuente en el centro para ajustar alturas. Ningún resultado de este cruce se incorporó a las notas visuales.

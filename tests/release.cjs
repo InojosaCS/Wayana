@@ -34,7 +34,16 @@ const globals = vm.createContext({})
 for (const [i, [, code]] of scripts.entries()) {
   const path = expected[i][1]
   if (path === 'engine.js') break
-  if (['map.js', 'infill.js', 'district-data.js', 'district.js', 'outskirts.js'].includes(path))
+  if (
+    [
+      'map.js',
+      'infill.js',
+      'district-data.js',
+      'district.js',
+      'outskirts.js',
+      'rooflines.js',
+    ].includes(path)
+  )
     vm.runInContext(code, globals, { filename: path })
 }
 vm.runInContext(fs.readFileSync('game/engine.js', 'utf8'), globals, { filename: 'engine.js' })
@@ -49,6 +58,7 @@ for (const [, base64] of images) {
 }
 assert(html.includes('data:font/woff2;base64,'))
 assert(html.includes('© OpenStreetMap contributors'))
+assert(html.includes('Google Open Buildings v1 &amp; v3'))
 assert(html.includes('Contains modified Copernicus Sentinel data 2024'))
 console.log(
   'Verified the offline HTML,',

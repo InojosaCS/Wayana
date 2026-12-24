@@ -10,9 +10,17 @@ function streetMaterials(T, texture) {
   // UVs carry the atlas cell in the integer part of u / 128. Sample the
   // derivatives before wrapping so that tile seams don't choose coarse mip levels.
   wall.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <map_fragment>',
-      `
+    shader.vertexShader =
+      'varying float aboveStreet;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\naboveStreet=position.y;'
+      )
+    shader.fragmentShader =
+      'varying float aboveStreet;\n' +
+      shader.fragmentShader.replace(
+        '#include <map_fragment>',
+        `
    float style=floor(vMapUv.x/128.);
    vec2 materialUV=vec2(mod(style,2.),3.-floor(style*.5));
    vec2 scale=vec2(.492,.246);
@@ -22,8 +30,14 @@ function streetMaterials(T, texture) {
    #else
      diffuseColor*=texture2D(map,tc);
    #endif
+   // Accumulated dirt on the lower storey and occlusion at the sidewalk.
+   diffuseColor.rgb*=.56+.44*smoothstep(-.14,1.45,aboveStreet);
+   if(style<2.) {
+     float value=dot(diffuseColor.rgb,vec3(.23,.63,.14));
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(value),.37);
+   }
   `
-    )
+      )
   }
   const foliage = new T.MeshBasicMaterial({
     map: load('canopy'),
@@ -38,7 +52,11 @@ function streetMaterials(T, texture) {
       `
    vec4 leaf=texture2D(map,vMapUv);
    if(min(leaf.r,min(leaf.g,leaf.b))>.29)discard;
-   diffuseColor*=vec4(leaf.rgb*vec3(.69,1.19,.76),leaf.a);
+   // Darken the interior of each canopy and keep highlights at the tips.
+   float level=smoothstep(.18,.95,vMapUv.y);
+   vec3 crown=mix(vec3(.46,.47,.51),vec3(.75,.91,.83),level);
+   float green=dot(leaf.rgb,vec3(.26,.59,.15));
+   diffuseColor*=vec4(mix(leaf.rgb,vec3(green),.15)*crown,leaf.a);
   `
     )
   }
@@ -121,6 +139,7 @@ for (const [block, model] of districtModels) {
   model.sign = existing >= 0 ? existing : shopNames.push([model.name, 3]) - 1
 }
 const bahiaSign = shopNames.push(['Ferretería', 0]) - 1
+const palmarSign = shopNames.push(['La Perla', 0]) - 1
 const signRows = Math.ceil(shopNames.length / 8)
 
 function uvQuad(batch, a, b, c, d, color, u, v, w, h) {
@@ -128,7 +147,12 @@ function uvQuad(batch, a, b, c, d, color, u, v, w, h) {
   batch.tri(a, c, d, color, [u, v], [u + w, v + h], [u, v + h])
 }
 function plant(batch, x, z, h, palm = false, angle = 0, tint = 0xd6dfca) {
-  const width = h * (palm ? 0.39 : 0.59)
+  const width = h * (palm ? 0.398 : 0.54 + sin(angle * 19) * 0.105)
+  if (palm) tint = 0xdce1cc
+  else if (tint === 0xd6dfca)
+    tint = [0xc3cebc, 0xaab7b6, 0xe4daa5, 0xc8d6c2, 0x9da78e][
+      Math.floor(Math.abs(sin(angle * 427)) * 4.999)
+    ]
   for (const a of [angle, angle + Math.PI / 2]) {
     const dx = cos(a) * width,
       dz = sin(a) * width
@@ -138,7 +162,7 @@ function plant(batch, x, z, h, palm = false, angle = 0, tint = 0xd6dfca) {
       [x + dx, -0.12, z + dz],
       [x + dx, h, z + dz],
       [x - dx, h, z - dz],
-      palm ? 0xe3edcb : tint,
+      tint,
       palm ? 0.504 : 0.004,
       0.015,
       0.492,
@@ -180,6 +204,7 @@ function signatureBuilding(block) {
     block === city.blocks[0] ||
     // The Caroní I podium and unfinished cathedral have custom geometry.
     block === city.blocks[24847] ||
+    block === city.blocks[24778] ||
     block === city.blocks[24] ||
     italoWings.has(block) ||
     loyolaWings.has(block) ||
@@ -198,6 +223,54 @@ function ownsBlock(block, ox, oz, size) {
 // phone. Footprints and collision coordinates stay at ground scale.
 function aerialHeight(h) {
   return h + Math.max(0, h - 12) * 0.68
+}
+// One byte per 20 m cell from the bundled Copernicus scene. Use it only
+// for broad cover and palette choices. Each pixel can include several roofs,
+// gardens or roads, so explicit site and district materials take priority.
+let landCover
+function classifyCover(r, g, b) {
+  if (g > r + 5 && g > b + 9) return 1
+  if ((r > 78 && r > g * 1.18 && b < g * 0.8) || (r > g + 27 && r > b + 36)) return 2
+  if (r + g + b > 470) return 3
+  return 0
+}
+function sampleCover(image) {
+  if (landCover) return
+  const canvas = document.createElement('canvas')
+  canvas.width = 1200
+  canvas.height = 1000
+  const c = canvas.getContext('2d')
+  c.drawImage(image, 0, 0, canvas.width, canvas.height)
+  // Unbundled file:// development copies may deny pixel access.
+  let rgb
+  try {
+    rgb = c.getImageData(0, 0, canvas.width, canvas.height).data
+  } catch (error) {
+    if (error.name === 'SecurityError') return
+    throw error
+  }
+  landCover = new Uint8Array(canvas.width * canvas.height)
+  for (let i = 0; i < rgb.length; i += 4)
+    landCover[i / 4] = classifyCover(rgb[i], rgb[i + 1], rgb[i + 2])
+}
+function coverAt(x, z) {
+  if (!landCover || x < -13000 || x >= 11000 || z < -11000 || z >= 9000) return 0
+  return landCover[Math.floor((x + 13000) / 20) + Math.floor((z + 11000) / 20) * 1200]
+}
+const clayTile = [0xd26440, 0xc85b39, 0xdd8253, 0xf59972, 0xd85830, 0xce7453]
+const lightRoof = [0xece1ce, 0xf5ede0, 0xe0d7c9, 0xc3c4bd, 0xd8d2c3, 0xb8bdc0]
+const mixedRoof = [0xe97c52, 0xb45639, 0xf3e6d7, 0xe0946c, 0xddccb4, 0xb8ab9d]
+// A facet opposite the sun loses one eighth of each sRGB channel.
+function shadedRoof(rgb) {
+  return rgb - ((rgb & 0xf8f8f8) >>> 3)
+}
+function localRoof(seed, cover) {
+  const swatches = cover === 2 ? clayTile : cover === 3 ? lightRoof : mixedRoof
+  // Select hue and age independently. Sequential survey points otherwise
+  // alternate the same light and dark pair along entire streets.
+  const bits = Math.imul(seed ^ (seed >>> 12), 0x45d9f3b) >>> 0
+  const rgb = swatches[(bits >>> 16) % swatches.length]
+  return (bits & 7) === 0 ? shadedRoof(rgb) : rgb
 }
 const roofCache = new WeakMap()
 function buildBlock(block, ox, oz, surfaces, street = false) {
@@ -260,12 +333,15 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
               : seed % 2
                 ? 0
                 : 2
-  const tint = [0xf3e5d6, 0xe1ebee, 0xf8f5e8, 0xf5e1bf, 0xe1d8cb][seed % 5]
+  const tint =
+    style < 2
+      ? [0xece7e2, 0xb5d0d4, 0xe2ede7, 0xe7d2bb, 0xd5dcce, 0xeac4ae, 0xfffbf7][seed % 7]
+      : [0xf3e5d6, 0xe1ebee, 0xf8f5e8, 0xf5e1bf, 0xe1d8cb][seed % 5]
   const roof = unare
     ? 0x969696
     : h <= 7 && !commercial && !warehouse
-      ? [0xe76534, 0xdd4c26, 0xf77c39, 0xed9163][seed % 4]
-      : [0xf2e5cf, 0xfff1db, 0xc0d3dc, 0xf3dfc4][seed % 4]
+      ? localRoof(seed, coverAt(mx, mz))
+      : lightRoof[seed % 6]
   const ring = []
   for (let i = 0; i < p.length - 2; i += 2) ring.push(new THREE.Vector2(p[i] - ox, p[i + 1] - oz))
   if (district) drawDistrict(block, district, ox, oz, surfaces, street)
@@ -284,8 +360,27 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
     ring.forEach((p, i) => {
       const q = ring[(i + 1) % 4]
       const lit = (q.x - p.x) * 0.75 + (q.y - p.y) * 0.67
-      solid.tri([p.x, h, p.y], [q.x, h, q.y], peak, lit < 0 ? roof : 0xca4826)
+      solid.tri([p.x, h, p.y], [q.x, h, q.y], peak, lit < 0 ? roof : shadedRoof(roof))
     })
+  }
+  // Low corrugated annexes punctuate flat residential roofs. Keep them
+  // within the outline and omit them entirely from the street scene.
+  if (
+    !district &&
+    !pitched &&
+    !street &&
+    !warehouse &&
+    !site &&
+    !commercial &&
+    h <= 7 &&
+    seed % 4 === 0 &&
+    r - l >= 9 &&
+    b - t >= 9 &&
+    inside(mx, mz, p) &&
+    inside(mx + 2, mz + 2, p) &&
+    inside(mx - 2, mz - 2, p)
+  ) {
+    prism(solid, mx - ox, mz - oz, 3.18, 2.64, h, h + 0.56, 0x978f80, shadedRoof(roof))
   }
   if (!district && !pitched)
     for (const face of roofCache.get(block)) {
@@ -616,9 +711,10 @@ function prism(batch, x, z, w, d, base, top, wall, roof = wall, angle = 0) {
     top,
     z + (sin(angle) * a * w) / 2 + (cos(angle) * b * d) / 2,
   ])
-  batch.quad(...points, roof)
+  // Outward normals keep the light-space shadow bias outside the walls.
+  batch.quad(points[3], points[2], points[1], points[0], roof)
   points.forEach((p, i) => {
     const q = points[(i + 1) % 4]
-    batch.quad([p[0], base, p[2]], [q[0], base, q[2]], q, p, wall)
+    batch.quad([q[0], base, q[2]], [p[0], base, p[2]], p, q, wall)
   })
 }

@@ -16,6 +16,12 @@ The [district profiles](game/district-data.js), the projected boundaries and bot
 
 ## Additional building outlines
 
+[Google Research Open Buildings V3](https://sites.research.google/gr/open-buildings/) contributes 11,747 approximate roof outlines to [the additional layer](game/rooflines.js). The project uses the [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) option. This layer and its decoder are embedded in the downloadable HTML. The [importer](tools/rooflines.py) fits oriented rectangles to the detections. Heights, finishes and roof type are estimates.
+
+To reproduce the layer, download [cell 8dd](https://storage.googleapis.com/open-buildings-data/v3/polygons_s2_level_4_gzip/8dd_buildings.csv.gz) with SHA-256 `2c6a89401aac11dc123449cb3ec65ac8fd3edbcc172be0390f65a4167716a96e`. With the other generated game layers present, run `python3 tools/rooflines.py ../8dd_buildings.csv.gz game/rooflines.js` from the repository root. The recorded build used Python 3.10, NumPy 2.1.3 and Shapely 2.1.2 with Node.js. The importer excludes existing geometry, surveyed areas and transport corridors, then rechecks intersections after quantization.
+
+The seasonal shoreline details use the same 2024 Copernicus Sentinel image already bundled as `game/textures/terrain.webp`. Rebuilding those classifications requires Pillow with WebP support and NumPy. The shoreline material is visual. Water collisions follow the original mapped banks.
+
 [Street details](game/streetscape-data.js) belong to the same ODbL database. © OpenStreetMap contributors. The importer estimates the orientation of 15 ball fields, retains 58 railway traces, infers 1,010 industrial frontage segments and reads building part colours and heights for 34 apartment blocks in Unare. The inferred segments and placements are approximate.
 
 The [supplementary layer](game/infill.js) uses [Microsoft Global ML Building Footprints](https://github.com/microsoft/GlobalMLBuildingFootprints), [CDLA Permissive 2.0](game/CDLA.txt). The agreement is embedded in the offline file. The source is [Venezuela quadkey 032320310](https://bfppub.z5.web.core.windows.net/2026-11-12/global-buildings.geojsonl/RegionName=Venezuela/quadkey=032320310/part-00096-4b4e6876-7466-49a9-940f-834dab87ccde.c000.csv.gz) from the 2026-11-12 export. Its compressed SHA-256 digest is `d159b070e3ea7cec93b5d9a838d1094e3d0a81b74080ebe147201bc688ef90ff`.

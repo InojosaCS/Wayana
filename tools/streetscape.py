@@ -1,4 +1,6 @@
-"""Import baseball, rail, industrial and residential details from the OSM extracts."""
+"""Import baseball, rail, industrial and residential details from the OSM extracts.
+
+Shore classification requires Pillow with WebP support and NumPy."""
 
 import argparse
 import json
@@ -127,8 +129,98 @@ def frontages():
                         yield [*coordinates(edge), side]
 
 
+def reedbeds(city):
+    """Approximate emergent vegetation within OSM's high-water outlines.
+
+    The game's own Sentinel terrain is ten metres per pixel. Green excess
+    identifies reed beds, not navigability or an alternative riverbank.
+    """
+    import numpy as np
+    from PIL import Image
+
+    # OSM water polygons can include islands. Maintain those exclusions.
+    extent = sh.box(-10800, -4500, 4210, 6500)
+    masks = [sh.Polygon(points(w[0]), [points(p) for p in w[1:]]).buffer(0) for w in city["water"]]
+    water = sh.union_all([p.intersection(extent) for p in masks if p.intersects(extent)])
+    sh.prepare(water)
+    roads = [
+        edge.buffer(width / 2 + 5)
+        for _, width, _, xy in city["roads"]
+        if (edge := sh.LineString(points(xy))).intersects(water)
+    ]
+    water = water.difference(sh.union_all(roads))
+    sh.prepare(water)
+    with Image.open("game/textures/terrain.webp") as source:
+        assert source.size == (2400, 2000)
+        red, green, blue = np.asarray(source, dtype=np.int16).transpose(2, 0, 1)
+    z, x = np.nonzero((green > red + 7) & (green > blue + 8) & (green > 28))
+    x, z = x * 10 - 13000, z * 10 - 11000
+    keep = sh.contains_xy(water, x + 5, z + 5)
+    x, z = x[keep], z[keep]
+    reeds = sh.coverage_union_all(sh.box(x, z, x + 10, z + 10))
+    reeds = reeds.buffer(13, quad_segs=2).buffer(-13, quad_segs=2).intersection(water)
+    for p in sh.get_parts(reeds):
+        if p.area < 7400:
+            continue
+        ring = p.simplify(10.5).exterior
+        yield ["reeds", [round(v) for pair in ring.coords for v in pair]]
+
+
+def infrastructure(path):
+    """Match road markings to both endpoints and import missing service geometry."""
+    text = Path("game/map.js").read_text()
+    city = json.loads(text.split("const city=", 1)[1].strip().removesuffix(";"))
+    roads = {
+        (n, *p[:2], *p[-2:]): i
+        for i, (n, w, bridge, p) in enumerate(city["roads"])
+        if w >= 7
+    }
+    grass = {
+        tuple(p[:2]): i
+        for i, (kind, p) in enumerate(city["areas"])
+        if kind == 1
+    }
+    unmarked, medians, areas, lines = set(), set(), [], []
+    for row in path.open():
+        key, tags, nodes = json.loads(row)
+        if len(nodes) < 2:
+            continue
+        x, z = nodes[0]
+        if not (-62.85 < x < -62.68 and 8.23 < z < 8.345):
+            continue
+        land = tags.get("landuse")
+        power = tags.get("power")
+        plain = tags.get("lane_markings") == "no"
+        if not (plain or land in ("grass", "construction", "brownfield")
+                or power in ("substation", "line") or key == 846120583):
+            continue
+        trace = sh.LineString([((u + 62.73) * 110163, (8.296 - v) * 110595) for u, v in nodes])
+        if not trace.intersects(REGION):
+            continue
+        p = coordinates(trace)
+        if plain:
+            i = roads.get((tags.get("name", ""), *p[:2], *p[-2:]))
+            if i is not None:
+                unmarked.add(i)
+        elif land == "grass":
+            i = grass.get(tuple(p[:2]))
+            if i is not None:
+                medians.add(i)
+        elif power == "line":
+            for part in sh.get_parts(trace.intersection(REGION)):
+                if part.length > 30:
+                    lines.append(coordinates(part.simplify(2).segmentize(140)))
+        elif trace.is_closed:
+            poly = sh.Polygon(trace).buffer(0)
+            if poly.geom_type == "Polygon" and poly.area > 60:
+                kind = "pier" if key == 846120583 else power or "earth"
+                areas.append([kind, coordinates(poly.simplify(1.1).exterior)])
+    areas.extend(reedbeds(city))
+    return sorted(unmarked), sorted(medians), areas, lines
+
+
 def write(items):
-    return "[\n" + "".join("  " + json.dumps(row) + ",\n" for row in items) + "]"
+    return "[\n" + "".join("  " + json.dumps(row, separators=(",", ":")) + ",\n" for row in items) + "]"
 
 
 if __name__ == "__main__":
@@ -138,11 +230,19 @@ if __name__ == "__main__":
     args = parser.parse_args()
     fields, rails, apartments = extract(args.source)
     yards = list(frontages())
+    unmarked, medians, areas, power = infrastructure(args.source)
     args.destination.write_text(
         "// © OpenStreetMap contributors. ODbL 1.0. See tools/streetscape.py and MAP-LICENSE.md.\n"
         f"const ballFields = {write(fields)}\n"
         f"const railWays = {write(rails)}\n"
         f"const yardFrontages = {write(yards)}\n"
         f"const unareApartments = {write(apartments)}\n"
+        f"const unmarkedIndices = {unmarked}\n"
+        f"const grassIndices = {medians}\n"
+        "// Shoreline vegetation contains modified Copernicus Sentinel data 2024.\n"
+        f"const serviceParcels = {write(areas)}\n"
+        f"const powerRoutes = {write(power)}\n"
     )
+    print(len(unmarked), "unmarked roads,", len(medians), "grass areas,", len(areas),
+          "land cover parcels,", len(power), "power routes")
     print(len(apartments), "apartment blocks,", len(fields), "diamonds and", len(rails), "railway polylines and", len(yards), "yard frontages")

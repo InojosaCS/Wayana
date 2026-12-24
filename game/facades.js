@@ -150,13 +150,17 @@ function drawElevation(id, mesh, at, width, base, top, levels, street, nextWidth
         field(0xd9d5cf, 4)
         break
       }
-      field(0xb06952, 2, Math.ceil(width / 3))
+      field(0x9c5641, 2, Math.ceil(width / 3))
       const count = Math.max(1, Math.round(h / 4.5))
       for (let i = 0; i < count; i++) {
         const step = h / count,
           y = base + i * step
         ribbon(y + step * 0.34, y + step * 0.9, 0x232026, 0.086)
-        if (street) ribbon(y + step * 0.34, y + step * 0.39, steel, 0.22)
+        if (street) {
+          ribbon(y + step * 0.34, y + step * 0.39, steel, 0.22)
+          for (let v = 0; v < 3; v++)
+            ribbon(y + step * 0.41 + v * 0.15, y + step * 0.41 + v * 0.15 + 0.043, 0x594f4d, 0.23)
+        }
         shelf(y + 0.09, 0.16, 0.33, 0xbc8066)
       }
       ribs(10, 0.48, 0xa3634c, 0.4)
@@ -186,6 +190,11 @@ function drawElevation(id, mesh, at, width, base, top, levels, street, nextWidth
           }
         }
         shelf(mid, 0.18, 0.55, concrete)
+        shelf(base + 0.38, 0.24, 0.6, 0x928575)
+        if (street) {
+          ribbon(mid + 0.98, top - 0.41, 0x201f24, 0.19)
+          for (let u = 2; u < width; u += 8) pier(u, 0.27, mid + 0.89, top, 0xcac4b9, 0.38)
+        }
         ribbon(mid + 0.9, top - 0.24, 0x2a2324)
         ribs(12, 0.3, chalk, 0.26)
       }
@@ -217,7 +226,17 @@ function drawElevation(id, mesh, at, width, base, top, levels, street, nextWidth
       cap(0x215179, 1.45)
       break
     case 45:
-      bands(0xbdbab0, 0x27282e, Math.max(1, Math.round(h / 4)), 0.4)
+      bands(0xaaa99f, 0x232228, Math.max(1, Math.round(h / 4)), 0.4)
+      if (street) {
+        const floors = Math.max(1, Math.round(h / 4))
+        for (let i = 0; i < floors; i++) {
+          const y = base + (i * h) / floors
+          shelf(y + 0.19, 0.16, 0.6, 0x767674)
+          ribbon(y + 0.46, y + 0.54, 0x656565, 0.44)
+          for (let x = 1.54; x < width; x += 3.3)
+            pier(x, 0.08, y, y + (h / floors) * 0.39, 0x838078, 0.36)
+        }
+      }
       ribs(8, 0.28, 0xd3cdbf, 0.45)
       edges(0.51, chalk, 0.49)
       break
@@ -287,7 +306,16 @@ function drawElevation(id, mesh, at, width, base, top, levels, street, nextWidth
             )
           }
         }
-        pier(i * w, 0.09, base, top, concrete, 0.29)
+        pier(i * w, 0.13, base, top, 0xa19482, 0.29)
+        if (street) {
+          for (let a = 0; a < 9; a++) {
+            const u = i * w + 0.14 + a * 0.033
+            panel(u, u + 0.031, top - 0.68 - 0.46 * cos(a * 9), top, 0xb39766, 0.03)
+          }
+          for (const y of [top - 4.34, top - 0.27])
+            panel(i * w, i * w + w, y, y + 0.037, 0x65533c, 0.38)
+          for (const y of [1.41, 4.81, 7.97]) pier(i * w, 0.24, y, y + 0.08, 0x6c665b, 0.35)
+        }
         pier(x, 0.19, top - 1.38, top - 1.22, shadow, 0.42)
       }
       cap(steel)

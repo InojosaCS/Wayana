@@ -9,6 +9,7 @@ const scripts = [
   'district-data',
   'district',
   'outskirts',
+  'rooflines',
   'streets',
   'streetscape-data',
   'streetscape',

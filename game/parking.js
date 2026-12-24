@@ -132,15 +132,29 @@ const terminalBuses = [
   { x: -1877.2, z: 875.2, angle: -0.391 },
   { x: -1867.2, z: 877.1, angle: -0.391 },
 ]
-const frontBays = [-30, -26.82, -23.64, -7.74, -4.56, 6, 9.18, 12.36, 15.54, 18.72, 24.72, 27.9].map(
-  (u, i) => ({
-    x: -1347.8 + u * cos(0.344) + 35 * sin(0.344),
-    z: 433.85 - u * sin(0.344) + 35 * cos(0.344),
-    angle: -0.344 + (i % 2) * Math.PI,
-    color: paintColors[(i * 3) % paintColors.length],
-  })
-)
-const fixedBays = chapelBays.concat(frontBays)
+const frontBays = [-30, -26.82, -23.64, -11.94, 12.36, 15.54, 18.72, 24.72, 27.9].map((u, i) => ({
+  x: -1347.8 + u * cos(0.344) + 35 * sin(0.344),
+  z: 433.85 - u * sin(0.344) + 35 * cos(0.344),
+  angle: -0.344 + (i % 2) * Math.PI,
+  color: paintColors[(i * 3) % paintColors.length],
+}))
+// At Orinokia the last bays turn toward the pedestrian aisle. Leave
+// both cross streets open and the drop-off sight line clear.
+for (const side of [-1, 1]) {
+  for (const [i, depth] of [31.95, 34.6, 37.25, 47.5, 50.4, 53.3].entries()) {
+    const u = side * 6.45
+    frontBays.push({
+      x: -1347.8 + u * cos(0.344) + depth * sin(0.344),
+      z: 433.85 - u * sin(0.344) + depth * cos(0.344),
+      angle: (side * Math.PI) / 2 - 0.344,
+      color: [0x34414b, 0xd9d9d4, 0x90989a, 0x37444d, 0x999891, 0xd7d5c9][
+        (i + (side > 0 ? 2 : 0)) % 6
+      ],
+    })
+  }
+}
+const palmarBays = palmarParking()
+const fixedBays = chapelBays.concat(frontBays, palmarBays)
 function parkedCars(areas, ox, oz, size) {
   const result = fixedBays.filter((b) => b.x >= ox && b.x < ox + size && b.z >= oz && b.z < oz + size)
   for (const area of areas) {
@@ -159,9 +173,11 @@ function inBay(x, z, radius, b, s, l) {
   return Math.abs(c * dx + sn * dz) < s + radius && Math.abs(c * dz - sn * dx) < l + radius
 }
 function parkedAt(x, z, radius) {
+  if (palmarApron(x, z))
+    for (const bay of palmarBays) if (inBay(x, z, radius, bay, 1, 2.2)) return true
   if (Math.abs(x + 1872) < 15 && Math.abs(z - 876) < 10)
     for (const bus of terminalBuses) if (inBay(x, z, radius, bus, 1.29, 4.95)) return true
-  if (Math.abs(x + 1336) < 35 && Math.abs(z - 468) < 17)
+  if (Math.abs(x + 1336) < 35 && Math.abs(z - 468) < 24)
     for (const b of frontBays) if (inBay(x, z, radius, b, 1, 2.2)) return true
   if (x > 1938 && x < 1994 && z > -423 && z < -372) {
     for (const b of chapelBays) {

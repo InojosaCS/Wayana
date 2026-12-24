@@ -17,9 +17,9 @@ An outline counts once when the union of the game's projected roof triangles cov
 | South | 604 | 164 | 195 / 195 | 485 / 542 |
 | **Total** | **1,079** | **216** | **489 / 498 (98.2%)** | **718 / 895 (80.2%)** |
 
-Version 0.13 retains all 1,079 records. The roof check now inspects 1,075 roofs, including the cathedral podium and the hotel podium. The three fountain beds at Plaza Monumental CVG and the Christmas tree at Plaza de la Navidad occupy four mapped outlines without roofs. Both source inventories still count those areas. The change reduces the number of matches by three in each inventory. The audit fails if any other roof disappears.
+Version 0.14 retains all 1,079 records. The roof check now inspects 1,075 roofs, including the cathedral podium and the hotel podium. The three fountain beds at Plaza Monumental CVG and the Christmas tree at Plaza de la Navidad occupy four mapped outlines without roofs. Both source inventories still count those areas. The change reduces the number of matches by three in each inventory. The audit fails if any other roof disappears.
 
-Weighting each outline by its area gives 98.66% overlap for OSM and 81.04% for Microsoft. The district result depends on the boundary. Detections in the central and northern sectors match less often than in the south. Nine OSM outlines and 177 Microsoft outlines fall below the threshold. The sources can disagree on the limits of a tower, combine a whole row of houses, split a roof, or place structures inside a road or existing courtyard. The importer leaves conflicts visible in the audit.
+Weighting each outline by its area gives 99.55% overlap for OSM and 81.43% for Microsoft. The district result depends on the boundary. Detections in the central and northern sectors match less often than in the south. Nine OSM outlines and 177 Microsoft outlines fall below the threshold. The sources can disagree on the limits of a tower, combine a whole row of houses, split a roof, or place structures inside a road or existing courtyard. The importer leaves conflicts visible in the audit.
 
 ## Reproduce the audit
 
@@ -32,7 +32,7 @@ python3 tools/coverage.py /tmp/Alta-Vista-Coverage.html
 
 Open the resulting file in a browser. Select either source, pan, zoom or filter by sector, then select an outline to see its coverage. The game layer marks new footprints. Simplification for this display happens after measurement.
 
-[The collector](../tools/measure-buildings.cjs) reads the script bodies in the released HTML and runs the real mesh builder with a triangle recorder. It compares the two cameras' horizontal roof coordinates. [The spatial check](../tools/coverage.py) rejects empty or displaced roofs and fails if either inventory falls below 80% by count or area. The ordinary test suite also verifies roof area conservation, valid mesh coordinates, all 135 named approaches and 188 shop assignments.
+[The collector](../tools/measure-buildings.cjs) reads the script bodies in the released HTML and runs the real mesh builder with a triangle recorder. It compares the two cameras' horizontal roof coordinates. Version 0.14 records roof triangles directly. The previous test inferred surfaces from texture coordinates, which missed part of Orinokia and confused street glazing with roof tiles. This correction affects two area fractions. It leaves the counts unchanged. [The spatial check](../tools/coverage.py) rejects empty or displaced roofs and fails if either inventory falls below 80% by count or area. The ordinary test suite also verifies roof area conservation, valid mesh coordinates, all 135 named approaches and 188 shop assignments.
 
 ## Geometry and confidence
 
