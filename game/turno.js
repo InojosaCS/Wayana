@@ -3,42 +3,19 @@ globalThis.shortStory = null
 const nightShift = (() => {
   let started, previous, listeners
   const t = (es, en) => (lang === 'es' ? es : en)
-  const paths = turnoRoute.map((points) => {
-    let length = 0
-    const nodes = points.map(([x, z], i) => {
-      if (i) length += Math.hypot(x - points[i - 1][0], z - points[i - 1][1])
-      return { x, z, d: length }
-    })
-    function at(d) {
-      d = clamp(d, 0, length)
-      const j = nodes.findIndex((p, i) => i && p.d >= d)
-      const a = nodes[j - 1],
-        b = nodes[j],
-        f = (d - a.d) / (b.d - a.d)
-      return [a.x + (b.x - a.x) * f, a.z + (b.z - a.z) * f]
-    }
-    return {
-      length,
-      nodes,
-      pose(d, lane) {
-        const [x, z] = at(d),
-          [u, v] = at(d - 10),
-          [r, s] = at(d + 16)
-        const a = Math.atan2(r - u, v - s)
-        return { x: x + lane * Math.cos(a), z: z + lane * Math.sin(a), a }
-      },
-    }
-  })
+  const spawn = { x: -14.7, z: -295.7, a: -1.94 }
   let stage = 0,
-    d = 0,
-    lane = 0,
-    count = 0,
-    gate,
     mode,
-    boost = 0,
     root,
-    ring
-  let checkpoint, navigation
+    checkpoint,
+    gps,
+    wide,
+    lastGuide,
+    initialDistance
+  function halt() {
+    held.clear()
+    stop()
+  }
   const held = new Set(),
     results = []
   const stops = ['Mercado de Unare', 'Terminal de Pasajeros', 'Hospital Uyapar']
@@ -103,18 +80,13 @@ const nightShift = (() => {
         ? {
             mode: mode === 'pause' ? 'drive' : mode,
             stage,
-            d,
-            lane,
-            count,
-            gate,
+            position: { ...car },
             results: [...results],
           }
         : null
-    held.clear()
+    halt()
     listeners.abort()
-    scene3d.scene.remove(ring)
-    ring.geometry.dispose()
-    ring.material.dispose()
+    gps = null
     root.remove()
     document.body.classList.remove('short')
     Object.assign(car, previous.car)
@@ -222,12 +194,7 @@ const nightShift = (() => {
             'Mamá says “Well, Uyapar did, anyway. We’re on duty!”'
           ) +
           '</p>' +
-          results.map((n, i) => '<div>✓ ' + jobs()[i][3 + n][1] + '</div>').join('') +
-          '<p>★ ' +
-          count +
-          ' / 27　' +
-          t('Aros dorados', 'Golden rings') +
-          '</p>',
+          results.map((n, i) => '<div>✓ ' + jobs()[i][3 + n][1] + '</div>').join(''),
         button(
           t('Volver al mapa', 'Return to map') +
             (!g.done && !g.uyapar ? t(' · Salud +10', ' · Health +10') : ''),
@@ -246,13 +213,15 @@ const nightShift = (() => {
       '<progress max="1"></progress><div id="meters"></div><div id="direction"></div></aside><div class="tools">' +
       button('← ' + t('Mapa', 'Map'), 'map') +
       button(t('Pausa', 'Pause'), 'pause') +
-      '</div><div id="routeBox"><svg viewBox="0 0 180 115" aria-hidden="true"></svg><span></span></div><div id="pedals">' +
+      '</div><button id="routeBox" data-turno="zoom"><canvas width="420" height="320"></canvas><span></span></button><div id="pedals">' +
       button('◀', 'left') +
-      button(t('Reversa', 'Reverse'), 'reverse') +
-      button(t('Acelerar', 'Boost'), 'gas') +
+      button('▼', 'reverse') +
+      button(t('Freno', 'Brake'), 'brake') +
+      button('▲', 'gas') +
       button('▶', 'right') +
       '</div><div id="tip"></div>'
-    navigation = buildRoute(paths[stage])
+    root.querySelector('#routeBox').classList.toggle('wide', wide)
+    lastGuide = -Infinity
     updateGuide()
   }
   function guide() {
@@ -261,105 +230,60 @@ const nightShift = (() => {
       stops.map((stop, i) => '<li><b>' + stop + '</b><br>' + jobs()[i][0] + '</li>').join('') +
       '</ol><p class="how">' +
       t(
-        'El carro avanza y gira solo. Elige una opción en cada parada. Al final, vuelve al mapa para terminar.',
-        'The car drives and turns automatically. Pick one option at each stop. Return to the map at the end to finish.'
+        'Maneja por donde quieras. Sigue el GPS morado hasta la zona amarilla y elige una opción. ↑ acelera · ↓ frena y retrocede · ← → gira. M vuelve al mapa.',
+        'Take any route. Follow the purple GPS to the yellow zone and choose an option. ↑ accelerates · ↓ brakes and reverses · ← → steer. M opens the map.'
       ) +
       '</p>'
     )
   }
-  function buildRoute(path) {
-    const xs = path.nodes.map((n) => n.x),
-      zs = path.nodes.map((n) => n.z)
-    const x = Math.min(...xs),
-      z = Math.min(...zs),
-      w = Math.max(...xs) - x,
-      h = Math.max(...zs) - z
-    const scale = Math.min(152 / Math.max(1, w), 87 / Math.max(1, h))
-    const project = (u, v) => [90 + (u - x - w / 2) * scale, 57 + (v - z - h / 2) * scale]
-    const points = path.nodes.map((n) => project(n.x, n.z))
-    const [tx, ty] = points[points.length - 1]
-    const svg = root.querySelector('#routeBox svg')
-    svg.innerHTML =
-      '<g fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><polyline points="' +
-      points.join(' ') +
-      '" stroke="#ffcd35"/><polyline id="covered" stroke="#67809b"/></g><circle cx="' +
-      tx +
-      '" cy="' +
-      ty +
-      '" r="7" fill="#ffcd35" stroke="#152f46" stroke-width="2"/><circle id="here" r="5" fill="#20baff" stroke="white" stroke-width="2.5"/>'
-    root.querySelector('#routeBox span').innerHTML =
-      '<b style="color:#20baff">●</b> ' +
-      t('Tú', 'You') +
-      '   <b style="color:#ffcd35">●</b> ' +
-      t('Destino', 'Goal')
-    const covered = $('covered'),
-      here = $('here')
-    return () => {
-      const [a, b] = project(car.x, car.z)
-      here.setAttribute('cx', a)
-      here.setAttribute('cy', b)
-      const next = path.nodes.findIndex((n) => n.d > d)
-      covered.setAttribute(
-        'points',
-        points.slice(0, next < 0 ? points.length : next).join(' ') + ' ' + a + ',' + b
-      )
-    }
-  }
   function updateGuide() {
-    const path = paths[stage],
-      left = Math.ceil(path.length - d)
-    navigation()
+    const { length, turn, points, ahead } = gps.route(car)
+    gps.draw(root.querySelector('canvas'), car, points, wide)
+    root.querySelector('#routeBox span').textContent = wide
+      ? t('− Volver al GPS', '− Back to GPS')
+      : t('+ Ver ruta', '+ View route')
     $('meters').textContent =
-      left.toLocaleString(lang === 'es' ? 'es-VE' : 'en-US') +
-      ' m  ·  ' +
-      Math.round(Math.abs(speed) * 3.6) +
-      ' km/h  ·  ★ ' +
-      count +
-      '/27'
-    root.querySelector('progress').value = d / path.length
-    const a = path.pose(d + 5, 0).a,
-      b = path.pose(d + 105, 0).a
-    const turn = Math.atan2(Math.sin(b - a), Math.cos(b - a))
-    $('direction').textContent = held.has('reverse')
-      ? t('↓ Reversa · Suelta para seguir', '↓ Reverse · Release to continue')
-      : left < 120
-        ? t('⚑ Llegando · Elige una opción', '⚑ Arriving · Pick one option')
-        : Math.abs(turn) < 0.38
-          ? t('↑ Sigue recto', '↑ Straight ahead')
-          : turn > 0
-            ? t('↱ Próximo giro a la derecha', '↱ Right turn ahead')
-            : t('↰ Próximo giro a la izquierda', '↰ Left turn ahead')
-    $('tip').textContent = boost
-      ? t('★ ¡Turbo!', '★ Boost!')
-      : t('Ruta automática · ◀ ▶ para los aros opcionales', 'Auto drive · ◀ ▶ for optional rings')
+      Math.ceil(length) + ' m  ·  ' + Math.round(Math.abs(speed) * 3.6) + ' km/h'
+    root.querySelector('progress').value = 1 - length / initialDistance
+    $('direction').textContent =
+      length < 25
+        ? t('⚑ Llegando', '⚑ Arriving')
+        : Math.abs(turn) > 2.3
+          ? t('↶ Da la vuelta despacio', '↶ Turn around slowly')
+          : Math.abs(turn) < 0.35
+            ? t('↑ Sigue recto', '↑ Straight ahead')
+            : turn > 0
+              ? t('↱ Gira a la derecha', '↱ Turn right')
+              : t('↰ Gira a la izquierda', '↰ Turn left')
+    if (ahead) $('direction').textContent += t(' en ', ' in ') + ahead + ' m'
+    $('tip').textContent =
+      speed < 0
+        ? t('↓ Reversa', '↓ Reverse')
+        : !speed && held.has('gas')
+          ? t('↓ Retrocede y gira', '↓ Reverse and steer')
+          : t('↑ Acelera · ↓ Reversa · ← → Gira', '↑ Gas · ↓ Reverse · ← → Steer')
   }
-  function gatePose() {
-    ring.visible = gate <= 9
-    const pos = paths[stage].pose(
-      (paths[stage].length * gate) / 10,
-      gate % 3 === 0 ? 0 : gate % 3 === 1 ? -1.65 : 1.65
-    )
-    ring.position.set(pos.x, 1.65, pos.z)
-    ring.rotation.y = -pos.a
+  function setupGPS() {
+    gps = missionGPS(sites[[2, 8, 4][stage]])
+    initialDistance = Math.max(1, gps.route(car).length)
+    wide = false
   }
   function go() {
     mode = 'drive'
-    gate = 1
-    lane = d = boost = speed = 0
-    held.clear()
-    gatePose()
+    halt()
+    setupGPS()
     show()
   }
   function pause() {
     mode = 'pause'
-    held.clear()
+    halt()
     panel(
       t('En pausa', 'Paused'),
       guide() +
         '<p class="how">' +
         t(
-          'W / ↑ acelera · S / ↓ retrocede · A / D cambia de carril. M vuelve al mapa y guarda tu avance en esta partida.',
-          'W / ↑ boosts · S / ↓ reverses · A / D changes lanes. M returns to the map and keeps your place this session.'
+          'W / ↑ acelera · S / ↓ retrocede · A / D gira · Espacio frena. M vuelve al mapa y guarda tu avance en esta partida.',
+          'W / ↑ accelerates · S / ↓ reverses · A / D steers · Space brakes. M returns to the map and keeps your place this session.'
         ) +
         '</p>',
       button(t('Seguir', 'Resume'), 'resume') + button(t('Reiniciar', 'Restart'), 'again')
@@ -370,24 +294,29 @@ const nightShift = (() => {
       changeLanguage()
       return mode === 'pause' ? pause() : show()
     }
+    if (id === 'zoom') {
+      wide = !wide
+      root.querySelector('#routeBox').classList.toggle('wide', wide)
+      updateGuide()
+      return
+    }
     if (id === 'map') return finish()
     if (id === 'continue' && checkpoint) {
-      ;({ stage, d, lane, count, gate, mode } = checkpoint)
+      ;({ stage, mode } = checkpoint)
       results.splice(0, results.length, ...checkpoint.results)
+      Object.assign(car, checkpoint.position)
       checkpoint = null
-      boost = speed = 0
-      Object.assign(car, paths[stage].pose(d, lane))
-      gatePose()
+      if (mode === 'drive') setupGPS()
       show()
       return
     }
     if (id === 'again') {
       checkpoint = null
-      stage = count = 0
+      stage = 0
       results.length = 0
       mode = 'intro'
-      Object.assign(car, paths[0].pose(0, 0))
-      ring.visible = false
+      Object.assign(car, spawn)
+      halt()
       show()
     }
     if (id === 'pause') pause()
@@ -413,28 +342,22 @@ const nightShift = (() => {
     previous = { car: { ...car }, driving, hoodView, viewPitch, viewYaw, issues: issueView }
     globalThis.shortStory = nightShift
     listeners = new AbortController()
-    stage = count = 0
+    stage = 0
     results.length = 0
     showMap(false)
     stop()
     driving = true
     hoodView = false
     viewPitch = viewYaw = 0
-    Object.assign(car, paths[0].pose(0, 0))
+    Object.assign(car, spawn)
     document.body.classList.add('short')
     root = document.createElement('div')
     root.id = 'turno'
     document.body.append(root)
-    ring = new THREE.Mesh(
-      new THREE.TorusGeometry(1.42, 0.13, 8, 48),
-      new THREE.MeshBasicMaterial({ color: 0xffbf13 })
-    )
-    ring.visible = false
-    scene3d.scene.add(ring)
-    root.onclick = (e) => action(e.target.dataset.turno)
+    root.onclick = (e) => action(e.target.closest('[data-turno]')?.dataset.turno)
     root.onpointerdown = (e) => {
       const key = e.target.dataset.turno
-      if (['left', 'right', 'gas', 'reverse'].includes(key)) {
+      if (['left', 'right', 'gas', 'reverse', 'brake'].includes(key)) {
         e.target.setPointerCapture(e.pointerId)
         held.add(key)
         e.target.onlostpointercapture = () => held.delete(key)
@@ -452,6 +375,7 @@ const nightShift = (() => {
             return
           }
           const key = {
+            Space: 'brake',
             KeyS: 'reverse',
             ArrowDown: 'reverse',
             KeyW: 'gas',
@@ -477,37 +401,30 @@ const nightShift = (() => {
         },
         { capture: true, signal: listeners.signal }
       )
-    window.addEventListener('blur', () => held.clear(), { signal: listeners.signal })
+    window.addEventListener('blur', halt, { signal: listeners.signal })
     mode = 'intro'
     show()
   }
   function frame(dt, ms) {
     if (mode === 'drive') {
-      const path = paths[stage]
-      const steer = Number(held.has('right')) - Number(held.has('left'))
-      lane = clamp(lane + steer * dt * 4, -1.9, 1.9)
-      boost = Math.max(0, boost - dt)
-      // Cruise by default. Reversing stays on this leg and never resets earned rings.
-      const reverse = held.has('reverse')
-      const targetSpeed = reverse ? -12 : boost ? 41 : held.has('gas') ? 38 : 32
-      speed += clamp(targetSpeed - speed, -dt * 65, dt * 21)
-      d = clamp(d + speed * dt, 0, path.length)
-      if (d === 0 && speed < 0) speed = 0
-      Object.assign(car, path.pose(d, lane))
-      if (gate <= 9 && d >= (path.length * gate) / 10) {
-        if (Math.abs(lane - (gate % 3 === 0 ? 0 : gate % 3 === 1 ? -1.65 : 1.65)) < 1.26) {
-          count++
-          boost = 2
+      keys.KeyW = held.has('gas')
+      keys.KeyS = held.has('reverse')
+      keys.KeyA = held.has('left')
+      keys.KeyD = held.has('right')
+      keys.Space = held.has('brake')
+      const sub = Math.ceil(dt / 0.014)
+      for (let i = 0; i < sub; i++) {
+        tick(dt / sub)
+        if (gps.arrived(car)) {
+          halt()
+          mode = 'choice'
+          show()
+          break
         }
-        gate++
-        gatePose()
       }
-      updateGuide()
-      if (d >= path.length) {
-        mode = 'choice'
-        held.clear()
-        speed = 0
-        show()
+      if (mode === 'drive' && ms - lastGuide > 110) {
+        lastGuide = ms
+        updateGuide()
       }
     }
     scene3d.draw(dt, ms)

@@ -2,9 +2,9 @@
 
 Four recordings by [Abstraction (Ben Burnes) / Tallbeard Studios](https://tallbeard.itch.io/music-loop-bundle). The artist released the collection under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). See the [original notice](LICENSE.txt). The game uses MP3 conversions from the [CC0 music archive](https://github.com/jfpx/cc0-media-library/releases/tag/music-v1).
 
-| Recording | Original Ogg SHA-256 |
-|---|---|
-| [Sketchbook 2024-12-18](8.mp3) | `bf0a8d7f337c45b541db3e8a943d0b3dfcaf329833dacc379bcb0d4340321ed3` |
-| [Sketchbook 2024-02-28_01](12.mp3) | `4ca38742e4d80220390700cb0305ce778995f638758e098697fa83c5a174f182` |
-| [Sketchbook 2024-10-14](59.mp3) | `7bf6e2d1b7ea7075739d911bae3ba32be0743d78ca76a5c159e7d8e6d0ae15a0` |
-| [Sketchbook 2024-10-23](60.mp3) | `af9e0fee38abe0a406ac18145a708a394c1ab1ce9449de10c4d0a14135c63339` |
+| Recording                       | Original Ogg SHA-256                                               |
+| ------------------------------- | ------------------------------------------------------------------ |
+| [Ludum Dare 30 07](103.mp3)     | `82a0b2785b38accf5f16db4603f705f17525d644b90c75db34a44214f882429b` |
+| [Sketchbook 2024-08-01](62.mp3) | `146c2f9aac79e3b7e1f213fe52dff6e2577b13ab977f45695785449f08e1c8a8` |
+| [Sketchbook 2024-12-26](73.mp3) | `62e163b0fcba5fb5560aa5473b485eed3311b33fc447da592183107dde24ea2b` |
+| [Patreon Challenge 12](53.mp3)  | `7768d5a7d9c7cb1b20e6593011a9281f54fd13d7eeeae6211f91cb87000b94c7` |

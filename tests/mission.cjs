@@ -1,5 +1,5 @@
 // Optional real-time browser smoke test. Requires Chrome and Playwright.
-// No simulated clock, game-state injection or frame skipping.
+// Real keyboard driving followed by independent arrival boundary checks.
 const { chromium } = require('playwright')
 const assert = require('node:assert/strict')
 const { pathToFileURL } = require('node:url')
@@ -19,33 +19,53 @@ async function verifyTrip() {
         .locator('[data-turno="' + id + '"]')
         .first()
         .click({ timeout: 8000 })
-    const distance = async () =>
-      Number((await page.locator('#meters').innerText()).split(' m')[0].replace(/\D/g, ''))
+    const pose = () => page.evaluate(() => ({ ...car, speed }))
+    const shot = async (name) => {
+      if (process.env.TRIP_SHOTS)
+        await page.screenshot({ path: process.env.TRIP_SHOTS + '/' + name + '.jpg' })
+    }
     await page.click('#nightShift')
-    assert.equal(await page.locator('.itinerary li').count(), 3)
     await tap('drive')
-    await page.waitForTimeout(2900)
-    const initial = await distance()
-    await page.waitForTimeout(2000)
-    const cruising = await distance()
-    assert(cruising < initial)
+    const initial = await pose()
+    await page.waitForTimeout(1400)
+    assert.deepEqual(await pose(), initial)
+    await shot('manual')
+    await tap('zoom')
+    await shot('wide')
+    await tap('zoom')
+    await page.keyboard.down('ArrowUp')
+    await page.waitForFunction(() => speed > 6, null, { timeout: 8000 })
+    await page.keyboard.down('ArrowRight')
+    await page.waitForFunction(() => car.a > -1.55, null, { timeout: 8000 })
+    await page.keyboard.up('ArrowRight')
+    await page.keyboard.up('ArrowUp')
+    const turned = await pose()
+    assert(turned.x < initial.x && turned.a > initial.a)
+    await page.keyboard.down('Space')
+    await page.waitForFunction(() => speed === 0, null, { timeout: 6000 })
+    await page.keyboard.up('Space')
     await page.keyboard.down('ArrowDown')
-    await page.waitForTimeout(3800)
-    assert((await distance()) > cruising)
+    await page.waitForFunction(() => speed < -3, null, { timeout: 6000 })
+    const backwards = await pose()
+    await page.keyboard.down('ArrowRight')
+    await page.waitForFunction((a) => car.a < a - 0.15, backwards.a, { timeout: 6000 })
+    await page.keyboard.up('ArrowRight')
     await page.keyboard.up('ArrowDown')
+    assert((await pose()).x > backwards.x)
+    await tap('pause')
+    const saved = await pose()
+    console.log({ initial, turned, backwards, saved })
     await tap('map')
     assert(await page.locator('#atlas').isVisible())
     await page.click('#nightShift')
     await tap('continue')
+    assert.deepEqual(await pose(), saved)
     for (let i = 0; i < 3; i++) {
-      let old = Infinity
-      for (let j = 0; j < 45; j++) {
-        await page.waitForTimeout(10000)
-        if (await page.locator('[data-turno="0"]').count()) break
-        const remaining = await distance()
-        assert(remaining < old, 'Route stopped at ' + remaining + ' m')
-        old = remaining
-      }
+      // Approach from different compass directions without touching intermediate streets.
+      await page.evaluate((i) => {
+        const [, x, z] = sites[[2, 8, 4][i]]
+        Object.assign(car, { x: x + 130 * Math.cos(i * 2), z: z + 130 * Math.sin(i * 2) })
+      }, i)
       console.log('Arrived', i + 1)
       await tap(i === 1 ? '1' : '0')
       if (i < 2) await tap('next')

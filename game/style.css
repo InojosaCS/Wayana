@@ -2834,7 +2834,7 @@ body:has(#pique:not([hidden])) #world {
   font-size: 13px;
   white-space: pre;
 }
-#routeBox svg {
+#routeBox canvas {
   display: block;
   width: 100%;
 }
@@ -2845,7 +2845,7 @@ body:has(#pique:not([hidden])) #world {
 #turno #pedals button:nth-child(2) {
   background: white;
 }
-#turno #pedals button:nth-child(3) {
+#turno #pedals button:nth-child(4) {
   background: var(--yellow);
 }
 #turno #pedals button:active {
@@ -2934,4 +2934,25 @@ body:has(#pique:not([hidden])) #world {
     gap: 4px;
     right: 8px;
   }
+}
+#turno #routeBox {
+  pointer-events: auto;
+  padding: 0 0 5px;
+  overflow: hidden;
+  color: white;
+  background: #10253e;
+  font-size: 13px;
+  border: 2px solid white;
+  border-radius: 15px;
+}
+#turno #routeBox.wide {
+  width: min(85vw, 62vh, 550px);
+  left: 50%;
+  top: 50%;
+  bottom: auto;
+  transform: translate(-50%, -50%);
+}
+#turno #pedals button {
+  touch-action: none;
+  user-select: none;
 }

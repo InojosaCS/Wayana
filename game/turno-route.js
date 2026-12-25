@@ -1,178 +1,167 @@
-const turnoRoute = [
-  [
-    [-14.7, -295.7],
-    [-37.8, -286.8],
-    [-67.4, -276.1],
-    [-301.7, -192.1],
-    [-349.3, -174.3],
-    [-586.7, -87],
-    [-620, -74],
-    [-673.4, -54.5],
-    [-827.1, 1.7],
-    [-872.2, 17.9],
-    [-670.5, 573.8],
-    [-670.1, 588.5],
-    [-672.8, 597.7],
-    [-676.8, 604.9],
-    [-680.8, 610.3],
-    [-685.9, 614.2],
-    [-695.5, 618.7],
-    [-716.7, 616.1],
-    [-735.7, 610.6],
-    [-808.8, 586.5],
-    [-845.6, 576.2],
-    [-862.8, 572.2],
-    [-877.1, 569.9],
-    [-895.7, 568.4],
-    [-912.1, 568.9],
-    [-928.6, 570.7],
-    [-945, 574.3],
-    [-959.6, 578.7],
-    [-975, 584.8],
-    [-988.6, 591.8],
-    [-1008.4, 605.2],
-    [-1034.7, 629],
-    [-1061, 658.4],
-    [-1120, 729.9],
-    [-1149.1, 759.3],
-    [-1167.2, 773.4],
-    [-1656.9, 1080.8],
-    [-1672.5, 1090.5],
-    [-1686.9, 1101.2],
-    [-1715.5, 1120.2],
-    [-1744.7, 1138.5],
-    [-1765.9, 1150.6],
-    [-1799.3, 1165.1],
-    [-1830.9, 1174.1],
-    [-1848.7, 1177.7],
-    [-1957.5, 1194],
-    [-1997.7, 1202.9],
-    [-2063.8, 1224.5],
-    [-2407.2, 1350],
-    [-2407.2, 1365.1],
-    [-2591.2, 1430.6],
-    [-2965.5, 1569.8],
-    [-3149.4, 1633.7],
-    [-3495.5, 1759.4],
-    [-3490.8, 1772.5],
-    [-3484.7, 1789.4],
-    [-3443.9, 1901.2],
-    [-3402.1, 2021.3],
-    [-3358.2, 2141.1],
-    [-3294.6, 2318.6],
-    [-3234.5, 2494.6],
-    [-3202.3, 2595.4],
-    [-3029.5, 2538.5],
-    [-3017.9, 2532.9],
-    [-3010.2, 2526.9],
-    [-3001.9, 2518.8],
-    [-2996.3, 2510.6],
-    [-2992.3, 2502],
-    [-2989, 2491.9],
-    [-2988.1, 2480.6],
-    [-2988.8, 2470.7],
-    [-2991.6, 2458.6],
-    [-3026.3, 2385.1],
-    [-3056.1, 2316.5],
-    [-3070.6, 2289.8],
-  ],
-  [
-    [-3070.6, 2289.8],
-    [-3056.1, 2316.5],
-    [-3026.3, 2385.1],
-    [-2991.6, 2458.6],
-    [-2988.8, 2470.7],
-    [-2988.1, 2480.6],
-    [-2989, 2491.9],
-    [-2992.3, 2502],
-    [-2996.3, 2510.6],
-    [-3001.9, 2518.8],
-    [-3010.2, 2526.9],
-    [-3017.9, 2532.9],
-    [-3029.5, 2538.5],
-    [-3202.3, 2595.4],
-    [-3234.5, 2494.6],
-    [-3294.6, 2318.6],
-    [-3358.2, 2141.1],
-    [-3402.1, 2021.3],
-    [-3443.9, 1901.2],
-    [-3484.7, 1789.4],
-    [-3490.8, 1772.5],
-    [-3495.5, 1759.4],
-    [-3149.4, 1633.7],
-    [-2965.5, 1569.8],
-    [-2591.2, 1430.6],
-    [-2407.2, 1365.1],
-    [-2407.2, 1350],
-    [-2063.8, 1224.5],
-    [-1997.7, 1202.9],
-    [-1957.5, 1194],
-    [-1848.7, 1177.7],
-    [-1830.9, 1174.1],
-    [-1799.3, 1165.1],
-    [-1765.9, 1150.6],
-    [-1744.7, 1138.5],
-    [-1715.5, 1120.2],
-    [-1686.9, 1101.2],
-    [-1672.5, 1090.5],
-    [-1724.4, 967],
-    [-1778.8, 831.5],
-    [-1785, 818.6],
-  ],
-  [
-    [-1785, 818.6],
-    [-1778.8, 831.5],
-    [-1724.4, 967],
-    [-1672.5, 1090.5],
-    [-1667.4, 1102.3],
-    [-1652.2, 1092.7],
-    [-1160, 783.5],
-    [-1140.8, 768.5],
-    [-1110.7, 738.2],
-    [-1051.5, 666.5],
-    [-1025.6, 637.5],
-    [-1017.2, 629.3],
-    [-994.4, 610.3],
-    [-982.3, 602.6],
-    [-969.8, 596.1],
-    [-955.5, 590.5],
-    [-941.8, 586.4],
-    [-926.6, 583],
-    [-911.2, 581.3],
-    [-896, 580.8],
-    [-878.6, 582.3],
-    [-865.2, 584.4],
-    [-829.7, 593.4],
-    [-812.6, 598.3],
-    [-739.7, 622.3],
-    [-703.2, 631.9],
-    [-687.4, 634.6],
-    [-672.2, 636],
-    [-647.8, 636.5],
-    [-640.1, 660.5],
-    [-618.9, 719.3],
-    [-569.3, 851.7],
-    [-513.2, 1010.1],
-    [-533.2, 1021.9],
-    [-591.1, 1043.5],
-    [-598.1, 1046.9],
-    [-604.6, 1051.4],
-    [-610.2, 1056.8],
-    [-615.2, 1063.3],
-    [-617.8, 1069.6],
-    [-620, 1077.3],
-    [-624.6, 1106.2],
-    [-627.8, 1114.6],
-    [-631.5, 1119.6],
-    [-638.7, 1125.2],
-    [-636.8, 1142.1],
-    [-633.2, 1153.5],
-    [-629.7, 1158.1],
-    [-582.8, 1204.4],
-    [-578.9, 1211.5],
-    [-576.9, 1287.7],
-    [-588.4, 1288.2],
-    [-591.2, 1289.1],
-    [-592.7, 1291.7],
-  ],
-]
+// Navigation reads positions only. Build one shortest-path tree per destination
+// so missing a turn only requires a new projection onto the street network.
+function missionGPS([name, x, z]) {
+  const goal = { x, z },
+    radius = 135
+  const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
+  const arrived = (p) => distance(p, goal) <= radius
+  const vertices = new Map(),
+    edges = [],
+    queue = []
+  function vertex(x, z) {
+    const id = x + ',' + z
+    if (!vertices.has(id)) {
+      const v = { x, z, links: [], cost: Infinity }
+      if (arrived(v)) {
+        v.cost = 0
+        queue.push(v)
+      }
+      vertices.set(id, v)
+    }
+    return vertices.get(id)
+  }
+  for (const [, width, , points] of city.roads) {
+    if (width < 4.8) continue
+    let a
+    for (let j = 0; j < points.length; j += 2) {
+      const x = points[j],
+        z = points[j + 1]
+      const b = inPlayArea(x, z) ? vertex(x, z) : null
+      if (a && b && a !== b) {
+        const cost = distance(a, b) * (width < 7 ? 1.24 : 1)
+        a.links.push({ to: b, cost })
+        b.links.push({ to: a, cost })
+        edges.push({ a, b, cost })
+      }
+      a = b
+    }
+  }
+  for (let i = 0; i < queue.length; i++) {
+    const v = queue[i]
+    v.pending = false
+    for (const { to, cost } of v.links) {
+      if (to.cost <= v.cost + cost) continue
+      to.cost = v.cost + cost
+      to.next = v
+      if (!to.pending) {
+        to.pending = true
+        queue.push(to)
+      }
+    }
+  }
+  function route(p) {
+    let best = Infinity,
+      foot,
+      next
+    for (const { a, b, cost } of edges) {
+      if (!Number.isFinite(a.cost)) continue
+      const dx = b.x - a.x,
+        dz = b.z - a.z
+      const f = clamp(((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz), 0, 1)
+      const u = a.x + dx * f,
+        v = a.z + dz * f
+      const d = (u - p.x) ** 2 + (v - p.z) ** 2
+      if (d >= best) continue
+      best = d
+      foot = { x: u, z: v }
+      next = a.cost + cost * f < b.cost + cost * (1 - f) ? a : b
+    }
+    const points = [{ x: p.x, z: p.z }]
+    if (foot) points.push(foot)
+    for (let v = next; v; v = v.next) points.push({ x: v.x, z: v.z })
+    points.push(goal)
+    // Clip the final segment exactly where the mission triggers.
+    let length = 0
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1],
+        b = points[i]
+      if (arrived(b)) {
+        let lo = 0,
+          hi = 1
+        const at = (f) => ({ x: a.x + (b.x - a.x) * f, z: a.z + (b.z - a.z) * f })
+        for (let j = 0; j < 16; j++) {
+          const m = (lo + hi) / 2
+          if (arrived(at(m))) hi = m
+          else lo = m
+        }
+        points.length = i + 1
+        points[i] = at(hi)
+      }
+      length += distance(a, points[i])
+      points[i].d = length
+    }
+    // Warn before the junction, even when the next straight is a long segment.
+    const look = points.find((v) => v.d >= 14) || points.at(-1)
+    const delta = Math.atan2(look.x - p.x, p.z - look.z) - p.a
+    const turn = Math.atan2(Math.sin(delta), Math.cos(delta))
+    if (Math.abs(turn) < 0.35) {
+      for (let i = 2; i < points.length - 1; i++) {
+        const a = points[i - 1],
+          b = points[i],
+          c = points[i + 1]
+        if (b.d > 115) break
+        if (b.d < 14 || distance(a, b) < 2 || distance(b, c) < 2) continue
+        const bend = Math.atan2(c.x - b.x, b.z - c.z) - Math.atan2(b.x - a.x, a.z - b.z)
+        const angle = Math.atan2(Math.sin(bend), Math.cos(bend))
+        if (Math.abs(angle) > 0.65) return { points, length, turn: angle, ahead: Math.round(b.d) }
+      }
+    }
+    return { points, length, turn }
+  }
+  function draw(canvas, p, points, wide) {
+    const c = canvas.getContext('2d')
+    let x = p.x,
+      z = p.z,
+      s = 1.1
+    if (wide) {
+      const xs = points.map((v) => v.x),
+        zs = points.map((v) => v.z)
+      x = (Math.min(...xs) + Math.max(...xs)) / 2
+      z = (Math.min(...zs) + Math.max(...zs)) / 2
+      s = Math.min(1, 180 / Math.max(1, Math.max(...xs) - x), 135 / Math.max(1, Math.max(...zs) - z))
+    }
+    c.fillStyle = '#e5e1d4'
+    c.fillRect(0, 0, 420, 320)
+    c.save()
+    c.translate(210, wide ? 160 : 222)
+    if (!wide) c.rotate(-p.a)
+    c.scale(s, s)
+    c.translate(-x, -z)
+    paint(c, near(x, z, 320 / s), s)
+    c.beginPath()
+    c.arc(goal.x, goal.z, radius, 0, Math.PI * 2)
+    c.fillStyle = '#ffad2277'
+    c.fill()
+    c.beginPath()
+    for (const v of points) c.lineTo(v.x, v.z)
+    c.strokeStyle = 'white'
+    c.lineWidth = 15 / s
+    c.stroke()
+    c.strokeStyle = '#733bd4'
+    c.lineWidth = 9 / s
+    c.stroke()
+    const end = points.at(-1)
+    c.beginPath()
+    c.arc(end.x, end.z, 12 / s, 0, Math.PI * 2)
+    c.fillStyle = '#ffcb26'
+    c.strokeStyle = '#16284c'
+    c.lineWidth = 4 / s
+    c.fill()
+    c.stroke()
+    c.translate(p.x, p.z)
+    c.rotate(p.a)
+    c.scale(1 / s, 1 / s)
+    c.beginPath()
+    c.moveTo(0, -21)
+    c.lineTo(15, 15)
+    c.lineTo(0, 9)
+    c.lineTo(-15, 15)
+    c.closePath()
+    c.fillStyle = '#04c8ff'
+    c.lineWidth = 5
+    c.fill()
+    c.stroke()
+    c.restore()
+  }
+  return { route, draw, arrived, name }
+}

@@ -13,6 +13,7 @@ const scripts = [
   'rooflines',
   'neighbourhoods',
   'streets',
+  'turno-route',
   'streetscape-data',
   'streetscape',
   'grounds-data',
@@ -64,6 +65,28 @@ vm.runInNewContext(source + '\n(' + verify.toString() + ')()', {
 })
 
 function verify() {
+  // Take Carrera Tocoma instead of following Paseo Las Américas.
+  const gps = missionGPS(sites[2])
+  const start = { x: -14.7, z: -295.7, a: -1.94 }
+  const detour = { x: -28.87, z: -328.4, a: -0.28 }
+  const rerouted = gps.route(detour)
+  assert(rerouted.length > gps.route(start).length + 30)
+  assert(Math.abs(rerouted.turn) > 2.3)
+  assert(gps.arrived(rerouted.points.at(-1)))
+  let position = start
+  for (const index of [2, 8, 4]) {
+    const nav = missionGPS(sites[index])
+    const { points } = nav.route(position)
+    assert(points.length > 10)
+    for (let j = 1; j < points.length; j++) {
+      const a = points[j - 1],
+        b = points[j]
+      for (let f = 0; f < 1; f += 2 / Math.hypot(b.x - a.x, b.z - a.z))
+        assert(!obstructed(a.x + f * (b.x - a.x), a.z + f * (b.z - a.z), 1))
+    }
+    position = { ...points.at(-1), a: 0 }
+    assert(nav.arrived(position))
+  }
   // At this location the owning tile center is past both fetch and eviction
   // thresholds, while the western facade is still inside the camera fog.
   const mall = oversizedOwners(160, 10000).get(-79999)
