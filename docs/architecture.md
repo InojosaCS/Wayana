@@ -60,7 +60,7 @@ z = (8.296 − latitude) × 110595
 | Aerial redraw | Input, resize, image readiness or pending tiles | An idle map has no continuous WebGL draw loop |
 | Street raster | At most 2.05 million pixels, pixel ratio capped at 1.5 | Adapt resolution every four seconds under load |
 | Movement | Cap elapsed time at 60 ms and split into steps of at most 14 ms | Reduce tunneling after stalls |
-| Release | 14 MiB maximum | Keep a portable download with all runtime assets embedded |
+| Release | 17 MiB maximum | Keep a portable download with all runtime assets embedded |
 
 [Street rendering](../game/city.js) merges rigid geometry and shares material atlases. Aerial and street landmarks reuse mesh resources. Returning to the street releases aerial detail tiles and their textures. The regional overview remains reusable. The map stops ongoing vehicle motion. Explicit input can move the player on the map. The campaign changes only on decisions, visits and quarter transitions.
 
@@ -84,7 +84,7 @@ Vehicle glass reuses the existing Alta Vista texture. The glass profile and the 
 
 [Traffic](../game/avenues.js) reserves at most four of the existing 48 nearby car slots for patrols. Moving units share the lane sampler. One car uses a fixed bay while the terminal protest is active. That bay blocks movement only while occupied. The light bar reuses the vehicle material with one response uniform. A one-second speeding threshold and two-second recovery interval use active street time. A warning only changes the driving display.
 
-[Alta Vista](../game/alta-vista.mp3) is an 80-second instrumental generated for Wayana. The offline build embeds the 112 kbps stereo MP3. A single HTML audio element loops across the map and missions. The [audio test](../tests/soundtrack.cjs) checks mute preferences, background suspension and resume.
+[Wayana Radio](../game/radio/README.md) embeds four stereo recordings by Abstraction. Only one plays at a time. A shuffled queue avoids consecutive repeats. The [audio test](../tests/soundtrack.cjs) checks track transitions, muting and tab suspension.
 
 ## Landmark rendering in v0.10
 

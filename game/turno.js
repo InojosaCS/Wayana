@@ -19,6 +19,7 @@ const nightShift = (() => {
     }
     return {
       length,
+      nodes,
       pose(d, lane) {
         const [x, z] = at(d),
           [u, v] = at(d - 10),
@@ -37,6 +38,7 @@ const nightShift = (() => {
     boost = 0,
     root,
     ring
+  let checkpoint, navigation
   const held = new Set(),
     results = []
   const stops = ['Mercado de Unare', 'Terminal de Pasajeros', 'Hospital Uyapar']
@@ -96,6 +98,18 @@ const nightShift = (() => {
     return '<button data-turno="' + id + '">' + label + '</button>'
   }
   function finish() {
+    if (mode !== 'intro')
+      checkpoint = ['drive', 'pause', 'choice', 'report'].includes(mode)
+        ? {
+            mode: mode === 'pause' ? 'drive' : mode,
+            stage,
+            d,
+            lane,
+            count,
+            gate,
+            results: [...results],
+          }
+        : null
     held.clear()
     listeners.abort()
     scene3d.scene.remove(ring)
@@ -118,12 +132,34 @@ const nightShift = (() => {
     render()
     resumeTerm()
   }
+  function feedback() {
+    const title = 'Wayana beta · ' + stops[stage]
+    const body = t(
+      '¿Dónde te quedaste? ¿Qué esperabas que pasara?',
+      'Where did you get stuck? What did you expect to happen?'
+    )
+    return (
+      '<a class="tripFeedback" target="_blank" rel="noopener noreferrer" href="https://github.com/InojosaCS/Wayana/issues/new?title=' +
+      encodeURIComponent(title) +
+      '&amp;body=' +
+      encodeURIComponent(body) +
+      '">' +
+      t('Opinar sobre la beta · GitHub público ↗', 'Beta feedback · Public GitHub ↗') +
+      '</a>'
+    )
+  }
   function panel(title, body, actions) {
+    root.scrollTop = 0
     root.className = 'brief'
     root.innerHTML =
       '<div class="tools">' +
       button(lang === 'es' ? 'EN' : 'ES', 'lang') +
       musicButton() +
+      '<button class="skipSong" onclick="soundtrack.next()" aria-label="' +
+      t('Siguiente canción', 'Next track') +
+      '" title="' +
+      t('Siguiente canción', 'Next track') +
+      ' (N)">⏭</button>' +
       button(t('Mapa', 'Map'), 'map') +
       '</div><article><div class="tricolor"></div><small>PUERTO ORDAZ / ' +
       (mode === 'intro'
@@ -137,10 +173,18 @@ const nightShift = (() => {
       body +
       '<footer>' +
       actions +
-      '</footer></article>'
+      '</footer>' +
+      (mode === 'pause' || mode === 'end' ? feedback() : '') +
+      '</article>'
   }
   function show() {
     const job = jobs()[stage]
+    if (mode === 'intro' && checkpoint)
+      return panel(
+        t('Continuar misión', 'Resume mission'),
+        '<p>' + stops[checkpoint.stage] + ' · ' + jobs()[checkpoint.stage][0] + '</p>' + guide(),
+        button(t('Seguir', 'Resume'), 'continue') + button(t('Reiniciar', 'Restart'), 'again')
+      )
     if (mode === 'intro')
       return panel(
         t('Turno de noche', 'Night shift'),
@@ -151,12 +195,8 @@ const nightShift = (() => {
             '«Se fue la luz en el Uyapar y estamos varados en el terminal. ¿Nos ayudas?»',
             '“Uyapar lost power and we’re stuck at the bus station. Can you help?”'
           ) +
-          '</p></div><p>' +
-          t(
-            'Eres alcalde. Busca una planta, recoge al personal y abre emergencias.',
-            'You’re the mayor. Get a generator, pick up the crew and reopen the ER.'
-          ) +
-          '</p>',
+          '</p></div>' +
+          guide(),
         button(t('Ir al mercado →', 'Go to the market →'), 'drive')
       )
     if (mode === 'choice')
@@ -194,6 +234,7 @@ const nightShift = (() => {
           'map'
         )
       )
+    root.scrollTop = 0
     root.className = 'trip'
     root.innerHTML =
       '<aside><small>' +
@@ -202,19 +243,95 @@ const nightShift = (() => {
       stops[stage] +
       '</small><br>' +
       job[0] +
-      '<progress max="1"></progress><small id="meters"></small></aside><div class="tools">' +
-      musicButton() +
-      button('Ⅱ', 'pause') +
-      '</div><div id="pedals">' +
+      '<progress max="1"></progress><div id="meters"></div><div id="direction"></div></aside><div class="tools">' +
+      button('← ' + t('Mapa', 'Map'), 'map') +
+      button(t('Pausa', 'Pause'), 'pause') +
+      '</div><div id="routeBox"><svg viewBox="0 0 180 115" aria-hidden="true"></svg><span></span></div><div id="pedals">' +
       button('◀', 'left') +
-      button(t('Acelerar', 'Accelerate'), 'gas') +
+      button(t('Reversa', 'Reverse'), 'reverse') +
+      button(t('Acelerar', 'Boost'), 'gas') +
       button('▶', 'right') +
-      '</div><div id="tip">' +
+      '</div><div id="tip"></div>'
+    navigation = buildRoute(paths[stage])
+    updateGuide()
+  }
+  function guide() {
+    return (
+      '<ol class="itinerary">' +
+      stops.map((stop, i) => '<li><b>' + stop + '</b><br>' + jobs()[i][0] + '</li>').join('') +
+      '</ol><p class="how">' +
       t(
-        'Mantén W o ↑ para avanzar. El carro gira solo.',
-        'Hold W or ↑ to drive. The car turns for you.'
+        'El carro avanza y gira solo. Elige una opción en cada parada. Al final, vuelve al mapa para terminar.',
+        'The car drives and turns automatically. Pick one option at each stop. Return to the map at the end to finish.'
       ) +
-      '</div>'
+      '</p>'
+    )
+  }
+  function buildRoute(path) {
+    const xs = path.nodes.map((n) => n.x),
+      zs = path.nodes.map((n) => n.z)
+    const x = Math.min(...xs),
+      z = Math.min(...zs),
+      w = Math.max(...xs) - x,
+      h = Math.max(...zs) - z
+    const scale = Math.min(152 / Math.max(1, w), 87 / Math.max(1, h))
+    const project = (u, v) => [90 + (u - x - w / 2) * scale, 57 + (v - z - h / 2) * scale]
+    const points = path.nodes.map((n) => project(n.x, n.z))
+    const [tx, ty] = points[points.length - 1]
+    const svg = root.querySelector('#routeBox svg')
+    svg.innerHTML =
+      '<g fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><polyline points="' +
+      points.join(' ') +
+      '" stroke="#ffcd35"/><polyline id="covered" stroke="#67809b"/></g><circle cx="' +
+      tx +
+      '" cy="' +
+      ty +
+      '" r="7" fill="#ffcd35" stroke="#152f46" stroke-width="2"/><circle id="here" r="5" fill="#20baff" stroke="white" stroke-width="2.5"/>'
+    root.querySelector('#routeBox span').innerHTML =
+      '<b style="color:#20baff">●</b> ' +
+      t('Tú', 'You') +
+      '   <b style="color:#ffcd35">●</b> ' +
+      t('Destino', 'Goal')
+    const covered = $('covered'),
+      here = $('here')
+    return () => {
+      const [a, b] = project(car.x, car.z)
+      here.setAttribute('cx', a)
+      here.setAttribute('cy', b)
+      const next = path.nodes.findIndex((n) => n.d > d)
+      covered.setAttribute(
+        'points',
+        points.slice(0, next < 0 ? points.length : next).join(' ') + ' ' + a + ',' + b
+      )
+    }
+  }
+  function updateGuide() {
+    const path = paths[stage],
+      left = Math.ceil(path.length - d)
+    navigation()
+    $('meters').textContent =
+      left.toLocaleString(lang === 'es' ? 'es-VE' : 'en-US') +
+      ' m  ·  ' +
+      Math.round(Math.abs(speed) * 3.6) +
+      ' km/h  ·  ★ ' +
+      count +
+      '/27'
+    root.querySelector('progress').value = d / path.length
+    const a = path.pose(d + 5, 0).a,
+      b = path.pose(d + 105, 0).a
+    const turn = Math.atan2(Math.sin(b - a), Math.cos(b - a))
+    $('direction').textContent = held.has('reverse')
+      ? t('↓ Reversa · Suelta para seguir', '↓ Reverse · Release to continue')
+      : left < 120
+        ? t('⚑ Llegando · Elige una opción', '⚑ Arriving · Pick one option')
+        : Math.abs(turn) < 0.38
+          ? t('↑ Sigue recto', '↑ Straight ahead')
+          : turn > 0
+            ? t('↱ Próximo giro a la derecha', '↱ Right turn ahead')
+            : t('↰ Próximo giro a la izquierda', '↰ Left turn ahead')
+    $('tip').textContent = boost
+      ? t('★ ¡Turbo!', '★ Boost!')
+      : t('Ruta automática · ◀ ▶ para los aros opcionales', 'Auto drive · ◀ ▶ for optional rings')
   }
   function gatePose() {
     ring.visible = gate <= 9
@@ -238,7 +355,13 @@ const nightShift = (() => {
     held.clear()
     panel(
       t('En pausa', 'Paused'),
-      '<p>' + stops[stage] + '</p>',
+      guide() +
+        '<p class="how">' +
+        t(
+          'W / ↑ acelera · S / ↓ retrocede · A / D cambia de carril. M vuelve al mapa y guarda tu avance en esta partida.',
+          'W / ↑ boosts · S / ↓ reverses · A / D changes lanes. M returns to the map and keeps your place this session.'
+        ) +
+        '</p>',
       button(t('Seguir', 'Resume'), 'resume') + button(t('Reiniciar', 'Restart'), 'again')
     )
   }
@@ -248,7 +371,18 @@ const nightShift = (() => {
       return mode === 'pause' ? pause() : show()
     }
     if (id === 'map') return finish()
+    if (id === 'continue' && checkpoint) {
+      ;({ stage, d, lane, count, gate, mode } = checkpoint)
+      results.splice(0, results.length, ...checkpoint.results)
+      checkpoint = null
+      boost = speed = 0
+      Object.assign(car, paths[stage].pose(d, lane))
+      gatePose()
+      show()
+      return
+    }
     if (id === 'again') {
+      checkpoint = null
       stage = count = 0
       results.length = 0
       mode = 'intro'
@@ -261,12 +395,12 @@ const nightShift = (() => {
       mode = 'drive'
       show()
     }
-    if (id === 'drive') go()
-    if (id === 'next') {
+    if (id === 'drive' && mode === 'intro') go()
+    if (id === 'next' && mode === 'report') {
       stage++
       go()
     }
-    if (id === '0' || id === '1') {
+    if (mode === 'choice' && (id === '0' || id === '1')) {
       results.push(+id)
       mode = stage === 2 ? 'end' : 'report'
       show()
@@ -300,7 +434,7 @@ const nightShift = (() => {
     root.onclick = (e) => action(e.target.dataset.turno)
     root.onpointerdown = (e) => {
       const key = e.target.dataset.turno
-      if (['left', 'right', 'gas'].includes(key)) {
+      if (['left', 'right', 'gas', 'reverse'].includes(key)) {
         e.target.setPointerCapture(e.pointerId)
         held.add(key)
         e.target.onlostpointercapture = () => held.delete(key)
@@ -310,9 +444,16 @@ const nightShift = (() => {
       window.addEventListener(
         name,
         (e) => {
-          if (e.metaKey || e.ctrlKey || e.altKey || e.code === 'KeyJ') return
+          if (e.metaKey || e.ctrlKey || e.altKey || e.code === 'KeyJ' || e.code === 'KeyN') return
           e.stopImmediatePropagation()
+          if (e.code === 'KeyM' && name === 'keydown' && !e.repeat) {
+            e.preventDefault()
+            finish()
+            return
+          }
           const key = {
+            KeyS: 'reverse',
+            ArrowDown: 'reverse',
             KeyW: 'gas',
             ArrowUp: 'gas',
             KeyA: 'left',
@@ -346,9 +487,12 @@ const nightShift = (() => {
       const steer = Number(held.has('right')) - Number(held.has('left'))
       lane = clamp(lane + steer * dt * 4, -1.9, 1.9)
       boost = Math.max(0, boost - dt)
-      const max = boost ? 39 : 33
-      speed = clamp(speed + dt * (held.has('gas') ? 13 : -22), 0, max)
-      d = Math.min(path.length, d + speed * dt)
+      // Cruise by default. Reversing stays on this leg and never resets earned rings.
+      const reverse = held.has('reverse')
+      const targetSpeed = reverse ? -12 : boost ? 41 : held.has('gas') ? 38 : 32
+      speed += clamp(targetSpeed - speed, -dt * 65, dt * 21)
+      d = clamp(d + speed * dt, 0, path.length)
+      if (d === 0 && speed < 0) speed = 0
       Object.assign(car, path.pose(d, lane))
       if (gate <= 9 && d >= (path.length * gate) / 10) {
         if (Math.abs(lane - (gate % 3 === 0 ? 0 : gate % 3 === 1 ? -1.65 : 1.65)) < 1.26) {
@@ -358,16 +502,7 @@ const nightShift = (() => {
         gate++
         gatePose()
       }
-      $('meters').textContent = Math.ceil(path.length - d) + ' m　 •　 ★ ' + count + ' / 27'
-      root.querySelector('progress').value = d / path.length
-      $('tip').textContent = boost
-        ? t('★ ¡Turbo!', '★ Boost!')
-        : speed < 1
-          ? t(
-              'Mantén W o ↑ para avanzar. El carro gira solo.',
-              'Hold W or ↑ to drive. The car turns for you.'
-            )
-          : t('A / D para recoger aros · Opcional', 'A / D to collect rings · Optional')
+      updateGuide()
       if (d >= path.length) {
         mode = 'choice'
         held.clear()

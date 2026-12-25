@@ -1,7 +1,28 @@
-// Alta Vista, an instrumental generated for Wayana. The offline build embeds the recording.
+// CC0 tracks by Abstraction. See radio/README.md for the original recordings.
 const soundtrack = (() => {
-  const track = document.getElementById('altaMusic')
-  track.volume = 0.32
+  const tracks = Array.from(document.querySelectorAll('.radioTrack'))
+  let track = tracks[0],
+    queue = []
+  for (const item of tracks) {
+    item.volume = 0.24
+    item.addEventListener('ended', () => {
+      if (item === track) next()
+    })
+  }
+  function next() {
+    if (!queue.length) {
+      queue = tracks.slice()
+      for (let n = queue.length - 1; n > 0; n--) {
+        const j = Math.floor(Math.random() * (n + 1))
+        ;[queue[j], queue[n]] = [queue[n], queue[j]]
+      }
+      if (queue[0] === track) queue.push(queue.shift())
+    }
+    track.pause()
+    track = queue.shift()
+    track.currentTime = 0
+    start()
+  }
   let enabled = true,
     fault = false
   try {
@@ -68,9 +89,11 @@ const soundtrack = (() => {
     )
       return
     if (e.code === 'KeyJ') toggle()
+    else if (e.code === 'KeyN') next()
     else start()
   })
   return {
+    next,
     toggle,
     get enabled() {
       return enabled

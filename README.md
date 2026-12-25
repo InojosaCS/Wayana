@@ -1,8 +1,12 @@
 # Wayana
 
-Start above Plaza del Hierro in Alta Vista. Choose **Administrar ciudad** to manage the budget or **Servicios** to review the four service areas. **Turno de noche** takes you from Alta Vista to Mercado de Unare, the terminal and Hospital Uyapar. Hold W or ↑ to drive and use A/D for optional rings. The city clock pauses during the mission. Return to the map after completing it for +10 health once per term.
+Start above Plaza del Hierro in Alta Vista. Choose **Administrar ciudad** to manage the budget or **Servicios** to review the four service areas. **Turno de noche** takes you from Alta Vista to Mercado de Unare, the terminal and Hospital Uyapar. The car follows the marked route automatically. Choose one response per stop. Hold W or ↑ to boost, S or ↓ to reverse, and A/D to collect optional rings. Press M or tap Map to leave. Reopen the mission in the same session to resume. The city clock pauses during the mission. Return to the map after completing it for +10 health once per term.
 
-The [Alta Vista instrumental](game/alta-vista.mp3) was generated for Wayana with OpenAI Sound. Playback starts after interaction. Press J or tap the speaker to mute it.
+[Wayana Radio](game/radio/README.md) plays four CC0 recordings by Abstraction. Press N to skip or J to mute. On mobile, pause and tap ⏭ or the speaker.
+
+[Play the mission beta](https://inojosacs.github.io/puerto-ordaz-play/#turno) · [Give public feedback](https://github.com/InojosaCS/Wayana/issues/new)
+
+After building, run `node tests/mission.cjs` with Chrome and Playwright installed to drive the whole route in real time.
 
 [Visit Calle Montevideo](https://inojosacs.github.io/puerto-ordaz-play/#montevideo) · [Orinokia west](https://inojosacs.github.io/puerto-ordaz-play/#orinokia-oeste) · [Classic mode](https://inojosacs.github.io/puerto-ordaz-play/#classic)
 

@@ -2789,3 +2789,149 @@ body:has(#pique:not([hidden])) #world {
     min-height: 55px;
   }
 }
+#turno.trip aside {
+  width: min(326px, calc(100vw - 218px));
+  font-size: 17px;
+  padding: 14px 16px;
+}
+#turno .itinerary {
+  padding-left: 24px;
+  line-height: 1.2;
+  font-size: 15px;
+}
+#turno .itinerary li {
+  margin: 9px 0;
+}
+#turno .itinerary li::marker {
+  font-weight: 1000;
+  color: #167162;
+}
+#turno .how {
+  font-size: 15px;
+}
+#turno #meters {
+  font-size: 14px;
+  white-space: pre;
+  font-variant-numeric: tabular-nums;
+}
+#turno #direction {
+  font-size: 14px;
+  margin-top: 6px;
+  color: #ffda55;
+}
+#routeBox {
+  position: absolute;
+  bottom: 28px;
+  left: 20px;
+  width: 180px;
+  pointer-events: none;
+  color: white;
+  text-align: center;
+  background: #10253eef;
+  border: 2px solid #ffffff77;
+  border-radius: 18px;
+  padding: 3px 0 8px;
+  font-size: 13px;
+  white-space: pre;
+}
+#routeBox svg {
+  display: block;
+  width: 100%;
+}
+#turno #pedals button {
+  font-size: 16px;
+  padding: 12px;
+}
+#turno #pedals button:nth-child(2) {
+  background: white;
+}
+#turno #pedals button:nth-child(3) {
+  background: var(--yellow);
+}
+#turno #pedals button:active {
+  background: #87eeca;
+}
+#turno.trip .tools {
+  gap: 6px;
+}
+@media (max-width: 840px) {
+  #routeBox {
+    bottom: auto;
+    top: 76px;
+    right: 12px;
+    left: auto;
+    width: 132px;
+    font-size: 11px;
+  }
+  #turno.trip .tools {
+    right: 12px;
+    top: 12px;
+  }
+  #turno.trip .tools button {
+    font-size: 13px;
+    padding: 9px;
+  }
+  #turno.trip aside {
+    top: 12px;
+    left: 12px;
+    width: calc(100vw - 175px);
+    max-width: 310px;
+    font-size: 15px;
+    padding: 11px;
+  }
+  #turno #meters,
+  #turno #direction {
+    font-size: 12px;
+    white-space: normal;
+  }
+  #turno #pedals {
+    gap: 5px;
+    width: max-content;
+  }
+  #turno #pedals button {
+    font-size: 14px;
+    min-width: 45px;
+    padding: 12px 9px;
+  }
+  #tip {
+    font-size: 13px;
+    bottom: 80px;
+  }
+}
+@media (max-height: 490px) {
+  #turno.trip aside {
+    font-size: 14px;
+    padding: 8px 12px;
+  }
+  #routeBox {
+    top: 65px;
+    right: 15px;
+    bottom: auto;
+    left: auto;
+    width: 110px;
+  }
+  #tip {
+    bottom: 69px;
+    padding: 4px 10px;
+  }
+  #pedals {
+    bottom: 10px;
+  }
+}
+#turno .tripFeedback {
+  display: block;
+  text-align: center;
+  color: #125b76;
+  margin-top: 18px;
+  font-size: 14px;
+}
+#turno .tools .skipSong {
+  width: 42px;
+  padding: 9px 0;
+}
+@media (max-width: 360px) {
+  #turno .tools {
+    gap: 4px;
+    right: 8px;
+  }
+}
