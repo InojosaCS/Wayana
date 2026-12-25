@@ -6,8 +6,8 @@ import sys
 from pathlib import Path
 
 GAME = Path(__file__).resolve().parents[1] / "game"
-LIMIT = 12 * 1024 * 1024
-TYPES = {".webp": "image/webp", ".woff2": "font/woff2"}
+LIMIT = 14 * 1024 * 1024
+TYPES = {".mp3": "audio/mpeg", ".webp": "image/webp", ".woff2": "font/woff2"}
 
 
 def data(name):
@@ -35,6 +35,7 @@ def build():
     page = re.sub(
         r'src="(textures/[\w-]+\.webp)"', lambda m: f'src="{data(m[1])}"', page
     )
+    page = page.replace('src="alta-vista.mp3"', 'src="' + data("alta-vista.mp3") + '"')
     page = re.sub(r'<script src="([^"]+)"></script>', script, page)
     for name in ("OFL.txt", "CDLA.txt", "vendor/THREE-LICENSE.txt"):
         license_text = (GAME / name).read_text(encoding="utf-8")

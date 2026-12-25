@@ -173,7 +173,8 @@ const campusViews = [
 ]
 for (const [id, name, x, z, tx, tz, pitch, kind] of [
   ...campusViews.map((row) => (row.length === 7 ? [...row, 'school'] : row)),
-  ['montevideo', 'Campo B · Calle Montevideo', 659, -1801.8, 661, -1783.4, 0.095],
+  ['montevideo', 'Campo B · Calle Montevideo', 546, -1795, 547, -1813, 0.095],
+  ['montevideo-sur', 'Campo B · Montevideo sur', 546, -1795, 542, -1776, 0.095],
   ['orinokia-oeste', 'Orinokia · Acceso oeste', -1720, 300, -1575, 345, 0.035, 'market'],
   ['campo-b', 'Campo B · Carrera Colombia', 940.2, -1599.2, 951.8, -1604.1, 0.081],
   ['chilemex', 'Chilemex · Avenida Estados Unidos', 716.7, -1143.5, 726, -1153.5, 0.056],

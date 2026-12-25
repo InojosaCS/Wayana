@@ -590,11 +590,14 @@ function campoTerrace(solid, at, panel, len, base, h, style, street) {
   }
 }
 
-// Calle Montevideo, Campo B. Two mapped frontages, with the three-unit
-// townhouse composition repeated at the scale of the adjacent pair.
-const montevideoHomes = new Set([city.blocks[26939], city.blocks[26693]])
+// Calle Montevideo, Campo B. Two mapped frontages, with opposite
+// each other near Avenida Estados Unidos.
+const montevideoHomes = new Map([
+  [city.blocks[26694], 1],
+  [city.blocks[29583], 2],
+])
 function montevideoFront(solid, at, panel, len, h, street) {
-  const units = Math.round(len / 8.5),
+  const units = len > 30 ? 3 : 1,
     w = len / units,
     cream = 0xfff1d9,
     iron = 0x26252b
@@ -603,7 +606,7 @@ function montevideoFront(solid, at, panel, len, h, street) {
       r = l + w,
       m = l + w * 0.57
     panel(l, r, 0, h, 0, cream)
-    cladding(solid, at, l, m, 0, h, 0.15, 0xb96647, 13, 2, 2)
+    cladding(solid, at, l, m, 0, h, 0.15, len > 21 ? 0xb96647 : 0xc5876a, 13, 2, 2)
     cladding(solid, at, m, r, h - 0.59, h, 0.15, 0xa9593a, 13, 2)
     panel(l, r, h - 0.16, h + 0.08, 0.21, cream)
     panel(l + 0.86, m - 0.8, 3.24, h - 1, 0.17, cream)
@@ -637,7 +640,7 @@ function montevideoFront(solid, at, panel, len, h, street) {
     canopy(m - 1.1, r, 3.09, 3.8)
     if (!street) continue
     // Paving spans the setback, ending just before the curb.
-    const end = len > 21 ? 12.3 : 11.4
+    const end = len > 21 ? 13 : 12.7
     for (const [a, b] of [
       [l + 0.32, l + 1.36],
       [m + 0.36, r - 0.1],

@@ -1,10 +1,12 @@
 # Wayana
 
-A 5–8 minute drive through Puerto Ordaz. Mamá is stranded at the terminal during a blackout. Bring a generator and the night shift to Hospital Uyapar. Hold W or ↑ to drive, steer with A/D for optional rings and make one decision at each stop. The car follows the route. Choose **Ciudad libre** to explore or play the original mayoral campaign.
+Start above Plaza del Hierro in Alta Vista. Choose **Administrar ciudad** to manage the budget or **Servicios** to review the four service areas. **Turno de noche** takes you from Alta Vista to Mercado de Unare, the terminal and Hospital Uyapar. Hold W or ↑ to drive and use A/D for optional rings. The city clock pauses during the mission. Return to the map after completing it for +10 health once per term.
+
+The [Alta Vista instrumental](game/alta-vista.mp3) was generated for Wayana with OpenAI Sound. Playback starts after interaction. Press J or tap the speaker to mute it.
 
 [Visit Calle Montevideo](https://inojosacs.github.io/puerto-ordaz-play/#montevideo) · [Orinokia west](https://inojosacs.github.io/puerto-ordaz-play/#orinokia-oeste) · [Classic mode](https://inojosacs.github.io/puerto-ordaz-play/#classic)
 
-The Campo B townhouses are an interpretation of the [Espacio Sideral exterior](https://espaciosideral.net/wp-content/uploads/2022/11/IMG-20221103-WA0123.jpg) on nearby mapped footprints. Exact lot placement is approximate.
+The Campo B townhouses are an interpretation of the [Espacio Sideral exterior](https://espaciosideral.net/wp-content/uploads/2022/11/IMG-20221103-WA0123.jpg) on facing lots near Avenida Estados Unidos. [Look across the street](https://inojosacs.github.io/puerto-ordaz-play/#montevideo-sur). The exact lots and southern façade are approximate.
 
 **[Play in your browser](https://inojosacs.github.io/puerto-ordaz-play/)** · [Source](https://github.com/InojosaCS/Wayana) · [Rendering and performance](docs/architecture.md) · [Map sources](MAP-LICENSE.md) · [Visual references](docs/art-direction.md)
 

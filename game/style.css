@@ -2695,3 +2695,97 @@ body:has(#pique:not([hidden])) #world {
     font-size: 13px;
   }
 }
+#cityActions {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 10px;
+  margin: 0 auto 8px;
+}
+#cityActions #nextVote,
+#nightShift {
+  pointer-events: auto;
+  display: block;
+  text-align: left;
+  background: var(--paper);
+  color: var(--navy);
+  font-size: 17px;
+  line-height: 1.25;
+  font-weight: 1000;
+  border: 3px solid var(--navy);
+  box-shadow: 0 4px var(--navy);
+  border-radius: 17px;
+  padding: 11px 18px;
+  margin: 0;
+}
+#cityActions #nightShift {
+  background: var(--yellow);
+}
+#cityActions small {
+  display: block;
+  font-size: 11px;
+  font-weight: 950;
+  letter-spacing: 1px;
+  color: #5c4231;
+}
+#turno button.soundSwitch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 43px;
+  height: 43px;
+  padding: 0;
+}
+@media (max-width: 720px) {
+  #cityActions {
+    gap: 5px;
+    max-width: 94vw;
+    white-space: normal;
+  }
+  #cityActions #nextVote,
+  #cityActions #nightShift {
+    padding: 8px;
+    font-size: 13px;
+    border-radius: 13px;
+    max-width: 46vw;
+  }
+  #cityActions small {
+    font-size: 9px;
+    letter-spacing: 0;
+  }
+}
+#atlas #cityActions #nightShift {
+  display: block;
+}
+#atlas #moveHint {
+  width: max-content;
+  max-width: 96vw;
+}
+#atlas:has(#issueDesk:not([hidden])) #moveHint {
+  display: block;
+}
+#atlas #issueDesk {
+  display: none;
+}
+@media (max-width: 720px) {
+  #cityActions {
+    width: min(94vw, 390px);
+  }
+  #cityActions #nextVote {
+    flex: 1 1 43%;
+  }
+  #cityActions #nightShift {
+    flex: 1 1 57%;
+  }
+  #cityActions small {
+    margin-bottom: 3px;
+  }
+}
+@media (max-width: 520px) {
+  #nightShift .missionPrefix {
+    display: none;
+  }
+  #atlas #cityActions button {
+    min-height: 55px;
+  }
+}

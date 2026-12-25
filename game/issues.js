@@ -13,7 +13,23 @@ function updateIssues() {
       ? tr('Election night')
       : 'Puerto Ordaz · 5:00'
   const html = `${portrait(ready ? 1 : 0)}<span><small>${summary}</small>${tr(heading)}</span><b>${tr(action)}</b>`
-  $('nextVote').innerHTML = html
+  if ($('nightShift')) {
+    const es = lang === 'es'
+    $('nightShift').innerHTML =
+      '<small>ALTA VISTA · 5–8 MIN</small>' +
+      (g.uyapar ? '✓ ' : '') +
+      '<span class="missionPrefix">' +
+      (es ? 'Misión' : 'Mission') +
+      ' · </span>' +
+      (es ? 'Turno de noche' : 'Night shift') +
+      ' →'
+    $('nextVote').innerHTML =
+      '<span><small>WAYANA · ' +
+      (es ? 'ALCALDÍA' : 'CITY HALL') +
+      '</small>' +
+      (g.done ? tr('Your results') : es ? 'Administrar ciudad' : 'Manage city') +
+      '</span>'
+  } else $('nextVote').innerHTML = html
   $('issueDesk').innerHTML = html
   $('mapStats').innerHTML =
     `<span>${icon('Budget', 22)}<strong><small>${tr('Budget')}</small>${money(g.money, true)}</strong></span><span>${icon('Approval', 21)}<strong><small>${tr('Vote share')}</small>${shares(g)[0]}%</strong></span>`

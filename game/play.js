@@ -286,8 +286,11 @@ resize()
 render()
 $('startup').remove()
 requestAnimationFrame(frame)
-if (scene3d?.aerial && globalThis.shortStory) globalThis.shortStory.start()
-else if (scene3d?.aerial) {
+if (scene3d?.aerial) {
+  if (!location.hash || location.hash === '#turno') {
+    resetStreet()
+    destination = -3
+  }
   showMap(true)
   function openLandmark() {
     if (location.hash === '#loyola') flyTo(tours3D.findIndex((p) => p.short === 'Loyola'))
@@ -298,6 +301,7 @@ else if (scene3d?.aerial) {
     }
   }
   openLandmark()
+  if (location.hash === '#turno') nightShift.start()
   addEventListener('hashchange', openLandmark)
 } else {
   $('unavailable').hidden = false

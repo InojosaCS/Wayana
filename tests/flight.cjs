@@ -73,7 +73,13 @@ function verify() {
   }
   assert(oversizedOwners(480, 1000).get(-3000).l < -1600)
   assert.equal(montevideoHomes.size, 2)
-  for (const block of montevideoHomes) assert(block.b[1] < -1780 && block.b[0] > 600)
+  const frontages = [...montevideoHomes].map(([block, edge]) => {
+    const p = block[2],
+      x = (p[2 * edge] + p[2 * edge + 2]) / 2
+    assert(x > 530 && x < 555)
+    return (p[2 * edge + 1] + p[2 * edge + 3]) / 2 + 1795
+  })
+  assert(frontages[0] < 0 && frontages[1] > 0)
 
   // Every refresh must restore the colour target and the shadow pass.
   // Sub-texel turns and surrounding tiles outside the cache do no GPU work.

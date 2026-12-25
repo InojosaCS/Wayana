@@ -31,6 +31,7 @@
       <img id="facades" src="textures/facades.webp" alt="" />
       <img id="shops" src="textures/shops.webp" alt="" />
     </div>
+    <audio id="altaMusic" src="alta-vista.mp3" preload="none" loop></audio>
     <canvas id="world"></canvas>
     <div id="unavailable" hidden></div>
     <button hidden id="termClock" onclick="story()" data-clock></button>
@@ -75,7 +76,10 @@
       <div id="mapPins"></div>
       <button id="racePin" hidden>🏁 Pique</button>
       <div id="moveHint">
-        <button id="nextVote" onclick="story()"></button>
+        <div id="cityActions">
+          <button id="nextVote" onclick="story()"></button>
+          <button id="nightShift" onclick="nightShift.start()"></button>
+        </div>
         <span>Drag your sim or pick a place</span>
       </div>
       <div id="finder">

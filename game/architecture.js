@@ -807,7 +807,7 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
       )
       continue
     }
-    if (montevideoHomes.has(block) && i === 2) {
+    if (montevideoHomes.get(block) === i) {
       montevideoFront(solid, at, panel, len, h, street)
       continue
     }

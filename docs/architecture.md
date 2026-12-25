@@ -60,7 +60,7 @@ z = (8.296 − latitude) × 110595
 | Aerial redraw | Input, resize, image readiness or pending tiles | An idle map has no continuous WebGL draw loop |
 | Street raster | At most 2.05 million pixels, pixel ratio capped at 1.5 | Adapt resolution every four seconds under load |
 | Movement | Cap elapsed time at 60 ms and split into steps of at most 14 ms | Reduce tunneling after stalls |
-| Release | 12 MiB maximum | Keep a portable download with all runtime assets embedded |
+| Release | 14 MiB maximum | Keep a portable download with all runtime assets embedded |
 
 [Street rendering](../game/city.js) merges rigid geometry and shares material atlases. Aerial and street landmarks reuse mesh resources. Returning to the street releases aerial detail tiles and their textures. The regional overview remains reusable. The map stops ongoing vehicle motion. Explicit input can move the player on the map. The campaign changes only on decisions, visits and quarter transitions.
 
@@ -84,7 +84,7 @@ Vehicle glass reuses the existing Alta Vista texture. The glass profile and the 
 
 [Traffic](../game/avenues.js) reserves at most four of the existing 48 nearby car slots for patrols. Moving units share the lane sampler. One car uses a fixed bay while the terminal protest is active. That bay blocks movement only while occupied. The light bar reuses the vehicle material with one response uniform. A one-second speeding threshold and two-second recovery interval use active street time. A warning only changes the driving display.
 
-[Dos ríos](../game/soundtrack.js) is an original 64-bar composition in 6/8. A seeded synthesizer renders strings and percussion after the first gesture. It yields between bars and plays an 80-second mono loop from a 24 kHz buffer (7.68 MB of PCM). There are no external samples or network requests. Browser visibility and mute suspend the audio context. The [audio test](../tests/soundtrack.cjs) renders the full score, checks peak and minimum energy, and tests mute, resume and single-source playback.
+[Alta Vista](../game/alta-vista.mp3) is an 80-second instrumental generated for Wayana. The offline build embeds the 112 kbps stereo MP3. A single HTML audio element loops across the map and missions. The [audio test](../tests/soundtrack.cjs) checks mute preferences, background suspension and resume.
 
 ## Landmark rendering in v0.10
 
