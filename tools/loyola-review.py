@@ -56,7 +56,7 @@ def instrument(page, group=None):
     setup = f"const reviewShots = {json.dumps(camera_set(group))}, schoolDrive = {json.dumps(group is None)}"
     hooks = {
         "requestAnimationFrame(frame)": "void 0",
-        "if (scene3d?.aerial) {\n  showMap(true)": "if (scene3d?.aerial) {\n  full=false",
+        "if (scene3d?.aerial) {": "if (false) {",
         "  return {\n    draw,": (
             "  return {\n    cam,renderer,scene,stream,\n    draw,"
         ),

@@ -340,7 +340,8 @@ function districtMesh(block, model) {
       ring,
       planes,
       bottom: bottom / 10,
-      top: plaza ? 0.54 : top / 10,
+      // The imported 6.4 m covers both floors. Add the pitch above the gallery.
+      top: plaza ? 0.54 : (top + (model.index === 25652 ? rise : 0)) / 10,
       levels,
       material,
       wall: districtPalette[wall],
@@ -406,6 +407,23 @@ function drawDistrict(block, model, ox, oz, { solid, walls }, street) {
         ]
         if (tower) {
           residentialTower(model.index, solid, face, len, low, eaves, levels, street)
+          continue
+        }
+        if (model.index === 25652 && i === 8) {
+          // South wall runs east to west. Leave the ground-floor passage open.
+          const mid = 32.7
+          for (const [l, r] of [
+            [0, mid - 2.8],
+            [mid + 2.8, len],
+          ])
+            teachingFace(campus, solid, (u, y, d) => face(l + u, y, d), r - l, low, eaves, street)
+          solid.quad(
+            face(mid - 2.8, 3.14),
+            face(mid + 2.8, 3.14),
+            face(mid + 2.8, eaves),
+            face(mid - 2.8, eaves),
+            campus.wall
+          )
           continue
         }
         if (campus) {

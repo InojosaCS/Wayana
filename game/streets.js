@@ -186,6 +186,16 @@ function bridgePitch(x, z, yaw) {
 function roadHeight(x, z) {
   return bridgeRise(x, z) || loyolaRise(x, z)
 }
+// A covered courtyard inside the mapped roof. Keep vehicles outside.
+function iberoPassage(x, z, r) {
+  if (r > 0.65) return false
+  const a = x + 602,
+    b = z + 268.1
+  const u = Math.abs(a * cos(0.345) - b * sin(0.345)),
+    v = a * sin(0.345) + b * cos(0.345)
+  if (Math.abs(u - 5) < 0.625 + r && Math.abs(v + 17) < 3.4 + r) return false
+  return (u < 2.78 - r && v > -25.9 + r) || (u < 7.98 - r && v < -7.2 - r && v > -25.9 + r)
+}
 function blocked(x, z, r = 0) {
   let [a, b, , w] = cell(x, z)
   if (x < city.bounds[0] || z < city.bounds[1] || x > city.bounds[2] || z > city.bounds[3])
@@ -201,6 +211,7 @@ function blocked(x, z, r = 0) {
   return b.some(
     (b) =>
       touches(x, z, b.b, r) &&
+      !(b === city.blocks[25652] && iberoPassage(x, z, r)) &&
       (inside(x, z, b[2]) ||
         (r &&
           (inside(x + r, z, b[2]) ||

@@ -299,19 +299,93 @@ function buildSchools(site, canopy, fence, planter) {
     for (const x of [-5.2, 5.2]) s.box(x, 39, 0.55, 0.55, 0, 3.1, red)
   }
   {
-    const s = site('Colegio Iberoamericano', -602, -268.1, 0.345, 58)
+    // OSM 1460798189. Local z=0 follows the 58 m south wall. The roof
+    // remains continuous over the two-storey assembly hall.
+    const s = site('Colegio Iberoamericano', -602, -268.1, 0.345, 79)
+    const green = 0x16745a,
+      glass = 0x345266,
+      white = 0xf5f2e7,
+      sand = 0xd7b58b,
+      tile = 0xd6ddd9
     s.flat(0, 8, 50, 15, 0.083, 0xc3b9a6)
-    canopy(s, 0, 3.9, 13, 7, 3.4, blue)
-    s.box(0, 7.3, 13.04, 0.4, 3.09, 4.17, blue)
-    s.label('COLEGIO IBEROAMERICANO', 0, 3.65, 7.54, 12.2, 0.94, '#264c76')
+    canopy(s, 0, 3.9, 13, 7, 3.4, green)
+    s.box(0, 7.3, 13.04, 0.4, 3.09, 4.17, green)
+    s.label('COLEGIO IBEROAMERICANO', 0, 3.65, 7.54, 12.2, 0.94, '#135a4b')
+    s.flat(0, -14, 31, 32, 0.096, 0xb9aa95)
+    for (let j = 0; j < 25; j++) s.flat(0, -j * 1.2, 30, 0.026, 0.106, 0x83786b)
+    for (let j = -12; j <= 12; j++) s.flat(j * 1.2, -15, 0.024, 30, 0.107, 0x897e71)
+    // A shaded entrance leads to the light well and galleries.
     for (const side of [-1, 1]) {
       fence(s, side * 15.6, 12.2, 19, cream)
-      s.box(side * 6.1, 12.2, 0.65, 0.64, 0, 2.84, blue)
-      for (const k of [10, 18]) planter(s, side * k, 9, 6.5)
-      for (let i = 0; i < 4; i++) s.box(side * 17, 5 + i * 0.6, 15, 0.43, 3.13, 3.25, cream)
+      s.box(side * 6.1, 12.2, 0.65, 0.64, 0, 2.84, green)
+      for (const k of [10, 18]) planter(s, side * k, 9, k === 10 ? 6.5 : 8)
+      s.box(side * 15, 3, 19, 5.95, 3.13, 3.37, sand)
+      for (const k of [7, 13, 19, 24]) s.box(side * k, 5.7, 0.31, 0.31, 0, 3.17, green)
+      s.box(side * 2.93, -3.4, 0.26, 7.2, 0, 3.3, tile)
+      s.box(side * 9, -7, 12.4, 0.3, 0, 6.6, tile)
+      for (let i = 0; i < 10; i++) s.face(side * (3.04 + i * 0.27), 0.23, 0.076, 0, 3.18, white)
+      for (const h of [0.28, 1.4, 3.06]) s.face(side * 4.25, 0.24, 2.68, h, h + 0.105, white)
+      s.box(side * 15, -18.5, 0.28, 23, 0, 6.6, tile)
+      s.box(side * 12.8, -18.5, 4.6, 23, 3.06, 3.32, white)
+      s.box(side * 10.55, -18.5, 0.24, 23, 3.3, 4.31, sand)
+      for (let k = 0; k < 5; k++) {
+        const z = -7.2 - k * 5.6
+        s.box(side * 10.55, z, 0.31, 0.31, 0, 6.45, green)
+        if (k === 4) continue
+        for (const y of [0, 3.3]) {
+          s.box(side * 14.8, z - 2.8, 0.07, 5.36, y + 2.19, y + 2.88, glass)
+          for (let j = 0; j < 6; j++)
+            s.box(side * 14.74, z - 0.22 - j * 1.03, 0.08, 0.06, y + 2.18, y + 2.9, white)
+          s.box(side * 14.77, z - 1, 0.1, 1.38, y + 0.09, y + 2.2, glass)
+          for (let j = 0; j <= 6; j++)
+            s.box(side * 14.66, z - 0.31 - j * 0.23, 0.09, 0.082, y + 0.09, y + 2.22, white)
+          s.box(side * 14.63, z - 1, 0.08, 1.43, y + 1.13, y + 1.22, white)
+        }
+        for (let j = 0; j < 6; j++)
+          s.box(side * 10.41, z - 0.64 - j * 0.9, 0.04, 0.026, 3.31, 4.28, 0xb69a79)
+      }
+      // The tiled planter rims double as benches at the book fair.
+      for (const z of [-12, -20]) {
+        s.box(side * 9.32, z, 1.55, 5.8, 0, 0.84, white, 0x574636)
+        s.box(side * 8.31, z, 0.58, 5.8, 0.4, 0.54, cream)
+        for (let j = -3; j <= 3; j++) s.scrub(side * 9.32, z + j * 0.78, 1.47 + 0.15 * cos(j))
+      }
+      for (let j = 0; j < 18; j++) {
+        s.box(side * 10.75, -22.9 - j * 0.35, 2.8, 0.36, 0, 0.28 + j * 0.18, 0xa7b4a0, 0xc5cab5)
+      }
+      for (const x of [9.32, 12.18])
+        s.bar([side * x, 1.16, -22.8], [side * x, 4.21, -28.87], 0.062, green)
     }
-    s.face(0, 0.65, 6.1, 0.09, 3.1, metal)
-    for (let i = -3; i <= 3; i++) s.face(i * 0.8, 0.67, 0.055, 0.08, 3.1, 0xa5aaa3)
+    s.box(0, -3.5, 6.05, 7.35, 3.15, 3.32, white)
+    s.box(0, -30, 30, 0.28, 0, 6.58, tile)
+    s.box(0, -27.97, 15.8, 3.9, 0.09, 0.78, 0x65513c, 0xab7352)
+    s.box(0, -29.66, 15.7, 0.22, 0.78, 4.22, 0x1c366e)
+    s.label('FERIA DEL LIBRO', 0, 3, -29.48, 8, 0.87, '#1c366e', '#ffe295')
+    s.label('IBEROAMERICANO', 0, 1.99, -29.48, 6, 0.59, '#1c366e')
+    for (let j = -6; j <= 6; j++) {
+      s.windows(j * 2.16, -29.81, 2.01, 4.56, 5.89, glass, 2, 1)
+      if (Math.abs(j) > 4) s.box(j * 1.07, -29.42, 0.8, 0.19, 0.8, 4.22, j % 2 ? 0xede3d5 : 0xe1d2bd)
+    }
+    // Book fair displays flank a clear central aisle.
+    const covers = [0xc44736, 0xdba639, 0x208790, 0x365183, 0xbf6a8b, 0x60954d]
+    for (const x of [-5, 5]) {
+      s.box(x, -17, 1.25, 6.8, 0.1, 0.88, 0xded6b9, white)
+      for (let j = 0; j < 17; j++) {
+        for (const side of [-1, 1]) {
+          const y = 0.91 + 0.036 * ((j + side + 3) % 4)
+          const z = -20.1 + j * 0.39
+          s.box(x + side * 0.31, z, 0.435, 0.314, 0.88, y, cream)
+          s.flat(x + side * 0.31, z, 0.45, 0.32, y + 0.005, covers[(j * 5 + side + 6) % 6])
+          s.flat(x + side * 0.31, z - 0.07, 0.31, 0.05, y + 0.01, white)
+        }
+      }
+    }
+    s.box(0, -18.45, 30, 23, 6.27, 6.4, white)
+    for (let j = 0; j < 5; j++) {
+      const z = -7.2 - j * 5.6
+      s.box(0, z, 21, 0.19, 6.02, 6.27, green)
+      for (const x of [-6, 0, 6]) s.flat(x, z - 1.5, 2.41, 0.32, 6.24, 0xfff6cb)
+    }
   }
   {
     const s = site('Gonzalo Méndez I', 317.6, -1699, 0.64, 62)

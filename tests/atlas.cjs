@@ -320,6 +320,16 @@ function verify() {
     assert.equal(findPlaces(point[0])[0][0], point, hash)
     assert(walkArrival(point), hash)
   }
+  const ibero = secondaryViews.get('#ibero-patio')
+  const patio = walkArrival(ibero)
+  assert.equal(patio.x, approaches[ibero[0]][0])
+  assert(obstructed(patio.x, patio.z, 0.99))
+  for (let t = -12; t < 25; t += 0.2) {
+    assert(
+      !obstructed(-602 - t * sin(0.345), -268.1 - t * cos(0.345), 0.42),
+      'Ibero pedestrian aisle ' + t
+    )
+  }
   for (const [id, name, x, z, tx, tz, pitch] of campusViews) {
     const point = secondaryViews.get('#' + id)
     assert.equal(point[0], name)

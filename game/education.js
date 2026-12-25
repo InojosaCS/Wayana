@@ -39,7 +39,7 @@ for (const [finish, ids, height] of [
   [schoolPalette(0xd4dfd4, 0x597575, 0x819d90, 1), [24117, 24131, 24134]],
   [mendez, [33698, 26214, 27727, 55983]],
   [schoolPalette(0xe9c197, 0x995035, 0xb65e3b, 1), [33808]],
-  [schoolPalette(0xf3e8d0, 0x25547d, 0xaca999, 2), [25652]],
+  [schoolPalette(0xdbe0dc, 0x16745a, 0xaca999, 2), [25652]],
 ]) {
   for (const i of ids) {
     const block = city.blocks[i]
