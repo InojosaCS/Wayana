@@ -722,6 +722,7 @@ function createWorld() {
       paintRepairs(c, x0, z0, data[0])
       paintParking(c, bays)
       paintStreetscape(c, data, x0, z0, tile, d, signs, leaves)
+      streetLife.paintHoles(c, x0, z0)
       c.fillStyle = '#ffffff13'
       for (let k = 1; k < 2600; k++)
         c.fillRect(x0 + ((k * 3.38) % 160), z0 + ((k * k * 1.91) % 160), 0.28, 0.21)
@@ -802,7 +803,8 @@ function createWorld() {
               bahiaAccess(x, z) ||
               curbOccupied(x, z, 0.92) ||
               palmarApron(x, z) ||
-              roadAt(x, z, data[0]).d < width * 0.49
+              inLane(x, z, 0.35) ||
+              inLane(x + dx, z + dz, 0.3)
             )
               continue
             d.pole(x - x0, 0, z - z0, 0.099, 6.25, 0x546575)
@@ -815,7 +817,7 @@ function createWorld() {
               let px = x - dz * 2,
                 pz = z + dx * 2
               if (
-                roadAt(px, pz, data[0]).d > width / 2 + 1 &&
+                !inLane(px, pz, 1) &&
                 !blocked(px, pz) &&
                 !curbOccupied(px, pz, 0.75) &&
                 !outdoorField(px, pz) &&
@@ -921,20 +923,28 @@ function createWorld() {
                   return q
                 }
                 const hue = width >= 10 ? 0xe6ae37 : 0xcfc9b8
-                lanes.quad(
-                  vertex(1, edge),
-                  vertex(L - 1, edge),
-                  edgePoint(L - 1, edge, 0.118),
-                  edgePoint(1, edge, 0.118),
-                  hue
-                )
-                lanes.quad(
-                  edgePoint(1, edge, 0.118),
-                  edgePoint(L - 1, edge, 0.118),
-                  edgePoint(L - 1, edge + side * 0.22, 0.118),
-                  edgePoint(1, edge + side * 0.22, 0.118),
-                  hue
-                )
+                for (const [from, to] of curbSpans(
+                  p,
+                  a,
+                  edge,
+                  Math.max(1, startGap),
+                  L - Math.max(1, endGap)
+                )) {
+                  lanes.quad(
+                    vertex(from, edge),
+                    vertex(to, edge),
+                    edgePoint(to, edge, 0.118),
+                    edgePoint(from, edge, 0.118),
+                    hue
+                  )
+                  lanes.quad(
+                    edgePoint(from, edge, 0.118),
+                    edgePoint(to, edge, 0.118),
+                    edgePoint(to, edge + side * 0.22, 0.118),
+                    edgePoint(from, edge + side * 0.22, 0.118),
+                    hue
+                  )
+                }
               }
             }
           }
@@ -1316,7 +1326,9 @@ function createWorld() {
     avatar.rotation.y = -player.a
     avatar.animate(walkTime * 2.31, speed ? (Math.abs(speed) > 4 ? 1.28 : 0.81) : 0)
     const autoHeight = roadHeight(car.x, car.z)
-    auto.position.set(car.x, autoHeight, car.z)
+    const bump = driving ? streetLife.bump(elapsed) : 0
+    auto.position.set(car.x, autoHeight + Math.abs(bump), car.z)
+    auto.rotation.z = bump * 0.39
     const pitch = autoHeight && car.x > 4204 ? bridgePitch(car.x, car.z, -car.a) : 0
     auto.rotation.order = 'YXZ'
     auto.rotation.x = pitch
@@ -1356,7 +1368,7 @@ function createWorld() {
     }
     auto.visible = !(driving && hoodView && Math.abs(viewYaw) > 0.95)
     updateParking(a)
-    cam.position.y += driving ? autoHeight : walkingHeight(p.x, p.z)
+    cam.position.y += driving ? autoHeight + bump * 0.47 : walkingHeight(p.x, p.z)
     sky.position.copy(cam.position)
     base.position.set(p.x, -0.18, p.z)
     if (ms > stamp + 4000) {

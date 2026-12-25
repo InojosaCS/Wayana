@@ -390,17 +390,18 @@ function createAvenues({
         along = dx * sx + dz * sz
       if (along < -14 || Math.abs(dx * sz - dz * sx) > 16 + (along + 12) * aspect * 0.71) return
       const range = dx * dx + dz * dz
-      if (
-        range > (walking ? 95 * 95 : 157 * 157) ||
-        (!stationed && range < (walking ? 1 : bus ? 90 : 45))
-      )
-        return
-      if (
-        walking
-          ? blocked(x, z) || groundsBlock(x, z, 0.25)
-          : hyp(x - car.x, z - car.z) < (bus ? 7 : 4.8)
-      )
-        return
+      if (range > (walking ? 95 * 95 : 157 * 157)) return
+      if (walking && (blocked(x, z) || groundsBlock(x, z, 0.25))) return
+      // Yield at close range instead of removing actors as they touch the car.
+      if (!stationed && driving && range < 100) {
+        const side = dx * cos(car.a) + dz * sin(car.a)
+        const along = dx * sin(car.a) - dz * cos(car.a)
+        const gap = walking ? 1.34 : bus ? 2.32 : 2
+        const blend = clamp(((bus ? 8 : walking ? 3.3 : 5.2) - Math.abs(along)) / 1.8, 0, 1)
+        const offset = Math.sign(side || 1) * Math.max(0, gap - Math.abs(side)) * blend
+        x += offset * cos(car.a)
+        z += offset * sin(car.a)
+      }
       const police =
         !walking && !bus && patrols.count < 4 && (stationed || (range < 65 ** 2 && id % 13 === 0))
       const mesh = police

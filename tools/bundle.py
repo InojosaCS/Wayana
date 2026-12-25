@@ -35,7 +35,7 @@ def build():
     page = re.sub(
         r'src="(textures/[\w-]+\.webp)"', lambda m: f'src="{data(m[1])}"', page
     )
-    page = re.sub(r'src="(radio/[0-9]+\.mp3)"', lambda m: f'src="{data(m[1])}"', page)
+    page = re.sub(r'src="((?:radio|reactions)/[0-9]+\.mp3)"', lambda m: f'src="{data(m[1])}"', page)
     page = re.sub(r'<script src="([^"]+)"></script>', script, page)
     for name in ("OFL.txt", "CDLA.txt", "vendor/THREE-LICENSE.txt"):
         license_text = (GAME / name).read_text(encoding="utf-8")

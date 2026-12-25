@@ -49,7 +49,11 @@ function missionGPS([name, x, z]) {
       }
     }
   }
+  let previousCost
   function route(p) {
+    const sx = Math.sin(p.a),
+      cz = Math.cos(p.a)
+    let chosenCost
     let best = Infinity,
       foot,
       next
@@ -60,12 +64,20 @@ function missionGPS([name, x, z]) {
       const f = clamp(((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz), 0, 1)
       const u = a.x + dx * f,
         v = a.z + dz * f
-      const d = (u - p.x) ** 2 + (v - p.z) ** 2
+      // At junctions avoid snapping to the crossing carriageway for a frame.
+      const cross = dx * cz + dz * sx
+      const remaining = Math.min(a.cost + cost * f, b.cost + cost * (1 - f))
+      // Prefer a continuous route when two roads overlap. A true detour
+      // wins once we are six metres clear of the old carriageway.
+      const jump = Math.abs(previousCost - remaining) > 60 ? 36 : 0
+      const d = jump + (u - p.x) ** 2 + (v - p.z) ** 2 + (24 * cross * cross) / (dx * dx + dz * dz)
       if (d >= best) continue
       best = d
+      chosenCost = remaining
       foot = { x: u, z: v }
       next = a.cost + cost * f < b.cost + cost * (1 - f) ? a : b
     }
+    previousCost = chosenCost
     const points = [{ x: p.x, z: p.z }]
     if (foot) points.push(foot)
     for (let v = next; v; v = v.next) points.push({ x: v.x, z: v.z })

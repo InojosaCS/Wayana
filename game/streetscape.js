@@ -1462,7 +1462,7 @@ function roadsideHardware(batch, roads, ox, oz) {
             other.name === name &&
             other.d < 8 &&
             hyp(mx - cx, mz - cz) > width * 0.5 + 0.65 &&
-            roadAt(mx, mz).d > width * 0.5 + 0.45 &&
+            !inLane(mx, mz, 0.45) &&
             !blocked(mx, mz) &&
             !clearApproach(mx, mz)
           ) {

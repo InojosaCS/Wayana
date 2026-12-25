@@ -157,10 +157,13 @@ function paintRepairs(c, x, z, roads) {
       c.rotate(atan2(dz, dx))
       for (const side of [-1, 1]) {
         c.fillStyle = '#d7ae48cc'
-        c.fillRect(0, (side * width) / 2 - 0.11, len, 0.22)
+        const spans = curbSpans(p, i, (side * width) / 2, 0, len)
+        for (const [a, b] of spans) c.fillRect(a, (side * width) / 2 - 0.11, b - a, 0.22)
         for (let j = random() * 7; j < len; j += 4 + random() * 9) {
           c.fillStyle = '#a19c81'
-          c.fillRect(j, (side * width) / 2 - 0.13, random() * 1.8, 0.26)
+          const size = random() * 1.8
+          if (spans.some(([a, b]) => j >= a && j + size <= b))
+            c.fillRect(j, (side * width) / 2 - 0.13, size, 0.26)
         }
       }
       for (let j = 4 + random() * 21; j < len - 2; j += 18 + random() * 23) {

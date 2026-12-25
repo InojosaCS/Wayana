@@ -363,8 +363,9 @@ function paintAvenues(c, roads, ox, oz) {
     c.fillRect(0, -w * 0.5, L, 0.31)
     c.fillRect(0, w * 0.5 - 0.31, L, 0.31)
     c.fillStyle = '#d0a438'
-    c.fillRect(0, -w * 0.5 - 0.23, L, 0.24)
-    c.fillRect(0, w * 0.5, L, 0.24)
+    for (const side of [-1, 1])
+      for (const [a, b] of curbSpans(points, 2, (side * w) / 2, 0, L))
+        c.fillRect(a, (side * w) / 2 + (side < 0 ? -0.23 : 0), b - a, 0.24)
     const lanes = w >= 13 ? 4 : 2
     for (let j = 0; j < lanes; j++) {
       const m = w * ((j + 0.5) / lanes - 0.5)

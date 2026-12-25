@@ -1,6 +1,6 @@
 # Wayana
 
-Start above Plaza del Hierro in Alta Vista. Choose **Administrar ciudad** to manage the budget or **Servicios** to review the four service areas. **Turno de noche** takes you from Alta Vista to Mercado de Unare, the terminal and Hospital Uyapar. Drive any route into the yellow destination zone and choose one response per stop. W/↑ accelerates, S/↓ brakes and reverses, A/D or ←/→ steer, and Space brakes. Tap the GPS to see the full route. Press M or tap Map to leave. Reopen the mission in the same session to resume. The city clock pauses during the mission. Return to the map after completing it for +10 health once per term.
+Start above Plaza del Hierro in Alta Vista. Choose **Administrar ciudad** to manage the budget or **Servicios** to review the four service areas. **Turno de noche** takes you from Alta Vista to Mercado de Unare, the terminal and Hospital Uyapar. Drive any route into the yellow destination zone, press T or tap the yellow action button, then choose one response per stop. W/↑ accelerates, S/↓ brakes and reverses, A/D or ←/→ steer, and Space brakes. Tap the GPS to see the full route. Press M or tap Map to leave. Reopen the mission in the same session to resume. The city clock pauses during the mission. Return to the map after completing it for +10 health once per term.
 
 [Wayana Radio](game/radio/README.md) plays four CC0 recordings by Abstraction. Press N to skip or J to mute. On mobile, pause and tap ⏭ or the speaker.
 

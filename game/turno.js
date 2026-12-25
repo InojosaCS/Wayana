@@ -219,7 +219,7 @@ const nightShift = (() => {
       button(t('Freno', 'Brake'), 'brake') +
       button('▲', 'gas') +
       button('▶', 'right') +
-      '</div><div id="tip"></div>'
+      '</div><div id="tip"></div><button id="collect" data-turno="collect" hidden></button>'
     root.querySelector('#routeBox').classList.toggle('wide', wide)
     lastGuide = -Infinity
     updateGuide()
@@ -230,23 +230,36 @@ const nightShift = (() => {
       stops.map((stop, i) => '<li><b>' + stop + '</b><br>' + jobs()[i][0] + '</li>').join('') +
       '</ol><p class="how">' +
       t(
-        'Maneja por donde quieras. Sigue el GPS morado hasta la zona amarilla y elige una opción. ↑ acelera · ↓ frena y retrocede · ← → gira. M vuelve al mapa.',
-        'Take any route. Follow the purple GPS to the yellow zone and choose an option. ↑ accelerates · ↓ brakes and reverses · ← → steer. M opens the map.'
+        'Maneja por donde quieras. Sigue el GPS morado hasta la zona amarilla, pulsa T y elige una opción. ↑ acelera · ↓ frena y retrocede · ← → gira. M vuelve al mapa.',
+        'Take any route. Follow the purple GPS to the yellow zone, press T and choose an option. ↑ accelerates · ↓ brakes and reverses · ← → steer. M opens the map.'
       ) +
       '</p>'
     )
   }
   function updateGuide() {
+    const ready = gps.arrived(car)
+    const collect = $('collect')
+    collect.hidden = !ready
+    if (ready) {
+      const label = [
+        t('recoger la planta', 'pick up the generator'),
+        t('recoger al personal', 'pick up the crew'),
+        t('entregar la planta', 'deliver the generator'),
+      ][stage]
+      collect.textContent = t('Presiona T para ', 'Press T to ') + label
+      $('tip').hidden = true
+    } else $('tip').hidden = false
     const { length, turn, points, ahead } = gps.route(car)
     gps.draw(root.querySelector('canvas'), car, points, wide)
     root.querySelector('#routeBox span').textContent = wide
       ? t('− Volver al GPS', '− Back to GPS')
       : t('+ Ver ruta', '+ View route')
     $('meters').textContent =
-      Math.ceil(length) + ' m  ·  ' + Math.round(Math.abs(speed) * 3.6) + ' km/h'
+      (ready ? 0 : Math.ceil(length)) + ' m  ·  ' + Math.round(Math.abs(speed) * 3.6) + ' km/h'
     root.querySelector('progress').value = 1 - length / initialDistance
-    $('direction').textContent =
-      length < 25
+    $('direction').textContent = ready
+      ? t('⚑ Llegaste · Pulsa T', '⚑ Arrived · Press T')
+      : length < 25
         ? t('⚑ Llegando', '⚑ Arriving')
         : Math.abs(turn) > 2.3
           ? t('↶ Da la vuelta despacio', '↶ Turn around slowly')
@@ -293,6 +306,12 @@ const nightShift = (() => {
     if (id === 'lang') {
       changeLanguage()
       return mode === 'pause' ? pause() : show()
+    }
+    if (id === 'collect' && mode === 'drive' && gps.arrived(car)) {
+      halt()
+      mode = 'choice'
+      show()
+      return
     }
     if (id === 'zoom') {
       wide = !wide
@@ -374,6 +393,7 @@ const nightShift = (() => {
             finish()
             return
           }
+          if (e.code === 'KeyT' && name === 'keydown' && !e.repeat) return action('collect')
           const key = {
             Space: 'brake',
             KeyS: 'reverse',
@@ -414,13 +434,7 @@ const nightShift = (() => {
       keys.Space = held.has('brake')
       const sub = Math.ceil(dt / 0.014)
       for (let i = 0; i < sub; i++) {
-        tick(dt / sub)
-        if (gps.arrived(car)) {
-          halt()
-          mode = 'choice'
-          show()
-          break
-        }
+        driveStep(dt / sub)
       }
       if (mode === 'drive' && ms - lastGuide > 110) {
         lastGuide = ms

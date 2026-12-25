@@ -50,6 +50,7 @@ const scripts = [
   'aerial',
   'fleet',
   'avenues',
+  'street-life',
   'materials',
   'skylight',
 ]
@@ -65,6 +66,13 @@ vm.runInNewContext(source + '\n(' + verify.toString() + ')()', {
 })
 
 function verify() {
+  assert.equal(streetLife.holes.length, 6)
+  for (const hole of streetLife.holes) assert.equal(roadAt(hole.x, hole.z).name, hole.name)
+  assert(inLane(-14.7, -295.7))
+  const crossing = city.roads.find(
+    (r) => r[0] === 'Paseo Las Américas' && r[3][0] === -14.7 && r[3][1] === -295.7
+  )
+  assert(curbSpans(crossing[3], 2, crossing[1] / 2 + 0.07, 1, 57).every(([a]) => a > 2))
   // Take Carrera Tocoma instead of following Paseo Las Américas.
   const gps = missionGPS(sites[2])
   const start = { x: -14.7, z: -295.7, a: -1.94 }

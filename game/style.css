@@ -2956,3 +2956,27 @@ body:has(#pique:not([hidden])) #world {
   touch-action: none;
   user-select: none;
 }
+#turno #collect {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(85px, 17vh, 145px);
+  transform: translateX(-50%);
+  background: var(--yellow);
+  color: #10253e;
+  width: max-content;
+  max-width: 86vw;
+  box-shadow: 0 4px 15px #071d354d;
+}
+#streetCall {
+  position: fixed;
+  z-index: 120;
+  top: 32%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #12243bea;
+  color: white;
+  padding: 8px 15px;
+  border-radius: 14px;
+  font-weight: bold;
+  pointer-events: none;
+}

@@ -244,6 +244,11 @@ function resize() {
   refreshMap()
 }
 addEventListener('resize', resize)
+function driveStep(dt) {
+  elapsed += dt
+  tick(dt)
+  if (driving) streetLife.step(elapsed)
+}
 function frame(ms) {
   requestAnimationFrame(frame)
   let raw = (ms - last) * 0.001,
@@ -253,10 +258,9 @@ function frame(ms) {
   if (popup.open || document.hidden || raceStartedAt !== null) return
   if (globalThis.shortStory) return globalThis.shortStory.frame(Math.min(raw, 0.2), ms)
   if (full) return walkOnMap(dt)
-  elapsed += dt
   fps += 0.04 * (1 / Math.max(0.001, raw) - fps)
   let sub = Math.ceil(dt / 0.014)
-  for (let i = 0; i < sub; i++) tick(dt / sub)
+  for (let i = 0; i < sub; i++) driveStep(dt / sub)
   if (typeof updatePatrol === 'function') updatePatrol(dt)
   let p = target()
   if (ms - lastHUD > 160) {

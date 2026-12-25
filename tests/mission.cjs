@@ -26,9 +26,11 @@ async function verifyTrip() {
     }
     await page.click('#nightShift')
     await tap('drive')
+    const clock = await page.evaluate(() => elapsed)
     const initial = await pose()
     await page.waitForTimeout(1400)
     assert.deepEqual(await pose(), initial)
+    assert((await page.evaluate(() => elapsed)) > clock)
     await shot('manual')
     await tap('zoom')
     await shot('wide')
@@ -66,6 +68,10 @@ async function verifyTrip() {
         const [, x, z] = sites[[2, 8, 4][i]]
         Object.assign(car, { x: x + 130 * Math.cos(i * 2), z: z + 130 * Math.sin(i * 2) })
       }, i)
+      await page.waitForSelector('#collect:visible', { timeout: 4000 })
+      assert.equal(await page.locator('[data-turno="0"]').count(), 0)
+      if (i === 1) await tap('collect')
+      else await page.keyboard.press('t')
       console.log('Arrived', i + 1)
       await tap(i === 1 ? '1' : '0')
       if (i < 2) await tap('next')

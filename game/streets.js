@@ -461,7 +461,13 @@ function tick(dt) {
       walkTime += Math.abs(speed) * dt
     } else if (!driving && !stepBlocked(p.x + dx, p.z, r)) p.x += dx
     else if (!driving && !stepBlocked(p.x, p.z + dz, r)) p.z += dz
-    else speed = 0
+    else if (driving && parkedAt(p.x + dx, p.z + dz, r)) {
+      // Glance along parked cars, or rebound gently on a square hit.
+      if (typeof elapsed !== 'undefined') streetLife.impact(elapsed, 0.18)
+      if (Math.abs(dx) > Math.abs(dz) * 0.25 && !stepBlocked(p.x + dx, p.z, r)) p.x += dx
+      else if (Math.abs(dz) > Math.abs(dx) * 0.25 && !stepBlocked(p.x, p.z + dz, r)) p.z += dz
+      else speed = -Math.sign(speed) * clamp(Math.abs(speed) * 0.3, 1.7, 4)
+    } else speed = 0
   }
   if ((forward || steer) && !drag) viewYaw *= Math.exp(-dt * 6)
 }
@@ -593,4 +599,43 @@ function drawRadar(canvas, x, z, s) {
   c.fill()
   c.stroke()
   c.restore()
+}
+
+// Test every overlapping carriageway, including wider roads whose center
+// line is farther away. Narrow footpaths do not consume a vehicle lane.
+function inLane(x, z, pad = 0, source = null, segment = -1) {
+  for (const [, w, bridge, p] of cell(x, z)[0]) {
+    if (w < 4 || bridge) continue
+    const r = w / 2 + pad
+    for (let i = 2; i < p.length; i += 2) {
+      if (p === source && i === segment) continue
+      const u = p[i - 2],
+        v = p[i - 1],
+        dx = p[i] - u,
+        dz = p[i + 1] - v
+      const t = clamp(((x - u) * dx + (z - v) * dz) / (dx * dx + dz * dz || 1), 0, 1)
+      if ((x - u - t * dx) ** 2 + (z - v - t * dz) ** 2 < r * r) return true
+    }
+  }
+  return false
+}
+function curbSpans(p, i, edge, lo, hi) {
+  const x = p[i - 2],
+    z = p[i - 1],
+    len = hyp(p[i] - x, p[i + 1] - z)
+  const dx = (p[i] - x) / len,
+    dz = (p[i + 1] - z) / len
+  const spans = []
+  let start
+  for (let t = lo; t <= hi; t = Math.min(hi, t + 1)) {
+    const clear = !inLane(x + t * dx - edge * dz, z + t * dz + edge * dx, 0.85, p, i)
+    if (clear && start === undefined) start = t
+    if (!clear || t === hi) {
+      const end = clear ? t : t - 1
+      if (start !== undefined && end - start > 1) spans.push([start, end])
+      start = undefined
+    }
+    if (t === hi) break
+  }
+  return spans
 }

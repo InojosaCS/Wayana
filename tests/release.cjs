@@ -61,6 +61,12 @@ for (const [, base64] of images) {
   assert.equal(bytes.readUInt32LE(4) + 8, bytes.length)
 }
 assert(html.includes('data:font/woff2;base64,'))
+for (let i = 0; i < 18; i++)
+  assert(
+    html.includes(
+      'data:audio/mpeg;base64,' + fs.readFileSync('game/reactions/' + i + '.mp3').toString('base64')
+    )
+  )
 for (const file of ['103', '62', '73', '53'])
   assert(
     html.includes(
