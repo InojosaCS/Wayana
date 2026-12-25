@@ -44,26 +44,31 @@ const streetLife = (() => {
     '¡Cuidao, chamo!',
     '¿Tas loco?',
     '¡Mosca!',
-    '¡Mira por dónde vas!',
-    '¡Ay, casi me llevas!',
-    '¡Frena, vale!',
-    '¡Pendiente, pana!',
-    '¿Y esos frenos?',
-    '¡Ay, muchacho!',
-    '¡Más despacio, mijo!',
-    '¡Casi me matas del susto!',
-    '¡Suave, hermano!',
-    '¡Pilas, pues!',
-    '¡Ay, qué susto!',
-    '¡Por aquí voy yo!',
-    '¡Bájale dos!',
-    '¿Y esa apuradera?',
+    '¡Ay, chamo!',
+    '¿En serio?',
+    '¡Epa, vale!',
+    '¿Pa’ dónde vas?',
+    '¡Frena, pana!',
+    '¡Ay, Dios mío!',
+    '¡Señor, por favor!',
+    '¡Tenga cuidado!',
+    '¡Qué fue, pues!',
+    '¿No me viste?',
+    '¡Ay, vale!',
+    '¡Qué susto!',
+    '¡Suave ahí!',
+    '¡Mira, chico!',
   ]
   let queue = [],
     previous = -1,
     hide,
     playing
-  function shout() {
+  // The voice stays at the encounter while the car pulls away.
+  function voiceLevel(x, z) {
+    const meters = Math.hypot(car.x - x, car.z - z)
+    return 0.68 / Math.sqrt(1 + (Math.max(0, meters - 3) / 13) ** 2)
+  }
+  function shout(x, z) {
     if (!queue.length) {
       queue = phrases.map((_, i) => i)
       for (let i = queue.length - 1; i > 0; i--) {
@@ -82,8 +87,17 @@ const streetLife = (() => {
     playing = $('voice' + index)
     if (playing) {
       playing.currentTime = 0
-      playing.volume = 0.77
-      playing.play().catch(() => {})
+      const clip = playing
+      function follow() {
+        if (clip !== playing || clip.paused || clip.ended) return
+        clip.volume = voiceLevel(x, z)
+        requestAnimationFrame(follow)
+      }
+      clip.volume = voiceLevel(x, z)
+      clip
+        .play()
+        .then(follow)
+        .catch(() => {})
     }
   }
   let lastHit = -10,
@@ -145,7 +159,7 @@ const streetLife = (() => {
         !groundsBlock(x, z, 0.25)
       ) {
         lastCall = time
-        shout()
+        shout(x, z)
       }
     }
     for (const way of ways)
