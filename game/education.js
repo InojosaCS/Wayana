@@ -241,6 +241,14 @@ for (const wing of proceresWings) campusDestinations.set(wing, secondaryViews.ge
 // Leave the sports courts and reconstructed public forecourts free of
 // randomly placed vegetation. The schools place their own palms here.
 function campusGround(x, z) {
+  if (x > -830 && x < -620 && z > -458 && z < -238) {
+    const a = x + 602,
+      b = z + 268.1,
+      u = a * cos(0.345) - b * sin(0.345),
+      v = a * sin(0.345) + b * cos(0.345)
+    if ((u > -191 && u < -37 && v > -122 && v < -45) || (u > -72 && u < -22 && v > -197 && v < -121))
+      return true
+  }
   if (x < -660 || x > 2230 || z < -1755 || z > 1185) return false
   return (
     (x > 1210 && x < 1308 && z > 1076 && z < 1156) ||

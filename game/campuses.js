@@ -174,6 +174,7 @@ function buildCampuses({ site }) {
   }
   buildSportsCourts(site)
   buildSchools(site, canopy, fence, planter)
+  iberoSports(site)
   for (const [x, z] of [
     [1571.4, 392.1],
     [1595.6, 445.7],
@@ -473,6 +474,21 @@ function buildSchools(site, canopy, fence, planter) {
 // Rotate an offset back into the site's local frame. The entrance lanes and
 // side openings remain traversable. Court glazing and pool water are solid.
 function campusBarrier(x, z, r) {
+  if (x > -830 && x < -620 && z > -458 && z < -238) {
+    const [u, v] = frame(-602, -268.1, 0.345)
+    if (
+      r > 0.65 &&
+      ((u < -65.3 + r && u > -191 - r && v > -121 - r && v < -46 + r) ||
+        (u > -61 - r && u < -22 + r && v > -196 - r && v < -154 + r))
+    )
+      return true
+    if (
+      (Math.abs(v + 120) < r + 0.14 && u > -190 - r && u < -72 + r) ||
+      (Math.abs(u + 190) < r + 0.13 && v > -120 - r && v < -48 + r) ||
+      (Math.abs(u + 72) < r + 0.11 && v > -120 - r && v < -48 + r && Math.abs(v + 78) > 4 - r)
+    )
+      return true
+  }
   if (x < -670 || x > 2170 || z < -1735 || z > 1170) return false
   function frame(cx, cz, yaw) {
     const a = x - cx,
@@ -520,4 +536,185 @@ function campusBarrier(x, z, r) {
     return Math.abs(v - 12.2) < 0.11 + r && Math.abs(u) < 25.1 + r && Math.abs(u) > 6.1 - r
   }
   return false
+}
+
+// Coordinates in metres in the school's frame. Keep all three pitches and
+// the pickup walk in one static batch, centred on the sports grounds.
+function iberoSports(site) {
+  const s = site('Deportes · Iberoamericano', -733.69, -327.03, 0.345, 135)
+  const white = 0xfff9df,
+    green = 0x11624f,
+    steel = 0x42595a,
+    yellow = 0xffc345
+  const flat = (x, z, w, l, h, c) => s.flat(x + 104, z + 100, w, l, h, c)
+  const box = (x, z, w, l, b, t, c) => s.box(x + 104, z + 100, w, l, b, t, c)
+  const line = (x, z, u, v, h = 0.153, c = white, width = 0.14) =>
+    s.bar([x + 104, h, z + 100], [u + 104, h, v + 100], width / 2, c)
+  function arc(x, z, r, start = 0, end = Math.PI * 2, h = 0.155, c = white, w = 0.125) {
+    const n = Math.ceil((end - start) * 5)
+    for (let i = 0; i < n; i++) {
+      const a = start + ((end - start) * i) / n,
+        b = start + ((end - start) * (i + 1)) / n
+      line(x + r * cos(a), z + r * sin(a), x + r * cos(b), z + r * sin(b), h, c, w)
+    }
+  }
+  function markings(x, z, w, l) {
+    for (const k of [-1, 1]) {
+      flat(x + (k * w) / 2, z, 0.14, l, 0.15, white)
+      flat(x, z + (k * l) / 2, w, 0.14, 0.15, white)
+    }
+    flat(x, z, 0.14, l, 0.15, white)
+  }
+  function goal(x, z, k, w, h) {
+    for (const side of [-1, 1]) {
+      box(x, z + (side * w) / 2, 0.13, 0.13, 0, h, white)
+      box(x + k * 0.7, z + (side * w) / 2, 1.4, 0.09, 0.15, 0.23, white)
+      s.bar(
+        [104 + x, h, 100 + z + (side * w) / 2],
+        [104 + x + k * 1.4, 0.17, 100 + z + (side * w) / 2],
+        0.04,
+        white
+      )
+    }
+    box(x, z, 0.14, w + 0.14, h, h + 0.13, white)
+    for (let i = 1; i < 12; i++) {
+      const a = 100 + z + w * (i / 12 - 0.5)
+      s.bar([104 + x, h, a], [104 + x + k * 1.4, 0.17, a], 0.013, white)
+    }
+    for (let i = 1; i < 6; i++)
+      line(
+        x + (k * 1.4 * i) / 6,
+        z - w / 2,
+        x + (k * 1.4 * i) / 6,
+        z + w / 2,
+        h - ((h - 0.17) * i) / 6,
+        white,
+        0.025
+      )
+  }
+  // Long grass pitch, white perimeter wall and lattice floodlights.
+  for (let i = 0; i < 18; i++)
+    flat(-188.4 + (i + 0.5) * 6.4, -84, 6.4, 66.4, 0.12, i % 2 ? 0x76a34b : 0x689642)
+  markings(-130.8, -84, 105, 63)
+  arc(-130.8, -84, 9.15)
+  flat(-130.8, -84, 0.46, 0.46, 0.16, white)
+  for (const k of [-1, 1]) {
+    const x = -130.8 + 52.5 * k
+    goal(x, -84, k, 7.32, 2.44)
+    for (const [depth, width] of [
+      [16.5, 40.32],
+      [5.5, 18.32],
+    ]) {
+      flat(x - depth * k, -84, 0.14, width, 0.15, white)
+      for (const j of [-1, 1])
+        flat(x - (k * depth) / 2, -84 + (j * width) / 2, depth, 0.14, 0.15, white)
+    }
+    const a = k === 1 ? Math.PI : 0
+    arc(x - 11 * k, -84, 9.15, a - 0.92, a + 0.92)
+    flat(x - 11 * k, -84, 0.35, 0.35, 0.15, white)
+    for (const j of [-1, 1]) {
+      const u = -130.8 + 47 * k,
+        v = -84 + 34.6 * j
+      for (const d of [-1, 1]) box(u + d * 0.39, v, 0.105, 0.14, 0, 15, steel)
+      for (let i = 0; i < 15; i++)
+        s.bar(
+          [104 + u + 0.39 * (-1) ** i, i, 100 + v],
+          [104 + u - 0.39 * (-1) ** i, i + 1, 100 + v],
+          0.046,
+          steel
+        )
+      box(u, v, 3.3, 0.36, 14, 15.7, steel)
+      for (let i = -2; i <= 2; i++)
+        for (const y of [14.15, 14.9]) box(u + i * 0.62, v, 0.48, 0.44, y, y + 0.57, white)
+    }
+  }
+  box(-190, -84, 0.25, 71, 0, 2.1, 0xdddcca)
+  box(-131, -120, 118, 0.28, 0, 1.97, 0xdddcca)
+  for (const [z, l] of [
+    [-101, 38],
+    [-61, 26],
+  ]) {
+    box(-72, z, 0.22, l, 0, 0.56, green)
+    box(-72, z, 0.1, l, 1.96, 2.04, steel)
+    for (let i = 0; i <= l; i += 2) box(-72, z - l / 2 + i, 0.12, 0.12, 0.55, 2.05, steel)
+  }
+  // Two adjoining multi-use courts with futsal goals under the backboards.
+  for (const z of [-164.7, -185]) {
+    const x = z === -185 ? -39.8 : -39.4
+    flat(x, z, 32, 20, 0.12, 0xb56645)
+    flat(x, z, 28, 15, 0.13, 0x438e89)
+    markings(x, z, 28, 15)
+    arc(x, z, 1.8)
+    for (const k of [-1, 1]) {
+      const u = x + 14 * k
+      flat(u - k * 2.9, z, 5.8, 4.9, 0.14, 0x28637a)
+      for (const j of [-1, 1]) flat(u - k * 2.9, z + j * 2.45, 5.8, 0.12, 0.15, white)
+      flat(u - k * 5.8, z, 0.12, 4.9, 0.15, white)
+      arc(u - k * 5.8, z, 1.8)
+      const a = k === 1 ? Math.PI : 0
+      arc(u - k * 1.55, z, 6.75, a - 1.8, a + 1.8)
+      goal(u, z, k, 3, 2)
+      box(u + k * 1.55, z, 0.2, 0.2, 0, 3.6, green)
+      box(u + k * 0.2, z, 2.8, 0.19, 3.41, 3.57, green)
+      box(u - k * 1.2, z, 0.1, 1.8, 2.92, 4.01, white)
+      box(u - k * 1.27, z, 0.06, 0.6, 3.06, 3.54, green)
+      box(u - k * 1.31, z, 0.05, 0.49, 3.12, 3.48, white)
+      arc(u - k * 1.54, z, 0.24, 0, Math.PI * 2, 3.05, 0xe34119, 0.053)
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4
+        s.bar(
+          [104 + u - k * 1.54 + 0.23 * cos(a), 3.04, z + 100 + 0.23 * sin(a)],
+          [104 + u - k * 1.54 + 0.14 * cos(a + 0.6), 2.69, z + 100 + 0.14 * sin(a + 0.6)],
+          0.014,
+          white
+        )
+      }
+    }
+    box(-59, z, 2.6, 9, 3, 3.2, green)
+    for (const j of [-1, 1]) box(-60, z + j * 4, 0.15, 0.15, 0, 3, steel)
+    box(-59.6, z, 0.53, 7, 0.18, 0.61, 0xe1d3b9)
+    s.label(z === -185 ? 'CANCHA B' : 'CANCHA A', 45, 2.86, z + 104.56, 2.6, 0.6, '#145945')
+  }
+  // North parking aisle to Los Raudales, with a branch to the school drive.
+  flat(-62, -81, 6.4, 122, 0.09, 0x676867)
+  flat(-72, -142, 26, 6, 0.09, 0x676867)
+  flat(-48, -62, 28, 6.4, 0.09, 0x676867)
+  for (const z of [-126, -106, -84, -66, -34]) {
+    flat(-62, z, 0.29, 3, 0.12, white)
+    for (const k of [-1, 1]) line(-62, z + 1.52, -62 + k * 0.91, z + 0.3, 0.13, white, 0.29)
+  }
+  flat(-68.7, -101, 6.6, 110, 0.12, 0xd4c4a7)
+  flat(-60, -154, 20, 4, 0.125, 0xd4c4a7)
+  flat(-39, -28, 3, 43, 0.12, 0xd4c4a7)
+  flat(-39, -1, 3, 9, 0.12, 0xd4c4a7)
+  flat(-38, 2, 4, 3, 0.13, 0xd4c4a7)
+  flat(-49, -48, 20, 3, 0.13, 0xd4c4a7)
+  flat(-14.5, 2, 29, 3, 0.13, 0xd4c4a7)
+  for (let i = 0; i < 26; i++) flat(-65.35, -129 + i * 3, 0.33, 3, 0.14, i % 2 ? white : yellow)
+  for (const [x, z] of [
+    [-62, -48],
+    [-33, 2],
+  ])
+    for (let i = -3; i <= 3; i++) flat(x + i * 0.86, z, 0.46, 3, 0.16, white)
+  for (let i = -3; i <= 3; i++) flat(-39, -7 + i * 0.78, 3, 0.4, 0.16, white)
+  for (const z of [-112, -94, -65]) {
+    box(-69, z, 5.8, 13, 3.25, 3.48, green)
+    for (const k of [-1, 1]) {
+      box(-71, z + k * 5.9, 0.2, 0.2, 0, 3.25, green)
+      box(-66.6, z + k * 5.9, 0.2, 0.2, 0, 3.25, green)
+      box(-70.8, z + k * 2.5, 0.54, 4, 0.12, 0.58, 0xf4dcac)
+    }
+  }
+  for (const [z, text] of [
+    [-118, 'RECOGIDA'],
+    [-71, 'PRIMARIA'],
+  ]) {
+    box(-69, z, 5.8, 0.22, 2.63, 3.47, green)
+    s.label(text, 35, 3.05, z + 99.86, 5.4, 0.76, '#145945')
+    s.label(text, 35, 3.05, z + 100.14, 5.4, 0.76, '#145945')
+  }
+  for (let i = 0; i < 5; i++) {
+    box(-45 - i * 3.2, -49.35, 0.17, 0.17, 0, 2.92, green)
+    box(-45 - i * 3.2, -48, 3.22, 3.4, 2.92, 3.14, green)
+  }
 }

@@ -320,6 +320,50 @@ function verify() {
     assert.equal(findPlaces(point[0])[0][0], point, hash)
     assert(walkArrival(point), hash)
   }
+  function checkRoute(radius, points) {
+    for (let i = 1; i < points.length; i++) {
+      const [a, b] = points[i - 1],
+        [c, d] = points[i],
+        n = Math.ceil(hyp(c - a, d - b) * 4)
+      for (let j = 0; j <= n; j++) {
+        const u = a + ((c - a) * j) / n,
+          v = b + ((d - b) * j) / n
+        const x = -602 + u * cos(0.345) + v * sin(0.345),
+          z = -268.1 - u * sin(0.345) + v * cos(0.345)
+        assert(!obstructed(x, z, radius), 'Ibero route ' + [u, v])
+        if (radius > 0.65) assert(roadAt(x, z).d < 3.5, 'Pickup road ' + [u, v])
+      }
+    }
+  }
+  checkRoute(0.99, [
+    [-90, -145],
+    [-82, -142],
+    [-68, -142],
+    [-62, -136],
+    [-62, -22],
+  ])
+  checkRoute(0.99, [
+    [-62, -68],
+    [-56, -62],
+    [-39, -62],
+    [-34, -57],
+    [-34, -7],
+    [-46, -7],
+  ])
+  checkRoute(0.42, [
+    [-40, -165],
+    [-51, -154],
+    [-68, -154],
+    [-68, -48],
+    [-39, -48],
+    [-39, 2],
+    [0, 2],
+    [0, -12],
+  ])
+  checkRoute(0.42, [
+    [-68, -78],
+    [-130, -78],
+  ])
   const ibero = secondaryViews.get('#ibero-patio')
   const patio = walkArrival(ibero)
   assert.equal(patio.x, approaches[ibero[0]][0])
@@ -345,6 +389,7 @@ function verify() {
     markPoint(point)
     travelToPoint()
     assert(driving && !full && !obstructed(car.x, car.z, 1), name)
+    if (id === 'ibero-recogida') assert(hyp(tx - car.x, tz - car.z) < 1)
     assert(hyp(tx - car.x, tz - car.z) < 90, name + ' parking')
   }
   for (const [alias, id] of [

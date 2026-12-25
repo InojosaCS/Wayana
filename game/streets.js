@@ -47,6 +47,13 @@ function index(item, p, kind, pad = 0) {
       grid.get(k)[kind].push(item)
     }
 }
+// Index local pickup lanes for driving and parking without feeding them
+// to the city traffic generator. The campus batch paints the pavement.
+for (const lane of [
+  [-728.133, -373.662, -708.371, -380.765, -667.449, -266.894],
+  [-681.315, -305.478, -654.965, -314.948],
+])
+  index(['', 6.4, 0, lane], lane, 0, 8)
 city.roads.forEach((r) => index(r, r[3], 0, r[1] / 2 + 5))
 // The automatic footprint layer classified the aluminum Christmas tree as a
 // house. The Ferrominera grandstand also has open space under its roof.

@@ -51,3 +51,16 @@ Three 400-frame passes per build at 1280 × 720 in the test Mac's in-app browser
 | Portable HTML | 12,455,789 B | 12,501,923 B |
 
 Geometry cost rose at the campus. No slowdown was visible on this route and hardware. Mobile GPUs and lower-power computers remain unmeasured.
+
+### Iberoamericano sports grounds
+
+Use `#ibero-futbol`, `#ibero-canchas` and `#ibero-recogida` for street review.
+The [football pitch](https://www.openstreetmap.org/way/524114255)
+and [two](https://www.openstreetmap.org/way/1460810417)
+[courts](https://www.openstreetmap.org/way/1460810418) use rounded dimensions
+in the school frame. The [football report](https://asofutbolivar.blogspot.com/2013/06/iberoamericano-se-corono-en-la-sub-12.html)
+informed the goals and lighting. [Local tournament coverage](https://soynuevaprensadigital.com/npd/prosigue-este-12-y-13-de-abril-el-baloncesto-menor-del-iberoamericano/)
+names courts A and B. Their order, finishes, shelters and pickup circulation
+between the parking aisle and the [school drive](https://www.openstreetmap.org/way/1455234570)
+are interpretations. The atlas test samples both driving and walking connections
+at intervals of at most 25 cm and checks the car arrival separately.
