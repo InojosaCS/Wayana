@@ -699,6 +699,7 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
   terrain.addEventListener('load', refreshMap, { once: true })
   return {
     render,
+    scene,
     release() {
       for (const tile of cache.values()) tile.dispose()
       cache.clear()

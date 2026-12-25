@@ -181,6 +181,10 @@ addEventListener('keydown', (e) => {
   const k = e.code
   if (k === 'KeyL' && !e.repeat) return changeLanguage()
   if (popup.open) return
+  if (mayor.active) {
+    if (k === 'Escape' || k === 'KeyM') mayor.leave()
+    return
+  }
   if (k === 'Space' || k.startsWith('Arrow')) e.preventDefault()
   if (e.repeat) return
   if (k === 'KeyG') {
@@ -239,6 +243,7 @@ document.querySelectorAll('[data-move]').forEach((b) => {
 })
 function resize() {
   if (scene3d) scene3d.resize()
+  if (mayor.active) return mayor.fit()
   if (full && issueView) fitIssues()
   else if (full) return limitMap()
   refreshMap()
@@ -257,6 +262,7 @@ function frame(ms) {
   last = ms
   if (popup.open || document.hidden || raceStartedAt !== null) return
   if (globalThis.shortStory) return globalThis.shortStory.frame(Math.min(raw, 0.2), ms)
+  if (mayor.active) return mayor.frame(Math.min(raw, 0.25), ms)
   if (full) return walkOnMap(dt)
   fps += 0.04 * (1 / Math.max(0.001, raw) - fps)
   let sub = Math.ceil(dt / 0.014)
@@ -304,14 +310,16 @@ if (scene3d?.aerial) {
       markPoint(point)
     }
   }
+  mayor.attach()
   openLandmark()
   if (location.hash === '#turno') nightShift.start()
+  else if (location.hash === '#alcaldia' || (!location.hash && !g.deadline)) mayor.start()
   addEventListener('hashchange', openLandmark)
 } else {
   $('unavailable').hidden = false
   $('unavailable').textContent = tr('Enable WebGL and reload to explore the city.')
 }
-if (!globalThis.shortStory) resumeTerm()
+if (!globalThis.shortStory && !mayor.active) resumeTerm()
 
 // Only the packaged loopback preview has an offline worker. Opening the HTML
 // directly needs neither an HTTP server nor service-worker support.

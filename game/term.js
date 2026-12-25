@@ -60,7 +60,7 @@ document.addEventListener('visibilitychange', () => {
 let ticker
 let raceStartedAt = null
 function checkDeadline() {
-  if (raceStartedAt !== null) return false
+  if (raceStartedAt !== null || globalThis.mayorOpenNow) return false
   if (!settleDeadline(g, Date.now())) return false
   save()
   render()

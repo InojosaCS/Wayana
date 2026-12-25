@@ -1,7 +1,7 @@
 // The map owns the city state. Each mission temporarily takes over street controls.
 globalThis.shortStory = null
 const nightShift = (() => {
-  let started, previous, listeners
+  let started, previous, listeners, errand
   const t = (es, en) => (lang === 'es' ? es : en)
   const spawn = { x: -14.7, z: -295.7, a: -1.94 }
   let stage = 0,
@@ -75,7 +75,7 @@ const nightShift = (() => {
     return '<button data-turno="' + id + '">' + label + '</button>'
   }
   function finish() {
-    if (mode !== 'intro')
+    if (!errand && mode !== 'intro')
       checkpoint = ['drive', 'pause', 'choice', 'report'].includes(mode)
         ? {
             mode: mode === 'pause' ? 'drive' : mode,
@@ -103,6 +103,11 @@ const nightShift = (() => {
     if (previous.issues) showIssues()
     render()
     resumeTerm()
+    if (errand) {
+      const done = errand
+      errand = null
+      done(mode === 'delivered')
+    }
   }
   function feedback() {
     const title = 'Wayana beta · ' + stops[stage]
@@ -150,7 +155,7 @@ const nightShift = (() => {
       '</article>'
   }
   function show() {
-    const job = jobs()[stage]
+    const job = errand ? [t('Busca materiales', 'Pick up supplies')] : jobs()[stage]
     if (mode === 'intro' && checkpoint)
       return panel(
         t('Continuar misión', 'Resume mission'),
@@ -205,9 +210,7 @@ const nightShift = (() => {
     root.className = 'trip'
     root.innerHTML =
       '<aside><small>' +
-      (stage + 1) +
-      ' / 3　' +
-      stops[stage] +
+      (errand ? 'Paseo Las Américas' : stage + 1 + ' / 3　' + stops[stage]) +
       '</small><br>' +
       job[0] +
       '<progress max="1"></progress><div id="meters"></div><div id="direction"></div></aside><div class="tools">' +
@@ -246,7 +249,9 @@ const nightShift = (() => {
         t('recoger al personal', 'pick up the crew'),
         t('entregar la planta', 'deliver the generator'),
       ][stage]
-      collect.textContent = t('Presiona T para ', 'Press T to ') + label
+      collect.textContent = errand
+        ? t('Presiona T para recoger materiales', 'Press T to pick up supplies')
+        : t('Presiona T para ', 'Press T to ') + label
       $('tip').hidden = true
     } else $('tip').hidden = false
     const { length, turn, points, ahead } = gps.route(car)
@@ -277,7 +282,7 @@ const nightShift = (() => {
           : t('↑ Acelera · ↓ Reversa · ← → Gira', '↑ Gas · ↓ Reverse · ← → Steer')
   }
   function setupGPS() {
-    gps = missionGPS(sites[[2, 8, 4][stage]])
+    gps = missionGPS(errand ? ['Paseo Las Américas', -827, 2] : sites[[2, 8, 4][stage]])
     initialDistance = Math.max(1, gps.route(car).length)
     wide = false
   }
@@ -290,6 +295,18 @@ const nightShift = (() => {
   function pause() {
     mode = 'pause'
     halt()
+    if (errand)
+      return panel(
+        t('Materiales para la ciudad', 'City supplies'),
+        '<p>' +
+          t(
+            'Sigue el GPS y pulsa T en la zona amarilla.',
+            'Follow the GPS and press T in the yellow zone.'
+          ) +
+          '</p>',
+        button(t('Seguir', 'Resume'), 'resume') +
+          button(t('Volver a la alcaldía', 'Back to city hall'), 'map')
+      )
     panel(
       t('En pausa', 'Paused'),
       guide() +
@@ -309,6 +326,10 @@ const nightShift = (() => {
     }
     if (id === 'collect' && mode === 'drive' && gps.arrived(car)) {
       halt()
+      if (errand) {
+        mode = 'delivered'
+        return finish()
+      }
       mode = 'choice'
       show()
       return
@@ -354,8 +375,9 @@ const nightShift = (() => {
       show()
     }
   }
-  function start() {
+  function start(run = null) {
     if (globalThis.shortStory || popup.open || raceStartedAt !== null || checkDeadline()) return
+    errand = run
     started = Date.now()
     clearInterval(ticker)
     previous = { car: { ...car }, driving, hoodView, viewPitch, viewYaw, issues: issueView }
@@ -422,6 +444,7 @@ const nightShift = (() => {
         { capture: true, signal: listeners.signal }
       )
     window.addEventListener('blur', halt, { signal: listeners.signal })
+    if (errand) return go()
     mode = 'intro'
     show()
   }

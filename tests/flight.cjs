@@ -66,7 +66,7 @@ vm.runInNewContext(source + '\n(' + verify.toString() + ')()', {
 })
 
 function verify() {
-  assert.equal(streetLife.holes.length, 6)
+  assert.equal(streetLife.holes.length, 10)
   for (const hole of streetLife.holes) assert.equal(roadAt(hole.x, hole.z).name, hole.name)
   assert(inLane(-14.7, -295.7))
   const crossing = city.roads.find(

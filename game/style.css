@@ -2980,3 +2980,447 @@ body:has(#pique:not([hidden])) #world {
   font-weight: bold;
   pointer-events: none;
 }
+#roadBump {
+  position: fixed;
+  bottom: 30%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 130;
+  background: var(--yellow);
+  color: var(--navy);
+  border: var(--line);
+  padding: 6px 15px;
+  border-radius: 12px;
+  pointer-events: none;
+}
+#cityActions #mayorOpen small {
+  display: block;
+}
+#cityActions #mayorOpen {
+  border-radius: 16px;
+  padding: 7px 14px;
+  border: var(--line);
+  background: var(--yellow);
+  box-shadow: 0 4px var(--navy);
+  pointer-events: auto;
+  color: var(--navy);
+  font-weight: 1000;
+}
+#atlas #cityActions #nightShift {
+  background: var(--paper);
+}
+.buildingCity :is(#atlas, #views, #perf, #termClock, #toast) {
+  display: none !important;
+}
+#mayor {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  user-select: none;
+  pointer-events: auto;
+  color: var(--navy);
+  background: linear-gradient(#10233866, transparent 26%, transparent 68%, #10233888);
+}
+#mLines,
+#mLots {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#mayor button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px 13px;
+  background: #fffdf4;
+  color: var(--navy);
+  font-size: 14px;
+  font-weight: 950;
+  border: none;
+  border-radius: 11px;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+#mayor button:hover {
+  filter: brightness(1.08);
+  box-shadow: inset 0 0 0 2px var(--yellow);
+}
+#mayor button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+#mayor .lot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 41px;
+  height: 41px;
+  padding: 0;
+  font-size: 28px;
+  background: var(--lot);
+  border-radius: 13px;
+  border: 2px solid #fff;
+  box-shadow:
+    0 2px 0 2px #14293e,
+    0 7px 13px #14293e70;
+}
+#mayor .built {
+  height: 26px;
+  width: 28px;
+  border-radius: 8px;
+  transform: translate(-50%, 12px);
+  font-size: 14px;
+}
+#mayor .built svg {
+  width: 17px;
+}
+#mayor .lot.selected,
+#mayor .lot.served {
+  box-shadow:
+    0 0 0 5px var(--yellow),
+    0 4px 15px var(--navy);
+  z-index: 2;
+}
+#mTop,
+#mBottom,
+#mNews {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(94%, 630px);
+  text-align: center;
+}
+#mTop {
+  top: 14px;
+}
+#mBottom {
+  bottom: 25px;
+  background: #10283bf7;
+  border: 2px solid #ffffff66;
+  border-radius: 20px;
+  padding: 9px;
+  box-shadow: 0 6px 25px #03192a80;
+}
+#mStatus,
+#mHint,
+#mTabs,
+#mOther,
+#mTools {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+#mStatus {
+  background: #112a40f7;
+  color: white;
+  border: 2px solid #ffffff66;
+  border-radius: 18px;
+  justify-content: space-between;
+  padding: 10px 16px;
+  text-align: left;
+  box-shadow: 0 3px 14px #07192a50;
+}
+#mStatus small,
+#mModal small {
+  display: block;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-size: 11px;
+  color: #ffd35c;
+  font-weight: 1000;
+}
+#mStatus b {
+  font-size: 24px;
+  line-height: 1.2;
+}
+#mStatus progress {
+  height: 12px;
+  width: 105px;
+  margin-left: 8px;
+  accent-color: #56dba0;
+}
+#mIncome {
+  color: #7ce6b1;
+  font-size: 14px;
+}
+#mTabs {
+  margin-top: 7px;
+}
+#mayor #mTabs button {
+  box-shadow: 0 3px 0 var(--navy);
+}
+#mayor #mTabs .on,
+#mayor .confirm {
+  background: var(--yellow);
+}
+#mHint {
+  min-height: 43px;
+  color: #fff;
+  font-size: 16px;
+  padding: 0 0 6px;
+}
+#mHint small {
+  display: block;
+  font-size: 13px;
+  color: #e1e9ee;
+}
+#mayor #mTools button {
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  padding: 5px 0;
+  font-size: 13px;
+  border: 2px solid transparent;
+}
+#mayor #mTools button[aria-pressed='true'] {
+  background: var(--lot);
+  border-color: white;
+  box-shadow: 0 0 0 2px var(--lot);
+}
+#mTools small {
+  font-size: 12px;
+  font-weight: 900;
+}
+#mInfo {
+  font-size: 13px;
+  color: white;
+  padding: 7px 0 5px;
+}
+#mayor #mOther button {
+  padding: 6px 11px;
+  color: white;
+  background: #2e475b;
+  font-size: 13px;
+}
+#mNews {
+  width: max-content;
+  max-width: 90%;
+  background: #18354c;
+  color: #fff;
+  border-radius: 13px;
+  top: 25%;
+  padding: 7px 12px;
+  pointer-events: none;
+}
+#mModal:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #10233591;
+}
+#mModal article {
+  width: min(91%, 445px);
+  background: var(--paper);
+  padding: 24px;
+  border-radius: 22px;
+}
+#mModal small {
+  color: #126148;
+}
+#mModal h2 {
+  margin: 6px 0;
+  font-size: 28px;
+}
+#mModal footer {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#mayor #mModal button:not(.confirm) {
+  background: #d9e5e5;
+}
+@media (max-width: 650px) {
+  #mTop {
+    top: 7px;
+  }
+  #mBottom {
+    bottom: 21px;
+    padding: 7px;
+  }
+  #mStatus {
+    padding: 7px 9px;
+  }
+  #mStatus small {
+    letter-spacing: 0.2px;
+    font-size: 10px;
+  }
+  #mStatus b {
+    font-size: 18px;
+  }
+  #mStatus progress {
+    width: 52px;
+    height: 9px;
+  }
+  #mIncome {
+    font-size: 11px;
+  }
+  #mayor #mTabs button,
+  #mayor #mOther button {
+    font-size: 11.5px;
+    padding: 7px;
+  }
+  #mayor #mTools button {
+    font-size: 10px;
+  }
+  #mTools,
+  #mOther,
+  #mTabs {
+    gap: 4px;
+  }
+  #mHint {
+    font-size: 13px;
+  }
+  #mHint small,
+  #mInfo {
+    font-size: 11px;
+  }
+  #mayor .lot.free {
+    height: 32px;
+    width: 32px;
+    font-size: 23px;
+    border-radius: 10px;
+  }
+  #atlas #cityActions {
+    flex-wrap: wrap;
+  }
+  #atlas #cityActions button {
+    min-height: 44px;
+    flex: auto;
+    max-width: 32%;
+    font-size: 12px;
+    padding: 5px;
+  }
+}
+@media (max-height: 550px) and (min-width: 550px) {
+  #mTop,
+  #mBottom {
+    left: 9px;
+    transform: none;
+    width: 310px;
+  }
+  #mTop {
+    top: 5px;
+  }
+  #mBottom {
+    bottom: 8px;
+  }
+  #mayor #mTabs button,
+  #mayor #mOther button,
+  #mayor #mTools button {
+    font-size: 10px;
+    padding: 5px 3px;
+  }
+  #mInfo,
+  #mHint small,
+  #mIncome {
+    font-size: 10px;
+  }
+  #mHint {
+    font-size: 12px;
+  }
+  #mStatus {
+    padding: 5px;
+  }
+  #mStatus b {
+    font-size: 17px;
+  }
+  #mStatus progress {
+    width: 45px;
+  }
+}
+#mTop {
+  display: block;
+}
+#mayor {
+  touch-action: none;
+}
+#mayor #mZoom {
+  position: absolute;
+  top: 42%;
+  right: 10px;
+  display: grid;
+  gap: 5px;
+}
+#mayor #mZoom button {
+  font-size: 21px;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  background: var(--navy);
+  color: white;
+}
+#mStatus {
+  gap: 4px;
+}
+#mayor #mOther button {
+  padding: 6px 8px;
+}
+#mHint {
+  min-height: 50px;
+}
+#mNews {
+  top: 19%;
+}
+@media (max-width: 680px) {
+  #mayor #mOther button {
+    padding: 7px 5px;
+    font-size: 10px;
+  }
+  #mayor #mZoom {
+    right: 7px;
+    top: auto;
+    bottom: 235px;
+  }
+  #mayor #mZoom button {
+    font-size: 18px;
+    width: 28px;
+    height: 28px;
+  }
+  #mTools {
+    gap: 4px;
+  }
+  #mTools button {
+    min-width: 0;
+  }
+  #mTabs button {
+    white-space: nowrap;
+  }
+}
+@media (max-height: 550px) and (min-width: 550px) {
+  #mayor #mTop,
+  #mayor #mBottom {
+    width: min(310px, 54vw);
+  }
+  #mayor #mZoom {
+    top: 42%;
+    bottom: auto;
+  }
+  #mayor #mOther button {
+    font-size: 10px;
+    padding: 5px 3px;
+  }
+  #mayor #mTools button {
+    min-width: 0;
+  }
+  #mayor #mBottom {
+    padding: 6px;
+  }
+  #mayor #mHint {
+    min-height: 38px;
+    padding: 1px;
+  }
+  #mayor #mStatus {
+    padding: 5px;
+  }
+  #mTop {
+    display: block;
+  }
+  #mayor #mNews {
+    top: 4%;
+    left: 72%;
+    max-width: 40%;
+  }
+}

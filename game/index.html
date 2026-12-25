@@ -6,7 +6,7 @@
     <title>Wayana · Puerto Ordaz</title>
     <meta
       name="description"
-      content="Salva el turno de noche del Hospital Uyapar. Recorre la ciudad a pie o en carro. Español e inglés."
+      content="Construye barrios en Puerto Ordaz, crea empleos y atrae a 1.000 vecinos. Recorre la ciudad a pie o en carro. Español e inglés."
     />
     <link rel="stylesheet" href="style.css" />
   </head>
@@ -98,6 +98,7 @@
       <button id="racePin" hidden>🏁 Pique</button>
       <div id="moveHint">
         <div id="cityActions">
+          <button id="mayorOpen" onclick="mayor.start()">Alcaldía</button>
           <button id="nextVote" onclick="story()"></button>
           <button id="nightShift" onclick="nightShift.start()"></button>
         </div>
@@ -214,6 +215,7 @@
     <script src="fleet.js"></script>
     <script src="avenues.js"></script>
     <script src="street-life.js"></script>
+    <div id="roadBump" hidden role="status"></div>
     <div id="streetCall" hidden role="status"></div>
     <script src="skylight.js"></script>
     <script src="city.js"></script>
@@ -238,6 +240,8 @@
     <script src="pique.js"></script>
     <script src="turno-route.js"></script>
     <script src="turno.js"></script>
+    <script src="mayor-model.js"></script>
+    <script src="mayor.js"></script>
     <script src="play.js"></script>
   </body>
 </html>

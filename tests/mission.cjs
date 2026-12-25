@@ -24,6 +24,7 @@ async function verifyTrip() {
       if (process.env.TRIP_SHOTS)
         await page.screenshot({ path: process.env.TRIP_SHOTS + '/' + name + '.jpg' })
     }
+    if (await page.locator('#fairExit').count()) await page.click('#fairExit')
     await page.click('#nightShift')
     await tap('drive')
     const clock = await page.evaluate(() => elapsed)
@@ -59,6 +60,7 @@ async function verifyTrip() {
     console.log({ initial, turned, backwards, saved })
     await tap('map')
     assert(await page.locator('#atlas').isVisible())
+    if (await page.locator('#fairExit').count()) await page.click('#fairExit')
     await page.click('#nightShift')
     await tap('continue')
     assert.deepEqual(await pose(), saved)

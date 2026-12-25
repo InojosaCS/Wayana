@@ -33,6 +33,7 @@ function tally(state) {
   }
   // Completing the night shift improves health once per term.
   if (state.uyapar === true) state.s[0] = clamp(state.s[0] + 10)
+  if (state.feria === true) state.s[2] = clamp(state.s[2] + 10)
   const campaign = campaignPlans[state.campaign]
   state.money -= campaign?.cost || 0
   state.pol = {

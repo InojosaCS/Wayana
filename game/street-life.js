@@ -1,6 +1,11 @@
 // Locations approximate reported stretches. See docs/road-wear.md.
 const streetLife = (() => {
   const holes = [
+    // Game placements on the actual driving line. These are fictional.
+    ['Paseo Las Américas', -99, -265, 0],
+    ['Paseo Las Américas', -508, -116, 0],
+    ['Carrera Churum Merú', -779, 276, 0],
+    ['Avenida Paseo Caroní', -839, 578, 0],
     ['Carrera Querecure', -3087, 2062, 1],
     ['Carrera Querecure', -3268, 1610, -1],
     ['Avenida Principal de Unare', -3818, 3312, 1],
@@ -21,10 +26,11 @@ const streetLife = (() => {
       c.save()
       c.translate(h.x, h.z)
       c.rotate(h.x)
+      c.scale(1.48, 1.3)
       for (const [r, color] of [
-        [1.05, '#8b8379'],
-        [0.85, '#302e2e'],
-        [0.62, '#504944'],
+        [1.05, '#b8a58b'],
+        [0.85, '#17181c'],
+        [0.62, '#312e2b'],
       ]) {
         c.beginPath()
         for (let i = 0; i < 13; i++) {
@@ -100,7 +106,8 @@ const streetLife = (() => {
         .catch(() => {})
     }
   }
-  let lastHit = -10,
+  let bumpTimer,
+    lastHit = -10,
     lastCall = -10,
     lastHole = -10,
     intensity = 0
@@ -137,11 +144,20 @@ const streetLife = (() => {
   function step(time) {
     if (Math.abs(speed) < 0.35 || time - lastSample < 0.021) return
     lastSample = time
-    if (time - lastHole > 1.2 && holes.some((h) => (h.x - car.x) ** 2 + (h.z - car.z) ** 2 < 1.95)) {
+    if (time - lastHole > 1.2 && holes.some((h) => (h.x - car.x) ** 2 + (h.z - car.z) ** 2 < 3.1)) {
       lastHole = time
       lastHit = time
-      intensity = 0.115 * Math.min(1, Math.abs(speed) / 9)
-      speed *= 0.96
+      intensity = 0.23 * Math.min(1, Math.abs(speed) / 9)
+      speed *= 0.91
+      if (typeof document !== 'undefined') {
+        const tag = $('roadBump')
+        if (tag) {
+          tag.hidden = false
+          tag.textContent = lang === 'es' ? '¡Hueco!' : 'Pothole!'
+          clearTimeout(bumpTimer)
+          bumpTimer = setTimeout(() => (tag.hidden = true), 950)
+        }
+      }
     }
     if (hyp(car.x - cx, car.z - cz) > 10) {
       cx = car.x

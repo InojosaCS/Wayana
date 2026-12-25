@@ -1,0 +1,802 @@
+// Open land beside mapped streets. Distances and service radii are in metres.
+const mayorAreas = [
+  [
+    'Alta Vista',
+    [
+      [-450, -356],
+      [-26, -236],
+      [-434, -4],
+      [-194, -36],
+      [-250, -252],
+      [-418, -180],
+      [-298, -396],
+      [-130, -300],
+      [-338, -220],
+      [-114, -212],
+      [-50, -316],
+      [-314, -316],
+    ],
+  ],
+  [
+    'Unare',
+    [
+      [-3192, 1956],
+      [-2776, 1796],
+      [-2824, 2124],
+      [-3040, 1732],
+      [-2968, 1940],
+      [-3152, 1812],
+      [-2912, 1788],
+      [-3072, 2004],
+      [-2864, 1900],
+    ],
+  ],
+  [
+    'Los Olivos',
+    [
+      [1562, 1402],
+      [1874, 1218],
+      [1794, 1450],
+      [1858, 1330],
+      [1666, 1386],
+    ],
+  ],
+  [
+    'Uyapar',
+    [
+      [-783, 1200],
+      [-431, 1016],
+      [-615, 880],
+      [-663, 1056],
+      [-599, 976],
+      [-703, 1144],
+      [-719, 1272],
+    ],
+  ],
+]
+const lots = mayorAreas.flatMap(([, points], district) =>
+  points.map(([x, z]) => ({ x, z, district }))
+)
+const zoningPrices = [3, 3, 5, 4, 3, 2]
+function zoning(zones) {
+  const grid = mayorAreas.map(() => 2)
+  const demand = mayorAreas.map(() => 0)
+  const available = zones.map((z, i) => {
+    const d = lots[i].district
+    if (z === 3) grid[d] += 6
+    if (z >= 0 && z < 3) demand[d]++
+    return true
+  })
+  const remaining = grid.slice()
+  let homes = 0,
+    jobs = 60,
+    shops = 0,
+    served = 0
+  const reaches = (i, type, range) =>
+    zones.some(
+      (z, j) => type === z && Math.hypot(lots[i].x - lots[j].x, lots[i].z - lots[j].z) <= range
+    )
+  const details = zones.map((z, i) => {
+    const d = lots[i].district
+    const linked = reaches(i, 4, 220),
+      green = reaches(i, 5, 160),
+      smog = reaches(i, 2, 110)
+    if (z >= 0 && z < 3) available[i] = remaining[d]-- > 0
+    const beds =
+      z === 0 && available[i] ? 100 + (linked ? 60 : 0) + (green ? 40 : 0) - (smog ? 30 : 0) : 0
+    const work = available[i] && (z === 1 || z === 2) ? (z === 1 ? 90 : 180) + (linked ? 40 : 0) : 0
+    homes += beds
+    jobs += work
+    if (z === 1 && work) shops++
+    if (beds && linked) served++
+    return { linked, green, smog, beds, work, power: available[i] }
+  })
+  return { grid, demand, details, homes, jobs, served, shops, limit: Math.min(homes, jobs * 2) }
+}
+const mayor = (() => {
+  const t = (es, en) => (lang === 'es' ? es : en)
+  const names = () => [
+    t('Vivienda', 'Homes'),
+    t('Comercio', 'Shops'),
+    t('Industria', 'Industry'),
+    t('Energía', 'Power'),
+    t('Bus', 'Bus'),
+    t('Parque', 'Park'),
+  ]
+  const colors = ['#52cf8b', '#58b7ff', '#ffbc57', '#f8e35d', '#ab98ff', '#97da58']
+  const symbols = [
+    'M3 11L12 3L21 11V21H15V14H9V21H3Z',
+    'M3 10L5 4H19L21 10Q19 15 16 11Q12 15 8 11Q5 15 3 10 M5 14V21H19V14 M10 21V16H14V21',
+    'M2 21V10L9 6V11L16 7V12H21V21Z M17 10V3H20V10 M6 16H8M12 16H14',
+    'M14 2L4 14H11L10 22L20 9H13Z',
+    'M5 18V5Q5 3 12 3T19 5V18ZM5 12H19M8 15H9M15 15H16M7 18V21M17 18V21',
+    'M12 2L5 11H8L3 17H21L16 11H19ZM12 17V22',
+  ]
+  const svg = (i) =>
+    '<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="' +
+    symbols[i] +
+    '"/></svg>'
+  const key = 'wayana.mayor.1'
+  function fresh() {
+    return {
+      zones: lots.map(() => -1),
+      cash: 20,
+      pop: 0,
+      month: 1,
+      area: 0,
+      won: false,
+      trip: false,
+      tax: 1,
+    }
+  }
+  let state = fresh()
+  try {
+    const data = JSON.parse(localStorage.getItem(key))
+    if (
+      data?.zones?.length === lots.length &&
+      data.zones.every((z) => Number.isInteger(z) && z >= -1 && z <= 5) &&
+      [data.cash, data.pop, data.month, data.area].every((v) => Number.isFinite(v) && v >= 0) &&
+      mayorAreas[data.area]
+    )
+      state = data
+  } catch {}
+  if (![0, 1, 2].includes(state.tax)) state.tax = 1
+  let stats = zoning(state.zones),
+    root,
+    selected = 0,
+    choice = -1,
+    pace = 1,
+    monthTime = 0,
+    started,
+    old,
+    freeCamera = false,
+    lastLang,
+    lastSave = 0
+  let models = [],
+    history = [],
+    lastLevel = -1,
+    toastUntil = 0
+  function storeCity() {
+    try {
+      localStorage.setItem(key, JSON.stringify(state))
+    } catch {}
+  }
+  function income() {
+    return (
+      1 +
+      Math.floor(
+        (state.pop / 180 +
+          stats.shops +
+          state.zones.filter((z, i) => z === 2 && stats.details[i].power).length) *
+          [0.65, 1, 1.5][state.tax]
+      )
+    )
+  }
+  function attach() {
+    if (!scene3d?.aerial) return
+    const zoneList = [...state.zones, state.won ? -2 : -1]
+    zoneList.forEach((type, i) => {
+      const level = type >= 0 && stats.details[i].linked && stats.details[i].power ? 1 : 0
+      const model = models[i]
+      if (model && model.type === type && model.level === level) return
+      if (model) {
+        model.street.removeFromParent()
+        model.air.removeFromParent()
+        for (const m of model.street.children) {
+          m.geometry.dispose()
+          m.material.dispose()
+          m.dispose()
+        }
+        models[i] = null
+      }
+      if (type === -1) return
+      const { x, z } = lots[i] || { x: -55, z: 42 }
+      const street = districtModel(THREE, type, level)
+      street.position.set(x, 0, z)
+      const air = street.clone()
+      scene3d.scene.add(street)
+      scene3d.aerial.scene.add(air)
+      models[i] = { street, air, type, level }
+    })
+  }
+  function fit() {
+    if (!root) return
+    const points = lots.filter((l) => l.district === state.area)
+    const xs = points.map((l) => l.x),
+      zs = points.map((l) => l.z)
+    const x = (Math.min(...xs) + Math.max(...xs)) / 2,
+      z = (Math.min(...zs) + Math.max(...zs)) / 2
+    inclination = 32
+    azimuth = -0.13
+    freeCamera = false
+    const side = innerHeight <= 550 && innerWidth >= 550
+    const left = side ? Math.min(326, innerWidth * 0.56) : 0
+    const top = side ? 30 : $('mTop').getBoundingClientRect().bottom + 33
+    const bottom = side ? innerHeight - 35 : $('mBottom').getBoundingClientRect().top - 35
+    const middle = (top + bottom) / 2
+    let lo = 0.03,
+      hi = 3
+    for (let k = 0; k < 14; k++) {
+      zoomLevel = (lo + hi) / 2
+      centerX = x
+      centerZ = z
+      const [u, v] = flightPick((innerWidth + left) / 2, middle)
+      centerX += x - u
+      centerZ += z - v
+      const ok = points.every((l) => {
+        const [a, b] = projectMap(l.x, l.z)
+        return a > left + 30 && a < innerWidth - 33 && b > top && b < bottom
+      })
+      if (ok) lo = zoomLevel
+      else hi = zoomLevel
+    }
+    zoomLevel = lo
+    pins()
+    refreshMap()
+  }
+  function pins() {
+    $('mLots').innerHTML = lots
+      .map(({ x, z, district }, i) => {
+        if (district !== state.area) return ''
+        const [a, b] = projectMap(x, z)
+        const type = state.zones[i],
+          info = stats.details[i]
+        const preview =
+          choice >= 0 &&
+          Math.hypot(x - lots[choice].x, z - lots[choice].z) <= (selected === 4 ? 220 : 160) &&
+          (selected === 4 || selected === 5) &&
+          type === 0
+        return (
+          '<button data-lot="' +
+          i +
+          '" aria-label="' +
+          (type < 0 ? t('Terreno libre', 'Open lot') : names()[type]) +
+          ' ' +
+          (i + 1) +
+          '" class="lot ' +
+          (type < 0 ? 'free' : 'built') +
+          (i === choice ? ' selected' : '') +
+          (preview ? ' served' : '') +
+          '" style="left:' +
+          a +
+          'px;top:' +
+          b +
+          'px;--lot:' +
+          (colors[type] || colors[selected]) +
+          '">' +
+          (type < 0 ? '+' : !info.power ? '⚡' : svg(type)) +
+          '</button>'
+        )
+      })
+      .join('')
+    const ctx = $('mLines').getContext('2d')
+    ctx.canvas.width = innerWidth
+    ctx.canvas.height = innerHeight
+    if (choice >= 0 && state.zones[choice] === -1 && [2, 4, 5].includes(selected)) {
+      const r = selected === 4 ? 220 : selected === 2 ? 110 : 160
+      const { x, z } = lots[choice]
+      ctx.beginPath()
+      for (let i = 0; i <= 96; i++) {
+        const a = (i * Math.PI) / 48
+        ctx.lineTo(...projectMap(x + Math.cos(a) * r, z + Math.sin(a) * r))
+      }
+      ctx.fillStyle = colors[selected] + '38'
+      ctx.fill()
+      ctx.lineWidth = 2
+      ctx.setLineDash([6, 5])
+      ctx.strokeStyle = colors[selected]
+      ctx.stroke()
+    }
+  }
+  const action = (id, label, cls = '') =>
+    '<button data-city="' + id + '" class="' + cls + '">' + label + '</button>'
+  function advice() {
+    const a = state.area
+    if (state.zones.every((v, i) => v !== -1 || lots[i].district !== a)) {
+      if (stats.demand[a] > stats.grid[a])
+        return [3, t('Retira un edificio y coloca energía.', 'Remove a building and add power.')]
+      return [0, t('Sector lleno. Elige otro arriba.', 'District full. Choose another above.')]
+    }
+    if (stats.demand[a] > stats.grid[a])
+      return [
+        3,
+        t('Hay edificios sin luz. Instala energía.', 'Buildings need power. Add a solar plant.'),
+      ]
+    if (!state.zones.includes(0))
+      return [0, t('Construye viviendas. Toca un + en el mapa.', 'Build homes. Tap a + on the map.')]
+    if (stats.demand[a] === stats.grid[a])
+      return [3, t('Instala energía para sumar 6 conexiones.', 'Add solar for 6 more connections.')]
+    if (!stats.shops)
+      return [
+        1,
+        t('Abre un comercio para crear empleos. Toca un +.', 'Open a shop to create jobs. Tap a +.'),
+      ]
+    if (stats.jobs * 2 <= stats.homes)
+      return [
+        stats.shops ? 2 : 1,
+        t('Faltan empleos. Abre comercios o industrias.', 'Create jobs with shops or industry.'),
+      ]
+    if (!stats.served && state.zones.includes(1))
+      return [4, t('Pon una parada cerca de las viviendas.', 'Place a bus stop near homes.')]
+    if (!state.zones.includes(5) && stats.served)
+      return [
+        5,
+        t('Un parque cerca de las casas atrae familias.', 'Parks near homes attract more families.'),
+      ]
+    if (stats.limit >= 1000 && !state.won)
+      return [
+        0,
+        t(
+          '¡Hay espacio para mil! Acelera con 3× o sigue construyendo.',
+          'Room for 1,000! Use 3× or keep building.'
+        ),
+      ]
+    return [0, t('Agrega viviendas cerca del bus o el parque.', 'Add homes near a bus or park.')]
+  }
+  function preview(i) {
+    const z = state.zones.slice(),
+      prior = z[i]
+    z[i] = prior < 0 ? selected : -1
+    return {
+      result: zoning(z),
+      blocked: prior < 0 && selected < 3 && stats.demand[state.area] >= stats.grid[state.area],
+      price: prior < 0 ? zoningPrices[selected] : -zoningPrices[prior],
+      prior,
+    }
+  }
+  function describe() {
+    const [kind, hint] = advice()
+    if (choice < 0) {
+      const descriptions = [
+        t('Viviendas para 100 vecinos.', 'Homes for 100 residents.'),
+        t('90 empleos y más ingresos.', '90 jobs and extra income.'),
+        t('180 empleos. Aléjala de las casas.', '180 jobs. Keep away from homes.'),
+        t('Energía para 6 edificios.', 'Power for 6 buildings.'),
+        t('Conecta casas y empleos a 220 m.', 'Links homes and jobs within 220 m.'),
+        t('40 vecinos más por vivienda a 160 m.', '40 more residents per home within 160 m.'),
+      ]
+      return (
+        '<b>' +
+        (selected === kind ? hint : descriptions[selected] + ' ' + t('Toca un +.', 'Tap a +.')) +
+        '</b>'
+      )
+    }
+    const { result, price, prior, blocked } = preview(choice)
+    const more = result.details[choice]
+    const p = prior >= 0 ? stats.details[choice] : more
+    let desc = prior >= 0 ? t('Retirar', 'Remove') + ' ' + names()[prior] : names()[selected]
+    if (prior < 0) {
+      desc +=
+        ' · ' +
+        [
+          p.beds + t(' plazas', ' beds'),
+          p.work + t(' empleos', ' jobs'),
+          p.work + t(' empleos', ' jobs'),
+          t('+6 conexiones', '+6 connections'),
+          result.served - stats.served + t(' viviendas conectadas', ' homes linked'),
+          t('Radio de 160 m', '160 m radius'),
+        ][selected]
+      if (blocked) desc = t('Sin luz. Primero instala energía.', 'No power. Install solar first.')
+    }
+    const money = state.cash - price
+    return (
+      '<span><b>' +
+      desc +
+      '</b><small>' +
+      t('Capacidad', 'Capacity') +
+      ' ' +
+      stats.limit +
+      ' → ' +
+      result.limit +
+      ' · ' +
+      t('Caja', 'Cash') +
+      ' $' +
+      state.cash +
+      ' → $' +
+      money +
+      '</small></span>' +
+      action('cancel', '×') +
+      (blocked
+        ? action('type3', t('Energía', 'Power'), 'confirm')
+        : money >= 0
+          ? action('build', prior < 0 ? t('Construir', 'Build') : t('Retirar', 'Remove'), 'confirm')
+          : '<b>' + t('Falta dinero', 'Need funds') + '</b>')
+    )
+  }
+  function ui() {
+    lastLang = lang
+    $('mTabs').innerHTML = mayorAreas
+      .map(([name], i) => action('area' + i, name, state.area === i ? 'on' : ''))
+      .join('')
+    $('mTools').innerHTML = names()
+      .map(
+        (name, i) =>
+          '<button data-city="type' +
+          i +
+          '" style="--lot:' +
+          colors[i] +
+          '" aria-pressed="' +
+          (selected === i) +
+          '">' +
+          svg(i) +
+          '<b>' +
+          name +
+          '</b><small>$' +
+          zoningPrices[i] +
+          '</small></button>'
+      )
+      .join('')
+    $('mHint').innerHTML = describe()
+    $('mOther').innerHTML =
+      action('undo', t('↶ Deshacer', '↶ Undo')) +
+      action('speed', pace === 0 ? '▶' : pace + '×') +
+      action(
+        'trip',
+        state.trip ? t('✓ Materiales', '✓ Supplies') : t('Manejar · +$5', 'Drive · +$5')
+      ) +
+      action('budget', t('Impuestos', 'Taxes')) +
+      action('extra', t('Más', 'More'))
+    $('mOther').firstChild.disabled = !history.length
+    $('mOther').children[2].disabled = state.trip
+    $('mGoal').textContent = state.won
+      ? t('Ciudad libre', 'Free play')
+      : t('Meta · 1.000 vecinos', 'Goal · 1,000 residents')
+    $('fairExit').textContent = t('Mapa', 'Map') + ' ↗'
+    meters()
+    if (freeCamera) {
+      pins()
+      refreshMap()
+    } else fit()
+  }
+  function meters() {
+    $('mCount').textContent = Math.floor(state.pop).toLocaleString(lang === 'es' ? 'es-VE' : 'en-US')
+    $('mBar').value = state.pop
+    $('mCash').textContent = '$' + state.cash
+    $('mIncome').textContent = '+$' + income() + '/' + t('mes', 'mo')
+    $('mInfo').textContent =
+      t('Capacidad ', 'Capacity ') +
+      stats.limit +
+      '  ·  ' +
+      t('Empleos ', 'Jobs ') +
+      stats.jobs +
+      '  ·  ' +
+      t('Luz ', 'Power ') +
+      stats.demand[state.area] +
+      '/' +
+      stats.grid[state.area]
+    $('mMonth').textContent = t('Mes ', 'Month ') + state.month
+  }
+  function tell(s) {
+    $('mNews').hidden = false
+    $('mNews').textContent = s
+    toastUntil = performance.now() + 2400
+  }
+  function update() {
+    stats = zoning(state.zones)
+    selected = advice()[0]
+    choice = -1
+    attach()
+    storeCity()
+    ui()
+  }
+  function panel(title, body, actions) {
+    $('mModal').hidden = false
+    $('mModal').innerHTML =
+      '<article><small>WAYANA　/　PUERTO ORDAZ</small><h2>' +
+      title +
+      '</h2><p>' +
+      body +
+      '</p><footer>' +
+      actions +
+      '</footer></article>'
+  }
+  function act(id) {
+    if (id === 'budget')
+      return panel(
+        t('Impuestos', 'Taxes'),
+        t(
+          'Elige la tasa municipal. Menos impuestos atraen vecinos más rápido. Con una tasa alta aumenta la recaudación.',
+          'Lower taxes attract residents faster. Higher taxes raise more money.'
+        ) +
+          '<br><br>' +
+          t('Ingreso mensual', 'Monthly revenue') +
+          ' · $' +
+          income(),
+        [6, 10, 15]
+          .map((n, i) =>
+            action(
+              'tax' + i,
+              n +
+                '% · ' +
+                [t('Crecer', 'Grow'), t('Equilibrio', 'Balanced'), t('Recaudar', 'Earn')][i],
+              state.tax === i ? 'confirm' : ''
+            )
+          )
+          .join('') + action('close', t('Volver', 'Back'))
+      )
+    if (id.startsWith('tax')) {
+      state.tax = +id.slice(3)
+      act('close')
+      storeCity()
+      meters()
+      return
+    }
+    if (id === 'zoomIn' || id === 'zoomOut') {
+      zoom(id === 'zoomIn' ? 1.4 : 1 / 1.4, innerWidth / 2, innerHeight / 2)
+      return
+    }
+    if (id === 'center') return fit()
+    if (id === 'leave') return leave()
+    if (id === 'close') {
+      $('mModal').hidden = true
+      return
+    }
+    if (id === 'extra')
+      return panel(
+        t('Alcaldía', 'City hall'),
+        t(
+          'Atrae 1.000 vecinos. Cada empleo sostiene a dos personas. Las casas crecen junto al bus y los parques. El sol alimenta la red de cada sector. Toca un edificio para retirarlo y recuperar su costo.',
+          'Attract 1,000 residents. Each job supports two people. Homes grow near buses and parks. Solar power serves its district. Tap a building for a full refund.'
+        ),
+        action('close', t('Seguir', 'Continue'), 'confirm') +
+          action('lang', lang === 'es' ? 'English' : 'Español') +
+          musicButton() +
+          action('election', t('Elecciones', 'Election')) +
+          (state.won ? action('festival', t('Ver feria', 'View fair')) : '') +
+          action('reset', t('Nueva ciudad', 'New city'))
+      )
+    if (id === 'lang') {
+      changeLanguage()
+      ui()
+      return act('extra')
+    }
+    if (id === 'reset')
+      return panel(
+        t('¿Empezar de cero?', 'Start over?'),
+        t('Esto borra solo las obras de tu alcaldía.', 'This clears only your city builds.'),
+        action('close', t('Cancelar', 'Cancel')) +
+          action('restart', t('Reiniciar', 'Restart'), 'confirm')
+      )
+    if (id === 'restart') {
+      freeCamera = false
+      state = fresh()
+      history = []
+      monthTime = 0
+      pace = 1
+      act('close')
+      return update()
+    }
+    if (id === 'election') {
+      leave()
+      return story()
+    }
+    if (id === 'festival') {
+      leave()
+      centerX = -55
+      centerZ = 42
+      zoomLevel = clamp(innerWidth / 102, 2, 6)
+      inclination = 44
+      azimuth = -0.25
+      refreshMap()
+      return
+    }
+    if (id === 'trip' && !state.trip) {
+      leave()
+      return nightShift.start((ok) => {
+        if (ok) {
+          state.trip = true
+          state.cash += 5
+          storeCity()
+        }
+        start()
+        if (ok) tell(t('Materiales entregados · +$5', 'Supplies delivered · +$5'))
+      })
+    }
+    if (id === 'speed') {
+      pace = pace === 1 ? 3 : pace === 3 ? 0 : 1
+    }
+    if (id === 'undo' && history.length) {
+      const { slot, prior, price } = history.at(-1)
+      if (state.cash + price < 0) return tell(t('Espera al próximo cobro.', 'Wait for more income.'))
+      history.pop()
+      state.cash += price
+      state.zones[slot] = prior
+      freeCamera = false
+      state.area = lots[slot].district
+      return update()
+    }
+    if (id.startsWith('area')) {
+      freeCamera = false
+      state.area = +id.slice(4)
+      choice = -1
+      selected = advice()[0]
+    }
+    if (id.startsWith('type')) {
+      selected = +id.slice(4)
+      if (state.zones[choice] >= 0) choice = -1
+    }
+    if (id === 'cancel') choice = -1
+    if (id === 'build' && choice >= 0) {
+      const { prior, price, result, blocked } = preview(choice)
+      if (state.cash < price || blocked) return
+      const delta = result.limit - stats.limit
+      state.zones[choice] = prior < 0 ? selected : -1
+      state.cash -= price
+      history.push({ slot: choice, prior, price })
+      const kind = prior < 0 ? selected : prior
+      update()
+      tell(
+        names()[kind] +
+          ' · ' +
+          (delta
+            ? (delta > 0 ? '+' : '') + delta + t(' de capacidad', ' capacity')
+            : prior >= 0
+              ? t('Reembolso +$', 'Refund +$') + -price
+              : [
+                  t('Viviendas listas', 'Homes ready'),
+                  t('Locales abiertos', 'Stores open'),
+                  t('Taller abierto', 'Workshop open'),
+                  t('Red ampliada', 'Power expanded'),
+                  t('Ruta abierta', 'Route opened'),
+                  t('Parque abierto', 'Park opened'),
+                ][kind])
+      )
+      return
+    }
+    ui()
+  }
+  function zoom(factor, x, y) {
+    const [a, b] = flightPick(x, y)
+    zoomLevel = clamp(zoomLevel * factor, 0.32, 4)
+    const [u, v] = flightPick(x, y)
+    centerX += a - u
+    centerZ += b - v
+    freeCamera = true
+    pins()
+    refreshMap()
+  }
+  function start() {
+    if (
+      root ||
+      globalThis.shortStory ||
+      popup.open ||
+      raceStartedAt !== null ||
+      !scene3d?.aerial ||
+      checkDeadline()
+    )
+      return
+    started = Date.now()
+    clearInterval(ticker)
+    globalThis.mayorOpenNow = true
+    if (!full) showMap(true)
+    old = { centerX, centerZ, azimuth, inclination, zoomLevel, issueView }
+    normalMap()
+    stop()
+    closeSearch()
+    document.body.classList.add('buildingCity')
+    root = document.createElement('section')
+    root.id = 'mayor'
+    document.body.append(root)
+    root.innerHTML =
+      '<canvas id="mLines"></canvas><div id="mLots"></div><div id="mTop"><div id="mStatus"><div><small id="mGoal"></small><b id="mCount"></b><progress id="mBar" max="1000"></progress></div><div><small id="mMonth"></small><b id="mCash"></b> <span id="mIncome"></span></div><button id="fairExit" data-city="leave"></button></div><div id="mTabs"></div></div><div id="mZoom"><button data-city="zoomIn">+</button><button data-city="center">◎</button><button data-city="zoomOut">−</button></div><div id="mNews" hidden></div><section id="mBottom"><div id="mHint"></div><div id="mTools"></div><div id="mInfo"></div><div id="mOther"></div></section><div id="mModal" hidden></div>'
+    freeCamera = false
+    let dragStart
+    root.onwheel = (e) => {
+      if (!$('mModal').hidden) return
+      e.preventDefault()
+      zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX, e.clientY)
+    }
+    root.onpointerdown = (e) => {
+      if (e.target !== root) return
+      dragStart = [e.clientX, e.clientY]
+      root.setPointerCapture(e.pointerId)
+    }
+    root.onlostpointercapture = () => (dragStart = null)
+    root.onpointermove = (e) => {
+      if (!dragStart || !root.hasPointerCapture(e.pointerId)) return
+      const [x, z] = flightPick(...dragStart)
+      dragStart = [e.clientX, e.clientY]
+      const [a, b] = flightPick(...dragStart)
+      centerX += x - a
+      centerZ += z - b
+      freeCamera = true
+      pins()
+      refreshMap()
+    }
+    root.onclick = (e) => {
+      const lot = e.target.closest('[data-lot]')
+      if (lot) {
+        choice = +lot.dataset.lot
+        return ui()
+      }
+      const id = e.target.closest('[data-city]')?.dataset.city
+      if (id) act(id)
+    }
+    choice = -1
+    selected = advice()[0]
+    attach()
+    ui()
+  }
+  function leave() {
+    if (!root) return
+    root.remove()
+    root = null
+    globalThis.mayorOpenNow = false
+    document.body.classList.remove('buildingCity')
+    if (g.deadline && !g.done) g.deadline += Date.now() - started
+    ;({ centerX, centerZ, azimuth, inclination, zoomLevel, issueView } = old)
+    if (issueView) showIssues()
+    storeCity()
+    save()
+    render()
+    resumeTerm()
+    refreshMap()
+  }
+  function frame(dt, ms) {
+    if (lastLang !== lang) ui()
+    if (ms > toastUntil) $('mNews').hidden = true
+    if (!pace || !$('mModal').hidden || document.hidden) return
+    const prev = Math.floor(state.pop)
+    const target = stats.limit
+    state.pop += clamp(target - state.pop, -dt * pace * 7, dt * pace * [4.8, 3.4, 2.3][state.tax])
+    monthTime += dt * pace
+    if (monthTime >= 15) {
+      state.month++
+      monthTime -= 15
+      state.cash += income()
+      if (choice >= 0) $('mHint').innerHTML = describe()
+      meters()
+    }
+    if (prev !== Math.floor(state.pop)) {
+      meters()
+      const step = Math.floor(state.pop / 250)
+      if (step > 0 && step < 4 && step > lastLevel)
+        tell(
+          [
+            null,
+            t('250 vecinos · La plaza vuelve a tener vida', '250 residents · The plaza comes alive'),
+            t('500 vecinos · ¡Ya vamos por la mitad!', '500 residents · Halfway there!'),
+            t('750 vecinos · La feria está cerca', '750 residents · Almost time for the fair'),
+          ][step]
+        )
+      lastLevel = step
+    }
+    if (ms - lastSave > 2500) {
+      lastSave = ms
+      storeCity()
+    }
+    if (state.pop >= 1000 && !state.won) {
+      state.won = true
+      if (!g.done) {
+        g.feria = true
+        tally(g)
+        save()
+      }
+      attach()
+      storeCity()
+      ui()
+      panel(
+        t('¡Mil vecinos!', '1,000 residents!'),
+        t(
+          '«¿Venezuela se arregló?» «Bueno, ¡la plaza está full!» Abriste la feria de Plaza del Hierro.',
+          'You opened the Plaza del Hierro night market.'
+        ) +
+          ' ' +
+          (g.done ? '' : t('Economía +10.', 'Economy +10.')),
+        action('festival', t('Ver la feria', 'See the fair'), 'confirm') +
+          action('close', t('Seguir construyendo', 'Keep building'))
+      )
+    }
+  }
+  addEventListener('pagehide', storeCity)
+  return {
+    start,
+    leave,
+    fit,
+    frame,
+    attach,
+    get active() {
+      return !!root
+    },
+  }
+})()

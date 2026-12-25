@@ -15,8 +15,11 @@ function updateIssues() {
   const html = `${portrait(ready ? 1 : 0)}<span><small>${summary}</small>${tr(heading)}</span><b>${tr(action)}</b>`
   if ($('nightShift')) {
     const es = lang === 'es'
+    if ($('mayorOpen'))
+      $('mayorOpen').innerHTML =
+        '<small>' + (es ? 'CONSTRUIR' : 'BUILD') + '</small>' + (es ? 'Alcaldía' : 'Mayor')
     $('nightShift').innerHTML =
-      '<small>ALTA VISTA · 5–8 MIN</small>' +
+      '<small>ALTA VISTA · GPS</small>' +
       (g.uyapar ? '✓ ' : '') +
       '<span class="missionPrefix">' +
       (es ? 'Misión' : 'Mission') +
@@ -27,7 +30,7 @@ function updateIssues() {
       '<span><small>WAYANA · ' +
       (es ? 'ALCALDÍA' : 'CITY HALL') +
       '</small>' +
-      (g.done ? tr('Your results') : es ? 'Administrar ciudad' : 'Manage city') +
+      (g.done ? tr('Your results') : es ? 'Elecciones' : 'Election') +
       '</span>'
   } else $('nextVote').innerHTML = html
   $('issueDesk').innerHTML = html

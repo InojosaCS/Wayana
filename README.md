@@ -1,12 +1,16 @@
 # Wayana
 
-Start above Plaza del Hierro in Alta Vista. Choose **Administrar ciudad** to manage the budget or **Servicios** to review the four service areas. **Turno de noche** takes you from Alta Vista to Mercado de Unare, the terminal and Hospital Uyapar. Drive any route into the yellow destination zone, press T or tap the yellow action button, then choose one response per stop. W/↑ accelerates, S/↓ brakes and reverses, A/D or ←/→ steer, and Space brakes. Tap the GPS to see the full route. Press M or tap Map to leave. Reopen the mission in the same session to resume. The city clock pauses during the mission. Return to the map after completing it for +10 health once per term.
+[Play Alcaldía](https://inojosacs.github.io/puerto-ordaz-play/#alcaldia) starts above Alta Vista. Select **Vivienda**, tap a + and confirm. Add **Comercio** for jobs and **Energía** when the district runs out of connections. Preview bus and park coverage before building. Industry creates more jobs but reduces nearby housing capacity. Adjust taxes to balance income and growth. Each month takes 15 seconds at normal speed.
+
+Bring 1,000 new residents to Puerto Ordaz to open the fair at Plaza del Hierro. Keep building across 33 lots in four districts. The city saves in this browser. **Manejar** offers a one-time $5 supply run. You can finish the city entirely from above.
+
+Choose **Mapa** to explore, enter **Elecciones** for the timed budget challenge or choose **Servicios** to review the four service areas. **Turno de noche** takes you from Alta Vista to Mercado de Unare, the terminal and Hospital Uyapar. Drive any route into the yellow destination zone, press T or tap the yellow action button, then choose one response per stop. W/↑ accelerates, S/↓ brakes and reverses, A/D or ←/→ steer, and Space brakes. Tap the GPS to see the full route. Press M or tap Map to leave. Reopen the mission in the same session to resume. The city clock pauses during the mission. Return to the map after completing it for +10 health once per term.
 
 [Wayana Radio](game/radio/README.md) plays four CC0 recordings by Abstraction. Press N to skip or J to mute. On mobile, pause and tap ⏭ or the speaker.
 
 [Play the mission beta](https://inojosacs.github.io/puerto-ordaz-play/#turno) · [Give public feedback](https://github.com/InojosaCS/Wayana/issues/new)
 
-After building, run `node tests/mission.cjs` with Chrome and Playwright installed to drive the whole route in real time.
+After building, run `node tests/mayor.cjs` to test zoning, the fair, save recovery and the supply run. Run `node tests/mission.cjs` with Chrome and Playwright installed to drive the whole route in real time.
 
 [Visit Calle Montevideo](https://inojosacs.github.io/puerto-ordaz-play/#montevideo) · [Orinokia west](https://inojosacs.github.io/puerto-ordaz-play/#orinokia-oeste) · [Classic mode](https://inojosacs.github.io/puerto-ordaz-play/#classic)
 
