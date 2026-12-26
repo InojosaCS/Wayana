@@ -4359,3 +4359,12 @@ body:has(#pique:not([hidden])) #world {
   background: #ffe8cd;
   color: #8e3709;
 }
+#mayor #council #wSheet [data-city='extendGov'] {
+  background: #ffdf76;
+}
+#mayor #council #wSheet [data-city='acceptGov'] {
+  background: #ffdfda;
+}
+#mayor #council #wSheet [data-city='forecastGov'] {
+  background: #dbeafa;
+}

@@ -30,6 +30,31 @@ async function run() {
     }
     await click('pauseGov')
     await save('start')
+    await click('section1')
+    await adjust('power', 100)
+    await click('monthGov')
+    await adjust('power', 0)
+    await click('monthGov')
+    await click('vote1')
+    await click('monthGov')
+    await save('warning')
+    const endangered = await state()
+    await click('extendGov')
+    const extended = await state()
+    assert.equal(extended.month, endangered.month + 1)
+    assert.equal(extended.suspended, 0)
+    assert.equal(extended.extension, true)
+    await click('monthGov')
+    assert.equal(await page.locator('[data-city=extendGov]').count(), 0)
+    await click('neighbour0')
+    assert.equal((await state()).month, extended.month)
+    await click('monthGov')
+    await click('acceptGov')
+    assert.equal((await state()).suspended, 1)
+    await click('moreGov')
+    await click('resetGov')
+    await click('confirmGov')
+    await click('pauseGov')
     await click('districtGov')
     await click('neighbour1')
     assert.equal((await state()).priority, 1)
@@ -71,8 +96,13 @@ async function run() {
     await page.setViewportSize({ width: 1190, height: 745 })
     for (let i = 0; i < 24 && !(await state()).won; i++) {
       await click('monthGov')
+      if (await page.locator('[data-city=acceptGov]').isVisible()) await click('acceptGov')
       if (await page.locator('[data-city=vote1]').isVisible()) {
         const event = (await state()).bulletin
+        if (event === -1) {
+          await click('forecastGov')
+          assert.match(await page.innerText('.wConsequence'), /Próximo apoyo/)
+        }
         await save('news' + event)
         if (event === 0) {
           await page.reload()
