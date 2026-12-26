@@ -648,22 +648,22 @@ function cityCouncil(host, t, action, onWin) {
   let reveal = false,
     atRisk = []
   // Try only the relevant slider. Related budgets and future news can change this result.
-  function remedy(state) {
+  function remedy(state, warnOnly = false) {
     const [, metric, key] = petitions[civicRequest(state)]
     const [, max] = citySettings[key]
     let prediction
     for (let n = state.settings[key]; n <= max; n += max === 100 ? 5 : 1) {
       prediction = outlook({ ...state, settings: { ...state.settings, [key]: n } })
       if (prediction.ready)
-        return (
-          t('Con ', 'With ') +
-          strings()[key] +
-          ' ' +
-          (max === 100 ? n + '%' : money(n)) +
-          ' → ' +
-          value(metric, prediction.preview.metrics[metric]) +
-          ' ★'
-        )
+        return warnOnly
+          ? ''
+          : t('Con ', 'With ') +
+              strings()[key] +
+              ' ' +
+              (max === 100 ? n + '%' : money(n)) +
+              ' → ' +
+              value(metric, prediction.preview.metrics[metric]) +
+              ' ★'
     }
     return (
       strings()[key] +
@@ -712,7 +712,7 @@ function cityCouncil(host, t, action, onWin) {
               '</strong></span>'
             : '') +
           '</div>' +
-          (ready ? '' : '<div class="wRemedy">' + remedy(trial) + '</div>')
+          (ready ? '' : remedy(trial, true))
     return {
       details,
       line:
@@ -922,9 +922,21 @@ function cityCouncil(host, t, action, onWin) {
         plan.className = 'wPlan'
         targetRow.append(plan)
       }
-      plan.textContent = ready
-        ? place + ' · ★ ' + t('En ', 'In ') + horizon + t(horizon === 1 ? ' mes' : ' meses', ' mo')
-        : remedy(s)
+      const warning = ready ? '' : remedy(s, true)
+      if (ready || warning) {
+        plan.textContent =
+          warning ||
+          place + ' · ★ ' + t('En ', 'In ') + horizon + t(horizon === 1 ? ' mes' : ' meses', ' mo')
+      } else {
+        if (!plan.querySelector('details'))
+          plan.innerHTML = '<details><summary></summary><span></span></details>'
+        plan.querySelector('summary').textContent =
+          place +
+          ' · ' +
+          value(k, preview.metrics[k]) +
+          t(' al vencer · Ver pista', ' at deadline · Hint')
+        plan.querySelector('span').textContent = remedy(s)
+      }
     }
     for (const k of tab === 3 ? Object.keys(s.metrics) : groups[tab]) {
       $('out-' + k).innerHTML = comparison(tab === 3 ? k : links[k], f)
