@@ -4368,28 +4368,6 @@ body:has(#pique:not([hidden])) #world {
 #mayor #council #wSheet [data-city='forecastGov'] {
   background: #dbeafa;
 }
-.wConsequence .timing {
-  display: flex;
-  gap: 3px;
-  flex-wrap: wrap;
-  padding-top: 3px;
-}
-.wConsequence .timing b {
-  width: 100%;
-}
-.wConsequence .timing span {
-  flex: 1;
-  text-align: center;
-  background: #ffffffa6;
-  border-radius: 6px;
-  line-height: 1.35;
-  font-weight: 700;
-  padding: 4px;
-}
-.wConsequence .timing strong {
-  display: block;
-  font-size: 13px;
-}
 @media (max-height: 730px) {
   .wStory h3 {
     font-size: 15px;
@@ -4401,4 +4379,45 @@ body:has(#pique:not([hidden])) #world {
   #mayor #council #wSheet button[data-city^='vote'] {
     padding: 8px 10px;
   }
+}
+#council .timing {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  margin-top: 6px;
+}
+#council .timing b {
+  width: 100%;
+}
+#council .timing span {
+  flex: 1;
+  background: #ffffffb5;
+  text-align: center;
+  padding: 4px;
+  border-radius: 5px;
+  font-weight: 750;
+}
+#council .timing strong {
+  display: block;
+  font-weight: 950;
+}
+.wPlan,
+.wRemedy {
+  grid-column: 1/-1;
+  margin-top: 4px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  background: #ffffffac;
+  color: #10445a;
+  font-size: 12px;
+  line-height: 1.3;
+  font-weight: 900;
+}
+.sharedOutlook {
+  border-radius: 10px;
+  background: #e9eff2;
+  color: #14354b;
+  padding: 8px 12px;
+  margin-top: 10px;
 }

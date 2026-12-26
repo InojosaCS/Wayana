@@ -31,13 +31,17 @@ async function run() {
     await click('pauseGov')
     await save('start')
     await click('section1')
+    assert.match(await page.locator('.wPlan').innerText(), /%/)
     await adjust('power', 100)
+    assert.match(await page.locator('.wPlan').innerText(), /★/)
     await click('monthGov')
     await adjust('power', 0)
     await click('monthGov')
-    const forecast = (await page.locator('[data-city=vote1] .timing strong').allTextContents()).map(
-      (t) => parseFloat(t.replace(',', '.'))
-    )
+    const forecast = (
+      await page
+        .locator('[data-city=vote1] .timing strong,.sharedOutlook .timing strong')
+        .allTextContents()
+    ).map((t) => parseFloat(t.replace(',', '.')))
     assert.equal(forecast.length, 3)
     await click('vote1')
     assert.equal((await state()).metrics.commute, forecast[0])
@@ -126,7 +130,7 @@ async function run() {
         ]
         const button = event === -1 || event === 1 ? 'vote0' : 'vote1'
         const readings = await page
-          .locator('[data-city=' + button + '] .timing strong')
+          .locator('[data-city=' + button + '] .timing strong,.sharedOutlook .timing strong')
           .allTextContents()
         if (readings.length) {
           expected = [key, ...readings.map((t) => parseFloat(t.replace(',', '.')))]

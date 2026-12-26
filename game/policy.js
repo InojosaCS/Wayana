@@ -647,6 +647,31 @@ function cityCouncil(host, t, action, onWin) {
   }
   let reveal = false,
     atRisk = []
+  // Try only the relevant slider. Related budgets and future news can change this result.
+  function remedy(state) {
+    const [, metric, key] = petitions[civicRequest(state)]
+    const [, max] = citySettings[key]
+    let prediction
+    for (let n = state.settings[key]; n <= max; n += max === 100 ? 5 : 1) {
+      prediction = outlook({ ...state, settings: { ...state.settings, [key]: n } })
+      if (prediction.ready)
+        return (
+          t('Con ', 'With ') +
+          strings()[key] +
+          ' ' +
+          (max === 100 ? n + '%' : money(n)) +
+          ' → ' +
+          value(metric, prediction.preview.metrics[metric]) +
+          ' ★'
+        )
+    }
+    return (
+      strings()[key] +
+      t(' al máximo → ', ' at max → ') +
+      value(metric, prediction.preview.metrics[metric]) +
+      t(' · No basta por sí solo', ' · Not enough on its own')
+    )
+  }
   function optionPreview(option) {
     const trial = { ...s, metrics: { ...s.metrics } }
     choose(trial, option)
@@ -686,20 +711,22 @@ function cityCouncil(host, t, action, onWin) {
               (ready ? ' ★' : '') +
               '</strong></span>'
             : '') +
-          '</div>'
-    return (
-      '<div class="wConsequence">' +
-      t('Caja ', 'Cash ') +
-      money(trial.cash) +
-      (s.bulletin === -1 && !reveal
-        ? ''
-        : t(' · Próximo apoyo ', ' · Next approval ') + format(projected.metrics.approval) + '%') +
-      t(' · Al cierre ★ ', ' · At close ★ ') +
-      activeDistricts(projected) +
-      '/6' +
-      details +
-      '</div>'
-    )
+          '</div>' +
+          (ready ? '' : '<div class="wRemedy">' + remedy(trial) + '</div>')
+    return {
+      details,
+      line:
+        '<div class="wConsequence">' +
+        t('Caja ', 'Cash ') +
+        money(trial.cash) +
+        (s.bulletin === -1 && !reveal
+          ? ''
+          : t(' · Próximo apoyo ', ' · Next approval ') + format(projected.metrics.approval) + '%') +
+        t(' · Al cierre ★ ', ' · At close ★ ') +
+        activeDistricts(projected) +
+        '/6' +
+        '</div>',
+    }
   }
   const anchors = [
     [1905, -1087],
@@ -884,6 +911,21 @@ function cityCouncil(host, t, action, onWin) {
       .querySelectorAll('.wRow.activePetition')
       .forEach((el) => el.classList.remove('activePetition'))
     if (!done && current) current.closest('.wRow').classList.add('activePetition')
+    const targetRow = host.querySelector('.wRow.activePetition')
+    host.querySelectorAll('.wPlan').forEach((node) => {
+      if (node.parentElement !== targetRow) node.remove()
+    })
+    if (targetRow) {
+      let plan = targetRow.querySelector('.wPlan')
+      if (!plan) {
+        plan = document.createElement('div')
+        plan.className = 'wPlan'
+        targetRow.append(plan)
+      }
+      plan.textContent = ready
+        ? place + ' · ★ ' + t('En ', 'In ') + horizon + t(horizon === 1 ? ' mes' : ' meses', ' mo')
+        : remedy(s)
+    }
     for (const k of tab === 3 ? Object.keys(s.metrics) : groups[tab]) {
       $('out-' + k).innerHTML = comparison(tab === 3 ? k : links[k], f)
       if (tab === 3 || citySettings[k][1] === 1) continue
@@ -1024,6 +1066,8 @@ function cityCouncil(host, t, action, onWin) {
     } else if (mode === 'news') {
       const [headline, story, ...options] = s.bulletin === -1 ? debate() : bulletins()[s.bulletin]
       title = headline
+      const previews = options.map(optionPreview)
+      const same = previews[0].details === previews[1].details && previews[0].details
       body =
         '<div class="wStory"><small>' +
         t('EN VIVO · MES ', 'LIVE · MONTH ') +
@@ -1062,10 +1106,17 @@ function cityCouncil(host, t, action, onWin) {
                   ? '<br>' + metrics()[side] + ' ' + (impact > 0 ? '+' : '') + value(side, impact)
                   : '') +
                 '</small>' +
-                optionPreview(options[i])
+                previews[i].line +
+                (same ? '' : previews[i].details)
             )
           )
-          .join('')
+          .join('') +
+        (same
+          ? '<div class="sharedOutlook">' +
+            t('Con ambas opciones', 'With either choice') +
+            same +
+            '</div>'
+          : '')
     } else if (mode === 'victory') {
       title = t('¡Puerto Ordaz te reeligió!', 'Puerto Ordaz re-elected you!')
       const bestKey = key + '.best'

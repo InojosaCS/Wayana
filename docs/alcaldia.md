@@ -4,7 +4,7 @@
 
 ## Peticiones y noticias
 
-Toca el mensaje de un vecino para visitar su sector y encontrar el control que más le afecta. Cada petición tiene tres meses. Toca **★** para elegir la próxima petición o revisar los bonos. Las estrellas adicionales cuentan para completar los seis barrios. La proyección del mensaje indica cuándo llegas a la meta con ese presupuesto o cómo cerrarías el último mes. El panel de gastos siempre indica el próximo mes.
+Toca el mensaje de un vecino para visitar su sector y encontrar el control que más le afecta. Cada petición tiene tres meses. Toca **★** para elegir la próxima petición o revisar los bonos. Las estrellas adicionales cuentan para completar los seis barrios. La proyección del mensaje indica cuándo llegas a la meta con ese presupuesto o cómo cerrarías el último mes. Junto al control destacado verás qué nivel alcanza la meta o si el máximo se queda corto. Esta estimación mantiene los demás controles fijos y no anticipa noticias. Las cifras de la fila comparan hoy con el próximo cierre.
 
 Cumplir una petición da una estrella y un aporte de $1M al mes a partir del siguiente cierre. Puedes cobrar hasta $3M por mes en total. Si el servicio falla durante dos cierres seguidos pierdes la estrella y el aporte hasta recuperar el nivel. Antes de perder una estrella en campaña puedes revisar el presupuesto, aceptar la pérdida o pagar $4M de la reserva para ganar un mes de gracia una vez por mandato. Si vence una petición sin cumplir, el apoyo baja dos puntos y la petición vuelve a la cola.
 
