@@ -333,6 +333,39 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
     }
     return base
   }
+  // Reuse one vehicle mesh as the camera moves between districts.
+  const traffic = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshLambertMaterial(), 6000)
+  const vehicle = new T.Object3D(),
+    paint = new T.Color()
+  traffic.frustumCulled = false
+  scene.add(traffic)
+  function moveCars() {
+    let n = 0
+    for (const { group, ways } of cache.values()) {
+      if (!group.visible) continue
+      const { x: ox, z: oz } = group.position
+      function add(x, z, a, id, bus) {
+        if (x < ox || x >= ox + size || z < oz || z >= oz + size || n >= 6000) return
+        if (
+          bus &&
+          globalThis.mayorOpenNow &&
+          (globalThis.transitLevel === 0 || (globalThis.transitLevel === 1 && id % 2))
+        )
+          return
+        vehicle.position.set(x, bridgeRise(x, z) + (bus ? 1.55 : 0.85), z)
+        vehicle.rotation.y = a
+        vehicle.scale.set(bus ? 2.55 : 2, bus ? 2.95 : 1.5, bus ? 9.5 : 4.6)
+        vehicle.updateMatrix()
+        traffic.setMatrixAt(n, vehicle.matrix)
+        traffic.setColorAt(n++, paint.set(bus ? 0xf4ad26 : paintColors[id % paintColors.length]))
+      }
+      for (const way of ways)
+        for (const sign of [-1, 1]) sampleFlow(way, globalThis.cityFlowTime || 0, false, sign, add)
+    }
+    traffic.count = n
+    traffic.instanceMatrix.needsUpdate = true
+    if (traffic.instanceColor) traffic.instanceColor.needsUpdate = true
+  }
   function makeTile(ix, iz) {
     const ox = ix * size,
       oz = iz * size
@@ -529,29 +562,6 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
         }
       }
       eachFrontageTree(ox, oz, size, (x, z, h, palm) => tree(x, z, h, palm ? 2 : 1))
-      // Keep the overview inexpensive. Road traffic here is a snapshot of
-      // the same directional flow sampled by the street renderer.
-      for (const way of localWays({ x: ox + size / 2, z: oz + size / 2 }, data[0], 345)) {
-        for (const sign of [1, -1]) {
-          sampleFlow(way, 0, false, sign, (x, z, a, id, bus) => {
-            if (x < ox || x >= ox + size || z < oz || z >= oz + size) return
-            const elevation = bridgeRise(x, z)
-            const hue = bus ? 0xf4ad26 : paintColors[id % paintColors.length]
-            prism(
-              shell,
-              x - ox,
-              z - oz,
-              bus ? 2.55 : 2,
-              bus ? 9.5 : 4.6,
-              elevation + 0.08,
-              elevation + (bus ? 2.95 : 1.5),
-              0x243648,
-              hue,
-              -a
-            )
-          })
-        }
-      }
       for (const { x, z, angle, color } of parkedCars(data[2], ox, oz, size)) {
         prism(shell, x - ox, z - oz, 1.9, 4.35, 0, 1.38, 0x43505a, color, angle)
       }
@@ -585,6 +595,7 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
     scene.add(group)
     return {
       group,
+      ways: localWays({ x: ox + size / 2, z: oz + size / 2 }, data[0], 345),
       dispose() {
         scene.remove(group)
         mesh.material.dispose()
@@ -686,6 +697,7 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
       const { x, z } = tile.group.position
       tile.group.userData.focus.set(x - centerX, z + size - centerZ, x, z + size)
     }
+    moveCars()
     renderer.render(scene, cam)
     if (pending) refreshMap()
     return {

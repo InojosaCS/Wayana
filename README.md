@@ -1,6 +1,10 @@
 # Wayana
 
-[Play Alcaldía](https://inojosacs.github.io/puerto-ordaz-play/#alcaldia) starts above Alta Vista. Select **Vivienda**, tap a + and confirm. Add **Comercio** for jobs and **Energía** when the district runs out of connections. Preview bus and park coverage before building. Industry creates more jobs but reduces nearby housing capacity. Adjust taxes to balance income and growth. Each month takes 15 seconds at normal speed.
+[Play Alcaldía](https://inojosacs.github.io/puerto-ordaz-play/#alcaldia) starts above Alta Vista. Change taxes, hospital and transit funding, betting licenses and crime policy while traffic moves. The panel previews next month's cash and changes to health, mobility, safety and approval. Fund a local project every four months. Finish 20 months with all four scores at least 65 and no debt for three consecutive months. Keep playing if you need more time.
+
+[Aprende a conectar Ollama paso a paso](docs/ollama.md). The public game includes a rule-based tax comparison. The optional local tutor explains a snapshot on request. These mechanics use fictional values.
+
+**Otro modo · Construir** switches to a separate sandbox with its own clock, budget and goal. **Gobierno** resumes the policy game. Select **Vivienda**, tap a + and confirm. Add **Comercio** for jobs and **Energía** when the district runs out of connections. Preview bus and park coverage before building. Industry creates more jobs but reduces nearby housing capacity. Adjust taxes to balance income and growth. Each month takes 15 seconds at normal speed.
 
 Bring 1,000 new residents to Puerto Ordaz to open the fair at Plaza del Hierro. Keep building across 33 lots in four districts. The city saves in this browser. **Manejar** offers a one-time $5 supply run. You can finish the city entirely from above.
 
@@ -10,7 +14,7 @@ Choose **Mapa** to explore, enter **Elecciones** for the timed budget challenge 
 
 [Play the mission beta](https://inojosacs.github.io/puerto-ordaz-play/#turno) · [Give public feedback](https://github.com/InojosaCS/Wayana/issues/new)
 
-After building, run `node tests/mayor.cjs` to test zoning, the fair, save recovery and the supply run. Run `node tests/mission.cjs` with Chrome and Playwright installed to drive the whole route in real time.
+After building, run `node tests/mayor.cjs` to test zoning, the fair, save recovery and the supply run. Run `node tests/mission.cjs` with Chrome and Playwright installed to test manual driving and check arrival boundaries.
 
 [Visit Calle Montevideo](https://inojosacs.github.io/puerto-ordaz-play/#montevideo) · [Orinokia west](https://inojosacs.github.io/puerto-ordaz-play/#orinokia-oeste) · [Classic mode](https://inojosacs.github.io/puerto-ordaz-play/#classic)
 

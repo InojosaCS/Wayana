@@ -17,7 +17,7 @@ function updateIssues() {
     const es = lang === 'es'
     if ($('mayorOpen'))
       $('mayorOpen').innerHTML =
-        '<small>' + (es ? 'CONSTRUIR' : 'BUILD') + '</small>' + (es ? 'Alcaldía' : 'Mayor')
+        '<small>' + (es ? 'GOBERNAR' : 'GOVERN') + '</small>' + (es ? 'Alcaldía' : 'Mayor')
     $('nightShift').innerHTML =
       '<small>ALTA VISTA · GPS</small>' +
       (g.uyapar ? '✓ ' : '') +

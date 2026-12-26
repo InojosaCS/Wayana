@@ -18,7 +18,8 @@ function valid(input) {
     [p.rafael, p.mariela].every((n) => Number.isInteger(n) && Math.abs(n) < 500)
   )
 }
-function gameServer(source) {
+const { validSnapshot, advise } = require('./advisor.cjs')
+function gameServer(source, tutor = advise) {
   const page = source.replace('<html lang="es">', '<html lang="es" data-scenarios="local">')
   return createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'no-store')
@@ -30,7 +31,14 @@ function gameServer(source) {
       res.setHeader('Content-Type', 'text/html; charset=utf-8')
       return end(200, page)
     }
-    if (req.url !== '/api/scenarios') return end(404)
+    const advisor = req.url === '/api/advisor'
+    if (
+      advisor &&
+      (req.headers.host !== '127.0.0.1:' + req.socket.localPort ||
+        req.headers.origin !== 'http://' + req.headers.host)
+    )
+      return end(403)
+    if (!advisor && req.url !== '/api/scenarios') return end(404)
     if (req.method !== 'POST') return end(405)
     if (req.headers['content-type'] !== 'application/json') return end(415)
     try {
@@ -40,6 +48,15 @@ function gameServer(source) {
         body += chunk
       }
       const input = JSON.parse(body)
+      if (advisor) {
+        if (!validSnapshot(input)) return end(422)
+        res.setHeader('Content-Type', 'application/json')
+        try {
+          return end(200, JSON.stringify({ text: await tutor(input) }))
+        } catch {
+          return end(503)
+        }
+      }
       if (!valid(input)) return end(422)
       res.setHeader('Content-Type', 'application/json')
       end(200, JSON.stringify(evaluateMandate(input)))
