@@ -4369,6 +4369,15 @@ body:has(#pique:not([hidden])) #world {
   background: #ffe8cd;
   color: #8e3709;
 }
+#mayor #council #wSheet [data-city='extendGov'] {
+  background: #ffdf76;
+}
+#mayor #council #wSheet [data-city='acceptGov'] {
+  background: #ffdfda;
+}
+#mayor #council #wSheet [data-city='forecastGov'] {
+  background: #dbeafa;
+}
 </style>
   </head>
   <body>
@@ -38594,6 +38603,8 @@ function cityCouncil(host, t, action, onWin) {
       Math.min(k === 'tourists' ? 32000 : 100, Math.round((state.metrics[k] + delta) * 10) / 10)
     )
   }
+  let reveal = false,
+    atRisk = []
   function optionPreview(option) {
     const trial = { ...s, metrics: { ...s.metrics } }
     choose(trial, option)
@@ -38605,7 +38616,7 @@ function cityCouncil(host, t, action, onWin) {
       '<div class="wConsequence">' +
       t('Caja ', 'Cash ') +
       money(trial.cash) +
-      (s.bulletin === -1
+      (s.bulletin === -1 && !reveal
         ? ''
         : t(' · Próximo apoyo ', ' · Next approval ') + format(projected.metrics.approval) + '%') +
       t(' · Al cierre ★ ', ' · At close ★ ') +
@@ -38861,7 +38872,54 @@ function cityCouncil(host, t, action, onWin) {
     const f = policyForecast(s)
     let title = '',
       body = ''
-    if (mode === 'districts') {
+    if (mode === 'warning') {
+      title = t('Vas a perder una estrella', 'A star is about to lapse')
+      const next = { ...s }
+      policyMonth(next)
+      body =
+        '<p>' +
+        t(
+          'Segundo mes sin cumplir la meta. Si cierras así, pierdes la estrella y su aporte hasta que el servicio se recupere.',
+          'Second month below target. If you close now, the star and its grant pause until service recovers.'
+        ) +
+        '</p>' +
+        atRisk
+          .map((i) => {
+            const [place, metric, , goal, sign] = petitions[i]
+            return action(
+              'neighbour' + i,
+              place +
+                ' · ' +
+                metrics()[metric] +
+                ' ' +
+                value(metric, next.metrics[metric]) +
+                ' · ' +
+                t('Meta ', 'Goal ') +
+                (sign === 1 ? '≥' : '≤') +
+                value(metric, goal) +
+                '<br>' +
+                t('Ajustar presupuesto →', 'Adjust budget →')
+            )
+          })
+          .join('') +
+        (!s.extension && s.cash >= 4
+          ? action(
+              'extendGov',
+              t(
+                'Usar reserva · $4M por un mes de gracia (una sola vez)',
+                'Use reserves · $4M for one extra month (once per term)'
+              )
+            )
+          : '') +
+        action(
+          'acceptGov',
+          t('Cerrar igual · ', 'Close anyway · ') +
+            '★ ' +
+            activeDistricts(s) +
+            ' → ' +
+            activeDistricts(next)
+        )
+    } else if (mode === 'districts') {
       title = t('Barrios de Guayana', 'Guayana districts')
       body =
         '<p>' +
@@ -38921,6 +38979,14 @@ function cityCouncil(host, t, action, onWin) {
         t('Apoyo ', 'Approval ') +
         format(s.metrics.approval) +
         '%</div>' +
+        (s.bulletin === -1
+          ? action(
+              'forecastGov',
+              reveal
+                ? t('Ocultar encuesta', 'Hide poll')
+                : t('Ver apoyo proyectado', 'Show projected approval')
+            )
+          : '') +
         options
           .map(([name, cost, k, delta, side, impact], i) =>
             action(
@@ -38972,7 +39038,10 @@ function cityCouncil(host, t, action, onWin) {
                     '<br>' +
                     (s.slips?.[i]
                       ? (s.slips[i] === 1
-                          ? t('★ En riesgo', '★ At risk')
+                          ? t(
+                              '★ Activa · Se pierde si fallas el próximo mes',
+                              '★ Active · Expires on another miss next month'
+                            )
                           : t('☆ En pausa', '☆ Paused')) +
                         t(' · Meta ', ' · Goal ') +
                         (sign > 0 ? '≥' : '≤') +
@@ -39195,7 +39264,18 @@ function cityCouncil(host, t, action, onWin) {
       ],
     ]
   }
-  function closeMonth() {
+  function closeMonth(confirmed = false) {
+    if (!confirmed && !s.won && s.slips?.includes(1)) {
+      const next = { ...s }
+      policyMonth(next)
+      atRisk = petitions.flatMap((_, i) => (next.slips[i] === 2 ? [i] : []))
+      if (atRisk.length) {
+        seconds = 0
+        draw()
+        chime([440, 330])
+        return show('warning')
+      }
+    }
     const before = s.won
     policyMonth(s)
     seconds = 0
@@ -39213,6 +39293,7 @@ function cityCouncil(host, t, action, onWin) {
       chime([523, 659, 784])
       show('victory')
     } else if (!s.won && ((s.streak === 2 && !s.debated) || s.month % 4 === 3)) {
+      reveal = false
       s.bulletin = s.streak === 2 && !s.debated ? -1 : Math.floor(s.month / 4) % bulletins().length
       saveCity()
       chime([392, 523])
@@ -39220,7 +39301,22 @@ function cityCouncil(host, t, action, onWin) {
     } else if (s.lastMedal != null) chime([494, 659])
   }
   function act(id) {
+    if (drawer === 'warning' && (id === 'acceptGov' || id === 'extendGov')) {
+      if (id === 'extendGov' && !s.extension && s.cash >= 4) {
+        s.extension = true
+        s.cash = Math.round((s.cash - 4) * 10) / 10
+        for (const i of atRisk) s.slips[i] = 0
+      }
+      show('')
+      closeMonth(true)
+      return true
+    }
     if (drawer === 'news') {
+      if (id === 'forecastGov') {
+        reveal = !reveal
+        show('news')
+        return true
+      }
       if (!/^vote[01]$/.test(id)) return true
       const event = s.bulletin === -1 ? debate() : bulletins()[s.bulletin]
       if (s.bulletin === -1) s.debated = true
@@ -39235,6 +39331,9 @@ function cityCouncil(host, t, action, onWin) {
     if (id === 'districtGov') {
       show('districts')
       return true
+    }
+    if (id.startsWith('neighbour') && drawer === 'warning') {
+      pace = 0
     }
     if (id.startsWith('neighbour')) {
       const j = +id.slice(9)
