@@ -6,7 +6,7 @@
     <title>Wayana · Puerto Ordaz</title>
     <meta
       name="description"
-      content="Construye barrios en Puerto Ordaz, crea empleos y atrae a 1.000 vecinos. Recorre la ciudad a pie o en carro. Español e inglés."
+      content="Gobierna Puerto Ordaz, ajusta el presupuesto y descubre cómo cambia la ciudad. Recorre la ciudad a pie o en carro. Español e inglés."
     />
     <style>@font-face {
   font-family: Nunito;
@@ -3443,434 +3443,572 @@ body:has(#pique:not([hidden])) #world {
   color: #10243b;
   border: 3px solid white;
 }
+#mayor.gov {
+  touch-action: auto;
+  background: linear-gradient(90deg, #061e3440, transparent 55%);
+}
 #council {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  --mint: #87f3be;
-  color: #fffdf4;
+  color: #142b3f;
   font-size: 14px;
-  font-weight: 650;
+  line-height: 1.25;
+  font-weight: 750;
+  --teal: #006f64;
+  --green: #86efc2;
+  --night: #102b40;
+  --panel: min(418px, 43vw);
 }
-#council :is(header, aside, article) {
-  position: absolute;
+#council :is(.wBar, .wPanel, .wPulse, #wSheet) {
   pointer-events: auto;
-  border: 1px solid #ffffff40;
-  background: #10283df7;
-  border-radius: 20px;
-  box-shadow: 0 6px 20px #02182847;
-  padding: 16px;
 }
-#council header,
-#council .cTicker,
-#council section,
-#cMoney,
-#council footer {
+#council :is(.wPanel, .wPulse, .wBar) {
+  box-shadow: 0 6px 30px #00182f45;
+  border-radius: 20px;
+  position: absolute;
+  overflow: hidden;
+}
+#council :is(.wBar, .wFinance, .wFinance > div + div, .wTabs, .wLegend, .wFoot, .wEffect, #wStats) {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 6px;
 }
-#council header {
-  left: 18px;
-  top: 18px;
-  padding: 9px 12px;
-}
-#council header b {
-  margin-right: 12px;
+#council .wBar {
+  left: 20px;
+  top: 20px;
+  padding: 9px 11px;
+  background: var(--night);
   color: var(--yellow);
 }
-#council aside {
-  right: 18px;
-  top: 18px;
-  width: min(418px, 47vw);
-  max-height: calc(100% - 42px);
-  overflow: auto;
-  touch-action: pan-y;
+.wBar strong {
+  padding: 0 10px 0 4px;
+  font-size: 16px;
+  font-weight: 1000;
 }
-#council article {
-  left: 18px;
-  bottom: 32px;
-  width: min(510px, 100% - min(418px, 47vw) - 54px);
+.wBar strong span {
+  color: white;
+  font-weight: 800;
 }
-#council section {
-  justify-content: space-between;
-  border-top: 1px solid #ffffff26;
-  padding: 14px 0;
+#mayor #council button {
+  border-radius: 10px;
+  font-size: 13px;
+  padding: 9px 12px;
+  min-height: 35px;
+  line-height: 1.2;
+  background: #e5ecea;
+  color: var(--night);
 }
-#council section div + div {
+#mayor #council :is(.wBar, .wFinance) button {
+  color: white;
+  background: #ffffff1c;
+}
+#mayor #council .wBar [data-city='driveNow'] {
+  background: var(--yellow);
+  color: var(--night);
+}
+#mayor #council [data-city='moreGov'] {
+  letter-spacing: 1px;
+}
+#council .wPanel {
+  top: 20px;
+  right: 20px;
+  max-height: calc(100% - 48px);
+  width: var(--panel);
+  background: #fffdf6;
   display: flex;
-  gap: 3px;
+  flex-direction: column;
+}
+.wFinance,
+#wBalance {
+  background: var(--night);
+  color: white;
+  padding: 14px 18px 8px;
 }
 #council small {
   display: block;
   font-size: 12px;
-  color: #c0d8ea;
-  line-height: 1.3;
-  margin-top: 4px;
+  color: #527080;
+  font-weight: 750;
 }
-#mayor #council button {
-  background: #304b63;
-  color: white;
-  padding: 9px;
-  font-size: 13px;
-  border-radius: 9px;
+#council .wFinance small,
+#council .wPulse small {
+  color: #cde5ef;
+}
+#wCash {
+  font-variant-numeric: tabular-nums;
+  font-size: 24px;
   white-space: nowrap;
 }
-#mayor #council button[aria-pressed='true'],
-#mayor #council button[data-city='buildMode'] {
-  background: var(--yellow);
-  color: #142b40;
+#wCash span {
+  font-size: 14px;
+  margin-left: 6px;
 }
-#council .cTicker strong {
-  font-size: 17px;
-  flex: 1;
+#council .plus {
+  color: var(--green);
 }
-#council progress {
-  display: block;
+#council .minus {
+  color: #ffb8a7;
+}
+#wBalance {
+  font-size: 12px;
+  padding: 0 18px 12px;
+  color: #e2f0f4;
+  order: 0;
+}
+#wClock {
   width: 100%;
-  height: 6px;
-  accent-color: var(--mint);
-  margin: 7px 0;
-}
-#cMoney {
-  justify-content: space-between;
-  font-size: 22px;
-  padding: 8px 0;
-}
-#cBalance {
-  font-size: 13px;
-  color: #d6e7f5;
-  margin-bottom: 12px;
-}
-#cStats {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
-  margin-top: 14px;
-}
-#cStats b {
-  display: block;
-  font-size: 26px;
-}
-#cStats span {
-  font-size: 15px;
-}
-#council .up,
-#council a {
-  color: var(--mint);
-}
-#council .down {
-  color: #ff9e88;
-}
-#cGoal {
-  color: var(--yellow);
-}
-#council p {
-  margin: 10px 0 0;
-}
-#cCoach {
-  margin-top: 10px;
-  padding: 12px;
-  background: #082032;
-  border-radius: 12px;
-  line-height: 1.4;
-}
-#cCoach p {
-  margin: 6px 0;
-}
-#council footer {
-  justify-content: space-between;
-}
-@media (max-width: 820px) and (orientation: portrait) {
-  #council {
-    font-size: 12px;
-    pointer-events: auto;
-    overflow: auto;
-    touch-action: pan-y;
-    padding: 8px 8px 32px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-  #council :is(header, aside, article) {
-    position: static;
-    width: 100%;
-    padding: 10px;
-    max-height: none;
-    overflow: visible;
-    border-radius: 14px;
-  }
-  #council header {
-    margin-bottom: clamp(24px, 100vh - 733px, 26vh);
-  }
-  #council header b {
-    flex: 1;
-    margin: 0;
-  }
-  #council aside {
-    order: 3;
-  }
-  #council section {
-    padding: 7px 0;
-  }
-  #cStats {
-    gap: 6px;
-    margin-top: 6px;
-  }
-  #cStats b {
-    font-size: 20px;
-  }
-  #council p,
-  #council small {
-    margin-top: 2px;
-    font-size: 11px;
-  }
-  #cMoney {
-    padding: 0;
-    font-size: 18px;
-  }
-  #cBalance {
-    margin-bottom: 5px;
-    font-size: 11px;
-  }
-  #mayor #council button {
-    padding: 8px;
-    font-size: 12px;
-  }
-}
-@media (max-width: 900px) and (orientation: landscape) {
-  #council :is(header, article, aside) {
-    padding: 8px;
-    font-size: 11px;
-  }
-  #council :is(header, article) {
-    left: 6px;
-    width: 49%;
-  }
-  #council aside {
-    right: 6px;
-    top: 6px;
-    max-height: calc(100% - 12px);
-  }
-  #council section {
-    padding: 5px 0;
-    flex-wrap: wrap;
-  }
-  #mayor #council button {
-    padding: 6px;
-    font-size: 11px;
-  }
-  #cStats {
-    gap: 4px;
-  }
-}
-#council header {
-  right: auto;
-}
-#cProject {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-top: 1px solid #ffffff32;
-  margin-top: 10px;
-  padding-top: 9px;
-}
-#cProject small {
-  color: var(--mint);
+  height: 4px;
+  border: none;
+  appearance: none;
+  background: #345064;
+  order: 0;
+  flex-shrink: 0;
   margin: 0;
 }
-#mayor #cProject button {
-  background: var(--mint);
-  color: #132942;
+#wClock::-webkit-progress-bar {
+  background: #345064;
 }
-@media (max-width: 820px) and (orientation: portrait) {
-  #council header {
-    margin-bottom: clamp(20px, 100vh - 790px, 24vh);
+#wClock::-webkit-progress-value {
+  background: #62dfbc;
+}
+#council #wClock {
+  position: static;
+}
+#council .wTabs {
+  margin: 12px 14px 3px;
+  padding: 4px;
+  background: #e6edeb;
+  border-radius: 14px;
+  gap: 2px;
+}
+#mayor #council .wTabs button {
+  flex: 1;
+  background: transparent;
+  padding: 7px 4px;
+  color: #375268;
+}
+#mayor #council .wTabs .chosen {
+  background: white;
+  box-shadow: 0 2px 4px #22394224;
+  color: var(--teal);
+}
+.wScroll {
+  padding: 0 18px 8px;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+#council .wLegend {
+  color: #577282;
+  font-size: 12px;
+  margin: 10px 0 5px;
+}
+#council .wLegend b {
+  font-size: 13px;
+  color: #304a60;
+}
+.wRow {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr auto;
+  padding: 11px 0;
+  border-bottom: 1px solid #dce2dd;
+}
+#council label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 950;
+  font-size: 16px;
+  cursor: pointer;
+}
+#council .wRow strong {
+  font-size: 16px;
+  color: var(--teal);
+  font-variant-numeric: tabular-nums;
+}
+#council i {
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  border-radius: 9px;
+  background: #d5f2e9;
+  color: var(--teal);
+}
+#council svg {
+  width: 19px;
+  height: 19px;
+}
+#council .wRow:nth-of-type(2) i {
+  background: #fff0cf;
+  color: #99551b;
+}
+#council .wRow:nth-of-type(3) i {
+  background: #e2efff;
+  color: #235b9b;
+}
+#council .wRow:nth-of-type(4) i {
+  background: #ffe6d9;
+  color: #ad4026;
+}
+#council input {
+  display: block;
+  appearance: none;
+  margin: 0;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+#council input[type='range'] {
+  width: 100%;
+  grid-column: 1/-1;
+  height: 33px;
+  background: linear-gradient(to right, var(--teal) var(--pct), #d6e3df var(--pct)) center/100% 6px
+    no-repeat;
+}
+#council input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: white;
+  border: 4px solid var(--teal);
+  box-shadow: 0 2px 4px #10344430;
+}
+#council input[type='range']::-moz-range-thumb {
+  border-radius: 50%;
+  background: white;
+  border: 4px solid var(--teal);
+}
+#council input[type='checkbox'] {
+  width: 48px;
+  height: 28px;
+  border-radius: 20px;
+  background: #98a9b1;
+  padding: 4px;
+}
+#council input[type='checkbox']:checked {
+  background: var(--teal);
+}
+#council input[type='checkbox']:before {
+  content: '';
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: white;
+}
+#council input[type='checkbox']:checked:before {
+  transform: translateX(20px);
+}
+#council .wEffect {
+  grid-column: 1/-1;
+  font-size: 13px;
+  color: #486070;
+}
+#council input[type='checkbox'] + .wEffect {
+  margin-top: 9px;
+}
+#council output {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+#council output b {
+  font-weight: 950;
+}
+#council .better {
+  color: #08765c;
+}
+#council .worse {
+  color: #b33a2c;
+}
+#council h4 {
+  margin: 8px 0 0;
+  color: var(--teal);
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 1.5px;
+}
+.wScroll > small {
+  padding-top: 8px;
+}
+#council .wFoot {
+  padding: 9px 14px;
+  border-top: 1px solid #e2e6df;
+}
+#mayor #council .wFoot button {
+  background: transparent;
+  color: var(--teal);
+}
+.wPulse {
+  bottom: 34px;
+  left: 20px;
+  background: var(--night);
+  color: white;
+  width: min(526px, 100% - var(--panel) - 60px);
+}
+#wStats {
+  padding: 14px 17px;
+}
+#council .wPulse output {
+  display: block;
+  margin-top: 4px;
+  font-size: 15px;
+}
+#council .wPulse .better {
+  color: var(--green);
+}
+#council .wPulse .worse {
+  color: #ffb8a7;
+}
+#wGoal {
+  color: var(--yellow);
+  font-size: 13px;
+  border-top: 1px solid #ffffff26;
+  padding: 11px 17px;
+}
+.wTable > div,
+.wParts span {
+  display: flex;
+  gap: 6px;
+  justify-content: space-between;
+  align-items: center;
+  padding: 9px 0;
+  border-bottom: 1px solid #dae2de;
+}
+.wTable {
+  font-size: 13px;
+}
+#wSheet {
+  position: absolute;
+  inset: 0;
+  background: #09233770;
+  display: grid;
+  place-items: center;
+  z-index: 3;
+}
+#wSheet[hidden] {
+  display: none;
+}
+#wSheet > div {
+  background: #fffdf6;
+  width: min(410px, 95vw);
+  max-height: 90vh;
+  overflow: auto;
+  touch-action: pan-y;
+  padding: 17px;
+  border-radius: 18px;
+}
+#council #wSheet .wLegend b {
+  font-size: 19px;
+}
+#council #wSheet > div > button {
+  width: 100%;
+  margin-top: 8px;
+}
+.wParts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 20px;
+  font-size: 13px;
+}
+@media (max-width: 1000px) {
+  #council .wBar span {
+    display: none;
+  }
+  #council .wBar strong {
+    font-size: 14px;
+  }
+  #council .wPanel {
+    width: min(390px, 48vw);
+    right: 10px;
+  }
+  #council .wPulse {
+    left: 10px;
+    width: calc(52vw - 30px);
+  }
+  #council .wPulse output {
+    font-size: 12px;
   }
 }
-@media (max-width: 400px) {
-  #council header b {
-    font-size: 10px;
+@media (max-height: 720px) {
+  .wRow {
+    padding: 6px 0;
   }
-  #mayor #mTabs button {
-    padding-inline: 4px;
-    font-size: 10px;
+  #council .wTabs {
+    margin-top: 6px;
+  }
+  #council .wFoot {
+    padding: 3px 12px;
+  }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  #council {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 6px;
+    padding: 7px 7px max(19px, env(safe-area-inset-bottom));
+  }
+  #council :is(.wBar, .wPanel, .wPulse) {
+    position: static;
+    width: 100%;
+    border-radius: 15px;
+    flex-shrink: 0;
+  }
+  #council .wBar {
+    margin-bottom: auto;
+    padding: 6px 9px;
+  }
+  #council .wPanel {
+    order: 3;
+    max-height: min(628px, 69dvh);
+  }
+  #council .wPulse {
+    order: 2;
+  }
+  #council .wFinance {
+    padding: 8px 12px 3px;
+  }
+  #council #wBalance {
+    padding: 0 12px 7px;
+    font-size: 11px;
+  }
+  #council #wClock {
+    position: static;
+    order: 0;
+    height: 2px;
+  }
+  #council #wCash {
+    font-size: 20px;
+  }
+  #mayor #council button {
+    padding: 6px 9px;
+    font-size: 12px;
+    min-height: 32px;
+  }
+  #council #wStats {
+    padding: 8px 10px;
+  }
+  #council #wGoal {
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+  #council .wTabs {
+    margin: 6px 8px 0;
+  }
+  #council .wLegend {
+    margin: 6px 0 3px;
+    font-size: 11px;
+  }
+  #council label {
+    font-size: 14px;
+  }
+  #council .wRow {
+    padding: 4px 0;
+  }
+  #council .wEffect {
+    font-size: 12px;
+  }
+  #council .wFoot {
+    padding: 3px 8px;
+  }
+  #council .wScroll {
+    padding: 0 13px 6px;
+  }
+  #council input[type='range'] {
+    height: 30px;
+  }
+  #council .wTable {
+    font-size: 12px;
+  }
+}
+@media (max-width: 760px) and (orientation: landscape) {
+  #council .wBar {
+    top: 6px;
+    left: 6px;
+    padding: 4px;
+  }
+  #council .wPanel {
+    top: 6px;
+    max-height: calc(100% - 16px);
+  }
+  #mayor #council button {
+    padding: 4px 6px;
+    font-size: 11px;
+  }
+  #council .wBar strong {
+    display: none;
+  }
+  #council #wStats {
+    flex-wrap: wrap;
+    padding: 8px;
   }
 }
 
-@media (max-width: 420px) {
-  #council .cTicker strong {
-    font-size: 13px;
-  }
+#council .wScroll {
+  scrollbar-width: thin;
+  scrollbar-color: #94b3ae #f1f4ef;
 }
-#cGoal {
-  white-space: pre-line;
-  display: block;
-  line-height: 1.35;
+#council .wPulse #wGoal {
+  font-size: 14px;
+  font-weight: 900;
 }
-#cFormula {
-  display: flex;
-  gap: 3px 9px;
-  flex-wrap: wrap;
-  align-items: center;
-  padding: 7px 0;
-  font-size: 12px;
-  border-bottom: 1px solid #ffffff26;
+#council .wFinance button[data-city='monthGov'] {
+  background: #87efc6;
+  color: #0a403a;
 }
-#cFormula b {
-  color: var(--paper);
-}
-#cStats span {
-  font-variant-numeric: tabular-nums;
-}
-@media (max-width: 600px) {
-  #cFormula {
-    font-size: 11px;
-  }
-}
-#cProject {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-}
-#cProject > b,
-#cProject > small,
-#cProject > span {
-  grid-column: 1/-1;
-}
-#mayor #cProject button {
-  display: block;
-  white-space: normal;
-  line-height: 1.2;
-}
-#mayor #cProject button small {
-  color: #12344a;
-  font-size: 11px;
-}
-#mayor #cProject button + button {
-  background: #ffe294;
-}
-#cProject > span {
-  color: white;
-  font-size: 13px;
-}
-#cReact {
-  color: var(--mint);
-  background: #123e48;
-  font-size: 12px;
-  padding: 6px;
-  border-radius: 8px;
-  margin-bottom: 4px;
-}
-#cStats .low progress {
-  accent-color: #ffd35b;
-}
-#cStats .low small {
-  color: #ffcf78;
-}
-#cStats .ok small {
-  color: #87f3be;
-}
-#cStats progress {
-  margin: 3px 0;
-}
-#cProject button[data-city='nextGov'] {
-  grid-column: 1/-1;
-}
-#mayor #council button.alert {
-  color: #ffc5b5;
-  background: #642c28;
-}
-#cProject {
-  position: relative;
-  background: #193851;
-  border-radius: 12px;
-  padding: 10px;
-  margin-top: 8px;
-  gap: 5px;
-}
-#cProject .portrait {
-  position: absolute;
-  left: 9px;
-  top: 10px;
-  width: 38px;
-  border: 2px solid #ffda72;
-}
-#cProject .portrait ~ :is(b, small) {
-  margin-left: 44px;
-}
-#cProject .portrait ~ small {
-  margin-bottom: 4px;
-  line-height: 1.35;
-}
-#cGoal .award {
-  color: var(--mint);
-}
-#cGoal span {
-  display: inline-block;
-}
-@media (max-width: 820px) and (orientation: portrait) {
-  #council header {
-    margin-bottom: clamp(32px, 100vh - 798px, 16vh);
-  }
-  #cStats {
-    margin-top: 5px;
-  }
-  #council article {
+@media (max-width: 760px) and (orientation: portrait) {
+  #council .wPulse #wGoal {
+    font-size: 12px;
     padding: 8px 10px;
+    text-align: center;
   }
-  #council section {
-    padding: 6px 0;
-  }
-  #council #cGoal small {
-    font-size: 11px;
-  }
-}
-#council summary {
-  cursor: pointer;
-  color: var(--mint);
-  font-weight: 850;
-  font-size: 13px;
-  padding: 8px 0 0;
-}
-#council #cTip {
-  margin-top: 8px;
-}
-#council details {
-  max-height: 22vh;
-  overflow: auto;
-  touch-action: pan-y;
-}
-#council article {
-  max-height: calc(100% - 112px);
-  overflow: auto;
-  touch-action: pan-y;
-}
-#cProject {
-  border: 1px solid #ffffff39;
-  background: #234461;
-}
-@media (max-width: 820px) and (orientation: portrait) {
-  #council article {
-    max-height: none;
-    overflow: visible;
-  }
-  #council header {
-    margin-bottom: clamp(64px, 100vh - 736px, 24vh);
-  }
-  #council #cStats small {
+  #council #wStats > div:not(:first-child) {
     display: none;
   }
-  #council details {
-    max-height: none;
+  #council #wStats > div:first-child {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+  }
+  #council #wStats > div:first-child output {
+    font-size: 17px;
+    margin: 0;
+  }
+  #council .wTabs button {
+    min-width: 0;
+  }
+  #council .wScroll {
+    padding: 0 12px 10px;
+  }
+  #council .wRow i {
+    width: 24px;
+    height: 24px;
+  }
+  #council input[type='range'] {
+    height: 29px;
+  }
+  #council #wCash span {
+    font-size: 12px;
+  }
+  #council .wFinance {
+    padding-inline: 10px;
   }
 }
-#mayor #cProject button[data-city='skipGov'] {
-  grid-column: 1/-1;
-  color: #ffc8ae;
-  background: #192e40;
-  font-size: 12px;
-  padding: 5px;
+@media (max-width: 370px) {
+  #council .wFinance {
+    flex-wrap: wrap;
+  }
+  #mayor #council button {
+    font-size: 11px;
+    padding: 5px;
+  }
 }
 </style>
   </head>
@@ -13437,7 +13575,7 @@ function updateIssues() {
       '<span class="missionPrefix">' +
       (es ? 'Misión' : 'Mission') +
       ' · </span>' +
-      (es ? 'Turno de noche' : 'Night shift') +
+      (es ? '¡Prende la final!' : 'Power the final!') +
       ' →'
     $('nextVote').innerHTML =
       '<span><small>WAYANA · ' +
@@ -29292,6 +29430,8 @@ for (const r of [-47.5, -30.5])
 // The municipal unit waits beside the terminal protesters, clear of
 // both bus turning circles and the walking approach from the south.
 const trafficPost = { active: false, x: -1883.3, z: 891.5, angle: -1.07 }
+// A turnout beside Paseo Las Américas, behind the pedestrian path.
+const altaPatrol = { x: -28.35, z: -300.5, angle: 0.92 }
 const terminalBuses = [
   { x: -1877.2, z: 875.2, angle: -0.391 },
   { x: -1867.2, z: 877.1, angle: -0.391 },
@@ -29475,7 +29615,13 @@ function parkedAt(x, z, radius) {
     Math.abs(x - trafficPost.x) < 5 &&
     Math.abs(z - trafficPost.z) < 5 &&
     trafficPost.active &&
-    inBay(x, z, radius, trafficPost, 0.89, 2.2)
+    inBay(x, z, radius, trafficPost, 1, 2.58)
+  )
+    return true
+  if (
+    Math.abs(x - altaPatrol.x) < 5 &&
+    Math.abs(z - altaPatrol.z) < 5 &&
+    inBay(x, z, radius, altaPatrol, 1, 2.58)
   )
     return true
   if (curbOccupied(x, z, radius)) return true
@@ -30795,9 +30941,11 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
   }
   // Vary reflected sky over adjoining panes. This runs only on the
   // blue-glass sections in the existing opaque tile pass.
+  const upkeep = { value: 0 }
   const porcelain = solid.clone()
   porcelain.onBeforeCompile = (shader) => {
     districtFinish(shader)
+    shader.uniforms.cityUpkeep = upkeep
     shader.vertexShader =
       'varying vec3 blockPosition;\n' +
       shader.vertexShader.replace(
@@ -30805,7 +30953,7 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
         '#include <begin_vertex>\nblockPosition=position;'
       )
     shader.fragmentShader =
-      'varying vec3 blockPosition;\n' +
+      'varying vec3 blockPosition; uniform float cityUpkeep;\n' +
       shader.fragmentShader.replace(
         '#include <opaque_fragment>',
         `
@@ -30817,6 +30965,12 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
           float cloud=smoothstep(.54,1.07,sin(u*.43+h*.62)+.23*cos(u*.77-h));
           outgoingLight*=.55+sparkle*.41+.011*p.y;
           outgoingLight+=vec3(.21,.36,.41)*cloud*smoothstep(3.,32.,p.y);
+        }
+        if (blockPosition.y>1.8) {
+          float age=max(0.,-cityUpkeep);
+          float streak=.5+.5*sin(1.8*blockPosition.x+1.5*blockPosition.z+.3*sin(blockPosition.y*.93));
+          outgoingLight=mix(outgoingLight,vec3(dot(outgoingLight,vec3(.24,.62,.14)))*vec3(.72,.64,.53),age*(.32+.5*streak));
+          outgoingLight+=max(0.,cityUpkeep)*(.09+.1*outgoingLight);
         }
         outgoingLight*=.76+.28*smoothstep(0.,14.,blockPosition.y);
         #include <opaque_fragment>
@@ -31013,6 +31167,8 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
   traffic.frustumCulled = false
   scene.add(traffic)
   function moveCars() {
+    const economy = globalThis.cityProsperity ?? 55
+    upkeep.value = clamp((economy - 55) / 35, -1, 1)
     let n = 0
     for (const { group, ways } of cache.values()) {
       if (!group.visible) continue
@@ -31025,12 +31181,26 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
           (globalThis.transitLevel === 0 || (globalThis.transitLevel === 1 && id % 2))
         )
           return
+        const premium = !bus && id % 100 < Math.max(0, (economy - 46) * 0.68)
         vehicle.position.set(x, bridgeRise(x, z) + (bus ? 1.55 : 0.85), z)
         vehicle.rotation.y = a
-        vehicle.scale.set(bus ? 2.55 : 2, bus ? 2.95 : 1.5, bus ? 9.5 : 4.6)
+        vehicle.scale.set(
+          bus ? 2.55 : premium ? 2.2 : 2,
+          bus ? 2.95 : 1.5,
+          bus ? 9.5 : premium ? 5.35 : 4.6
+        )
         vehicle.updateMatrix()
         traffic.setMatrixAt(n, vehicle.matrix)
-        traffic.setColorAt(n++, paint.set(bus ? 0xf4ad26 : paintColors[id % paintColors.length]))
+        traffic.setColorAt(
+          n++,
+          paint.set(
+            bus
+              ? 0xf4ad26
+              : premium
+                ? [0xfff8e9, 0x17304f, 0xd6bb82, 0x19212c][id % 4]
+                : paintColors[id % paintColors.length]
+          )
+        )
       }
       for (const way of ways)
         for (const sign of [-1, 1]) sampleFlow(way, globalThis.cityFlowTime || 0, false, sign, add)
@@ -32531,7 +32701,7 @@ function buildVehicle(
             (i * Math.PI) / 5
         wheel(chrome, w + 0.09, 0.071, 0.01)
       }
-      const handle = (end < 0 ? -0.134 : truck ? 0.5 : 0.944) - (truck ? 0.28 : 0)
+      const handle = end < 0 ? (truck ? -0.414 : -0.134) : truck ? 0.5 : 0.944
       add(chrome, s * (w - 0.009), belt - 0.145, handle, 0.046, 0.038, 0.148)
       add(0x373d41, s * w, belt - 0.359, handle + 0.15, 0.01, 0.49, 0.012)
     }
@@ -32714,6 +32884,7 @@ function walkingHeight(x, z) {
   return bridgeRise(x, z, true) || loyolaRise(x, z)
 }
 function createAvenues({
+  texture,
   plates,
   T,
   scene,
@@ -32854,20 +33025,76 @@ function createAvenues({
   // Use one animated draw per level of detail. Use per-instance colour only
   // for the fabric so that shoes, hair and skin retain their own tones.
   const clock = { value: 0 }
-  // Share one sedan shader with the fleet. Only the light bar vertices use
+  // Share the coachwork shader with the fleet. Only the light bar vertices use
   // the response phase, so this needs neither new lights nor a shadow pass.
+  // One original decal shared by all units. Orient the door number independently
+  // on each side so the lettering is never mirrored.
+  const marking = texture?.(512, 256, (c) => {
+    c.textAlign = 'center'
+    c.fillStyle = '#171e2a'
+    c.font = '900 114px Arial'
+    c.fillText('255', 122, 222, 210)
+    c.translate(126, 0)
+    c.beginPath()
+    c.moveTo(164, 45)
+    c.quadraticCurveTo(256, 2, 348, 45)
+    c.quadraticCurveTo(358, 190, 256, 233)
+    c.quadraticCurveTo(154, 190, 164, 45)
+    c.fillStyle = '#0656a6'
+    c.fill()
+    c.lineWidth = 6
+    c.strokeStyle = '#ffffff'
+    c.stroke()
+    c.font = '900 34px Arial'
+    c.fillStyle = '#ffffff'
+    c.fillText('POLICÍA', 256, 76, 150)
+    c.fillStyle = '#ffda51'
+    c.beginPath()
+    for (let i = 0; i < 10; i++) {
+      const r = i % 2 ? 23 : 53,
+        a = (i * Math.PI) / 5
+      c.lineTo(256 + r * Math.sin(a), 142 - r * Math.cos(a))
+    }
+    c.fill()
+  })
   const response = { value: 0 }
   const finish = patrols.material
   patrols.material = finish.clone()
   patrols.material.onBeforeCompile = (shader) => {
     finish.onBeforeCompile(shader)
     shader.uniforms.response = response
+    shader.uniforms.patrolMark = { value: marking }
+    shader.vertexShader =
+      'varying vec3 truckLocal;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\ntruckLocal=position;'
+      )
+    shader.fragmentShader =
+      'uniform sampler2D patrolMark; varying vec3 truckLocal;\n' +
+      shader.fragmentShader.replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        if(abs(truckLocal.x)>.89 && abs(truckLocal.z)<2.29 && truckLocal.y>.48 && truckLocal.y<1.07){
+          float h=truckLocal.y;
+          if(h>.817 && h<.947)diffuseColor.rgb=h>.886?vec3(1.,.72,.02):vec3(.004,.23,.42);
+          if(truckLocal.z>-1.16 && truckLocal.z<.71){
+            float front=truckLocal.z<-.28?1.:0.;
+            float u=front>.5?(truckLocal.z+.72)/.88:(truckLocal.z-.215)/.99;
+            vec2 uvD=vec2(.25+.5*front-sign(truckLocal.x)*u*.5,(h-.48)/.59);
+            vec4 decal=texture2D(patrolMark,uvD);
+            diffuseColor.rgb=mix(diffuseColor.rgb,decal.rgb,decal.a);
+          }
+        }
+      `
+      )
+
     shader.fragmentShader =
       'uniform float response;\n' +
       shader.fragmentShader.replace(
         '#include <opaque_fragment>',
         `
-      if(coachwork.y>1.55){
+      if(coachwork.y>1.916 && max(vColor.r,vColor.b)>.6 && vColor.g<.3){
         float beacon=mix(.5+response,.5-response,step(vColor.r,vColor.b));
         outgoingLight+=vColor.rgb*(.32+beacon*1.65);
       }
@@ -32996,7 +33223,7 @@ function createAvenues({
       const deck = walking ? 0 : bridgeRise(x, z)
       const pitch = deck ? bridgePitch(x, z, a) : 0
       if (!walking && range < 32 ** 2)
-        plates?.put(x, z, a, bus ? 3 : police ? 0 : fleetType(id), id, deck, pitch)
+        plates?.put(x, z, a, bus ? 3 : police ? 2 : fleetType(id), id, deck, pitch)
       if (!walking && !bus) carCount++
       const rise = walking ? (baseball ? 0.104 : walkingHeight(x, z)) : deck
       const scale = walking ? 0.93 + (id % 15) * 0.01 : 1
@@ -33019,6 +33246,7 @@ function createAvenues({
         .setPosition(x, rise + 0.029, z)
       shadows.setMatrixAt(shadows.count++, matrix)
     }
+    place(altaPatrol.x, altaPatrol.z, -altaPatrol.angle, 15341, false, true)
     if (post) place(post.x, post.z, -post.angle, 15340, false, true)
     if (Math.abs(p.x + 1872) < 160 && Math.abs(p.z - 876) < 160)
       terminalBuses.forEach((b, i) => place(b.x, b.z, -b.angle, 120 + i, true))
@@ -33093,21 +33321,31 @@ function patrolPrompt() {
   )
 }
 function buildPatrol(garage) {
-  const vehicle = buildVehicle(garage, 0, 0xf1f3ee)
+  const white = 0xf7f8fa,
+    black = 0x1e252a
+  const vehicle = buildVehicle(garage, 2, white)
   const panel = (...dims) => garage.box(vehicle, ...dims)
-  const navy = 0x0b3969,
-    gold = 0xffb52b
+  // Roof beacon, bed rack and the projecting brush guard from the reference.
+  panel(black, 0, 1.89, -0.13, 1.46, 0.06, 0.25)
+  panel(white, 0, 1.994, -0.13, 0.23, 0.15, 0.236)
+  panel(black, 0, 1.78, 0.94, 1.56, 0.082, 0.082)
+  panel(black, 0, 0.56, -2.567, 1.97, 0.224, 0.147)
+  panel(black, 0, 1.118, -2.581, 1.1, 0.084, 0.08)
+  // Tailgate plane closes the gap between the rounded shell and lamp corners.
+  panel(white, 0, 0.788, 2.358, 1.78, 0.66, 0.274)
+  panel(black, 0, 0.441, 2.472, 1.86, 0.134, 0.158)
+  panel(0xffdb55, 0, 0.651, 2.516, 1.78, 0.064, 0.021)
+  panel(0x0275ab, 0, 0.589, 2.516, 1.78, 0.061, 0.021)
   for (const side of [-1, 1]) {
-    panel(navy, side * 0.874, 0.598, 0, 0.031, 0.32, 1.93)
-    panel(gold, side * 0.875, 0.753, 0, 0.02, 0.05, 1.94)
-    for (let i = -2; i <= 2; i++) panel(0xf0f4f8, side * 0.894, 0.566, i * 0.34, 0.013, 0.081, 0.163)
-    panel(navy, side * 0.5, 1.501, 0.085, 0.139, 0.09, 0.193)
-    panel(side === 1 ? 0x045afd : 0xf32330, side * 0.36, 1.613, 0.085, 0.548, 0.126, 0.218)
-    panel(0xd2e8ed, side * 0.36, 1.61, 0.085, 0.48, 0.025, 0.224)
+    panel(black, side * 0.55, 1.83, -0.13, 0.133, 0.12, 0.16)
+    panel(side === 1 ? 0x045afd : 0xf32330, side * 0.41, 1.994, -0.13, 0.58, 0.15, 0.23)
+    panel(black, side * 0.75, 1.45, 0.94, 0.082, 0.68, 0.082)
+    panel(black, side * 0.77, 1.46, 1.23, 0.077, 0.86, 0.072).rotation.x = -0.83
+    panel(black, side * 0.534, 0.89, -2.61, 0.077, 0.584, 0.08).rotation.x = 0.12
+    panel(black, side * 0.743, 0.747, -2.581, 0.41, 0.071, 0.075)
+    panel(black, side * 0.919, 0.65, -2.584, 0.07, 0.282, 0.08).rotation.z = -side * 0.27
+    panel(black, side * 0.98, 0.329, 0, 0.141, 0.08, 2.046)
   }
-  panel(0x151e2a, 0, 1.548, 0.085, 1.33, 0.06, 0.226)
-  panel(navy, 0, 0.935, -1.573, 0.78, 0.025, 0.77)
-  panel(gold, 0, 0.954, -1.61, 0.22, 0.019, 0.227)
   return vehicle
 }
 
@@ -34441,7 +34679,7 @@ function createWorld() {
   }
   const cache = new Map()
   const oversized = oversizedOwners(tile, 10000)
-  function stream(p) {
+  function stream(p, yaw = p.a) {
     let ix = Math.floor(p.x / tile),
       iz = Math.floor(p.z / tile),
       queue = []
@@ -34458,10 +34696,21 @@ function createWorld() {
       if (existing) existing[0] = Math.min(existing[0], d)
       else queue.push([d, key, a.i, a.j])
     }
-    queue.sort((a, b) => a[0] - b[0])
+    // Keep the roadway under traffic in the same frame, even when a slow
+    // device skips several frames or the driver resumes at a new location.
+    const sx = sin(yaw),
+      sz = -cos(yaw)
+    for (const item of queue) {
+      const [distance, , i, j] = item
+      const dx = (i + 0.5) * tile - p.x,
+        dz = (j + 0.5) * tile - p.z
+      const forward = Math.min(200, Math.max(0, dx * sx + dz * sz))
+      item[4] = distance <= 125 || hyp(dx - sx * forward, dz - sz * forward) < 125
+    }
+    queue.sort((a, b) => Number(b[4]) - Number(a[4]) || a[0] - b[0])
     let count = 0
-    for (let [d, k, i, j] of queue) {
-      if (count++ && d > 125) break
+    for (let [, k, i, j, urgent] of queue) {
+      if (count++ && !urgent) break
       cache.set(k, makeTile(i, j))
       previous.x = Infinity
     }
@@ -34715,6 +34964,7 @@ function createWorld() {
   }
   const ambientStart = scene.children.length
   const avenues = createAvenues({
+    texture,
     plates: createPlates(54),
     T,
     scene,
@@ -34737,11 +34987,51 @@ function createWorld() {
   }
   let extraCalls = 0,
     extraFaces = 0
-  function draw(dt, ms) {
+  // Keep the active landmark legible from either approach without placing
+  // any new structures on the street. The marker follows the mall, not the HUD.
+  let missionSign, signTarget
+  function highlightStop(stop) {
+    if (signTarget !== stop) {
+      if (missionSign) {
+        scene.remove(missionSign)
+        missionSign.material.map.dispose()
+        missionSign.material.dispose()
+        missionSign.geometry.dispose()
+        missionSign = null
+      }
+      signTarget = stop
+      if (stop) {
+        const [name, x, z] = stop
+        missionSign = board(
+          scene,
+          name.replace(' Alta Vista', ''),
+          x,
+          26,
+          z,
+          0,
+          4,
+          1,
+          '#123052',
+          '#ffdc5b'
+        )
+        missionSign.material.depthTest = missionSign.material.depthWrite = false
+        missionSign.material.fog = false
+        missionSign.material.transparent = true
+        missionSign.renderOrder = 100
+      }
+    }
+    if (!missionSign) return
+    const d = cam.position.distanceTo(missionSign.position)
+    missionSign.visible = d < 380
+    missionSign.material.opacity = clamp((380 - d) / 80, 0, 1)
+    missionSign.quaternion.copy(cam.quaternion)
+    missionSign.scale.setScalar(d * Math.min(0.066, cam.aspect * 0.1))
+  }
+  function draw(dt, ms, stop, finale) {
     let p = target(),
       a = p.a + viewYaw,
       rad = driving ? 7.43 : 5.12
-    stream(p)
+    stream(p, a)
     // The campus fits inside a 205 m sphere. Skip its batches beyond opaque fog.
     if (schoolModel)
       schoolModel.visible = (p.x - 1971) ** 2 + (p.z + 446) ** 2 < (scene.fog.far + 205) ** 2
@@ -34813,6 +35103,13 @@ function createWorld() {
     auto.visible = !(driving && hoodView && Math.abs(viewYaw) > 0.95)
     updateParking(a)
     cam.position.y += driving ? autoHeight + bump * 0.47 : walkingHeight(p.x, p.z)
+    if (finale) {
+      // A cutaway above the canopy keeps the last scene clear even if the
+      // driver stopped next to a palm. The actual car stays parked.
+      cam.position.set(-1310, 48, 286)
+      cam.lookAt(-1310, 5, 437)
+    }
+    highlightStop(stop)
     sky.position.copy(cam.position)
     base.position.set(p.x, -0.18, p.z)
     if (ms > stamp + 4000) {
@@ -35953,7 +36250,7 @@ globalThis.shortStory = null
 const nightShift = (() => {
   let started, previous, listeners, errand
   const t = (es, en) => (lang === 'es' ? es : en)
-  const spawn = { x: -14.7, z: -295.7, a: -1.94 }
+  const spawn = { x: -14.7, z: -295.7, a: -1.921 }
   let stage = 0,
     mode,
     root,
@@ -35966,72 +36263,38 @@ const nightShift = (() => {
     held.clear()
     stop()
   }
-  const held = new Set(),
-    results = []
-  const stops = ['Mercado de Unare', 'Terminal de Pasajeros', 'Hospital Uyapar']
-  function jobs() {
-    return [
-      [
-        t('Busca una planta eléctrica', 'Pick up a generator'),
-        t('¡Hay dos plantas!', 'Two generators!'),
-        t(
-          'Una va al hospital. ¿A dónde mandamos la otra?',
-          'One goes to the hospital. Where should we send the other?'
-        ),
-        [
-          t('Al mercado', 'The market'),
-          t('Los puestos vuelven a abrir.', 'The market stalls reopen.'),
-        ],
-        [
-          t('A la escuela', 'The school'),
-          t('La escuela recupera la luz.', 'The school lights come back on.'),
-        ],
-      ],
-      [
-        t('Busca al personal de guardia', 'Pick up the night crew'),
-        t('¡Arrancan los buses!', 'The buses are running!'),
-        t(
-          'Un bus lleva al personal al Uyapar. ¿A quién recoge el segundo?',
-          'One bus takes the staff to Uyapar. Who gets the second bus?'
-        ),
-        [
-          t('A los pacientes', 'Patients'),
-          t('Los pacientes llegan a sus citas.', 'Patients make their appointments.'),
-        ],
-        [
-          t('A las familias', 'Families'),
-          t('Las familias pueden visitar a los pacientes.', 'Families can visit their loved ones.'),
-        ],
-      ],
-      [
-        t('Lleva la planta al hospital', 'Deliver the generator'),
-        t('¡Volvió la luz!', 'Power is back!'),
-        t(
-          'Emergencias ya tiene luz y personal. ¿Qué abrimos también?',
-          'The ER has power and staff. What else should we open?'
-        ),
-        [
-          t('La farmacia', 'The pharmacy'),
-          t('La farmacia abre toda la noche.', 'The pharmacy stays open all night.'),
-        ],
-        [
-          t('El laboratorio', 'The lab'),
-          t('El laboratorio vuelve a hacer exámenes.', 'The lab starts running tests again.'),
-        ],
-      ],
-    ]
+  const held = new Set()
+  const destinations = [highlights.find(([name]) => name === 'Ciudad Traki Alta Vista'), sites[1]]
+  const stops = destinations.map(([name]) => name)
+  const par = 90
+  let seconds = 0,
+    running = false,
+    spin = 0,
+    perfect = false
+  const timeText = () =>
+    Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0')
+  const inGreen = () => Math.abs(Math.sin(spin)) <= 0.34
+  function meter() {
+    const needle = $('startNeedle')
+    needle.style.left = 50 + Math.sin(spin) * 49 + '%'
+    needle.style.background = inGreen() ? '#fff' : '#10253e'
+    $('startCue').textContent = inGreen()
+      ? t('¡AHORA!', 'NOW!')
+      : t('Espera el centro…', 'Wait for the middle…')
   }
   function button(label, id) {
     return '<button data-turno="' + id + '">' + label + '</button>'
   }
   function finish() {
     if (!errand && mode !== 'intro')
-      checkpoint = ['drive', 'pause', 'choice', 'report'].includes(mode)
+      checkpoint = ['drive', 'pause', 'ignition'].includes(mode)
         ? {
             mode: mode === 'pause' ? 'drive' : mode,
             stage,
             position: { ...car },
-            results: [...results],
+            seconds,
+            running,
+            spin,
           }
         : null
     halt()
@@ -36046,7 +36309,7 @@ const nightShift = (() => {
     if (mode === 'end' && !g.done && !g.uyapar) {
       g.uyapar = true
       tally(g)
-      notice(t('Uyapar en servicio · Salud +10', 'Uyapar is open · Health +10'))
+      notice(t('Primeros auxilios · Salud +10', 'First aid · Health +10'))
     }
     save()
     showMap(true)
@@ -36090,10 +36353,10 @@ const nightShift = (() => {
       button(t('Mapa', 'Map'), 'map') +
       '</div><article><div class="tricolor"></div><small>PUERTO ORDAZ / ' +
       (mode === 'intro'
-        ? '5–8 MIN'
+        ? '1–2 MIN'
         : mode === 'end'
-          ? '3 / 3'
-          : stage + 1 + ' / 3　' + stops[stage]) +
+          ? '2 / 2'
+          : stage + 1 + ' / 2　' + stops[stage]) +
       '</small><h1>' +
       title +
       '</h1>' +
@@ -36105,64 +36368,86 @@ const nightShift = (() => {
       '</article>'
   }
   function show() {
-    const job = errand ? [t('Busca materiales', 'Pick up supplies')] : jobs()[stage]
+    const job = errand
+      ? t('Busca materiales', 'Pick up supplies')
+      : stage
+        ? t('Lleva la planta', 'Deliver the generator')
+        : t('Recoge la planta', 'Pick up the generator')
     if (mode === 'intro' && checkpoint)
       return panel(
         t('Continuar misión', 'Resume mission'),
-        '<p>' + stops[checkpoint.stage] + ' · ' + jobs()[checkpoint.stage][0] + '</p>' + guide(),
+        '<p>' + stops[checkpoint.stage] + ' · ' + timeText() + '</p>' + guide(),
         button(t('Seguir', 'Resume'), 'continue') + button(t('Reiniciar', 'Restart'), 'again')
       )
     if (mode === 'intro')
       return panel(
-        t('Turno de noche', 'Night shift'),
+        t('¡Prende la final!', 'Power the final!'),
         '<div class="call"><div class="portrait p1"></div><p><b>' +
-          t('Mamá · Turno de noche', 'Mamá · Night shift') +
+          t('Dani · Orinokia', 'Dani · Orinokia') +
           '</b><br>' +
           t(
-            '«Se fue la luz en el Uyapar y estamos varados en el terminal. ¿Nos ayudas?»',
-            '“Uyapar lost power and we’re stuck at the bus station. Can you help?”'
+            '«¡Chamo, nos quedamos sin luz en los penales! Trae la planta de Traki para la pantalla y el puesto de primeros auxilios.»',
+            '“Blackout during penalties! Get the generator from Traki for the big screen and first aid tent.”'
           ) +
           '</p></div>' +
           guide(),
-        button(t('Ir al mercado →', 'Go to the market →'), 'drive')
+        button(t('Ir a Traki →', 'Go to Traki →'), 'drive')
       )
-    if (mode === 'choice')
-      return panel(job[1], '<p>' + job[2] + '</p>', button(job[3][0], '0') + button(job[4][0], '1'))
-    if (mode === 'report')
-      return panel(
-        t('¡Listo!', 'Done!'),
-        '<p>' +
-          jobs()[stage][3 + results[stage]][1] +
-          '</p><p>' +
-          t('Siguiente parada', 'Next stop') +
-          ' · ' +
-          stops[stage + 1] +
-          '</p>',
-        button(t('Continuar →', 'Continue →'), 'next')
-      )
-    if (mode === 'end')
-      return panel(
-        '¡Venezuela se arregló!',
+    if (mode === 'ignition') {
+      panel(
+        t('¡Dale arranque!', 'Fire it up!'),
         '<p>' +
           t(
-            'Mamá dice «Bueno, por lo menos el Uyapar. ¡Ya estamos de guardia!»',
-            'Mamá says “Well, Uyapar did, anyway. We’re on duty!”'
+            'Pulsa T o toca el botón cuando la raya cruce el centro verde. ¡Un arranque preciso vale una estrella!',
+            'Press T or tap the button as the line crosses the green center. A perfect start earns a star!'
           ) +
           '</p>' +
-          results.map((n, i) => '<div>✓ ' + jobs()[i][3 + n][1] + '</div>').join(''),
-        button(
-          t('Volver al mapa', 'Return to map') +
-            (!g.done && !g.uyapar ? t(' · Salud +10', ' · Health +10') : ''),
-          'map'
-        )
+          '<div style="position:relative;height:34px;background:linear-gradient(to right,#e59738 33.33%,#078468 33.33% 66.67%,#e59738 66.67%);border-radius:10px"><span id="startNeedle" style="position:absolute;top:-4px;bottom:-4px;width:6px;transform:translateX(-50%);border-radius:4px"></span></div><p id="startCue" style="text-align:center;font-weight:1000"></p>',
+        button(t('T · Encender', 'T · Start'), 'collect')
       )
+      meter()
+      return
+    }
+    if (mode === 'end') {
+      const stars = 1 + Number(seconds <= par) + Number(perfect)
+      return panel(
+        t('¡Gooool de Guayana!', 'Guayana scores!'),
+        '<div style="background:#123052;border-radius:14px;color:#ffd44a;text-align:center;padding:12px;font-size:28px;font-weight:1000">' +
+          '★'.repeat(stars) +
+          '☆'.repeat(3 - stars) +
+          '　' +
+          timeText() +
+          '</div><p>' +
+          t(
+            'Volvió la luz en Orinokia justo para el último penal. ¡El puesto de primeros auxilios también está activo!',
+            'Lights came back at Orinokia for the final penalty. The first aid tent is back up too!'
+          ) +
+          '</p>' +
+          '<div>✓ ' +
+          t('Planta entregada', 'Generator delivered') +
+          '</div><div>' +
+          (seconds <= par ? '✓ ' : '○ ') +
+          t('Llegar en 90 segundos', 'Arrive in 90 seconds') +
+          '</div><div>' +
+          (perfect ? '✓ ' : '○ ') +
+          t('Arranque en verde', 'Green start') +
+          '</div>',
+        button(
+          t('Mapa', 'Map') + (!g.done && !g.uyapar ? t(' · Salud +10', ' · Health +10') : ''),
+          'map'
+        ) + button(t('Repetir', 'Replay'), 'replay')
+      )
+    }
     root.scrollTop = 0
     root.className = 'trip'
     root.innerHTML =
-      '<aside><small>' +
-      (errand ? 'Paseo Las Américas' : stage + 1 + ' / 3　' + stops[stage]) +
+      '<aside><small style="font-size:0.9em">' +
+      (errand ? 'Paseo Las Américas' : stage + 1 + ' / 2　' + stops[stage]) +
       '</small><br>' +
-      job[0] +
+      job +
+      (errand
+        ? ''
+        : '<div id="runTime" style="font-size:13px;font-variant-numeric:tabular-nums;color:#88f9ca"></div>') +
       '<progress max="1"></progress><div id="meters"></div><div id="direction"></div></aside><div class="tools">' +
       button('← ' + t('Mapa', 'Map'), 'map') +
       button(t('Pausa', 'Pause'), 'pause') +
@@ -36180,24 +36465,33 @@ const nightShift = (() => {
   function guide() {
     return (
       '<ol class="itinerary">' +
-      stops.map((stop, i) => '<li><b>' + stop + '</b><br>' + jobs()[i][0] + '</li>').join('') +
+      '<li><b>Ciudad Traki</b> · ' +
+      t('Pulsa T para recoger la planta.', 'Press T to collect the generator.') +
+      '</li><li><b>Orinokia Mall</b> · ' +
+      t(
+        'Pulsa T para instalarla. Cuando la raya pase por el verde, pulsa T otra vez.',
+        'Press T to install it. Press T again when the line crosses green.'
+      ) +
+      '</li>' +
       '</ol><p class="how">' +
       t(
-        'Maneja por donde quieras. Sigue el GPS morado hasta la zona amarilla, pulsa T y elige una opción. ↑ acelera · ↓ frena y retrocede · ← → gira. M vuelve al mapa.',
-        'Take any route. Follow the purple GPS to the yellow zone, press T and choose an option. ↑ accelerates · ↓ brakes and reverses · ← → steer. M opens the map.'
+        'Sigue el GPS morado o toma tu ruta hasta el círculo amarillo. ↑ acelera · ↓ retrocede · ← → gira. ★ Extra si llegas en 90 s.',
+        'Follow the purple GPS or take any route to the yellow circle. ↑ gas · ↓ reverse · ← → steer. ★ Bonus if you arrive in 90s.'
       ) +
       '</p>'
     )
   }
   function updateGuide() {
+    if (!errand)
+      $('runTime').textContent =
+        timeText() + (seconds <= par ? '　★ ≤ 1:30' : '　' + t('¡Sigue!', 'Keep going!'))
     const ready = gps.arrived(car)
     const collect = $('collect')
     collect.hidden = !ready
     if (ready) {
       const label = [
         t('recoger la planta', 'pick up the generator'),
-        t('recoger al personal', 'pick up the crew'),
-        t('entregar la planta', 'deliver the generator'),
+        t('instalar la planta', 'install the generator'),
       ][stage]
       collect.textContent = errand
         ? t('Presiona T para recoger materiales', 'Press T to pick up supplies')
@@ -36232,7 +36526,7 @@ const nightShift = (() => {
           : t('↑ Acelera · ↓ Reversa · ← → Gira', '↑ Gas · ↓ Reverse · ← → Steer')
   }
   function setupGPS() {
-    gps = missionGPS(errand ? ['Paseo Las Américas', -827, 2] : sites[[2, 8, 4][stage]])
+    gps = missionGPS(errand ? ['Paseo Las Américas', -827, 2] : destinations[stage])
     initialDistance = Math.max(1, gps.route(car).length)
     wide = false
   }
@@ -36275,12 +36569,27 @@ const nightShift = (() => {
       return mode === 'pause' ? pause() : show()
     }
     if (id === 'collect' && mode === 'drive' && gps.arrived(car)) {
-      halt()
       if (errand) {
         mode = 'delivered'
         return finish()
       }
-      mode = 'choice'
+      chime([494, 660])
+      if (!stage) {
+        stage++
+        setupGPS()
+        show()
+      } else {
+        halt()
+        mode = 'ignition'
+        spin = -Math.PI / 2
+        show()
+      }
+      return
+    }
+    if (id === 'collect' && mode === 'ignition') {
+      perfect = inGreen()
+      mode = 'end'
+      chime([392, 494, 587, 784])
       show()
       return
     }
@@ -36293,20 +36602,23 @@ const nightShift = (() => {
     if (id === 'map') return finish()
     if (id === 'continue' && checkpoint) {
       ;({ stage, mode } = checkpoint)
-      results.splice(0, results.length, ...checkpoint.results)
+      ;({ seconds, running, spin } = checkpoint)
       Object.assign(car, checkpoint.position)
       checkpoint = null
       if (mode === 'drive') setupGPS()
       show()
       return
     }
-    if (id === 'again') {
+    if (id === 'again' || id === 'replay') {
       checkpoint = null
       stage = 0
-      results.length = 0
+      seconds = 0
+      running = false
+      perfect = false
       mode = 'intro'
       Object.assign(car, spawn)
       halt()
+      if (id === 'replay') return go()
       show()
     }
     if (id === 'pause') pause()
@@ -36315,15 +36627,6 @@ const nightShift = (() => {
       show()
     }
     if (id === 'drive' && mode === 'intro') go()
-    if (id === 'next' && mode === 'report') {
-      stage++
-      go()
-    }
-    if (mode === 'choice' && (id === '0' || id === '1')) {
-      results.push(+id)
-      mode = stage === 2 ? 'end' : 'report'
-      show()
-    }
   }
   function start(run = null) {
     if (globalThis.shortStory || popup.open || raceStartedAt !== null || checkDeadline()) return
@@ -36334,7 +36637,9 @@ const nightShift = (() => {
     globalThis.shortStory = nightShift
     listeners = new AbortController()
     stage = 0
-    results.length = 0
+    seconds = 0
+    running = false
+    perfect = false
     showMap(false)
     stop()
     driving = true
@@ -36399,7 +36704,15 @@ const nightShift = (() => {
     show()
   }
   function frame(dt, ms) {
+    if (mode === 'ignition') {
+      spin += dt * 2.5
+      meter()
+    }
     if (mode === 'drive') {
+      if (!errand) {
+        if (held.has('gas') || held.has('reverse')) running = true
+        if (running) seconds += dt
+      }
       keys.KeyW = held.has('gas')
       keys.KeyS = held.has('reverse')
       keys.KeyA = held.has('left')
@@ -36414,7 +36727,7 @@ const nightShift = (() => {
         updateGuide()
       }
     }
-    scene3d.draw(dt, ms)
+    scene3d.draw(dt, ms, errand ? null : destinations[stage], mode === 'end' || mode === 'ignition')
   }
   return { start, frame }
 })()
@@ -36623,1020 +36936,739 @@ function districtModel(T, zone, level = 0) {
 
 </script>
     <script>
-function newsAfter(t, index, choice) {
-  const news = [
-    [
-      t(
-        'Ana llegó a casa con el último bus. Quedan puestos para el turno de cierre.',
-        'Ana caught the last bus home. The closing shift can ride too.'
-      ),
-      t(
-        'Ana llegó en taxi. Tres compañeros siguen esperando en la acera.',
-        'Ana got a cab. Three coworkers are still waiting outside.'
-      ),
-    ],
-    [
-      t(
-        'La planta arrancó. Los puestos de pescado siguen abiertos.',
-        'The generator kicked in. The fish stalls stayed open.'
-      ),
-      t(
-        'Bajaron las santamarías. Se perdió la venta de la tarde.',
-        'Shutters came down. Vendors lost the afternoon trade.'
-      ),
-    ],
-    [
-      t(
-        'Uyapar abrió otro consultorio y la cola salió del pasillo.',
-        'Uyapar opened another exam room and cleared the corridor.'
-      ),
-      t(
-        'Atendieron a todos. Las ambulancias cruzaron media ciudad.',
-        'Everyone got care. Ambulances crossed half the city.'
-      ),
-    ],
-    [
-      t(
-        'Campo B estrenó cancha con una caimanera bajo las luces.',
-        'Campo B opened the court with a pickup game under the lights.'
-      ),
-      t(
-        'Se llenaron las gradas. Faltó vigilancia en la salida.',
-        'The stands filled up. The exits were understaffed.'
-      ),
-    ],
-    [
-      t(
-        'Ahora se espera el bus bajo techo, hasta con palo de agua.',
-        'Riders can wait under cover in the heaviest rain.'
-      ),
-      t(
-        'Volvieron los buses. Ahora toca caminar tres cuadras más.',
-        'Buses are running. Riders walk three extra blocks.'
-      ),
-    ],
-    [
-      t(
-        'El nuevo consultorio atendió a sus primeras familias.',
-        'The new clinic welcomed its first families.'
-      ),
-      t(
-        'Se despejó la avenida. Los vecinos extrañan la sombra.',
-        'The avenue cleared. Neighbors miss the trees.'
-      ),
-    ],
-    [
-      t(
-        'Ya no hay que esquivar huecos en Paseo Caroní.',
-        'Drivers can stop dodging potholes on Paseo Caroní.'
-      ),
-      t(
-        'Entró dinero. Los conductores protestaron por el cobro.',
-        'Money came in. Drivers protested the toll.'
-      ),
-    ],
-    [
-      t(
-        'Las familias vuelven a usar la parada de noche.',
-        'Families are using the stop at night again.'
-      ),
-      t(
-        'La parada cierra antes. Los mesoneros volvieron a pie.',
-        'The stop closes earlier. Restaurant workers walked home.'
-      ),
-    ],
-    [
-      t(
-        'La plaza se llenó. Hay cola en la avenida.',
-        'The plaza filled up. Traffic backed up outside.'
-      ),
-      t(
-        'Arrancó el concierto sin cerrar la avenida.',
-        'The show started with the avenue still open.'
-      ),
-    ],
-    [
-      t(
-        '¡Todo el mundo pa’ su casa! No quedó nadie en la parada.',
-        'Everyone got home. The last stop is empty.'
-      ),
-      t(
-        'El pasaje cubrió los gastos. Algunos se fueron caminando.',
-        'Fares covered the cost. Some walked home.'
-      ),
-    ],
-  ]
-  return news[index][choice - 1]
+// A fictional monthly model. Monetary values use millions of game dollars.
+// Forecasting is pure: every preview and the actual close use this function.
+const citySettings = {
+  health: [0, 10, 4],
+  education: [0, 10, 4],
+  police: [0, 10, 4],
+  fire: [0, 10, 3],
+  transit: [0, 10, 4],
+  roads: [0, 10, 3],
+  power: [0, 100, 40],
+  water: [0, 100, 50],
+  fuel: [0, 100, 30],
+  tax: [4, 20, 10],
+  crime: [0, 100, 0],
+  bets: [0, 1, 0],
+  border: [0, 1, 0],
 }
-// Requests rotate every two months. Each side has a guaranteed, visible consequence.
-const councilRequests = (t) => [
-  [
-    t(
-      'Ana sale tarde de Orinokia. El último bus ya pasó.',
-      'Ana missed the last bus after her shift at Orinokia.'
-    ),
-    [t('Ruta nocturna', 'Night bus'), -4, 1, 10],
-    [t('Compartir taxis', 'Share taxis'), 0, 1, 5, 2, -3],
-  ],
-  [
-    t('Se fue la luz en el mercado de Unare.', 'The power is out at Unare market.'),
-    [t('Alquilar planta', 'Rent generator'), -3, 0, 8],
-    [t('Cerrar temprano', 'Close early'), 2, 3, -5],
-  ],
-  [
-    t('Urgencias de Uyapar está llena.', 'Uyapar ER is full.'),
-    [t('Guardia extra', 'Extra shift'), -5, 0, 12],
-    [t('Desviar ambulancias', 'Divert ambulances'), 0, 0, 6, 1, -5],
-  ],
-  [
-    t('Los chamos de Campo B piden una cancha.', 'Campo B kids ask for a court.'),
-    [t('Recuperar cancha', 'Restore court'), -4, 2, 10],
-    [t('Torneo con patrocinio', 'Sponsored tournament'), 3, 3, 4, 2, -5],
-  ],
-  [
-    t('El aguacero inundó las paradas de Unare.', 'A downpour flooded the bus stops in Unare.'),
-    [t('Techar paradas', 'Build shelters'), -4, 1, 12],
-    [t('Mover la ruta', 'Move route'), 0, 1, 5, 3, -4],
-  ],
-  [
-    t('¿Qué hacemos con el terreno de Alta Vista?', 'What should Alta Vista do with a vacant lot?'),
-    [t('Ambulatorio', 'Clinic'), -6, 0, 14],
-    [t('Estacionamiento', 'Parking lot'), 5, 1, 5, 3, -6],
-  ],
-  [
-    t('Hay huecos en el Paseo Caroní.', 'Potholes on Paseo Caroní are slowing traffic.'),
-    [t('Repavimentar', 'Repave'), -5, 1, 13],
-    [t('Cobrar peaje', 'Charge toll'), 6, 3, -7],
-  ],
-  [
-    t('Las paradas de Los Olivos están oscuras.', 'Los Olivos bus stops are dark.'),
-    [t('Instalar luces', 'Add lights'), -4, 2, 12],
-    [t('Recortar horario', 'Shorten hours'), 2, 2, 4, 1, -6],
-  ],
-  [
-    t('La feria necesita espacio en la Plaza del Hierro.', 'The Plaza del Hierro fair needs space.'),
-    [t('Cerrar una vía', 'Close a street'), 0, 3, 9, 1, -6],
-    [t('Alquilar tarima', 'Rent a stage'), -5, 3, 10],
-  ],
-  [
-    t(
-      'Última noche de feria. ¿Cómo vuelve la gente?',
-      'Last night of the fair. How will people get home?'
-    ),
-    [t('Buses gratis', 'Free buses'), -6, 1, 9, 3, 5],
-    [t('Cobrar pasaje', 'Collect fares'), 4, 1, 5, 3, -3],
-  ],
-]
-// Fictional game rules. All monetary units are millions of game dollars.
-const policyStart = () => ({
-  choices: [1, 1, 1, 0, 0],
-  month: 1,
-  cash: 22,
-  scores: [46, 42, 72, 63],
-  streak: 0,
-  won: false,
-  project: -1,
-  resolved: 0,
-  trust: 0,
-})
-// Services converge on local targets. Approval follows the services people
-// actually receive, including this month's change, rather than the budget alone.
-const skipMetric = (month) => [1, 0, 0, 2, 1, 3, 1, 2, 3, 2][Math.floor((month - 1) / 2) % 10]
-function policyForecast({
-  choices,
-  month,
-  cash,
-  scores,
-  answered,
-  won,
-  streak = 0,
-  trust = 0,
-  staffing = [],
-}) {
-  const [tax, health, bus, bet, crime] = choices
-  const event = Math.floor((month - 1) / 4) % 5
-  const grant = streak > 0 && streak % 3 === 0 ? 3 : 0
-  const loss = Math.min(7, Math.max(0, Math.ceil((60 - scores[3]) / 2)))
-  const revenue = grant - loss + [9, 13, 18][tax] + bet * 3 + crime * 5 + Math.floor(scores[3] / 30)
-  const overtime = health === 2 && bus === 2 ? 2 : 0
-  const costs = overtime + 6 + health * 3 + bus * 2 + (crime ? 0 : 1) + (event === 3 ? 2 : 0)
-  const net = revenue - costs
-  const debt = cash + net < 0 ? 2 : 0
-  // When a cut is reversed, the first month goes to restoring shifts.
-  const recovering = [health, bus].map((level, i) => staffing[i] === true && level === 2)
-  const clampScore = (n) => Math.max(0, Math.min(100, n))
-  function approach(target, i) {
-    const gap = target - scores[i]
-    return clampScore(
-      scores[i] +
-        Math.sign(gap) * Math.min(recovering[i] && gap > 0 ? 1 : 8, Math.ceil(Math.abs(gap) / 4)) -
-        debt
-    )
-  }
-  const missed = !won && month % 2 === 0 && answered !== Math.floor((month - 1) / 2)
-  const targets = [
-    27 + health * 31 - bet * 7 - (event === 1 ? 12 : 0),
-    23 + bus * 34 - (event === 2 ? 13 : 0),
-    76 - bet * 25 - crime * 51,
-  ]
-  const next = targets.map(approach)
-  const penalty = skipMetric(month)
-  if (missed && penalty !== 3) next[penalty] = clampScore(next[penalty] - 10)
-  const parts = [
-    31,
-    Math.round(next[0] * 0.22),
-    Math.round(next[1] * 0.32),
-    Math.round(next[2] * 0.23),
-    -[0, 17, 40][tax],
-    -bet * 5 - crime * 12,
-    event === 4 ? 5 : 0,
-    trust,
-  ]
-  const target = clampScore(parts.reduce((a, b) => a + b, 0))
-  next.push(clampScore(approach(target, 3) - (missed && penalty === 3 ? 10 : 0)))
+function policyStart() {
   return {
-    recovering,
-    overtime,
-    loss,
-    grant,
-    revenue,
-    costs,
-    net,
-    event,
+    month: 1,
+    cash: 36,
+    streak: 0,
+    won: false,
+    settings: Object.fromEntries(Object.entries(citySettings).map(([k, v]) => [k, v[2]])),
+    metrics: {
+      approval: 55,
+      economy: 55,
+      tourists: 3200,
+      roads: 48,
+      commute: 41,
+      life: 73.2,
+      literacy: 91.3,
+      robbery: 58,
+      murder: 3.8,
+      blackouts: 12,
+      response: 17,
+      water: 76,
+      fuel: 71,
+      demand: 0,
+    },
+  }
+}
+function policyForecast({ settings: p, metrics: m, cash }) {
+  const cap = (x, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, x))
+  const round = (x, d = 1) => Math.round(x * d) / d
+  const next = {}
+  const move = (k, target, lo = 0, hi = 100, rate = 0.32, unit = 1) => {
+    const a = m[k],
+      b = cap(target, lo, hi)
+    const change = (b - a) * rate
+    return (next[k] = round(
+      a + Math.sign(change) * Math.min(Math.abs(b - a), Math.max(1 / unit, Math.abs(change))),
+      unit
+    ))
+  }
+  const subsidies = round((p.power + p.water + p.fuel) * 0.05, 10)
+  const services = p.health + p.education + p.police + p.fire + p.transit + p.roads
+  const grants = 10
+  const taxes = round(p.tax * (1.45 + m.economy * 0.019), 10)
+  const visitors = round(m.tourists / 2300, 10)
+  const income = round(grants + taxes + visitors + p.bets * 3 + p.crime * 0.05, 10)
+  const costs = round(5 + services + subsidies + m.demand / 200, 10)
+  const net = round(income - costs, 10)
+  const balance = round(cash + net, 10)
+  const debt = balance < 0 ? Math.min(15, 3 - balance * 0.12) : 0
+  const traffic = m.demand / 125 + m.tourists / 2400
+  const roads = move('roads', 32 + 7 * p.roads - traffic - p.fuel * 0.045 - debt)
+  const water = move('water', 46 + p.water * 0.53 - debt)
+  const fuel = move('fuel', 50 + p.fuel * 0.48 - debt)
+  const blackouts = move(
+    'blackouts',
+    19 - p.power * 0.18 + traffic * 0.25 + debt * 0.6,
+    0,
+    40,
+    0.42,
+    10
+  )
+  const response = move(
+    'response',
+    23 - 1.6 * p.fire + (55 - roads) * 0.09 + traffic * 0.18 + debt * 0.3,
+    3,
+    45,
+    0.45,
+    10
+  )
+  const commute = move(
+    'commute',
+    60 - 2.6 * p.transit - 0.24 * roads + p.fuel * 0.08 + traffic * 1.3,
+    10,
+    100,
+    0.45,
+    10
+  )
+  const literacy = move(
+    'literacy',
+    86 + 1.55 * p.education - 0.075 * blackouts - debt * 0.12,
+    40,
+    100,
+    0.13,
+    10
+  )
+  const robbery = move(
+    'robbery',
+    89 -
+      6.1 * p.police +
+      p.crime * 0.53 +
+      p.bets * 8 -
+      (literacy - 90) * 1.6 -
+      (m.economy - 50) * 0.32 +
+      debt,
+    2,
+    220,
+    0.4,
+    10
+  )
+  const murder = move(
+    'murder',
+    1.7 + 0.043 * robbery + p.crime * 0.032 - 0.17 * p.police,
+    0.1,
+    20,
+    0.28,
+    10
+  )
+  const life = move(
+    'life',
+    70 +
+      p.health * 1.17 +
+      water * 0.052 -
+      response * 0.16 -
+      murder * 0.25 -
+      blackouts * 0.12 -
+      debt * 0.25,
+    48,
+    88,
+    0.15,
+    10
+  )
+  const safety = cap(112 - robbery * 0.65 - murder * 4)
+  const health = cap((life - 55) * 3.4)
+  const mobility = cap(123 - commute * 1.5)
+  const quality = cap(
+    0.23 * safety +
+      0.19 * health +
+      0.18 * roads +
+      0.12 * water +
+      0.13 * mobility +
+      0.15 * (100 - blackouts * 4)
+  )
+  const demand = move(
+    'demand',
+    p.border ? Math.max(0, quality - 38) * 18 : 0,
+    0,
+    1200,
+    p.border ? 0.48 : 1
+  )
+  const tourists = move(
+    'tourists',
+    Math.max(0, quality - 30) ** 1.5 * (p.border ? 32 : 19) + p.bets * 500,
+    0,
+    32000,
+    0.38
+  )
+  const economy = move(
+    'economy',
+    23 +
+      0.21 * roads +
+      0.15 * fuel +
+      0.2 * safety +
+      (literacy - 85) * 1.4 +
+      tourists / 780 +
+      demand * 0.012 +
+      p.bets * 3 -
+      (p.tax - 10) * 2.2 -
+      blackouts * 0.59 -
+      p.crime * 0.14 -
+      debt
+  )
+  const parts = [
+    health * 0.17,
+    (literacy - 70) * 0.32,
+    safety * 0.19,
+    mobility * 0.15,
+    water * 0.08,
+    fuel * 0.06,
+    economy * 0.25,
+    19 - blackouts * 0.5,
+    -p.tax * 1.5,
+    -p.crime * 0.1,
+    -debt,
+  ].map((n) => round(n, 10))
+  const target = cap(
+    round(
+      parts.reduce((a, b) => a + b, 0),
+      10
+    )
+  )
+  move('approval', target, 0, 100, 0.45, 10)
+  return {
     next,
-    missed,
+    net,
+    balance,
+    income,
+    costs,
+    services,
+    subsidies,
+    taxes,
+    visitors,
     parts,
     target,
-    targets,
-    debt,
-    delta: next.map((n, i) => n - scores[i]),
+    quality,
+    health,
+    mobility,
+    safety,
   }
 }
 function policyMonth(s) {
   const f = policyForecast(s)
-  const budgets = s.choices.slice(1, 3)
-  s.staffing = budgets.map(
-    (level, i) => level < 2 && (s.funded?.[i] === 2 || s.staffing?.[i] === true)
-  )
-  s.funded = budgets
-  s.cash += f.net
-  s.scores = f.next
+  s.metrics = f.next
+  s.cash = f.balance
   s.month++
-  s.streak = s.cash >= 0 && s.scores.every((x) => x >= 65) ? s.streak + 1 : 0
-  if (s.streak >= 3 && s.resolved >= 6 && !s.won) {
-    s.won = true
-    s.finished = s.month - 1
-  }
+  s.streak = s.cash >= 0 && s.metrics.approval >= 70 ? s.streak + 1 : 0
+  if (s.streak >= 3) s.won = true
 }
 function cityCouncil(host, t, action, onWin) {
-  const key = 'wayana.council.1'
-  let s = policyStart(),
+  const key = 'wayana.government.2',
+    initial = policyStart()
+  let s = initial,
+    tab = 0,
+    pace = 1,
     seconds = 0,
-    pace = 1
+    motion = 0,
+    language,
+    drawer = '',
+    request = 0
   try {
     const a = JSON.parse(localStorage.getItem(key))
     if (
-      a?.choices?.length === 5 &&
-      a.choices.every((v, i) => Number.isInteger(v) && v >= 0 && v < (i < 3 ? 3 : 2)) &&
-      a.scores?.length === 4 &&
-      a.scores.every((n) => Number.isInteger(n) && n >= 0 && n <= 100) &&
-      [a.cash, a.month, a.streak, a.project].every(Number.isSafeInteger)
+      a &&
+      Number.isSafeInteger(a.month) &&
+      a.month > 0 &&
+      Number.isSafeInteger(a.streak) &&
+      Number.isFinite(a.cash) &&
+      Object.entries(citySettings).every(
+        ([k, [lo, hi]]) =>
+          Number.isInteger(a.settings[k]) && a.settings[k] >= lo && a.settings[k] <= hi
+      ) &&
+      Object.keys(initial.metrics).every((k) => Number.isFinite(a.metrics[k]))
     )
       s = a
   } catch {}
-  if (!Array.isArray(s.staffing)) s.staffing = []
-  if (!Number.isSafeInteger(s.resolved)) s.resolved = 0
-  if (![1, 2].includes(s.answer) || !Number.isSafeInteger(s.answered)) s.answered = -1
-  if (!Number.isInteger(s.trust) || Math.abs(s.trust) > 30) s.trust = 0
-  const trustAfter = (cash) =>
-    Math.min(
-      12,
-      Math.max(
-        -20,
-        s.trust +
-          (cash < 0 ? [3, 2, 4, 5, 3, 5, 4, 3, 2, 4] : [-2, -6, -2, -4, -3, -6, -7, -3, 3, -2])[
-            period() % 10
-          ]
-      )
-    )
-  function saveCouncil() {
+  const saveCity = () => {
     try {
       localStorage.setItem(key, JSON.stringify(s))
     } catch {}
   }
-  const sign = (n) => (n > 0 ? '+' + n : String(n))
-  const money = (n) => (n < 0 ? '−' : '') + '$' + Math.abs(n) + 'M'
-  const labels = () => [
-    t('Salud', 'Health'),
-    t('Movilidad', 'Mobility'),
-    t('Seguridad', 'Safety'),
-    t('Apoyo', 'Approval'),
+  const groups = [
+    ['health', 'education', 'police', 'fire'],
+    ['transit', 'roads', 'power', 'water', 'fuel'],
+    ['tax', 'crime', 'bets', 'border'],
   ]
-  const local = document.documentElement.dataset.scenarios === 'local'
-  let currentLang,
-    request = 0,
-    motion = 0
-  const period = () => Math.floor((s.month - 1) / 2)
-  const requestNow = () => {
-    const i = period() % 10
-    const item = councilRequests(t)[i]
-    if (s.month > 20)
-      item[0] = [
-        t(
-          'El turno de madrugada del hospital pide transporte.',
-          'The hospital night shift needs a ride.'
-        ),
-        t('El festival gastronómico necesita electricidad.', 'The food festival needs electricity.'),
-        t('Llegan pacientes de San Félix a Uyapar.', 'Patients from San Félix arrive at Uyapar.'),
-        t('Los Olivos quiere organizar una liga.', 'Los Olivos wants to start a league.'),
-        t('Hay que proteger a quienes esperan en Alta Vista.', 'Riders need cover at Alta Vista.'),
-        t('Unare tiene un lote libre junto al mercado.', 'A lot opened by Unare market.'),
-        t('El tráfico desgastó la avenida Guayana.', 'Traffic wore down Avenida Guayana.'),
-        t('El último bus de Campo B pasa a oscuras.', 'The last Campo B bus runs in the dark.'),
-        t('Hay un concierto en Alta Vista.', 'Alta Vista is hosting a concert.'),
-        t('La final de fútbol termina tarde.', 'The football final ends late.'),
-      ][i]
-    return item
+  const links = {
+    health: 'life',
+    education: 'literacy',
+    police: 'robbery',
+    fire: 'response',
+    transit: 'commute',
+    roads: 'roads',
+    power: 'blackouts',
+    water: 'water',
+    fuel: 'fuel',
+    tax: 'approval',
+    crime: 'murder',
+    bets: 'economy',
+    border: 'demand',
   }
-  function effect([name, cash, i, v, j, w]) {
-    return [
-      cash ? (cash > 0 ? '+' : '') + money(cash) : null,
-      labels()[i] + ' ' + sign(clamped(i, v) - s.scores[i]),
-      j != null ? labels()[j] + ' ' + sign(clamped(j, w) - s.scores[j]) : null,
-      t('Confianza ', 'Trust ') + sign(trustAfter(cash) - s.trust),
-    ]
-      .filter(Boolean)
-      .join(' · ')
-  }
-  function clamped(i, v) {
-    return Math.min(100, Math.max(0, s.scores[i] + v))
-  }
-  function respond(option) {
-    if (s.answered === period()) return
-    const [, cash, i, v, j, w] = requestNow()[option]
-    if (cash < 0 && s.cash + cash < 0) return
-    s.answered = period()
-    s.resolved++
-    s.answer = option
-    s.receipt = effect(requestNow()[option])
-    s.trust = trustAfter(cash)
-    s.cash += cash
-    s.scores[i] = clamped(i, v)
-    if (j != null) s.scores[j] = clamped(j, w)
-    $('cCoach').hidden = true
-  }
-  function showRequest() {
-    if (s.won) {
-      $('cProject').innerHTML =
-        '<b>' +
-        t('¡Ganaste! ', 'You won! ') +
-        s.resolved +
-        t(' casos resueltos en ', ' cases solved in ') +
-        (s.finished || s.month - 1) +
-        t(' meses.', ' months.') +
-        '</b>' +
-        (s.answered >= 0 && s.answered < 10
-          ? '<span>' + newsAfter(t, s.answered, s.answer) + '</span>'
-          : '') +
-        action('seeFair', t('Ver feria', 'Visit fair')) +
-        action('resetGov', t('Otra partida', 'Play again'))
-      return
+  const lower = ['response', 'robbery', 'murder', 'commute', 'blackouts']
+  const strings = () => ({
+    health: t('Salud', 'Health'),
+    education: t('Educación', 'Education'),
+    police: t('Policía', 'Police'),
+    fire: t('Bomberos', 'Fire service'),
+    transit: t('Transporte público', 'Public transit'),
+    roads: t('Vialidad', 'Roads'),
+    power: t('Electricidad', 'Electricity'),
+    water: t('Agua', 'Water'),
+    fuel: t('Gasolina', 'Gasoline'),
+    tax: t('Impuestos', 'Taxes'),
+    crime: t('Tolerar crimen organizado', 'Tolerate organized crime'),
+    bets: t('Permitir apuestas', 'Allow betting'),
+    border: t('Abrir fronteras', 'Open borders'),
+  })
+  const metrics = () => ({
+    approval: t('Apoyo', 'Approval'),
+    economy: t('Economía', 'Economy'),
+    tourists: t('Turistas al mes', 'Tourists / mo'),
+    demand: t('Nuevos residentes al mes', 'New residents / mo'),
+    roads: t('Estado vial', 'Road condition'),
+    commute: t('Trayecto medio', 'Commute'),
+    life: t('Esperanza de vida', 'Life expectancy'),
+    literacy: t('Alfabetización', 'Literacy'),
+    robbery: t('Robos', 'Robberies'),
+    murder: t('Homicidios', 'Homicides'),
+    response: t('Respuesta al fuego', 'Fire response'),
+    blackouts: t('Apagones', 'Outages'),
+    water: t('Agua continua', 'Reliable water'),
+    fuel: t('Gasolina asequible', 'Affordable fuel'),
+  })
+  const format = (n) =>
+    n.toLocaleString(lang === 'es' ? 'es-VE' : 'en-US', { maximumFractionDigits: 1 })
+  const money = (n) => (n < 0 ? '−' : '') + '$' + format(Math.abs(n)) + 'M'
+  const signed = (n) => (n > 0 ? '+' : '') + money(n)
+  function value(k, n) {
+    const unit = {
+      response: ' min',
+      commute: ' min',
+      life: t(' años', ' yr'),
+      blackouts: t(' h/mes', ' h/mo'),
+      literacy: '%',
+      water: '%',
+      fuel: '%',
+      approval: '%',
+      economy: '/100',
+      roads: '/100',
     }
-    const [question, a, b] = requestNow()
-    const done = s.answered === period()
-    const project = $('cProject')
-    project.innerHTML =
-      '<b>' +
-      (done && s.month <= 20 ? newsAfter(t, period(), s.answer) : question) +
-      '</b><small>' +
-      (done
-        ? '✓ ' + requestNow()[s.answer][0]
-        : t('Confianza ', 'Trust ') +
-          sign(s.trust) +
-          t(' al apoyo · Hasta mes ', ' to approval · By month ') +
-          (period() * 2 + 2) +
-          t(' · Ignorar −10 ', ' · Skip −10 ') +
-          labels()[skipMetric(s.month)]) +
-      '</small>'
-    project.insertAdjacentHTML('afterbegin', portrait(period() % 4))
-    if (done) {
-      const el = document.createElement('span')
-      el.textContent = s.receipt
-      project.append(el)
-      const trial = { ...s }
-      let cause = ''
-      let broken = 0
-      while (!trial.won && Math.floor((trial.month - 1) / 2) === period()) {
-        const before = trial.streak
-        policyMonth(trial)
-        if (before && !trial.streak) {
-          broken = trial.month - 1
-          const gaps = labels().flatMap((name, i) =>
-            trial.scores[i] < 65 ? [name + ' ' + trial.scores[i]] : []
-          )
-          if (trial.cash < 0) gaps.push(money(trial.cash))
-          cause = gaps.join(', ')
-        }
-      }
-      const delay = trial.month - s.month
-      const button =
-        (trial.won ? t('Cerrar mandato', 'Finish term') : t('Ir al caso', 'Next case')) +
-        ' · +' +
-        delay +
-        (delay === 1 ? t(' mes', ' mo') : t(' meses', ' mo')) +
-        t(' · Caja ', ' · Cash ') +
-        money(trial.cash) +
-        t(' · Racha ', ' · Streak ') +
-        trial.streak
-      if (broken) {
-        const warning = document.createElement('small')
-        warning.textContent =
-          t('⚠ Perderías la racha en el mes ', '⚠ Streak would break in month ') +
-          broken +
-          ' · ' +
-          cause
-        project.append(warning)
-      }
-      if (!trial.won && policyForecast(trial).event !== policyForecast(s).event) {
-        const upcoming = document.createElement('small')
-        upcoming.textContent =
-          t('Próximo · ', 'Coming up · ') +
-          [
-            t('Fin de feria', 'Fair ends'),
-            t('Uyapar −12 salud', 'Uyapar −12 health'),
-            t('Lluvia −13 movilidad', 'Rain −13 mobility'),
-            t('Obras −$2M al mes', 'Works −$2M a month'),
-            t('Feria +5 apoyo', 'Fair +5 approval'),
-          ][policyForecast(trial).event]
-        project.append(upcoming)
-      }
-      project.insertAdjacentHTML('beforeend', action('nextGov', button))
-    } else
-      for (const [i, item] of [a, b].entries()) {
-        const btn = document.createElement('button')
-        btn.dataset.city = i ? 'altGov' : 'fundGov'
-        btn.innerHTML = item[0] + '<small>' + effect(item) + '</small>'
-        btn.disabled = item[1] < 0 && s.cash + item[1] < 0
-        if (i && [1, 3, 4, 7, 9].includes(period() % 10))
-          project.insertBefore(btn, project.querySelector('button'))
-        else project.append(btn)
-      }
-    if (!done && policyForecast(s).missed)
-      project.insertAdjacentHTML(
-        'beforeend',
-        action('skipGov', t('Dejar pasar · −10 ', 'Skip · −10 ') + labels()[skipMetric(s.month)])
-      )
+    return format(n) + (unit[k] || '')
   }
-  function tip(f) {
-    const [tax, health, bus, bet, crime] = s.choices
-    if (f.missed)
-      return (
-        t('Incluye −10 si no respondes · ', 'Includes −10 if skipped · ') +
-        labels()[skipMetric(s.month)]
-      )
-    if (f.loss >= 3 && tax === 2)
-      return t(
-        'Estás perdiendo ingresos. Prueba bajar impuestos.',
-        'You are losing revenue. Try lowering taxes.'
-      )
-    if (s.cash + f.net < 0)
-      return f.net <= 0
-        ? t(
-            'Si cierras en deuda −2 a todo. Sube ingresos o recorta gastos.',
-            'Closing in debt costs 2 each. Raise revenue or cut costs.'
-          )
-        : t(
-            'Si cierras en deuda −2 a todo. Ya estás recuperando fondos.',
-            'Closing in debt costs 2 each. Cash is recovering.'
-          )
-    const declining = f.delta.findIndex((n, i) => n < 0 && i < 3)
-    if (declining >= 0 && f.next.every((n) => n >= 65))
-      return (
-        labels()[declining] +
-        t(' vuelve a su nivel estable de ', ' returns toward ') +
-        f.targets[declining]
-      )
-    const suggestions = [
-      health < 2
-        ? t(
-            'Mejora la salud con más fondos para Uyapar.',
-            'Raise hospital funding to improve health.'
-          )
-        : null,
-      bus < 2
-        ? t(
-            'Prueba $4M en transporte y mira la movilidad.',
-            'Try $4M for transit and watch mobility.'
-          )
-        : null,
-      crime
-        ? t('Combate el crimen para recuperar seguridad.', 'Fight crime to recover safety.')
-        : bet
-          ? t('Prohíbe las apuestas para recuperar seguridad.', 'Ban betting to recover safety.')
-          : null,
-      tax > 0 ? t('Bajar impuestos ayuda al apoyo.', 'Cutting taxes helps approval.') : null,
-    ]
-    const urgent = [0, 1, 2, 3]
-      .filter((i) => suggestions[i] && f.next[i] < 65)
-      .sort((a, b) => f.next[a] - f.next[b])[0]
-    if (urgent !== undefined) return suggestions[urgent]
-    if (f.net < 0)
-      return (
-        t('Este mes gastarás ', 'This month you spend ') +
-        money(-f.net) +
-        t(' de tus reservas.', ' from reserves.')
-      )
-    return s.streak
-      ? t('Mantén el equilibrio.', 'Keep the balance.')
-      : t('Punto más débil · ', 'Lowest score · ') +
-          labels()[f.next.indexOf(Math.min(...f.next))] +
-          ' → ' +
-          Math.min(...f.next)
-  }
-
-  function build() {
-    currentLang = lang
-    const items = [
-      [
-        t('Impuestos', 'Taxes'),
-        ['6%', '10%', '15%'],
-        t('Recaudación ↑ · Apoyo ↓', 'Revenue ↑ · Approval ↓'),
-      ],
-      [
-        t('Hospital Uyapar', 'Uyapar hospital'),
-        ['$0M', '$3M', '$6M'],
-        t('Más presupuesto mejora la salud', 'More funding improves health'),
-      ],
-      [
-        t('Transporte público', 'Public transit'),
-        ['$0M', '$2M', '$4M'],
-        t('Más buses en el mapa · Apoyo ↑', 'More buses on map · Approval ↑'),
-      ],
-      [
-        t('Casinos y apuestas', 'Casinos and betting'),
-        [t('Prohibir', 'Ban'), t('Permitir', 'License')],
-        t('+$3M · Salud y seguridad ↓', '+$3M · Health and safety ↓'),
-      ],
-      [
-        t('Crimen organizado', 'Organized crime'),
-        [t('Combatir', 'Fight'), t('Tolerar', 'Tolerate')],
-        t('+$6M · Seguridad y apoyo ↓', '+$6M · Safety and approval ↓'),
-      ],
-    ]
-    host.innerHTML =
-      '<header><b>WAYANA　/　' +
-      t('Alcaldía', 'City hall') +
-      '</b>' +
-      action('buildMode', t('Otro modo · Construir', 'Build mode ↗')) +
-      action('govMap', t('Mapa ↗', 'Map ↗')) +
-      '</header>' +
-      '<aside><div class="cTicker"><strong id="cMonth"></strong>' +
-      action('monthGov', t('+1 mes', '+1 mo')) +
-      action('pauseGov', 'Ⅱ') +
-      action('fastGov', '1×') +
-      action('langGov', lang === 'es' ? 'EN' : 'ES') +
-      '</div><progress max="15" id="cClock"></progress><div id="cMoney"></div><div id="cBalance"></div><div id="cReact" hidden aria-live="polite"></div>' +
-      items
-        .map(
-          ([name, options, hint], i) =>
-            '<section><div><b>' +
-            name +
-            '</b><small>' +
-            hint +
-            '</small></div><div>' +
-            options.map((v, j) => action('policy' + i + j, v)).join('') +
-            '</div></section>'
-        )
-        .join('') +
-      '<footer>' +
-      action('coach', t('¿Por qué? · IA', 'Why? · AI')) +
-      action('resetGov', t('Reiniciar', 'Restart')) +
-      '</footer><div id="cCoach" hidden></div></aside>' +
-      '<article><strong id="cGoal"></strong><div id="cStats"></div><div id="cProject"></div><small id="cTip"></small><details ' +
-      (innerWidth >= 950 && innerHeight >= 710 ? 'open' : '') +
-      '><summary id="cBreakdown"></summary><div id="cFormula"></div><p id="cHeadline"></p><small id="cGrant"></small></details></article>'
-    draw()
-  }
-  let gauges = []
-  function draw() {
-    globalThis.transitLevel = s.choices[2]
-    const f = policyForecast(s)
-    const hints = host.querySelectorAll('aside section small')
-    const targetLabel = t('Tendencia ', 'Tends to ')
-    hints[0].textContent =
-      t('Impuesto ', 'Tax ') +
-      money([9, 13, 18][s.choices[0]]) +
-      t(' · Apoyo ', ' · Approval ') +
-      sign(f.parts[4])
-    hints[0].textContent += f.loss
-      ? t(' · Recaudación −', ' · Collection −') +
-        money(f.loss) +
-        t(' por apoyo <60', ' from approval <60')
-      : t(' · Apoyo <60 reduce ingresos', ' · Approval <60 cuts income')
-    hints[1].textContent =
-      targetLabel +
-      f.targets[0] +
-      (f.event === 1 ? t(' · −12', ' · −12') : '') +
-      (s.choices[3] ? t(' · Apuestas −7', ' · Betting −7') : '')
-    hints[2].textContent =
-      targetLabel +
-      f.targets[1] +
-      (f.event === 2
-        ? ' · −13'
-        : t(' · Buses ', ' · Buses ') +
-          [t('sin servicio', 'off'), t('normales', 'regular'), t('extra', 'extra')][s.choices[2]])
-    for (let i = 0; i < 2; i++) {
-      if (f.recovering[i])
-        hints[i + 1].textContent = t(
-          'Rearmando turnos · Máx. +1 este mes',
-          'Restaffing · Max +1 this month'
-        )
-      else if (s.funded?.[i] === 2 && s.choices[i + 1] < 2)
-        hints[i + 1].textContent += t(' · Reponer toma 1 mes', ' · Restore in 1 month')
-    }
-    const through = t(' hasta mes ', ' through month ') + Math.ceil(s.month / 4) * 4
-    if (f.event === 1) hints[1].textContent += t(' · Demanda', ' · Surge') + through
-    if (f.event === 2) hints[2].textContent += t(' · Lluvia', ' · Rain') + through
-    if (!f.overtime) {
-      const row = s.choices[2] === 2 ? 1 : 2
-      hints[row].textContent += t(
-        ' · Ambos al máximo cuestan $2M extra/mes',
-        ' · Max both costs $2M extra/mo'
-      )
-    }
-    hints[4].textContent =
-      (s.choices[4] ? t('Activo · ', 'Active · ') : t('Si toleras · ', 'If tolerated · ')) +
-      t('+$5M y ahorras $1M · Seguridad → ', '+$5M and save $1M · Safety → ') +
-      (25 - 25 * s.choices[3])
-    hints[3].textContent = s.choices[3]
-      ? t('+$3M/mes incluido · Salud −7 · Seguridad −25', '+$3M/mo included · Health −7 · Safety −25')
-      : t('Si permites +$3M · Salud −7 · Seguridad −25', 'If licensed +$3M · Health −7 · Safety −25')
-    $('cMonth').textContent = t('Mes ', 'Month ') + s.month + ' · ' + t('Alta Vista', 'Alta Vista')
-    $('cMoney').innerHTML =
-      '<b>' +
-      t('Caja ', 'Cash ') +
-      money(s.cash) +
-      '</b><strong class="' +
-      (f.net < 0 ? 'down' : 'up') +
+  const comparison = (k, f) => {
+    const a = s.metrics[k],
+      b = f.next[k],
+      good = b > a !== lower.includes(k)
+    return (
+      '<span>' +
+      value(k, a) +
+      '</span> → <b class="' +
+      (a === b ? '' : good ? 'better' : 'worse') +
       '">' +
-      (f.net >= 0 ? '+' : '') +
-      money(f.net) +
-      t(' este mes', ' this month') +
-      '</strong>'
-    $('cBalance').textContent =
-      t('Ingresos ', 'Income ') +
-      money(f.revenue - f.grant) +
-      (f.grant ? t(' + bono único $3M', ' + $3M one-time grant') : '') +
-      t('  −  Gastos ', '  −  Costs ') +
-      money(f.costs) +
-      (f.overtime ? t(' ($2M extra por ambos al máximo)', ' ($2M extra for maxing both)') : '') +
-      (f.event === 3 ? t(' (obras $2M)', ' ($2M repairs)') : '') +
-      '  →  ' +
-      t('Caja ', 'Cash ') +
-      money(s.cash + f.net)
-    $('cStats').innerHTML = labels()
-      .map(
-        (name, i) =>
-          '<div class="' +
-          (s.scores[i] < 65 ? 'low' : 'ok') +
-          '">' +
-          name +
-          '<b>' +
-          s.scores[i] +
-          ' <span class="' +
-          (f.delta[i] < 0 ? 'down' : 'up') +
-          '">' +
-          sign(f.delta[i]) +
-          '</span></b><progress max="100" value="' +
-          s.scores[i] +
-          '"></progress><small>' +
-          t('Cierre ', 'Close ') +
-          f.next[i] +
-          (f.missed && i === skipMetric(s.month) ? t(' si pasas', ' if skipped') : '') +
-          '</small></div>'
-      )
-      .join('')
-    gauges = Array.from($('cStats').querySelectorAll('progress'), (bar, i) => ({
-      bar,
-      from: s.scores[i],
-      change: f.delta[i],
-    }))
-    const names = [
-      t('Base', 'Base'),
-      t('Salud', 'Health'),
-      t('Movilidad', 'Transit'),
-      t('Seguridad', 'Safety'),
-      t('Impuestos', 'Tax'),
-      t('Riesgo', 'Risk'),
-      t('Feria', 'Fair'),
-      t('Confianza', 'Trust'),
-    ]
-    $('cFormula').innerHTML =
-      '<b>' +
-      t('Apoyo tiende a', 'Approval tends to') +
-      ' ' +
-      f.target +
-      ' </b>' +
-      f.parts
-        .map((v, i) =>
-          v || i === 4
-            ? '<span class="' +
-              (v < 0 ? 'down' : 'up') +
-              '">' +
-              names[i] +
-              ' ' +
-              (i ? sign(v) : v) +
-              '</span>'
-            : ''
-        )
-        .join(' ')
-    const goals = [
-      [t('Casos', 'Cases'), s.resolved, 6],
-      [t('Racha', 'Streak'), s.streak, 3],
-    ]
-    $('cGoal').innerHTML = s.won
-      ? t('✓ ¡Puerto Ordaz se arregló! · Juego libre', '✓ Puerto Ordaz is thriving! · Free play')
-      : goals
-          .map(
-            ([label, n, min]) =>
-              '<span class="' +
-              (n >= min ? 'up' : '') +
-              '">' +
-              (n >= min ? '✓ ' : '') +
-              label +
-              ' ' +
-              n +
-              (n >= min ? '' : '/' + min) +
-              '</span>'
-          )
-          .join('　') +
-        '<small>' +
-        t(
-          'Al cierre necesitas 6 casos y una racha activa de 3 meses con todo ≥65 y caja ≥0.',
-          'Finish a month with 6 cases solved and an active 3-month streak. All scores ≥65, cash ≥0.'
-        ) +
-        '</small>'
-    if (!s.won && s.streak >= 3 && s.resolved >= 6)
-      $('cGoal').lastChild.textContent =
-        s.cash + f.net >= 0 && Math.min(...f.next) >= 65
-          ? t('¡Listo! Cierra el mes para ganar.', 'Ready! Close the month to win.')
-          : t('Protege la racha antes del cierre.', 'Protect your streak before closing.')
-    $('cBreakdown').textContent = t('Cómo se calcula el apoyo · ', 'Approval formula · ') + f.target
-    $('cGrant').innerHTML = ''
-    if (!s.won)
-      $('cGrant').insertAdjacentHTML(
-        'beforeend',
-        '<small class="award">' +
-          (f.grant
-            ? t('Bono de racha +$3M en este cierre', 'Streak grant +$3M at this close')
-            : t('Bono +$3M tras ', 'Bonus +$3M after ') +
-              (3 - (s.streak % 3)) +
-              t(
-                ' cierres válidos más. Se cobra al mes siguiente.',
-                ' more qualifying closes. Paid the following month.'
-              )) +
-          '</small>'
-      )
-    $('cHeadline').textContent =
-      t('Hasta mes ', 'Through month ') +
-      Math.ceil(s.month / 4) * 4 +
-      ' · ' +
-      [
-        s.choices[2] === 2
-          ? t('Alta Vista estrena más rutas de autobús.', 'Alta Vista gets more buses.')
-          : t('Alta Vista pide más rutas de autobús.', 'Alta Vista wants more buses.'),
-        t(
-          'Aumentan las consultas en Uyapar. Salud bajo presión.',
-          'Uyapar sees more patients. Health under pressure.'
-        ),
-        t('Lluvia en Unare. Los autobuses se retrasan.', 'Rain in Unare slows buses.'),
-        t(
-          'Reparaciones en Paseo Caroní. Gastos +$2M al mes.',
-          'Paseo Caroní repairs cost $2M more per month.'
-        ),
-        t('Feria en la Plaza del Hierro. Sube el apoyo.', 'Plaza del Hierro fair boosts approval.'),
-      ][f.event]
-    $('cTip').textContent = t('Al cierre (±) · ', 'At close (±) · ') + tip(f)
-    showRequest()
-    for (const b of host.querySelectorAll('[data-city^="policy"]')) {
-      const id = b.dataset.city
-      b.setAttribute('aria-pressed', s.choices[+id[6]] === +id[7])
-    }
-    const step = host.querySelector('[data-city=monthGov]')
-    step.textContent = f.missed ? t('Ver caso', 'View case') : t('+1 mes', '+1 mo')
-    step.classList.toggle('alert', f.missed)
-    host.querySelector('[data-city=pauseGov]').textContent = pace ? 'Ⅱ' : '▶'
-    host.querySelector('[data-city=fastGov]').textContent = (pace || 1) + '×'
-    $('cClock').value = seconds
-  }
-  function explain() {
-    const box = $('cCoach'),
-      f = policyForecast(s)
-    const alt = { ...s, choices: [...s.choices] }
-    alt.choices[0] = s.choices[0] === 2 ? 1 : s.choices[0] + 1
-    const other = policyForecast(alt)
-    const summary =
-      t('Mes ', 'Month ') +
-      s.month +
-      t(' · Compara impuestos al ', ' · Compare tax at ') +
-      [6, 10, 15][alt.choices[0]] +
-      '%' +
-      t('. Saldo mensual ', '. Monthly balance ') +
-      money(f.net) +
-      ' → ' +
-      money(other.net) +
-      t('. Apoyo ', '. Approval ') +
-      f.next[3] +
-      ' → ' +
-      other.next[3] +
-      '. '
-    box.hidden = false
-    box.innerHTML =
-      t(
-        'Apoyo = 31 + 22% de salud + 32% de movilidad + 23% de seguridad − impuestos − riesgos + feria + confianza. Cada aporte se redondea. El apoyo avanza ¼ de la distancia por mes, hasta 8 puntos. ',
-        'Approval = 31 + 22% health + 32% mobility + 23% safety − tax − risk + fair + trust. Round each term. Approval moves ¼ of the gap per month, up to 8 points. '
-      ) +
-      summary +
-      action('hideCoach', '×') +
-      '<p></p>' +
-      (local
-        ? action('askAI', t('Explicar con Ollama', 'Explain with Ollama'))
-        : '<a target="_blank" rel="noopener" href="https://github.com/InojosaCS/Wayana/blob/main/docs/ollama.md">' +
-          t('Tutorial de IA local ↗', 'Local AI tutorial ↗') +
-          '</a>')
-    box.scrollIntoView({ block: 'nearest' })
-    box.querySelector('p').textContent = t(
-      'Cambia solo una variable y compara el resultado.',
-      'Change just one variable and compare the result.'
+      value(k, b) +
+      '</b>'
     )
   }
-  async function ask() {
-    const output = $('cCoach').querySelector('p'),
-      id = ++request
-    const f = policyForecast(s)
-    output.textContent = t('Consultando Ollama…', 'Asking Ollama…')
-    const snapshot = {
-      choices: s.choices,
-      scores: s.scores,
-      next: f.next,
-      net: f.net,
-      month: s.month,
-      lang,
+  const svg = (path) =>
+    '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="' +
+    path +
+    '"/></svg>'
+  const art = {
+    health: 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z',
+    education: 'M2 9l10-5 10 5-10 5z M6 11v6q6 5 12 0v-6 M22 9v7',
+    police: 'M12 2l9 4v5q0 7-9 11-9-4-9-11V6z M8 12l3 3 5-6',
+    fire: 'M10 2q2 6-4 10-5 9 6 10 11-1 7-13l-3 4Q17 5 10 2z M12 22q-5-3 0-8 5 6 0 8',
+    transit: 'M5 18V6q0-3 7-3t7 3v12H5z M5 12h14M8 15h1m6 0h1M7 18v3m10-3v3',
+    roads: 'M3 21L8 3m13 18L16 3M12 4v3m0 4v3m0 4v3',
+    power: 'M14 2L4 14h7l-1 8 10-12h-7z',
+    water: 'M12 2Q8 9 6 12a7 7 0 1 0 12 0z',
+    fuel: 'M3 21h13M5 21V4h9v17M5 10h9m0 3h2q2 0 2 3t3 0V8l-4-4',
+    tax: 'M4 20L20 4M10 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0M20 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+    crime: 'M12 3L2 21h20z M12 10v4m0 3v.5',
+    bets: 'M3 3h18v18H3zM7 7h.1M17 7h.1M7 17h.1M17 17h.1M12 12h.1',
+    border: 'M2 8h19l-4-4M22 16H3l4 4',
+  }
+  function rows() {
+    const labels = strings(),
+      out = metrics()
+    if (tab === 3)
+      return (
+        '<div class="wTable">' +
+        Object.keys(out)
+          .map((k) => '<div><span>' + out[k] + '</span><output id="out-' + k + '"></output></div>')
+          .join('') +
+        '</div><small>' +
+        t(
+          'Robos y homicidios por cada 100.000 habitantes al mes. Datos simulados.',
+          'Robberies and homicides per 100,000 residents per month. Simulated data.'
+        ) +
+        '</small>'
+      )
+    return (
+      groups[tab]
+        .map((k) => {
+          const [min, max] = citySettings[k],
+            toggle = max === 1
+          return (
+            (k === 'power'
+              ? '<h4>' + t('Subsidios de servicios', 'Utility subsidies') + '</h4>'
+              : '') +
+            '<div class="wRow"><label for="p-' +
+            k +
+            '"><i>' +
+            svg(art[k]) +
+            '</i>' +
+            labels[k] +
+            '</label>' +
+            (toggle
+              ? '<input type="checkbox" role="switch" ' + (s.settings[k] ? 'checked' : '')
+              : '<strong id="val-' +
+                k +
+                '"></strong><input type="range" min="' +
+                min +
+                '" max="' +
+                max +
+                '" step="' +
+                (max === 100 ? 5 : 1) +
+                '" value="' +
+                s.settings[k] +
+                '"') +
+            ' id="p-' +
+            k +
+            '" data-budget="' +
+            k +
+            '"><div class="wEffect"><span>' +
+            out[links[k]] +
+            '</span><output id="out-' +
+            k +
+            '"></output></div></div>'
+          )
+        })
+        .join('') +
+      (tab === 0
+        ? t(
+            '<small>Robos por cada 100.000 habitantes al mes.</small>',
+            '<small>Robberies per 100,000 residents per month.</small>'
+          )
+        : tab === 2
+          ? '<small>' +
+            t(
+              'Homicidios por 100.000 al mes. Apuestas y crimen dan ingresos y reducen seguridad. La calidad de vida atrae a nuevos residentes.',
+              'Homicides per 100,000 per month. Betting and crime raise revenue and reduce safety. Quality of life attracts residents.'
+            ) +
+            '</small>'
+          : '')
+    )
+  }
+  function build() {
+    language = lang
+    host.innerHTML =
+      '<div class="wBar"><strong>WAYANA <span> / Alta Vista</span></strong>' +
+      action('driveNow', t('Manejar', 'Drive')) +
+      action('govMap', t('Mapa ↗', 'Map ↗')) +
+      action('moreGov', '•••') +
+      '</div>' +
+      '<div class="wPanel"><div class="wFinance"><div><small id="wMonth"></small><strong id="wCash"></strong></div><div>' +
+      action('pauseGov', pace ? 'Ⅱ' : '▶') +
+      action('fastGov', (pace || 1) + '×') +
+      action('monthGov', t('+1 mes', '+1 mo')) +
+      '</div></div>' +
+      '<div id="wBalance"></div><progress max="15" id="wClock"></progress>' +
+      '<div class="wTabs">' +
+      [
+        t('Servicios', 'Services'),
+        t('Subsidios', 'Utilities'),
+        t('Leyes', 'Laws'),
+        t('Datos', 'Stats'),
+      ]
+        .map((v, i) => action('section' + i, v, i === tab ? 'chosen' : ''))
+        .join('') +
+      '</div>' +
+      '<div class="wScroll"><div class="wLegend"><b>' +
+      [
+        t('Gasto mensual', 'Monthly budget'),
+        t('Transporte y servicios', 'Transit & utilities'),
+        t('Políticas', 'Policies'),
+        t('Indicadores', 'Indicators'),
+      ][tab] +
+      '</b>' +
+      t('Hoy → Próximo mes', 'Today → Next month') +
+      '</div>' +
+      rows() +
+      '</div>' +
+      '<div class="wFoot">' +
+      action('undoGov', t('↶ Deshacer', '↶ Undo')) +
+      action('whyGov', t('¿Cómo funciona?', 'How it works')) +
+      '</div></div>' +
+      '<section class="wPulse"><div id="wStats"></div><div id="wGoal"></div></section><div id="wSheet" hidden></div>'
+    host
+      .querySelector('[data-city=moreGov]')
+      .setAttribute('aria-label', t('Más opciones', 'More options'))
+    host
+      .querySelector('[data-city=pauseGov]')
+      .setAttribute('aria-label', t('Pausa o continuar', 'Pause or resume'))
+    host.oninput = (e) => {
+      const k = e.target.dataset.budget
+      if (!k) return
+      if (drag !== k) {
+        previous = { ...s.settings }
+        drag = k
+      }
+      s.settings[k] = e.target.type === 'checkbox' ? Number(e.target.checked) : +e.target.value
+      draw()
+      saveCity()
     }
+    host.onchange = () => {
+      drag = ''
+    }
+    draw()
+  }
+  let previous = null,
+    drag = ''
+  function draw() {
+    const f = policyForecast(s)
+    $('wClock').value = seconds
+    $('wMonth').textContent = t('Caja · Mes ', 'Cash · Month ') + s.month
+    $('wCash').innerHTML =
+      money(s.cash) +
+      ' <span class="' +
+      (f.net < 0 ? 'minus' : 'plus') +
+      '">' +
+      signed(f.net) +
+      t('/mes', '/mo') +
+      '</span>'
+    $('wBalance').textContent =
+      t('Ingresos ', 'Income ') +
+      money(f.income) +
+      t('  −  Gastos ', '  −  Costs ') +
+      money(f.costs) +
+      t('  ·  Cierre ', '  ·  Close ') +
+      money(f.balance)
+    $('wStats').innerHTML = ['approval', 'economy', 'tourists']
+      .map(
+        (k) =>
+          '<div><small>' + metrics()[k] + '</small><output>' + comparison(k, f) + '</output></div>'
+      )
+      .join('')
+    $('wGoal').textContent = s.won
+      ? t('✓ Puerto Ordaz en marcha · Juego libre', '✓ Puerto Ordaz is thriving · Free play')
+      : t(
+          'Mantén 70% o más de apoyo sin deuda 3 meses seguidos',
+          'Keep 70%+ approval debt-free for 3 months in a row'
+        ) +
+        '　' +
+        s.streak +
+        '/3' +
+        (s.month === 1 ? t(' · Ajusta y pulsa +1 mes', ' · Adjust and tap +1 mo') : '')
+    for (const k of tab === 3 ? Object.keys(s.metrics) : groups[tab]) {
+      $('out-' + k).innerHTML = comparison(tab === 3 ? k : links[k], f)
+      if (tab === 3 || citySettings[k][1] === 1) continue
+      const [min, max] = citySettings[k],
+        v = s.settings[k]
+      const label = max === 10 ? money(v) : v + '%'
+      $('val-' + k).textContent = label
+      $('p-' + k).setAttribute('aria-valuetext', label)
+      $('p-' + k).style.setProperty('--pct', ((v - min) / (max - min)) * 100 + '%')
+    }
+    host.querySelector('[data-city=undoGov]').disabled = !previous
+    globalThis.transitLevel = s.settings.transit === 0 ? 0 : s.settings.transit < 6 ? 1 : 2
+    globalThis.cityProsperity = s.metrics.economy
+  }
+  function show(mode) {
+    drawer = mode
+    const panel = $('wSheet')
+    panel.hidden = !mode
+    if (!mode) return
+    const f = policyForecast(s)
+    let title = '',
+      body = ''
+    if (mode === 'more') {
+      title = t('Alcaldía', 'City hall')
+      body =
+        action('langGov', lang === 'es' ? 'English' : 'Español') +
+        action('buildMode', t('Modo aparte · Construir', 'Separate mode · Build')) +
+        action('resetGov', t('Reiniciar gobierno', 'Restart term'))
+    } else if (mode === 'reset') {
+      title = t('¿Reiniciar el gobierno?', 'Restart city hall?')
+      body =
+        '<p>' +
+        t('Se borrará esta partida de gobierno.', 'This city hall save will be cleared.') +
+        '</p>' +
+        action('confirmGov', t('Reiniciar', 'Restart'))
+    } else {
+      title = t('Cómo cambia la ciudad', 'How the city changes')
+      const parts = [
+        t('Salud', 'Health'),
+        t('Educación', 'Education'),
+        t('Seguridad', 'Safety'),
+        t('Movilidad', 'Mobility'),
+        t('Agua', 'Water'),
+        t('Gasolina', 'Fuel'),
+        t('Economía', 'Economy'),
+        t('Electricidad', 'Power'),
+        t('Impuestos', 'Taxes'),
+        t('Crimen', 'Crime'),
+        t('Deuda', 'Debt'),
+      ]
+      body =
+        '<p>' +
+        t(
+          'Prueba un ajuste y compara las dos cifras. Cada 15 segundos se aplica el pronóstico. El reloj se detiene al abrir esta ayuda.',
+          'Adjust a slider and compare the two numbers. Each forecast takes effect after 15 seconds. Opening this guide pauses the clock.'
+        ) +
+        '</p><b>' +
+        t('Apoyo a largo plazo', 'Long-term approval') +
+        ' · ' +
+        format(f.target) +
+        '%</b><div class="wParts">' +
+        parts
+          .map(
+            (name, i) =>
+              '<span>' +
+              name +
+              ' <b>' +
+              (f.parts[i] > 0 ? '+' : '') +
+              format(f.parts[i]) +
+              '</b></span>'
+          )
+          .join('') +
+        '</div><p>' +
+        t(
+          'El apoyo recorre el 45% de la diferencia cada mes. Mejor salud, calles y seguridad atraen visitantes. Abrir fronteras aumenta la demanda de vivienda y la presión sobre el transporte.',
+          'Approval moves 45% toward the target each month. Better health, roads and safety attract visitors. Open borders raise demand for housing and transit.'
+        ) +
+        '</p><p>' +
+        t(
+          'Subvencionar gasolina ayuda al bolsillo, pero suma tráfico. La deuda deteriora los servicios. El gasto en subsidios es de ',
+          'Fuel subsidies improve affordability but increase traffic. Debt weakens services. Total subsidies cost '
+        ) +
+        money(f.subsidies) +
+        t(' al mes.', ' per month.') +
+        '</p><small>' +
+        t(
+          'Simulación ficticia. Las cifras no son datos reales de Puerto Ordaz.',
+          'Fictional model. These figures are not real Puerto Ordaz statistics.'
+        ) +
+        '</small><p id="wAdvice"></p>' +
+        (document.documentElement.dataset.scenarios === 'local'
+          ? action('tutorGov', t('Consultar a Ollama', 'Ask Ollama'))
+          : '<a href="https://github.com/InojosaCS/Wayana/blob/main/docs/alcaldia.md" target="_blank" rel="noopener">' +
+            t('Ver las fórmulas ↗', 'See formulas ↗') +
+            '</a>')
+    }
+    panel.innerHTML =
+      '<div role="dialog" aria-modal="true"><div class="wLegend"><b>' +
+      title +
+      '</b>' +
+      action('closeGov', t('Cerrar', 'Close')) +
+      '</div>' +
+      body +
+      '</div>'
+  }
+  async function tutor() {
+    const node = $('wAdvice'),
+      id = ++request
+    node.textContent = t('Consultando…', 'Asking…')
+    const f = policyForecast(s)
     try {
-      const res = await fetch('/api/advisor', {
+      const response = await fetch('/api/advisor', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(snapshot),
+        body: JSON.stringify({
+          lang,
+          month: s.month,
+          net: f.net,
+          settings: s.settings,
+          scores: s.metrics,
+          next: f.next,
+        }),
         signal: AbortSignal.timeout(60000),
       })
-      if (!res.ok) throw Error()
-      const answer = await res.json()
-      if (id === request)
-        output.textContent = 'Ollama · ' + t('Mes ', 'Month ') + snapshot.month + ' · ' + answer.text
+      if (!response.ok) throw Error()
+      const data = await response.json()
+      if (id === request) node.textContent = data.text
     } catch {
-      if (id === request)
-        output.textContent = t(
-          'Sin conexión. Abre Ollama y ejecuta ollama pull qwen2.5:1.5b.',
-          'Offline. Open Ollama and run ollama pull qwen2.5:1.5b.'
-        )
+      node.textContent = t(
+        'Abre Ollama y descarga qwen2.5:1.5b.',
+        'Open Ollama and download qwen2.5:1.5b.'
+      )
     }
   }
-  function feedback(old, f) {
-    const changes = []
-    const balance = f.net - old.net
-    if (balance) changes.push((balance > 0 ? '+' : '') + money(balance) + t('/mes', '/mo'))
-    f.next.forEach((n, i) => {
-      if (n !== old.next[i]) changes.push(labels()[i] + ' ' + old.next[i] + ' → ' + n)
-    })
-    if (!changes.length && f.target !== old.target)
-      changes.push(t('Apoyo a largo plazo ', 'Long-run approval ') + old.target + ' → ' + f.target)
-    const note = $('cReact')
-    note.textContent =
-      t('Nuevo cierre · ', 'New forecast · ') +
-      (changes.join(' · ') || t('Sin cambio este mes', 'Unchanged this month'))
-    note.hidden = false
-    note.getAnimations().forEach((a) => a.cancel())
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
-      note.animate(
-        [
-          { opacity: 0.35, transform: 'translateY(4px)' },
-          { opacity: 1, transform: 'translateY(0)' },
-        ],
-        220
-      )
+  function closeMonth() {
+    const before = s.won
+    policyMonth(s)
+    seconds = 0
+    previous = null
+    drag = ''
+    draw()
+    saveCity()
+    if (!before && s.won) chime([523, 659, 784])
   }
   function act(id) {
-    const impact = id.startsWith('policy') || id === 'fundGov' || id === 'altGov'
-    const old = impact ? policyForecast(s) : null
-    if (id.startsWith('policy')) {
-      s.choices[+id[6]] = +id[7]
-      $('cCoach').hidden = true
-    } else if (id === 'fundGov' || id === 'altGov') {
-      respond(id === 'fundGov' ? 1 : 2)
+    if (id.startsWith('section')) {
+      tab = +id.slice(7)
+      drag = ''
+      build()
+    } else if (id === 'pauseGov') {
+      pace = pace ? 0 : 1
+      build()
+    } else if (id === 'fastGov') {
+      pace = pace === 3 ? 1 : 3
+      build()
+    } else if (id === 'monthGov') closeMonth()
+    else if (id === 'undoGov' && previous) {
+      s.settings = previous
+      previous = null
+      drag = ''
+      saveCity()
+      build()
+    } else if (id === 'whyGov') show('why')
+    else if (id === 'moreGov') show('more')
+    else if (id === 'closeGov') show('')
+    else if (id === 'resetGov') show('reset')
+    else if (id === 'tutorGov') tutor()
+    else if (id === 'confirmGov') {
+      s = policyStart()
+      tab = 0
+      pace = 1
+      seconds = 0
+      previous = null
+      drag = ''
+      drawer = ''
+      saveCity()
+      build()
     } else if (id === 'langGov') {
       changeLanguage()
-      build()
-    } else if (id === 'pauseGov') pace = pace ? 0 : 1
-    else if (id === 'monthGov') {
-      if (policyForecast(s).missed) {
-        const card = $('cProject')
-        card.scrollIntoView({ block: 'nearest' })
-        if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
-          card.animate([{ outline: '3px solid #ffcf44' }, { outline: '3px solid transparent' }], 850)
-        return true
-      }
-      seconds = 0
-      return advanceMonth()
-    } else if (id === 'skipGov' && policyForecast(s).missed) {
-      seconds = 0
-      return advanceMonth()
-    } else if (id === 'nextGov') {
-      seconds = 0
-      const from = period()
-      let broken = 0
-      while (!s.won && period() === from) {
-        const prior = s.streak
-        advanceMonth()
-        if (prior && !s.streak) broken = s.month - 1
-      }
-      if (broken && broken !== s.month - 1)
-        $('cReact').textContent += t(' · Racha perdida en mes ', ' · Streak broke in month ') + broken
-      return true
-    } else if (id === 'fastGov') pace = pace === 3 ? 1 : 3
-    else if (id === 'coach') explain()
-    else if (id === 'askAI' && local) {
-      explain()
-      ask()
-    } else if (id === 'hideCoach') $('cCoach').hidden = true
-    else if (id === 'resetGov') {
-      $('cCoach').hidden = false
-      $('cCoach').innerHTML =
-        t('¿Reiniciar solo el gobierno?', 'Reset only city hall?') +
-        action('confirmGov', t('Sí', 'Yes')) +
-        action('hideCoach', t('No', 'No'))
-      $('cCoach').scrollIntoView({ block: 'nearest' })
-    } else if (id === 'confirmGov') {
-      s = policyStart()
-      seconds = 0
-      pace = 1
+      drawer = ''
       build()
     } else return false
-    draw()
-    if (impact) feedback(old, policyForecast(s))
-    saveCouncil()
     return true
   }
-  function advanceMonth() {
-    $('cReact').hidden = true
-    const before = s.won,
-      streak = s.streak,
-      snapshot = policyForecast(s)
-    policyMonth(s)
-    draw()
-    const low = labels().flatMap((name, i) => (s.scores[i] < 65 ? [name + ' ' + s.scores[i]] : []))
-    if (s.cash < 0) low.push(money(s.cash))
-    const note = $('cReact')
-    const missed = snapshot.missed
-      ? t('Caso sin resolver −10 ', 'Missed case −10 ') + labels()[skipMetric(s.month - 1)] + ' · '
-      : ''
-    note.textContent =
-      t('Mes cerrado ', 'Closed month ') +
-      (s.month - 1) +
-      ' · ' +
-      missed +
-      (low.length
-        ? (streak
-            ? t('Racha perdida · ', 'Streak lost · ')
-            : t('Para la racha falta · ', 'Below target · ')) + low.join(', ')
-        : t('✓ Mes válido · Racha ', '✓ Qualifying month · Streak ') +
-          s.streak +
-          (s.streak % 3 === 0
-            ? t(' · +$3M el próximo mes', ' · +$3M next month')
-            : t(' · Cada 3 meses +$3M', ' · Every 3 months +$3M')))
-    note.hidden = false
-    saveCouncil()
-    if (!before && s.won) onWin()
-  }
   function tick(dt) {
-    if (currentLang !== lang) build()
-    if (!pace) return
+    if (language !== lang) {
+      drawer = ''
+      build()
+    }
+    if (drawer || !pace) return
     motion += dt
+    seconds += dt * pace
     if (motion >= 0.1) {
       globalThis.cityFlowTime = (globalThis.cityFlowTime || 0) + motion
       motion = 0
-      for (const { bar, from, change } of gauges) bar.value = from + (change * seconds) / 15
       refreshMap()
     }
-    seconds += dt * pace
-    if (seconds >= 15) {
-      seconds -= 15
-      advanceMonth()
-    }
-    $('cClock').value = seconds
+    if (seconds >= 15) closeMonth()
+    $('wClock').value = seconds
   }
   build()
-  return { tick, act, won: () => s.won }
+  return { act, tick, won: () => false }
 }
 
 </script>
@@ -38177,7 +38209,12 @@ const mayor = (() => {
       '</footer></article>'
   }
   function act(id) {
+    if (id === 'driveNow') {
+      leave()
+      return nightShift.start()
+    }
     if (id === 'buildMode' || id === 'govern') {
+      council.act('closeGov')
       governing = id === 'govern'
       root.classList.toggle('gov', governing)
       freeCamera = false
