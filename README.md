@@ -1,6 +1,6 @@
 # Wayana
 
-[Play Alcaldía](https://inojosacs.github.io/puerto-ordaz-play/#alcaldia) starts above Alta Vista. Set six departmental budgets, three utility subsidies, taxes, crime tolerance, betting and border policies. Compare current values with next month’s projections under **Datos**. Maintain at least three active district stars and 70% approval with no debt and no monthly deficit for three consecutive closes. A district suspends its star and funding after two missed service targets. Restore service to win them back. Each of the first three active district grants adds $1M a month. Your 0.32 budget carries over.
+[Play Alcaldía](https://inojosacs.github.io/puerto-ordaz-play/#alcaldia) starts above Alta Vista. Set six departmental budgets, three utility subsidies, taxes, crime tolerance, betting and border policies. Compare current values with next month’s projections under **Datos**. Maintain at least five active district stars and 70% approval with no debt and no monthly deficit for three consecutive closes. A district suspends its star and funding after two missed service targets. Restore service to win them back. Each of the six active district grants adds $1M a month. Your 0.32 budget carries over.
 
 [Cómo se calculan el apoyo y los ingresos](docs/alcaldia.md) explains the simulation with a worked example.
 

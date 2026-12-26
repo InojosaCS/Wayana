@@ -82,23 +82,23 @@ async function run() {
     await click('undoGov')
     assert.equal((await state()).settings.health, 4)
     await adjust('health', 4)
-    await adjust('education', 5)
+    await adjust('education', 6)
     await adjust('police', 8)
     await adjust('fire', 4)
-    await adjust('fire', 3)
+    await adjust('fire', 7)
     await page.setViewportSize({ width: 390, height: 844 })
     await save('phone')
     await click('section1')
     await adjust('transit', 9)
-    await adjust('roads', 5)
+    await adjust('roads', 3)
     await adjust('power', 90)
     await adjust('water', 55)
-    await adjust('water', 50)
+    await adjust('water', 90)
     await adjust('fuel', 35)
     await adjust('fuel', 30)
     await click('section2')
     await adjust('tax', 12)
-    await adjust('tax', 11)
+    await adjust('tax', 12)
     await adjust('crime', 25)
     await adjust('crime', 0)
     await page.click('#p-bets')
@@ -115,8 +115,10 @@ async function run() {
       if (!expected.length) return
       const snapshot = await state()
       const metric = expected[0]
-      assert.equal(snapshot.metrics[metric], expected[1 + offset])
-      if (offset === expected.length - 2) expected = []
+      // The third reading is the deadline or first successful close, which can be three months away.
+      if (offset > 1 && offset !== expected.horizon) return
+      assert.equal(snapshot.metrics[metric], expected[1 + Math.min(offset, 2)])
+      if (offset === expected.horizon) expected = []
     }
     for (let i = 0; i < 24 && !(await state()).won; i++) {
       await click('monthGov')
@@ -139,6 +141,10 @@ async function run() {
         if (readings.length) {
           expected = [key, ...readings.map((t) => parseFloat(t.replace(',', '.')))]
           expected.start = snapshot.month
+          const caption = await page
+            .locator('[data-city=' + button + '] .timing,.sharedOutlook .timing')
+            .innerText()
+          expected.horizon = Number(caption.match(/En (\d+) meses/)?.[1] || 1)
           console.log('Forecast', expected)
         }
         await save('news' + event)

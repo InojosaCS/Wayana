@@ -63,7 +63,28 @@ Object.assign(city2.settings, {
   bets: 1,
 })
 for (let i = 0; i < 18; i++) policyMonth(city2)
-assert(city2.won)
+assert(!city2.won, 'The former three-star budget must not win')
+for (const [bets, border, tax, power, water, education, transit] of [
+  [0, 0, 13, 85, 90, 5, 8],
+  [0, 1, 13, 85, 85, 6, 9],
+  [1, 0, 11, 85, 75, 3, 9],
+  [1, 1, 12, 90, 90, 6, 9],
+]) {
+  const election = policyStart()
+  Object.assign(election.settings, {
+    bets,
+    border,
+    tax,
+    power,
+    water,
+    education,
+    transit,
+    fire: 7,
+    police: 8,
+  })
+  for (let i = 0; i < 20 && !election.won; i++) policyMonth(election)
+  assert(election.won)
+}
 const neglected = policyStart()
 Object.assign(neglected, { medals: 7, suspended: 7, slips: [2, 2, 2, 0, 0, 0], streak: 2 })
 neglected.metrics.approval = 90

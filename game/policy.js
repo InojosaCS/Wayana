@@ -136,16 +136,16 @@ function policyForecast(state) {
   }
   const subsidies = round((p.power + p.water + p.fuel) * 0.05, 10)
   const services = p.health + p.education + p.police + p.fire + p.transit + p.roads
-  const grantBonus = Math.min(3, activeDistricts(state))
+  const grantBonus = activeDistricts(state)
   const grants = 10 + grantBonus
   const taxes = round(p.tax * (1.45 + m.economy * 0.019), 10)
   const visitors = round(m.tourists / 2300, 10)
   const income = round(grants + taxes + visitors + p.bets * 3 + p.crime * 0.05, 10)
-  const costs = round(5 + services + subsidies + m.demand / 200, 10)
+  const costs = round(5 + services + subsidies + m.demand / 500, 10)
   const net = round(income - costs, 10)
   const balance = round(cash + net, 10)
   const debt = balance < 0 ? Math.min(15, 3 - balance * 0.12) : 0
-  const traffic = m.demand / 125 + m.tourists / 2400
+  const traffic = m.demand / 200 + m.tourists / 2400
   const roads = move('roads', 32 + 7 * p.roads - traffic - p.fuel * 0.045 - debt)
   const water = move('water', 46 + p.water * 0.53 - debt)
   const fuel = move('fuel', 50 + p.fuel * 0.48 - debt)
@@ -334,7 +334,7 @@ function policyMonth(s) {
   s.cash = f.balance
   s.month++
   s.streak =
-    s.cash >= 0 && f.net >= 0 && s.metrics.approval >= 70 && activeDistricts(s) >= 3
+    s.cash >= 0 && f.net >= 0 && s.metrics.approval >= 70 && activeDistricts(s) >= 5
       ? s.streak + 1
       : 0
   if (s.streak >= 3) s.won = true
@@ -835,7 +835,7 @@ function cityCouncil(host, t, action, onWin) {
           ' → ' +
           activeDistricts(projected) +
           ' · ' +
-          (s.won ? t('Barrios', 'Districts') : t('Mín. 3', 'Min. 3')) +
+          (s.won ? t('Barrios', 'Districts') : t('Mín. 5', 'Min. 5')) +
           ' ↗'
       )
     const done = honors(s) === petitions.length
@@ -873,14 +873,14 @@ function cityCouncil(host, t, action, onWin) {
             reward[0] +
             ' · ' +
             t(reward[7], reward[8]) +
-            (count <= 3 ? t(' +$1M/mes', ' +$1M/mo') : '') +
+            t(' +$1M/mes', ' +$1M/mo') +
             '</b><br>'
           : '') +
       (done
         ? '★ ' + count + t('/6 barrios activos · Ver datos', '/6 active districts · Stats')
         : '<b>' +
           portrait(i % 4) +
-          (activeDistricts(projected) >= 3 && count >= 3 ? t('Extra · ', 'Bonus · ') : '') +
+          (activeDistricts(projected) >= 5 && count >= 5 ? t('Extra · ', 'Bonus · ') : '') +
           place +
           ' · ' +
           t(es, en) +
@@ -900,7 +900,7 @@ function cityCouncil(host, t, action, onWin) {
             : projected.won && horizon > 1
               ? t(' · Juego libre', ' · Free play')
               : t(' · Riesgo −2', ' · Risk −2')) +
-          (count < 3 ? t(' · ★ +$1M/mes', ' · ★ +$1M/mo') : ' · ★') +
+          t(' · ★ +$1M/mes', ' · ★ +$1M/mo') +
           '　' +
           strings()[petitions[i][2]] +
           ' →')
@@ -1036,12 +1036,12 @@ function cityCouncil(host, t, action, onWin) {
       body =
         '<p>' +
         t(
-          'Para ganar necesitas tres estrellas activas. Cada una aporta $1M al mes, hasta $3M. Después de dos meses por debajo de la meta, pierdes la estrella y el aporte hasta que recuperes el servicio.',
-          'Keep three stars active to win. Each earns $1M a month, up to $3M. Two months below target pause the star and grant until service recovers.'
+          'Para ganar necesitas cinco estrellas activas. Cada una aporta $1M al mes, hasta $6M. Después de dos meses por debajo de la meta, pierdes la estrella y el aporte hasta que recuperes el servicio.',
+          'Keep five stars active to win. Each earns $1M a month, up to $6M. Two months below target pause the star and grant until service recovers.'
         ) +
         '</p><b>' +
         t('Bonos activos ', 'Active grants ') +
-        money(Math.min(3, activeDistricts(s))) +
+        money(activeDistricts(s)) +
         t('/mes', '/mo') +
         '</b>' +
         petitions
@@ -1227,8 +1227,8 @@ function cityCouncil(host, t, action, onWin) {
       body =
         '<p>' +
         t(
-          'Mantén tres estrellas vecinales activas. Cada barrio aporta $1M mensual, hasta $3M. Dos cierres sin mantener la meta suspenden la estrella y el aporte hasta recuperarla. Si se vence una petición, pierdes dos puntos de apoyo y la petición volverá. Para ganar, mantén 70% de apoyo, ingresos iguales o superiores a gastos y caja sin deuda tres meses seguidos.',
-          'Keep three district stars active. Each district adds $1M a month, up to $3M. Two missed closes suspend its star and grant until service recovers. Missed requests cost two approval points and return later. Keep approval at 70% or higher with no monthly loss and no debt for three consecutive months.'
+          'Mantén cinco estrellas vecinales activas. Cada barrio aporta $1M mensual, hasta $6M. Dos cierres sin mantener la meta suspenden la estrella y el aporte hasta recuperarla. Si se vence una petición, pierdes dos puntos de apoyo y la petición volverá. Para ganar, mantén 70% de apoyo, ingresos iguales o superiores a gastos y caja sin deuda tres meses seguidos.',
+          'Keep five district stars active. Each district adds $1M a month, up to $6M. Two missed closes suspend its star and grant until service recovers. Missed requests cost two approval points and return later. Keep approval at 70% or higher with no monthly loss and no debt for three consecutive months.'
         ) +
         '</p>' +
         '<p>' +
