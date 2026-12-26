@@ -611,13 +611,13 @@ function cityCouncil(host, t, action, onWin) {
     hints[1].textContent =
       targetLabel +
       f.targets[0] +
-      (f.event === 1 ? t(' · Demanda −12', ' · Surge −12') : '') +
+      (f.event === 1 ? t(' · −12', ' · −12') : '') +
       (s.choices[3] ? t(' · Apuestas −7', ' · Betting −7') : '')
     hints[2].textContent =
       targetLabel +
       f.targets[1] +
       (f.event === 2
-        ? t(' · Lluvia −13', ' · Rain −13')
+        ? ' · −13'
         : t(' · Buses ', ' · Buses ') +
           [t('sin servicio', 'off'), t('normales', 'regular'), t('extra', 'extra')][s.choices[2]])
     for (let i = 0; i < 2; i++) {
@@ -628,6 +628,16 @@ function cityCouncil(host, t, action, onWin) {
         )
       else if (s.funded?.[i] === 2 && s.choices[i + 1] < 2)
         hints[i + 1].textContent += t(' · Reponer toma 1 mes', ' · Restore in 1 month')
+    }
+    const through = t(' hasta mes ', ' through month ') + Math.ceil(s.month / 4) * 4
+    if (f.event === 1) hints[1].textContent += t(' · Demanda', ' · Surge') + through
+    if (f.event === 2) hints[2].textContent += t(' · Lluvia', ' · Rain') + through
+    if (!f.overtime) {
+      const row = s.choices[2] === 2 ? 1 : 2
+      hints[row].textContent += t(
+        ' · Ambos al máximo cuestan $2M extra/mes',
+        ' · Max both costs $2M extra/mo'
+      )
     }
     hints[4].textContent =
       (s.choices[4] ? t('Activo · ', 'Active · ') : t('Si toleras · ', 'If tolerated · ')) +
@@ -654,7 +664,7 @@ function cityCouncil(host, t, action, onWin) {
       (f.grant ? t(' + bono único $3M', ' + $3M one-time grant') : '') +
       t('  −  Gastos ', '  −  Costs ') +
       money(f.costs) +
-      (f.overtime ? t(' (ambos al máximo +$2M)', ' (both max +$2M)') : '') +
+      (f.overtime ? t(' ($2M extra por ambos al máximo)', ' ($2M extra for maxing both)') : '') +
       (f.event === 3 ? t(' (obras $2M)', ' ($2M repairs)') : '') +
       '  →  ' +
       t('Caja ', 'Cash ') +

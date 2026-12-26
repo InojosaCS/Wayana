@@ -12,6 +12,7 @@ const { chromium } = require('playwright'),
     const snap = async (n) =>
       process.env.TRIP_SHOTS && page.screenshot({ path: process.env.TRIP_SHOTS + '/' + n + '.jpg' })
     await page.waitForSelector('#cMoney')
+    assert((await page.innerText('#council')).includes('Ambos al máximo cuestan $2M extra'))
     await snap('gov')
     await click('pauseGov')
     await click('monthGov')
@@ -27,6 +28,8 @@ const { chromium } = require('playwright'),
     await snap('govcoach')
     await click('hideCoach')
     for (let i = 0; i < 10; i++) {
+      if (i === 2) assert((await page.innerText('#council')).includes('Demanda hasta mes 8'))
+      if (i === 4) assert((await page.innerText('#council')).includes('Lluvia hasta mes 12'))
       if (i === 5) await click('policy12')
       if (i > 0) await click(i % 2 === 0 ? 'fundGov' : 'altGov')
       await click('nextGov')
