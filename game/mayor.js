@@ -621,7 +621,7 @@ const mayor = (() => {
       leave()
       return story()
     }
-    if (id === 'festival') {
+    if (id === 'festival' || id === 'seeFair') {
       leave()
       centerX = -55
       centerZ = 42

@@ -19,21 +19,19 @@ const { chromium } = require('playwright'),
     await click('fundGov')
     await click('policy22')
     assert(!(await page.innerText('#cTip')).includes('Prueba $4M'))
-    await click('policy12')
-    await click('policy02')
+    await click('policy11')
+    await click('policy01')
     await page.setViewportSize({ width: 390, height: 844 })
     await snap('govphone')
     await click('coach')
     await snap('govcoach')
     await click('hideCoach')
-    await click('fastGov')
-    await page.evaluate(() => {
-      for (let i = 0; i < 200; i++) mayor.frame(0.25, performance.now())
-    })
-    await click('policy01')
-    await page.evaluate(() => {
-      for (let i = 0; i < 205; i++) mayor.frame(0.25, performance.now())
-    })
+    for (let i = 0; i < 10; i++) {
+      if (i === 5) await click('policy12')
+      if (i > 0) await click(i % 2 === 0 ? 'fundGov' : 'altGov')
+      await click('nextGov')
+      if (await page.locator('[data-city=seeFair]').count()) break
+    }
     assert(await page.evaluate(() => JSON.parse(localStorage.getItem('wayana.council.1')).won))
     await page.reload()
     await page.waitForSelector('#cGoal')
