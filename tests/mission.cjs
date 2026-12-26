@@ -26,6 +26,7 @@ async function verifyTrip() {
       if (process.env.TRIP_SHOTS)
         await page.screenshot({ path: process.env.TRIP_SHOTS + '/' + name + '.jpg' })
     }
+    await tap('pick-power')
     await tap('drive')
     const clock = await page.evaluate(() => elapsed)
     const initial = await pose()
@@ -95,6 +96,63 @@ async function verifyTrip() {
     assert(await page.locator('#atlas').isVisible())
     assert(await page.evaluate(() => g.uyapar))
     console.log('Both stops, handoff, timing challenge, saved stops and health award verified.')
+    await page.click('#nightShift')
+    await shot('jobs33')
+    await tap('pick-date')
+    await tap('drive')
+    await shot('villa33')
+    const reach = async ([x, z]) => {
+      await page.evaluate(
+        ([x, z]) => {
+          Object.assign(car, { x, z })
+        },
+        [x, z]
+      )
+      await page.waitForSelector('#collect:visible')
+      await page.keyboard.press('t')
+    }
+    for (const [x, z, earned] of [
+      [1841, -1255, 0],
+      [1203, -1275, 4],
+      [1910, -367, 9],
+      [2111, -224, 15],
+      [1497, -224, 15],
+    ]) {
+      await reach([x, z])
+      assert((await page.innerText('#runTime')).includes('$' + earned + ' / $15'))
+    }
+    await shot('pickup33')
+    await reach([801, -878])
+    assert((await page.innerText('#turno')).includes('3/3 Yummy'))
+    await tap('menu')
+    await tap('pick-school')
+    await tap('drive')
+    await shot('orinokia33')
+    await reach([1910, -367])
+    for (const pass of [6, 7]) {
+      for (let i = 0; i < 10; i++) {
+        if (!i) await shot('exam33')
+        const answer = await page.evaluate((correct) => {
+          const question = bachillerato.find((row) =>
+            document.querySelector('#turno article').textContent.includes(row[1])
+          )
+          return [...document.querySelectorAll('#turno .jobCards button')].findIndex(
+            (b) => (b.textContent === question[2]) === correct
+          )
+        }, i < pass)
+        await tap('answer' + answer)
+        await tap('next')
+      }
+      if (pass === 6) {
+        assert((await page.innerText('#turno')).includes('6/10'))
+        await tap('retry')
+      }
+    }
+    assert((await page.innerText('.diploma')).includes('7/10'))
+    await shot('diploma33')
+    await tap('menu')
+    assert.equal(await page.locator('.jobCards b').filter({ hasText: '✓' }).count(), 3)
+    console.log('Three payouts, date, 6/10 failure, retry, 7/10 diploma and stamps passed.')
     assert.deepEqual(errors, [])
   } finally {
     await browser.close()

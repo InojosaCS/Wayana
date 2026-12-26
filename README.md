@@ -1,6 +1,6 @@
 # Wayana
 
-[Play Alcaldía](https://inojosacs.github.io/puerto-ordaz-play/#alcaldia) starts above Alta Vista. Set six departmental budgets, three utility subsidies, taxes, crime tolerance, betting and border policies. Compare current values with next month’s projections under **Datos**. Keep approval at 70% or higher and cash nonnegative for three consecutive months. The 0.32 simulation has a separate save from older city hall games.
+[Play Alcaldía](https://inojosacs.github.io/puerto-ordaz-play/#alcaldia) starts above Alta Vista. Set six departmental budgets, three utility subsidies, taxes, crime tolerance, betting and border policies. Compare current values with next month’s projections under **Datos**. Maintain at least three active district stars and 70% approval with no debt and no monthly deficit for three consecutive closes. A district suspends its star and funding after two missed service targets. Restore service to win them back. Each of the first three active district grants adds $1M a month. Your 0.32 budget carries over.
 
 [Cómo se calculan el apoyo y los ingresos](docs/alcaldia.md) explains the simulation with a worked example.
 
@@ -10,15 +10,21 @@
 
 Bring 1,000 new residents to Puerto Ordaz to open the fair at Plaza del Hierro. Keep building across 33 lots in four districts. The city saves in this browser. **Manejar** offers a one-time $5 supply run. You can finish the city entirely from above.
 
-Choose **Mapa** to explore, enter **Elecciones** for the timed budget challenge or choose **Servicios** to review the four service areas. **¡Prende la final!** starts in Alta Vista. Drive to Ciudad Traki, press T to collect the generator and deliver it to Orinokia. Hit T in the green zone for a precision star. Arriving within 90 seconds earns another star. The deadline is optional. W/↑ accelerates, S/↓ brakes and reverses, A/D or ←/→ steer, and Space brakes. Tap the GPS to see the full route. Press M or tap Map to leave. Reopen the mission in the same session to resume. The city clock pauses during the mission. Return to the map after completing it for +10 health once per term.
+Choose **Mapa** to explore, enter **Elecciones** for the timed budget challenge or choose **Servicios** to review the four service areas. Select **Manejar** in Alcaldía to pick a driving mission.
+
+- [Tres carreritas y una cita](https://inojosacs.github.io/puerto-ordaz-play/#cita) starts at home on Calle Barranquilla. Pick up Mari at the Gran Feria, then take three Yummy fares. Choose the shorter run via Monumento de Rotary and Loyola or the longer one via C.C. Chilemex and Plaza del Hierro. Both finish at UCAB Guayana. Collect $4, $5 and $6 at the stops. Pick up Vale in Los Saltos and take her to Costa América. These are fictional prices and passengers.
+- [¡Por fin bachiller!](https://inojosacs.github.io/puerto-ordaz-play/#bachillerato) starts outside Orinokia. Drive to Colegio Loyola Gumilla. Earn a souvenir diploma with 7 correct answers out of 10. You can retry at the school. Original questions in Spanish cover Venezuelan history, geography, language, mathematics and science. The quiz is independent of the school. Curriculum references include [Matemática](https://www.mppe.gob.ve/media/filer_public/87/aa/87aaac40-b5d3-4f9e-8327-04a6ff93658a/matematica.pdf) and [Ciencias Naturales](https://www.mppe.gob.ve/media/filer_public/0e/ea/0eea1db3-1d11-4c67-9bf1-80bcb4124951/ciencias_naturales.pdf).
+- [¡Prende la final!](https://inojosacs.github.io/puerto-ordaz-play/#planta) starts in Alta Vista. Drive to Ciudad Traki, press T to collect the generator and deliver it to Orinokia. Hit T in the green zone for a precision star. Arriving within 90 seconds earns another star. The deadline is optional. W/↑ accelerates, S/↓ brakes and reverses, A/D or ←/→ steer, and Space brakes. Tap the GPS to see the full route. Press M or tap Map to leave. Reopen the mission in the same session to resume. The city clock pauses during the mission. Return to the map after completing it for +10 health once per term.
 
 [Wayana Radio](game/radio/README.md) plays four CC0 recordings by Abstraction. Press N to skip or J to mute. On mobile, pause and tap ⏭ or the speaker.
 
 [Play the mission beta](https://inojosacs.github.io/puerto-ordaz-play/#turno) · [Give public feedback](https://github.com/InojosaCS/Wayana/issues/new)
 
-After building, run `node tests/council.cjs` to play a term and verify the save. Run `node tests/mayor.cjs` to test zoning, the fair, save recovery and the supply run. Run `node tests/mission.cjs` with Chrome and Playwright installed to test manual driving and check arrival boundaries.
+After building, run `node tests/council.cjs` to play a term and verify the save. Run `node tests/mayor.cjs` to test zoning, the fair, save recovery and the supply run. Run `node tests/mission.cjs` with Chrome and Playwright installed to test manual driving and check arrival boundaries. Run `node tests/roadtrip.cjs` for a test-only driver that presses the steering and throttle keys along both date routes and the entire trip to Loyola. It advances simulated time with rendering suspended and never sets the position of the car.
 
 [Visit Calle Montevideo](https://inojosacs.github.io/puerto-ordaz-play/#montevideo) · [Orinokia west](https://inojosacs.github.io/puerto-ordaz-play/#orinokia-oeste) · [Classic mode](https://inojosacs.github.io/puerto-ordaz-play/#classic)
+
+The new street styles use existing mapped footprints and neighborhood estimates. The tiles, pale walls and wide gates in Los Saltos draw on a [residential listing](https://venezuela.miinmueble.online/propiedad/pdf?id=RFU2Czl04nlT0BJNJmkpww%3D%3D&p=8762). Villa Colombia has two-tone walls, breeze blocks and smaller gates. The fictional residences are approximate.
 
 The Campo B townhouses are an interpretation of the [Espacio Sideral exterior](https://espaciosideral.net/wp-content/uploads/2022/11/IMG-20221103-WA0123.jpg) on facing lots near Avenida Estados Unidos. [Look across the street](https://inojosacs.github.io/puerto-ordaz-play/#montevideo-sur). The exact lots and southern façade are approximate.
 

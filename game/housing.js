@@ -15,6 +15,8 @@ for (const [use, wall, roof, material, compound, gaps] of facadeSurvey) {
 const housingDistricts = landmarks.filter((p) => p[3] === 'district')
 const localFinishes = new WeakMap()
 const wallPaint = {
+  saltos: [0xffedbd, 0xf6e3b6, 0xfff4d9, 0xeecf99, 0xf6e9d0, 0xffedc9],
+  colombia: [0xebba89, 0xdb917e, 0x9ec6b4, 0xf3d5a1, 0x91bdc9, 0xe7e1ce],
   campo: [0xb45c3f, 0xbd6a4f, 0xd07d61, 0xf2e8d6, 0xf0dbbe, 0xe9e2d6],
   garden: [0xf1ede2, 0xeee9dd, 0xe9d4b7, 0xdedfd9, 0xf8f6ed, 0xd1c2af],
   clay: [0xc68461, 0xc88f6d, 0xddd1b7, 0xc69772, 0xe7d6af, 0xf2e6d2],
@@ -53,23 +55,48 @@ function housingFinish(block, x, z, seed) {
   const variant = (seed * 2654435761) >>> 0
   const palette = (variant >>> 9) % 6
   const terrace = family === 'campo' && block[0] >= 5.4 && variant % 3 !== 2
+  // Keep compound finishes and measured colours ahead of neighbourhood defaults.
+  const saltos = !compound && place === 'Los Saltos'
+  const colombia = !compound && place === 'Villa Colombia'
+  const colours = wallPaint[saltos ? 'saltos' : colombia ? 'colombia' : family]
   const paint =
-    survey?.wall ??
-    wallPaint[family][terrace ? palette % 3 : family === 'campo' ? 3 + (palette % 3) : palette]
+    survey?.wall ?? colours[terrace ? palette % 3 : family === 'campo' ? 3 + (palette % 3) : palette]
   const brick = survey?.material
     ? survey.material === 'brick'
     : terrace || (family === 'clay' && palette < 4)
-  const modern =
-    family === 'garden' || family === 'campo' || (family === 'coastal' && variant % 5 === 1)
+  const modern = saltos
+    ? variant % 5 === 4
+    : family === 'garden' ||
+      family === 'campo' ||
+      (!colombia && family === 'coastal' && variant % 5 === 1)
   const arch = family === 'arc' && compound !== 'nautica' && (variant >>> 6) % 3 !== 1
-  const tiled =
-    compound === 'nautica' || (!modern && family !== 'clay' && (family === 'arc' || variant % 5 < 2))
-  const metal =
-    family === 'arc' || family === 'row'
+  const tiled = saltos
+    ? !modern
+    : colombia
+      ? variant % 5 === 0
+      : compound === 'nautica' ||
+        (!modern && family !== 'clay' && (family === 'arc' || variant % 5 < 2))
+  const metal = saltos
+    ? [0x373b38, 0x5c4131, 0x353d42, 0x674a39][(variant >>> 17) % 4]
+    : family === 'arc' || family === 'row'
       ? 0xe2dfd2
       : [0x484c49, 0x55473d, 0xdbd6c8, 0x384045, 0x77635a, 0x58726c][(variant >>> 17) % 6]
   const tile = [0xac543c, 0xa85a3f, 0xbb7051, 0xc18064][(variant >>> 8) % 4]
-  style = { place, terrace, paint, brick, modern, arch, tiled, metal, tile, family, variant }
+  style = {
+    place,
+    saltos,
+    colombia,
+    terrace,
+    paint,
+    brick,
+    modern,
+    arch,
+    tiled,
+    metal,
+    tile,
+    family,
+    variant,
+  }
   localFinishes.set(block, style)
   return style
 }
@@ -113,17 +140,23 @@ function houseWall(solid, at, len, h, style, edge, street) {
     floors,
     ((variant >>> 8) + edge) % 47
   )
+  if (street && style.saltos && blank && len > 4 && h <= 9.5) {
+    // Return the trim around blank side walls visible from the street.
+    cladding(solid, at, 0, len, 0, 0.38, 0.025, 0xb49472, 9, len / 3)
+    cladding(solid, at, 0, len, h - 0.16, h, 0.04, 0xfff4dd, 9, len / 3)
+  }
 }
 
 function neighbourhoodFront(solid, at, panel, len, h, style, street, ox, oz, leaves) {
-  const { paint, brick, modern, arch, tiled, metal, tile, family, variant } = style
+  const { paint, brick, modern, arch, tiled, metal, tile, family, variant, saltos, colombia } = style
   const courses = brick ? 13 : 9
   const upper = h >= 5.4
   const height = upper ? Math.min(3.35, h / 2) : h
   const lintel = Math.min(height - 0.25, 2.51)
   const left = (variant & 2) === 0
   const gated = family !== 'row'
-  const opening = gated ? Math.min(len * 0.53, modern ? 5.05 : variant % 3 ? 3.42 : 4.5) : 1.24
+  const garageWidth = saltos ? 5.85 : colombia ? 3.05 : modern ? 5.05 : variant % 3 ? 3.42 : 4.5
+  const opening = gated ? Math.min(len * (saltos ? 0.61 : 0.53), garageWidth) : 1.24
   const l = left ? 0.3 : len - opening - 0.3,
     r = l + opening
   const a = left ? r + 0.26 : 0.23,
@@ -131,19 +164,36 @@ function neighbourhoodFront(solid, at, panel, len, h, style, street, ox, oz, lea
   const olivos = style.place === 'Los Olivos' && len >= 8 && variant % 4 !== 2
   const chilemex = style.place === 'Chilemex' && len >= 8 && variant % 5 !== 1
   const alianza = style.place === 'Villa Alianza'
-  const privateWall = olivos || chilemex || (modern && !style.terrace && (variant >>> 7) % 3 !== 1)
+  const privateWall =
+    (saltos && variant % 3 !== 0) ||
+    olivos ||
+    chilemex ||
+    (modern && !style.terrace && (variant >>> 7) % 3 !== 1)
   const row = family === 'row'
-  const base = brick
-    ? 0x965c43
-    : modern
-      ? 0xc6bcaf
-      : family === 'mixed' && variant % 3 === 0
-        ? 0xac674d
-        : 0xaaa08d
+  const base =
+    colombia && !brick
+      ? [0x826354, 0x994e3f, 0x426861, 0xae7945, 0x47687b, 0x767762][(variant >>> 9) % 6]
+      : brick
+        ? 0x965c43
+        : modern
+          ? 0xc6bcaf
+          : family === 'mixed' && variant % 3 === 0
+            ? 0xac674d
+            : 0xaaa08d
   const accent = tiled ? tile : modern ? 0xf4f0e8 : paint
   const glass = family === 'arc' || row ? 0xe9e4d8 : metal
   cladding(solid, at, 0, len, 0, height, 0, paint, courses, len / 3)
-  const gateSlot = alianza && variant % 3 ? 20 : row || modern ? 18 : variant % 3 === 0 ? 4 : 20
+  const gateSlot = saltos
+    ? 18
+    : colombia
+      ? 20
+      : alianza && variant % 3
+        ? 20
+        : row || modern
+          ? 18
+          : variant % 3 === 0
+            ? 4
+            : 20
   cladding(solid, at, l, r, 0.02, lintel, 0.052, row ? 0xe8e2d6 : metal, gateSlot, gated ? 2 : 1)
   const entry = !row && b - a > 4.65
   const door = left ? a : b - 1.07
@@ -158,7 +208,7 @@ function neighbourhoodFront(solid, at, panel, len, h, style, street, ox, oz, lea
     if (entry) cladding(solid, at, door, door + 1.07, 0.06, lintel, 0.075, 0x834e34, 4)
   } else if (!privateWall) {
     cladding(solid, at, u, v, 0.87, lintel - 0.13, 0.04, glass, 15, lights)
-  } else if (!olivos && (variant & 4) !== 0) {
+  } else if (!saltos && !olivos && (variant & 4) !== 0) {
     cladding(solid, at, u, v, 1.83, 2.27, 0.035, paint, 19, Math.ceil((v - u) * 2.8), 2)
   }
   if (style.terrace && len > 5.6) {
@@ -209,13 +259,61 @@ function neighbourhoodFront(solid, at, panel, len, h, style, street, ox, oz, lea
   // depths. Stop the apron short of the nearest carriageway.
   const [cx, , cz] = at((l + r) * 0.5, 0)
   const road = roadAt(cx + ox, cz + oz)
-  const pad = Math.min(8.8, road.d - road.w * 0.5 - 0.29)
+  let pad = Math.min(8.8, road.d - road.w * 0.5 - 0.29)
+  if (saltos) {
+    for (const t of [l - 0.21, r + 0.21, left ? a + 1.07 : b - 1.07]) {
+      const [x, , z] = at(t, 0)
+      const near = roadAt(x + ox, z + oz)
+      pad = Math.min(pad, near.d - near.w * 0.5 - 0.29)
+    }
+  }
   if (pad > 0.5) {
-    const sand = family === 'arc' || brick ? 0xb68069 : 0xbcb4a7
+    const sand = saltos ? 0xd1bda3 : family === 'arc' || brick ? 0xb68069 : 0xbcb4a7
     line(l - 0.21, r + 0.21, 0.086, 0.078, 0, pad, sand)
+    if (saltos) {
+      // Contrasting paver borders end with the driveway at the kerb.
+      for (const t of [l - 0.21, r + 0.02]) line(t, t + 0.19, 0.1, 0.092, 0, pad, 0x986848)
+      if (entry) line(door, door + 1.07, 0.086, 0.078, 0, pad, sand)
+    }
     if (pad > 1.6) line(a, b, 0.058, 0.058, 0, 0.84, 0xb7b0a3)
   }
-  panel(u - 0.14, v + 0.14, 0, brick ? 0.22 : privateWall ? 0.31 : 0.62, 0.028, base)
+  if (!colombia) panel(u - 0.14, v + 0.14, 0, brick ? 0.22 : privateWall ? 0.31 : 0.62, 0.028, base)
+  if (saltos) {
+    // Capped masonry piers frame the two leaves of the metal portón.
+    const trim = 0xfff4dd
+    const piers = [l - 0.07, r + 0.07, left ? len - 0.18 : 0.18]
+    for (const t of piers) {
+      panel(t - 0.16, t + 0.16, 0, lintel, 0.32, trim)
+      for (const k of [t - 0.16, t + 0.16])
+        solid.quad(at(k, 0), at(k, 0, 0.32), at(k, lintel, 0.32), at(k, lintel), 0xc6ad86)
+      panel(t - 0.21, t + 0.21, lintel - 0.14, lintel + 0.06, 0.38, trim)
+      panel(t - 0.19, t + 0.19, 0, 0.38, 0.36, 0xb49472)
+    }
+    panel((l + r) / 2 - 0.04, (l + r) / 2 + 0.04, 0.02, lintel, 0.1, 0x292727)
+    if (privateWall) {
+      const t = (u + v) / 2
+      panel(t - 0.12, t + 0.12, 1.44, 1.89, 0.09, metal)
+      panel(t - 0.08, t + 0.08, 1.53, 1.8, 0.11, 0xffdf9f)
+    }
+  } else if (colombia) {
+    // Painted dado, a ventilated transom and welded horizontal window guards.
+    panel(0, len, 0, 0.62, 0.022, base)
+    for (const y of [1.22, 1.72, 2.15]) panel(u, v, y, y + 0.04, 0.088, metal)
+    if (height > 3.13)
+      cladding(
+        solid,
+        at,
+        l,
+        r,
+        lintel + 0.24,
+        lintel + 0.58,
+        0.032,
+        paint,
+        19,
+        Math.ceil(opening * 3),
+        2
+      )
+  }
   if (olivos) {
     line(a, b, height + 0.07, height - 0.08, 0, 0.31, tile)
     panel(a, b, height - 0.16, height - 0.08, 0.31, tile)
@@ -244,10 +342,10 @@ function neighbourhoodFront(solid, at, panel, len, h, style, street, ox, oz, lea
       panel(t - 0.088, t + 0.088, 0.62, lintel, 0.108, paint)
     }
   const gallery = upper && family === 'mixed' && variant % 3 !== 0
-  const d = gallery ? 0.87 : modern ? 0.41 : tiled ? 0.76 : 0.49
+  const d = saltos ? 1.04 : gallery ? 0.87 : modern ? 0.41 : tiled ? 0.76 : 0.49
   const y = gallery ? height : lintel + 0.14
-  const from = modern ? l - 0.24 : 0,
-    to = modern ? r + 0.24 : len
+  const from = modern && !saltos ? l - 0.24 : 0,
+    to = modern && !saltos ? r + 0.24 : len
   if (tiled && !gallery) {
     uvQuad(
       solid,
@@ -270,7 +368,7 @@ function neighbourhoodFront(solid, at, panel, len, h, style, street, ox, oz, lea
     line(0, len, h - 0.16, h - 0.16, 0, 0.29, 0x8c837a)
     line(0, len, h + 0.09, h + 0.09, 0, 0.29, rim)
   }
-  if (upper && modern && !style.terrace && !chilemex && (olivos || variant % 3 === 1)) {
+  if (upper && modern && !style.terrace && !saltos && !chilemex && (olivos || variant % 3 === 1)) {
     const shade = (h - height) * 0.81 + height
     for (let j = 0; j < 2; j++) {
       const span = olivos ? opening : len
@@ -312,7 +410,7 @@ function neighbourhoodFront(solid, at, panel, len, h, style, street, ox, oz, lea
         const [x, , z] = at(u + ((v - u) * (j + 0.5)) / n, 0, Math.min(depth * 0.61, 1.43))
         weedClump(leaves, x, z, 0.66 + ((variant + j * 3) % 7) * 0.095, 1.12)
       }
-      if (leaves && depth > 2.1 && v - u > 3.6 && (modern || variant % 5 === 1)) {
+      if (leaves && depth > 2.1 && v - u > 3.6 && (saltos || modern || variant % 5 === 1)) {
         const [x, , z] = at(left ? v - 1.05 : u + 1.05, 0, depth - 0.14)
         plant(
           leaves,

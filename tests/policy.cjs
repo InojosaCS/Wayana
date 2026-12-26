@@ -52,17 +52,58 @@ assert(forecast({ tax: 20 }).net > base.net)
 assert.equal(forecast({ health: 0 }).next.approval < base.next.approval, true)
 const city2 = policyStart()
 Object.assign(city2.settings, {
-  health: 5,
+  health: 4,
   education: 5,
-  police: 6,
-  transit: 6,
-  roads: 6,
-  power: 70,
+  police: 8,
+  transit: 9,
+  tax: 11,
+  roads: 5,
+  power: 90,
   border: 1,
   bets: 1,
 })
 for (let i = 0; i < 18; i++) policyMonth(city2)
 assert(city2.won)
+const neglected = policyStart()
+Object.assign(neglected, { medals: 7, suspended: 7, slips: [2, 2, 2, 0, 0, 0], streak: 2 })
+neglected.metrics.approval = 90
+neglected.petition = 3
+policyMonth(neglected)
+assert(!neglected.won && neglected.streak === 0)
+
+// A forced tax cut must not convert a loss into an election win.
+const deficit = policyStart()
+Object.assign(deficit, { medals: 63, cash: 300, streak: 2 })
+deficit.metrics.approval = 100
+deficit.settings.tax = 4
+deficit.settings.police = 10
+policyMonth(deficit)
+assert(!deficit.balanced && !deficit.won && deficit.streak === 0)
+const power = policyStart()
+power.settings.power = 100
+policyMonth(power)
+assert.equal(power.medals, 1)
+power.settings.power = 0
+policyMonth(power)
+assert.equal(power.slips[0], 1)
+assert.equal(power.suspended, 0)
+policyMonth(power)
+assert.equal(power.suspended, 1)
+assert.equal(power.medals, 1)
+power.settings.power = 100
+for (let j = 0; j < 4; j++) policyMonth(power)
+assert.equal(power.suspended, 0)
+const quiz = require('node:vm').runInNewContext(
+  fs.readFileSync('game/bachillerato.js', 'utf8') + ';schoolQuiz'
+)
+for (let i = 0; i < 100; i++) {
+  const { questions } = quiz()
+  assert.equal(new Set(questions.map((q) => q.text)).size, 10)
+  for (const q of questions) {
+    assert.equal(new Set(q.options).size, 3)
+    assert(q.options.includes(q.answer) && q.why)
+  }
+}
 let seed = 43
 function rand() {
   seed = (Math.imul(1664525, seed) + 1013904223) >>> 0

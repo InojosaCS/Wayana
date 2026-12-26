@@ -18,9 +18,10 @@ const citySettings = {
 function policyStart() {
   return {
     month: 1,
-    cash: 36,
+    cash: 27,
     streak: 0,
     won: false,
+    medals: 0,
     settings: Object.fromEntries(Object.entries(citySettings).map(([k, v]) => [k, v[2]])),
     metrics: {
       approval: 55,
@@ -40,7 +41,87 @@ function policyStart() {
     },
   }
 }
-function policyForecast({ settings: p, metrics: m, cash }) {
+// Each neighbourhood gets three months, then the next unsolved request takes over.
+const petitions = [
+  [
+    'Villa Colombia',
+    'blackouts',
+    'power',
+    8,
+    -1,
+    '¡Otra vez se fue la luz!',
+    'Another blackout!',
+    'Ya podemos abrir la panadería de noche.',
+    'Our bakery can stay open after dark.',
+  ],
+  [
+    'Unare',
+    'commute',
+    'transit',
+    35,
+    -1,
+    'Se nos va el día en la parada.',
+    'We spend all day at the bus stop.',
+    '¡Llegamos a tiempo al turno!',
+    'We made it to work on time!',
+  ],
+  [
+    'Alta Vista',
+    'robbery',
+    'police',
+    46,
+    -1,
+    'Nos robaron al salir del cine.',
+    'We got robbed outside the movies.',
+    'La gente volvió a la plaza.',
+    'The square is busy again.',
+  ],
+  [
+    'Los Saltos',
+    'literacy',
+    'education',
+    94,
+    1,
+    'Faltan cupos en la escuela.',
+    'We need more school places.',
+    '¡Abrimos el club de lectura!',
+    'Our reading club is open!',
+  ],
+  [
+    'San Félix',
+    'water',
+    'water',
+    85,
+    1,
+    'El tanque está seco.',
+    'The water tank is empty.',
+    '¡Volvió el agua!',
+    'The taps are running again!',
+  ],
+  [
+    'Chilemex',
+    'response',
+    'fire',
+    14,
+    -1,
+    'Los bomberos tardan demasiado.',
+    'Fire engines take too long.',
+    'El mercado se salvó del incendio.',
+    'The market survived the fire.',
+  ],
+]
+function civicRequest(s) {
+  const round = Math.floor((s.month - 1) / 3)
+  return s.petition ?? round % petitions.length
+}
+function honors(s) {
+  return petitions.filter((_, i) => s.medals & (1 << i)).length
+}
+function activeDistricts(s) {
+  return honors({ medals: s.medals & ~s.suspended })
+}
+function policyForecast(state) {
+  const { settings: p, metrics: m, cash } = state
   const cap = (x, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, x))
   const round = (x, d = 1) => Math.round(x * d) / d
   const next = {}
@@ -55,7 +136,8 @@ function policyForecast({ settings: p, metrics: m, cash }) {
   }
   const subsidies = round((p.power + p.water + p.fuel) * 0.05, 10)
   const services = p.health + p.education + p.police + p.fire + p.transit + p.roads
-  const grants = 10
+  const grantBonus = Math.min(3, activeDistricts(state))
+  const grants = 10 + grantBonus
   const taxes = round(p.tax * (1.45 + m.economy * 0.019), 10)
   const visitors = round(m.tourists / 2300, 10)
   const income = round(grants + taxes + visitors + p.bets * 3 + p.crime * 0.05, 10)
@@ -195,7 +277,12 @@ function policyForecast({ settings: p, metrics: m, cash }) {
     )
   )
   move('approval', target, 0, 100, 0.45, 10)
+  const [, metric, , goal, sign] = petitions[civicRequest(state)]
+  const missed =
+    honors(state) < petitions.length && state.turns === 1 && (next[metric] - goal) * sign < 0
+  if (missed) next.approval = Math.max(0, round(next.approval - 2, 10))
   return {
+    missed,
     next,
     net,
     balance,
@@ -215,15 +302,47 @@ function policyForecast({ settings: p, metrics: m, cash }) {
 }
 function policyMonth(s) {
   const f = policyForecast(s)
+  const i = civicRequest(s),
+    [, k, , goal, sign] = petitions[i]
+  s.lastMiss = f.missed ? i : null
+  s.lastMedal = null
+  if (!(s.medals & (1 << i)) && (f.next[k] - goal) * sign >= 0) {
+    s.medals |= 1 << i
+    s.lastMedal = i
+  }
+  if (s.lastMedal !== null || (s.turns ?? 3) === 1) {
+    s.petition = (i + 1) % petitions.length
+    for (let n = 0; n < petitions.length && s.medals & (1 << s.petition); n++)
+      s.petition = (s.petition + 1) % petitions.length
+    if (Number.isInteger(s.priority) && !(s.medals & (1 << s.priority))) s.petition = s.priority
+    delete s.priority
+    s.turns = 3
+  } else {
+    s.petition = i
+    s.turns = (s.turns ?? 3) - 1
+  }
+  // A short interruption is forgiven. A second missed close suspends funding.
+  s.suspended = 0
+  s.slips = petitions.map(([, key, , target, direction], j) => {
+    if (!(s.medals & (1 << j)) || (f.next[key] - target) * direction >= 0) return 0
+    const months = (s.slips?.[j] || 0) + 1
+    if (months >= 2) s.suspended |= 1 << j
+    return months
+  })
+  s.balanced = f.net >= 0 && f.balance >= 0
   s.metrics = f.next
   s.cash = f.balance
   s.month++
-  s.streak = s.cash >= 0 && s.metrics.approval >= 70 ? s.streak + 1 : 0
+  s.streak =
+    s.cash >= 0 && f.net >= 0 && s.metrics.approval >= 70 && activeDistricts(s) >= 3
+      ? s.streak + 1
+      : 0
   if (s.streak >= 3) s.won = true
 }
 function cityCouncil(host, t, action, onWin) {
   const key = 'wayana.government.2',
-    initial = policyStart()
+    initial = policyStart(),
+    opening = { ...initial.metrics }
   let s = initial,
     tab = 0,
     pace = 1,
@@ -240,13 +359,26 @@ function cityCouncil(host, t, action, onWin) {
       a.month > 0 &&
       Number.isSafeInteger(a.streak) &&
       Number.isFinite(a.cash) &&
+      [a.petition, a.priority, a.lastMiss, a.lastMedal].every(
+        (index) =>
+          index == null || (Number.isInteger(index) && index >= 0 && index < petitions.length)
+      ) &&
+      (a.bulletin == null || [-1, 0, 1, 2, 3].includes(a.bulletin)) &&
+      (a.turns == null || [1, 2, 3].includes(a.turns)) &&
+      Number.isFinite(a.metrics?.approval) &&
       Object.entries(citySettings).every(
         ([k, [lo, hi]]) =>
           Number.isInteger(a.settings[k]) && a.settings[k] >= lo && a.settings[k] <= hi
       ) &&
       Object.keys(initial.metrics).every((k) => Number.isFinite(a.metrics[k]))
-    )
+    ) {
       s = a
+      if (!Number.isInteger(s.medals)) {
+        s.medals = 0
+        s.streak = 0
+        s.petition = 0
+      }
+    }
   } catch {}
   const saveCity = () => {
     try {
@@ -432,17 +564,19 @@ function cityCouncil(host, t, action, onWin) {
   function build() {
     language = lang
     host.innerHTML =
-      '<div class="wBar"><strong>WAYANA <span> / Alta Vista</span></strong>' +
+      '<div class="wBar"><strong>WAYANA <span> / ' +
+      (visiting === null ? 'Alta Vista' : petitions[visiting][0]) +
+      '</span></strong>' +
       action('driveNow', t('Manejar', 'Drive')) +
       action('govMap', t('Mapa ↗', 'Map ↗')) +
       action('moreGov', '•••') +
       '</div>' +
-      '<div class="wPanel"><div class="wFinance"><div><small id="wMonth"></small><strong id="wCash"></strong></div><div>' +
+      '<div class="wPanel"><div class="wLedger"><div class="wFinance"><div><small id="wMonth"></small><strong id="wCash"></strong></div><div>' +
       action('pauseGov', pace ? 'Ⅱ' : '▶') +
       action('fastGov', (pace || 1) + '×') +
       action('monthGov', t('+1 mes', '+1 mo')) +
       '</div></div>' +
-      '<div id="wBalance"></div><progress max="15" id="wClock"></progress>' +
+      '<div id="wBalance"></div><progress max="15" id="wClock"></progress></div><div class="wControls">' +
       '<div class="wTabs">' +
       [
         t('Servicios', 'Services'),
@@ -468,8 +602,8 @@ function cityCouncil(host, t, action, onWin) {
       '<div class="wFoot">' +
       action('undoGov', t('↶ Deshacer', '↶ Undo')) +
       action('whyGov', t('¿Cómo funciona?', 'How it works')) +
-      '</div></div>' +
-      '<section class="wPulse"><div id="wStats"></div><div id="wGoal"></div></section><div id="wSheet" hidden></div>'
+      '</div></div></div>' +
+      '<div id="wPin" hidden></div><section class="wPulse"><div id="wStats"></div><div id="wGoal"></div><button id="wAlert" data-city="protectGov" hidden></button><button data-city="requestGov" id="wRequest"></button></section><div id="wSheet" hidden></div>'
     host
       .querySelector('[data-city=moreGov]')
       .setAttribute('aria-label', t('Más opciones', 'More options'))
@@ -494,6 +628,108 @@ function cityCouncil(host, t, action, onWin) {
   }
   let previous = null,
     drag = ''
+  function outlook(state) {
+    const preview = { ...state }
+    let horizon = 0
+    do {
+      policyMonth(preview)
+      horizon++
+    } while (horizon < (state.turns ?? 3) && preview.lastMedal == null)
+    return { preview, horizon, ready: preview.lastMedal != null }
+  }
+  function choose(state, [, cash, k, delta, side, impact]) {
+    if (side) choose(state, ['', 0, side, impact])
+    state.cash = Math.round((state.cash + cash) * 10) / 10
+    state.metrics[k] = Math.max(
+      k === 'commute' ? 10 : k === 'response' ? 3 : k === 'robbery' ? 2 : 0,
+      Math.min(k === 'tourists' ? 32000 : 100, Math.round((state.metrics[k] + delta) * 10) / 10)
+    )
+  }
+  function optionPreview(option) {
+    const trial = { ...s, metrics: { ...s.metrics } }
+    choose(trial, option)
+    const { preview, horizon, ready } = outlook(trial)
+    const [place, k, , goal, sign] = petitions[civicRequest(s)]
+    const projected = { ...trial }
+    policyMonth(projected)
+    return (
+      '<div class="wConsequence">' +
+      t('Caja ', 'Cash ') +
+      money(trial.cash) +
+      (s.bulletin === -1
+        ? ''
+        : t(' · Próximo apoyo ', ' · Next approval ') + format(projected.metrics.approval) + '%') +
+      t(' · Al cierre ★ ', ' · At close ★ ') +
+      activeDistricts(projected) +
+      '/6' +
+      (honors(s) < 6
+        ? '<br>' +
+          place +
+          ' · ' +
+          metrics()[k] +
+          ' ' +
+          value(k, preview.metrics[k]) +
+          ' / ' +
+          (sign === 1 ? '≥' : '≤') +
+          value(k, goal) +
+          t(' en ', ' in ') +
+          horizon +
+          t(' mes', ' mo') +
+          (horizon !== 1 && lang === 'es' ? 'es' : '') +
+          (ready
+            ? ' ✓'
+            : honors(s) >= 3
+              ? t(' · Sin estrella extra', ' · No bonus star')
+              : t(' · Falta ajustar', ' · Adjust budget'))
+        : '') +
+      '</div>'
+    )
+  }
+  const anchors = [
+    [1905, -1087],
+    [-3112, 2207],
+    [-68, -23],
+    [1514, -162],
+    [6330, -5190],
+    [772, -970],
+  ]
+  let visiting = null
+  function visit(i) {
+    visiting = i
+    const [x, z] = anchors[i]
+    host.querySelector('.wBar strong span').textContent = ' / ' + petitions[i][0]
+    const small = innerWidth <= 760 && innerHeight > innerWidth
+    const gap = host.querySelector('.wPulse').getBoundingClientRect().top
+    const top = small ? host.querySelector('.wLedger').getBoundingClientRect().bottom : 70
+    const [u, v] = flightPick(
+      small ? innerWidth / 2 : host.querySelector('.wPanel').getBoundingClientRect().left / 2,
+      (gap + top) / 2
+    )
+    centerX += x - u
+    centerZ += z - v
+    refreshMap()
+    marker()
+  }
+  function marker() {
+    const pin = $('wPin')
+    if (visiting === null || !pin) return
+    const [x, y] = flightProject(...anchors[visiting])
+    const gap = host.querySelector('.wPulse').getBoundingClientRect().top
+    const top = host.querySelector('.wLedger').getBoundingClientRect().bottom
+    pin.hidden = y < Math.max(94, top + 30) || y > gap || x < 70 || x > innerWidth - 70
+    if (pin.hidden) return
+    const awarded = s.medals & ~s.suspended & (1 << visiting)
+    const [place, k] = petitions[visiting]
+    pin.style.left = x + 'px'
+    pin.style.top = y + 'px'
+    pin.classList.toggle('earned', !!awarded)
+    const v = (awarded ? '★ ' : '') + place + ' · ' + metrics()[k] + ' ' + value(k, s.metrics[k])
+    if (pin.textContent !== v) pin.textContent = v
+  }
+  function urgentDistrict() {
+    const urgent = petitions.findIndex((_, j) => s.slips?.[j] === 1)
+    return urgent === -1 ? petitions.findIndex((_, j) => s.slips?.[j] > 0) : urgent
+  }
   function draw() {
     const f = policyForecast(s)
     $('wClock').value = seconds
@@ -519,16 +755,117 @@ function cityCouncil(host, t, action, onWin) {
           '<div><small>' + metrics()[k] + '</small><output>' + comparison(k, f) + '</output></div>'
       )
       .join('')
-    $('wGoal').textContent = s.won
-      ? t('✓ Puerto Ordaz en marcha · Juego libre', '✓ Puerto Ordaz is thriving · Free play')
-      : t(
-          'Mantén 70% o más de apoyo sin deuda 3 meses seguidos',
-          'Keep 70%+ approval debt-free for 3 months in a row'
-        ) +
-        '　' +
-        s.streak +
-        '/3' +
-        (s.month === 1 ? t(' · Ajusta y pulsa +1 mes', ' · Adjust and tap +1 mo') : '')
+    const count = activeDistricts(s),
+      i = civicRequest(s),
+      [place, k, , goal, sign, es, en] = petitions[i]
+    const badge = (ok) => (ok ? '✓ ' : '○ ')
+    const viable = f.net >= 0 && f.balance >= 0
+    const projected = { ...s }
+    policyMonth(projected)
+    const status = (ok, label) =>
+      '<span class="' + (ok ? 'wOk' : 'wNeed') + '">' + badge(ok) + label + '</span>'
+    $('wGoal').innerHTML =
+      (s.won
+        ? t('✓ ¡Ganaste! · Juego libre', '✓ You won! · Free play')
+        : t('Reelección · 3 meses seguidos', 'Re-election · 3 months in a row') +
+          '　' +
+          s.streak +
+          '/3 → ' +
+          projected.streak +
+          '/3<br>' +
+          t('Próximo cierre　', 'Next close　') +
+          status(f.next.approval >= 70, t('Apoyo ≥70%', 'Approval ≥70%')) +
+          '　' +
+          status(
+            viable,
+            f.balance < 0
+              ? t('Deuda', 'Debt')
+              : viable
+                ? t('Sin déficit', 'Balanced')
+                : t('Déficit', 'Deficit')
+          )) +
+      '　' +
+      action(
+        'districtGov',
+        '★ ' +
+          count +
+          ' → ' +
+          activeDistricts(projected) +
+          ' · ' +
+          (s.won ? t('Barrios', 'Districts') : t('Mín. 3', 'Min. 3')) +
+          ' ↗'
+      )
+    const done = honors(s) === petitions.length
+    const reward = s.lastMedal != null ? petitions[s.lastMedal] : null
+    const req = $('wRequest')
+    const risk = urgentDistrict()
+    const alerts = $('wAlert')
+    alerts.hidden = risk < 0
+    if (risk >= 0) {
+      const [district, metric, , n, dir] = petitions[risk]
+      alerts.textContent =
+        district +
+        ' · ' +
+        (projected.slips[risk] === 0
+          ? t('★ a salvo al cierre', '★ safe at close')
+          : s.slips[risk] === 1
+            ? t('Pierdes ★ al cierre', 'Lose ★ at close')
+            : t('Recupera ★', 'Restore ★')) +
+        ' · ' +
+        metrics()[metric] +
+        ' ' +
+        (dir > 0 ? '≥' : '≤') +
+        value(metric, n) +
+        ' →'
+    }
+    const { preview, horizon, ready } = outlook(s)
+    req.innerHTML =
+      (s.lastMiss != null
+        ? '<b>' +
+          petitions[s.lastMiss][0] +
+          t(' · Petición vencida, −2 de apoyo', ' · Missed request, −2 approval') +
+          '</b><br>'
+        : reward
+          ? '<b>★ ' +
+            reward[0] +
+            ' · ' +
+            t(reward[7], reward[8]) +
+            (count <= 3 ? t(' +$1M/mes', ' +$1M/mo') : '') +
+            '</b><br>'
+          : '') +
+      (done
+        ? '★ ' + count + t('/6 barrios activos · Ver datos', '/6 active districts · Stats')
+        : '<b>' +
+          portrait(i % 4) +
+          (activeDistricts(projected) >= 3 && count >= 3 ? t('Extra · ', 'Bonus · ') : '') +
+          place +
+          ' · ' +
+          t(es, en) +
+          '</b><br>' +
+          metrics()[k] +
+          ' ' +
+          (sign > 0 ? '≥' : '≤') +
+          value(k, goal) +
+          ' · ' +
+          (s.turns ?? 3) +
+          t((s.turns ?? 3) === 1 ? ' mes' : ' meses', ' mo') +
+          '<br>' +
+          (ready ? t('Proyección ', 'Forecast ') : t('Al vencer el plazo ', 'At deadline ')) +
+          value(k, preview.metrics[k]) +
+          (ready
+            ? ' ✓ ' + t('en ', 'in ') + horizon + t(horizon === 1 ? ' mes' : ' meses', ' mo')
+            : t(' · Riesgo −2', ' · Risk −2')) +
+          (count < 3 ? t(' · ★ +$1M/mes', ' · ★ +$1M/mo') : ' · ★') +
+          '　' +
+          strings()[petitions[i][2]] +
+          ' →')
+    req.classList.toggle('ready', !done && ready)
+    marker()
+    const current = $('p-' + petitions[i][2])
+    host
+      .querySelectorAll('.wRow.activePetition')
+      .forEach((el) => el.classList.remove('activePetition'))
+    if (!done && current) current.closest('.wRow').classList.add('activePetition')
     for (const k of tab === 3 ? Object.keys(s.metrics) : groups[tab]) {
       $('out-' + k).innerHTML = comparison(tab === 3 ? k : links[k], f)
       if (tab === 3 || citySettings[k][1] === 1) continue
@@ -538,6 +875,30 @@ function cityCouncil(host, t, action, onWin) {
       $('val-' + k).textContent = label
       $('p-' + k).setAttribute('aria-valuetext', label)
       $('p-' + k).style.setProperty('--pct', ((v - min) / (max - min)) * 100 + '%')
+    }
+    for (const [index, [district, , key, limit, dir]] of petitions.entries()) {
+      const row = $('p-' + key)?.closest('.wRow')
+      if (!row || !(s.medals & (1 << index))) continue
+      let hint = row.querySelector('.wRisk')
+      if (!hint) {
+        hint = document.createElement('div')
+        hint.className = 'wRisk'
+        row.append(hint)
+      }
+      const misses = projected.slips[index]
+      hint.classList.toggle('unsafe', misses > 0)
+      const status =
+        misses === 0
+          ? s.suspended & (1 << index)
+            ? t('Recuperas ★', 'Regain ★')
+            : t('Mantienes ★', 'Keep ★')
+          : misses === 1
+            ? t('★ en riesgo · 1 mes de margen', '★ at risk · 1 month left')
+            : misses === 2
+              ? t('Pierdes ★ al cerrar', 'Lose ★ at close')
+              : t('★ en pausa', '★ paused')
+      hint.textContent =
+        district + ' · ' + status + ' · ' + (dir > 0 ? '≥' : '≤') + value(petitions[index][1], limit)
     }
     host.querySelector('[data-city=undoGov]').disabled = !previous
     globalThis.transitLevel = s.settings.transit === 0 ? 0 : s.settings.transit < 6 ? 1 : 2
@@ -551,7 +912,152 @@ function cityCouncil(host, t, action, onWin) {
     const f = policyForecast(s)
     let title = '',
       body = ''
-    if (mode === 'more') {
+    if (mode === 'districts') {
+      title = t('Barrios de Guayana', 'Guayana districts')
+      body =
+        '<p>' +
+        t(
+          'Para ganar necesitas tres estrellas activas. Cada una aporta $1M al mes, hasta $3M. Después de dos meses por debajo de la meta, pierdes la estrella y el aporte hasta que recuperes el servicio.',
+          'Keep three stars active to win. Each earns $1M a month, up to $3M. Two months below target pause the star and grant until service recovers.'
+        ) +
+        '</p><b>' +
+        t('Bonos activos ', 'Active grants ') +
+        money(Math.min(3, activeDistricts(s))) +
+        t('/mes', '/mo') +
+        '</b>' +
+        petitions
+          .map(([name, metric, , goal, sign], i) => {
+            const earned = s.medals & (1 << i),
+              current = !earned && i === civicRequest(s)
+            const label = earned
+              ? s.suspended & (1 << i)
+                ? t('Recuperar ★', 'Restore ★')
+                : t('Visitar', 'Visit')
+              : current
+                ? t('Ahora', 'Now')
+                : s.priority === i
+                  ? t('Siguiente ✓', 'Next ✓')
+                  : t('Elegir siguiente', 'Choose next')
+            return action(
+              'neighbour' + i,
+              (earned && !(s.suspended & (1 << i)) ? '★ ' : '') +
+                name +
+                ' · ' +
+                label +
+                '<br><small>' +
+                metrics()[metric] +
+                ' ' +
+                value(metric, s.metrics[metric]) +
+                ' · ' +
+                t('Meta ', 'Goal ') +
+                (sign > 0 ? '≥' : '≤') +
+                value(metric, goal) +
+                '</small>'
+            )
+          })
+          .join('')
+    } else if (mode === 'news') {
+      const [headline, story, ...options] = s.bulletin === -1 ? debate() : bulletins()[s.bulletin]
+      title = headline
+      body =
+        '<div class="wStory"><small>' +
+        t('EN VIVO · MES ', 'LIVE · MONTH ') +
+        s.month +
+        '</small><h3>' +
+        story +
+        '</h3>' +
+        t('Caja ', 'Cash ') +
+        money(s.cash) +
+        '　' +
+        t('Apoyo ', 'Approval ') +
+        format(s.metrics.approval) +
+        '%</div>' +
+        options
+          .map(([name, cost, k, delta, side, impact], i) =>
+            action(
+              'vote' + i,
+              name +
+                '<br><small>' +
+                t('Ahora ', 'Now ') +
+                signed(cost) +
+                ' · ' +
+                metrics()[k] +
+                ' ' +
+                (delta > 0 ? '+' : '') +
+                value(k, delta) +
+                (side
+                  ? '<br>' + metrics()[side] + ' ' + (impact > 0 ? '+' : '') + value(side, impact)
+                  : '') +
+                '</small>' +
+                optionPreview(options[i])
+            )
+          )
+          .join('')
+    } else if (mode === 'victory') {
+      title = t('¡Puerto Ordaz te reeligió!', 'Puerto Ordaz re-elected you!')
+      const bestKey = key + '.best'
+      let record
+      try {
+        record = Math.min(s.month - 1, Number(localStorage.getItem(bestKey)) || Infinity)
+        localStorage.setItem(bestKey, String(record))
+      } catch {}
+      body =
+        '<div class="wHeadline"><small>' +
+        t('RESULTADOS AL CIERRE DEL MES ', 'RESULTS AT THE END OF MONTH ') +
+        (s.month - 1) +
+        '</small><h2>' +
+        t('¡Guayana se arregló!', 'Guayana bounces back!') +
+        '</h2>' +
+        petitions
+          .flatMap(([name, metric, , goal, sign, , , es, en], i) =>
+            s.medals & (1 << i)
+              ? [
+                  '<p><b>' +
+                    name +
+                    '</b> · ' +
+                    metrics()[metric] +
+                    ' ' +
+                    value(metric, opening[metric]) +
+                    ' → ' +
+                    value(metric, s.metrics[metric]) +
+                    '<br>' +
+                    (s.slips?.[i]
+                      ? (s.slips[i] === 1
+                          ? t('★ En riesgo', '★ At risk')
+                          : t('☆ En pausa', '☆ Paused')) +
+                        t(' · Meta ', ' · Goal ') +
+                        (sign > 0 ? '≥' : '≤') +
+                        value(metric, goal)
+                      : t(es, en)) +
+                    '</p>',
+                ]
+              : []
+          )
+          .join('') +
+        '</div>' +
+        '<h2>' +
+        format(s.metrics.approval) +
+        '% · ' +
+        money(s.cash) +
+        '</h2><p>' +
+        t(
+          'Tres meses de apoyo sin déficit. Barrios activos',
+          'Three months of support with a balanced budget. Active districts'
+        ) +
+        ' · ' +
+        activeDistricts(s) +
+        '/6</p>' +
+        petitions
+          .map(([place], i) => (s.medals & ~s.suspended & (1 << i) ? '★ ' : '○ ') + place)
+          .join(' · ') +
+        '<p>' +
+        (record
+          ? t('Récord personal · ', 'Personal best · ') + record + t(' meses', ' months')
+          : '') +
+        '</p>' +
+        action('closeGov', t('Seguir gobernando', 'Keep governing')) +
+        action('resetGov', t('Intentar otro mandato', 'Try another term'))
+    } else if (mode === 'more') {
       title = t('Alcaldía', 'City hall')
       body =
         action('langGov', lang === 'es' ? 'English' : 'Español') +
@@ -580,6 +1086,12 @@ function cityCouncil(host, t, action, onWin) {
         t('Deuda', 'Debt'),
       ]
       body =
+        '<p>' +
+        t(
+          'Mantén tres estrellas vecinales activas. Cada barrio aporta $1M mensual, hasta $3M. Dos cierres sin mantener la meta suspenden la estrella y el aporte hasta recuperarla. Si se vence una petición, pierdes dos puntos de apoyo y la petición volverá. Para ganar, mantén 70% de apoyo, ingresos iguales o superiores a gastos y caja sin deuda tres meses seguidos.',
+          'Keep three district stars active. Each district adds $1M a month, up to $3M. Two missed closes suspend its star and grant until service recovers. Missed requests cost two approval points and return later. Keep approval at 70% or higher with no monthly loss and no debt for three consecutive months.'
+        ) +
+        '</p>' +
         '<p>' +
         t(
           'Prueba un ajuste y compara las dos cifras. Cada 15 segundos se aplica el pronóstico. El reloj se detiene al abrir esta ayuda.',
@@ -629,7 +1141,7 @@ function cityCouncil(host, t, action, onWin) {
       '<div role="dialog" aria-modal="true"><div class="wLegend"><b>' +
       title +
       '</b>' +
-      action('closeGov', t('Cerrar', 'Close')) +
+      (mode === 'news' ? '' : action('closeGov', t('Cerrar', 'Close'))) +
       '</div>' +
       body +
       '</div>'
@@ -663,6 +1175,77 @@ function cityCouncil(host, t, action, onWin) {
       )
     }
   }
+  function debate() {
+    const critical = urgentDistrict()
+    const [name, metric, , target, sign] = petitions[critical >= 0 ? critical : civicRequest(s)]
+    const service =
+      activeDistricts(s) === 6
+        ? ['roads', 1, 15]
+        : [metric, sign, Math.max(1, Math.ceil((target - s.metrics[metric]) * sign) + 4)]
+    const [k, direction, size] = service
+    return [
+      t('Último debate · Plaza del Hierro', 'Final debate · Plaza del Hierro'),
+      activeDistricts(s) === 6
+        ? t(
+            'Los seis barrios te apoyan. ¿Contratas una cuadrilla para arreglar las vías o cierras calles para una jornada vecinal?',
+            'All six districts back you. Hire a crew for street repairs or close roads for volunteers?'
+          )
+        : name +
+          t(
+            ' pide una solución antes de votar. ¿Pagas una cuadrilla o apoyas la jornada vecinal con desvíos de tráfico?',
+            ' wants action before voting. Hire a crew or redirect traffic for a volunteer drive?'
+          ),
+      [t('Contratar una cuadrilla', 'Hire a crew'), -12, k, direction * size, 'approval', 2],
+      [
+        t('Organizar una jornada vecinal', 'Organize volunteers'),
+        -2,
+        k,
+        direction * Math.ceil(size / 2),
+        'commute' === k ? 'roads' : 'commute',
+        k === 'commute' ? -6 : 3,
+      ],
+    ]
+  }
+  function bulletins() {
+    return [
+      [
+        t('¡Llenazo en el Cachamay!', 'Packed stadium at Cachamay!'),
+        t(
+          'Juega la Vinotinto. Unare pide buses para volver del estadio. Alta Vista pide vigilancia a la salida. Solo hay personal para un turno.',
+          'La Vinotinto is playing. Unare needs buses home. Alta Vista needs patrols near the exit. You can staff one shift.'
+        ),
+        [t('Buses a Unare', 'Buses to Unare'), -5, 'commute', -9, 'robbery', 6],
+        [t('Patrullas en Alta Vista', 'Patrol Alta Vista'), -3, 'robbery', -18, 'commute', 4],
+      ],
+      [
+        t('Lluvias en Alta Vista', 'Storm in Alta Vista'),
+        t(
+          'Se inundó el paso al hospital Uyapar. ¿Reparamos el paso o reservamos un canal para emergencias?',
+          'The road to Uyapar hospital flooded. Repair the crossing or reserve an emergency lane?'
+        ),
+        [t('Reparar los drenajes', 'Repair drainage'), -9, 'roads', 15, 'commute', 3],
+        [t('Dar prioridad a emergencias', 'Prioritize emergencies'), -2, 'response', -6, 'roads', -6],
+      ],
+      [
+        t('Festival en La Llovizna', 'La Llovizna festival'),
+        t(
+          'La tarima está lista. ¿Entrada libre o preventa para turistas?',
+          'The stage is set. Free admission or tourist passes?'
+        ),
+        [t('Abrir las puertas', 'Open the gates'), -7, 'approval', 4],
+        [t('Vender pases', 'Sell passes'), 4, 'tourists', 1200],
+      ],
+      [
+        t('Un apagón en Orinokia', 'Blackout at Orinokia'),
+        t(
+          'Los comercios cierran en plena quincena. ¿Alquilamos plantas de emergencia?',
+          'Shops are closing on payday. Rent emergency generators?'
+        ),
+        [t('Alquilar plantas', 'Rent generators'), -5, 'blackouts', -5],
+        [t('Esperar la reparación', 'Wait for repairs'), 0, 'economy', -6],
+      ],
+    ]
+  }
   function closeMonth() {
     const before = s.won
     policyMonth(s)
@@ -671,10 +1254,69 @@ function cityCouncil(host, t, action, onWin) {
     drag = ''
     draw()
     saveCity()
-    if (!before && s.won) chime([523, 659, 784])
+    if (s.lastMedal != null) {
+      visit(s.lastMedal)
+      $('wRequest').animate([{ background: '#ffce35' }, { background: '#afffd6' }], {
+        duration: 1150,
+      })
+    }
+    if (!before && s.won) {
+      chime([523, 659, 784])
+      show('victory')
+    } else if (!s.won && ((s.streak === 2 && !s.debated) || s.month % 4 === 3)) {
+      s.bulletin = s.streak === 2 && !s.debated ? -1 : Math.floor(s.month / 4) % bulletins().length
+      saveCity()
+      chime([392, 523])
+      show('news')
+    } else if (s.lastMedal != null) chime([494, 659])
   }
   function act(id) {
-    if (id.startsWith('section')) {
+    if (drawer === 'news') {
+      if (!/^vote[01]$/.test(id)) return true
+      const event = s.bulletin === -1 ? debate() : bulletins()[s.bulletin]
+      if (s.bulletin === -1) s.debated = true
+      choose(s, event[2 + Number(id.slice(-1))])
+      delete s.bulletin
+      saveCity()
+      show('')
+      draw()
+      chime([440, 660])
+      return true
+    }
+    if (id === 'districtGov') {
+      show('districts')
+      return true
+    }
+    if (id.startsWith('neighbour')) {
+      const j = +id.slice(9)
+      if (!(s.medals & (1 << j)) && j !== civicRequest(s)) {
+        s.priority = j
+        saveCity()
+        show('districts')
+        return true
+      }
+      show('')
+    }
+    if (id === 'requestGov' || id === 'protectGov' || id.startsWith('neighbour')) {
+      const i = id.startsWith('neighbour')
+        ? +id.slice(9)
+        : id === 'protectGov'
+          ? urgentDistrict()
+          : civicRequest(s)
+      if (i < 0) return true
+      const key = petitions[i][2]
+      tab =
+        id === 'requestGov' && honors(s) === petitions.length
+          ? 3
+          : groups.findIndex((g) => g.includes(key))
+      build()
+      const el = $('p-' + key)
+      if (el) {
+        visit(i)
+        el.focus({ preventScroll: true })
+        el.closest('.wRow').scrollIntoView({ block: 'nearest' })
+      }
+    } else if (id.startsWith('section')) {
       tab = +id.slice(7)
       drag = ''
       build()
@@ -697,6 +1339,10 @@ function cityCouncil(host, t, action, onWin) {
     else if (id === 'resetGov') show('reset')
     else if (id === 'tutorGov') tutor()
     else if (id === 'confirmGov') {
+      visiting = null
+      centerX = -182
+      centerZ = -177
+      refreshMap()
       s = policyStart()
       tab = 0
       pace = 1
@@ -718,6 +1364,7 @@ function cityCouncil(host, t, action, onWin) {
       drawer = ''
       build()
     }
+    if (visiting != null) marker()
     if (drawer || !pace) return
     motion += dt
     seconds += dt * pace
@@ -730,5 +1377,6 @@ function cityCouncil(host, t, action, onWin) {
     $('wClock').value = seconds
   }
   build()
+  if (s.bulletin != null) show('news')
   return { act, tick, won: () => false }
 }

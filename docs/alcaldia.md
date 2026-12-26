@@ -1,6 +1,14 @@
 # Cómo gobernar Wayana
 
-[Abre Alcaldía](https://inojosacs.github.io/puerto-ordaz-play/#alcaldia) sobre Alta Vista. Ajusta el presupuesto y mira **Hoy → Próximo mes**. Pulsa **+1 mes** o espera 15 segundos. Para ganar, mantén el apoyo en 70% o más durante tres cierres seguidos sin que la caja sea negativa. Después puedes seguir jugando. La partida se guarda en este navegador.
+[Abre Alcaldía](https://inojosacs.github.io/puerto-ordaz-play/#alcaldia) sobre Alta Vista. Ajusta el presupuesto y mira **Hoy → Próximo mes**. Pulsa **+1 mes** o espera 15 segundos. Para ganar, mantén tres estrellas vecinales activas, 70% de apoyo o más, caja sin deuda e ingresos que cubran los gastos durante tres cierres seguidos. La racha cuenta al cerrar el mes. Después puedes seguir jugando. La partida se guarda en este navegador.
+
+## Peticiones y noticias
+
+Toca el mensaje de un vecino para visitar su sector y encontrar el control que más le afecta. Cada petición tiene tres meses. Toca **★** para elegir la próxima petición o revisar los bonos. Las estrellas adicionales cuentan para completar los seis barrios. La proyección del mensaje indica cuándo llegas a la meta con ese presupuesto o cómo cerrarías el último mes. El panel de gastos siempre indica el próximo mes.
+
+Cumplir una petición da una estrella y un aporte de $1M al mes a partir del siguiente cierre. Puedes cobrar hasta $3M por mes en total. Si el servicio falla durante dos cierres seguidos pierdes la estrella y el aporte hasta recuperar el nivel. Si vence una petición sin cumplir, el apoyo baja dos puntos y la petición vuelve a la cola.
+
+A partir del mes 3, cada cuatro meses surge una noticia durante la campaña. El tiempo se detiene hasta que elijas una respuesta. El costo es único. El cambio inmediato de un indicador se propaga en los meses siguientes. Los pronósticos se actualizan después de decidir. La primera vez que alcances dos cierres consecutivos, habrá un debate en la Plaza del Hierro. El debate tiene prioridad sobre una noticia que coincida ese mes. Las noticias normales muestran el apoyo previsto si mantienes el presupuesto. En el debate ves el costo, la caja restante y los efectos directos de cada opción. Puedes ajustar el presupuesto antes del cierre.
 
 ## Un experimento de 30 segundos
 

@@ -1,8 +1,8 @@
 // Navigation reads positions only. Build one shortest-path tree per destination
 // so missing a turn only requires a new projection onto the street network.
-function missionGPS([name, x, z]) {
+function missionGPS([name, x, z, reach]) {
   const goal = { x, z },
-    radius = 135
+    radius = typeof reach === 'number' ? reach : 135
   const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
   const arrived = (p) => distance(p, goal) <= radius
   const vertices = new Map(),
@@ -20,7 +20,29 @@ function missionGPS([name, x, z]) {
     }
     return vertices.get(id)
   }
-  for (const [, width, , points] of city.roads) {
+  // Simplified street polylines sometimes omit the shared vertex at a T junction.
+  // Split at nearby endpoints so navigation follows the road instead of cutting across blocks.
+  const bins = new Map()
+  const key = (i, j) => i * 10000 + j
+  for (const [, width, bridge, p] of city.roads) {
+    if (width < 4.8 || bridge) continue
+    for (const i of [0, p.length - 2]) {
+      const x = p[i],
+        z = p[i + 1]
+      if (!inPlayArea(x, z)) continue
+      const k = key(Math.floor(x / 64), Math.floor(z / 64))
+      if (!bins.has(k)) bins.set(k, new Set())
+      bins.get(k).add(vertex(x, z))
+    }
+  }
+  function link(a, b, width) {
+    const cost = distance(a, b) * (width < 7 ? 1.24 : 1)
+    if (!cost) return
+    a.links.push({ to: b, cost })
+    b.links.push({ to: a, cost })
+    edges.push({ a, b, cost })
+  }
+  for (const [, width, bridge, points] of city.roads) {
     if (width < 4.8) continue
     let a
     for (let j = 0; j < points.length; j += 2) {
@@ -28,10 +50,33 @@ function missionGPS([name, x, z]) {
         z = points[j + 1]
       const b = inPlayArea(x, z) ? vertex(x, z) : null
       if (a && b && a !== b) {
-        const cost = distance(a, b) * (width < 7 ? 1.24 : 1)
-        a.links.push({ to: b, cost })
-        b.links.push({ to: a, cost })
-        edges.push({ a, b, cost })
+        const cuts = [],
+          dx = x - a.x,
+          dz = z - a.z
+        if (!bridge) {
+          for (
+            let i = Math.floor((Math.min(a.x, x) - 3) / 64);
+            i <= Math.floor((Math.max(a.x, x) + 3) / 64);
+            i++
+          )
+            for (
+              let j = Math.floor((Math.min(a.z, z) - 3) / 64);
+              j <= Math.floor((Math.max(a.z, z) + 3) / 64);
+              j++
+            )
+              for (const v of bins.get(key(i, j)) || []) {
+                if (v === a || v === b) continue
+                const t = ((v.x - a.x) * dx + (v.z - a.z) * dz) / (dx * dx + dz * dz)
+                if (t > 0 && t < 1 && Math.hypot(v.x - a.x - t * dx, v.z - a.z - t * dz) < 2.6)
+                  cuts.push({ v, t })
+              }
+        }
+        let head = a
+        for (const { v } of cuts.sort((u, v) => u.t - v.t)) {
+          link(head, v, width)
+          head = v
+        }
+        link(head, b, width)
       }
       a = b
     }

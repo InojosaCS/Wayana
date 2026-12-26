@@ -4000,3 +4000,362 @@ body:has(#pique:not([hidden])) #world {
     padding: 5px;
   }
 }
+#mayor #council #wRequest {
+  width: 100%;
+  border-radius: 0;
+  padding: 10px 14px;
+  text-align: left;
+  background: #e1f2ff;
+  color: #11354e;
+  font-size: 13px;
+  line-height: 1.4;
+  white-space: normal;
+}
+#mayor #council #wRequest.ready {
+  background: #97f2ca;
+}
+#council #wGoal {
+  line-height: 1.5;
+}
+@media (max-width: 760px) {
+  #mayor #council #wRequest {
+    font-size: 11px;
+    text-align: center;
+    padding: 5px;
+  }
+  #council .wPulse #wGoal {
+    padding: 4px;
+  }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  #council .wPanel {
+    flex-shrink: 1;
+    min-height: 0;
+  }
+}
+#turno .jobCards {
+  display: grid;
+  gap: 10px;
+}
+#turno .jobCards button,
+#turno .answer {
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #e6eef4;
+  touch-action: pan-y;
+}
+#turno .jobCards b {
+  font-size: 1.1em;
+  display: block;
+}
+#turno .jobCards span {
+  display: block;
+  margin-top: 4px;
+  font-weight: 700;
+  font-size: 0.84em;
+}
+#turno .jobCards button:hover,
+#turno .jobCards button:focus-visible {
+  background: var(--yellow);
+}
+#turno .answer.right {
+  background: #98ebca;
+}
+#turno .answer.miss {
+  background: #ffd1c4;
+}
+#turno .diploma {
+  text-align: center;
+  padding: 22px 12px;
+  border: 5px double #ae872e;
+  background: #fff6d9;
+}
+#turno footer:not(:empty) {
+  margin-top: 16px;
+}
+#turno.brief {
+  padding-top: max(72px, 5vw);
+}
+.wStory {
+  background: #122f47;
+  color: white;
+  padding: 16px;
+  border-radius: 14px;
+  margin: 8px 0;
+}
+.wStory small {
+  color: #ffda50;
+  letter-spacing: 2px;
+}
+.wStory h3 {
+  font-size: 18px;
+  line-height: 1.3;
+  margin: 10px 0;
+}
+#mayor #council #wSheet button[data-city^='vote'] {
+  text-align: left;
+  padding: 13px 16px;
+  font-size: 16px;
+  background: #cef2e4;
+}
+#mayor #council #wSheet button[data-city='vote1'] {
+  background: #ffedbe;
+}
+#mayor #council #wSheet button[data-city^='vote']:hover {
+  box-shadow: inset 0 0 0 2px #104056;
+}
+#mayor #council #wRequest,
+#mayor #council #wSheet button[data-city^='vote'] {
+  display: block;
+}
+#wRequest .portrait {
+  float: left;
+  width: 44px;
+  margin: 3px 12px 0 0;
+  border: 2px solid #fff;
+}
+.wConsequence {
+  font-size: 12px;
+  line-height: 1.55;
+  border-top: 1px solid #10344224;
+  margin-top: 6px;
+  padding-top: 5px;
+  font-weight: 800;
+}
+#wPin {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  background: #112d48;
+  color: white;
+  border: 2px solid white;
+  border-radius: 16px;
+  padding: 6px 12px;
+  box-shadow: 0 2px 11px #13334866;
+  white-space: nowrap;
+  font-size: 13px;
+}
+#wPin:after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: calc(50% - 7px);
+  border: 7px solid transparent;
+  border-top-color: white;
+}
+#wPin.earned {
+  background: #ffe06d;
+  color: #102b40;
+}
+#council .wRow.activePetition {
+  background: #ebf8f4;
+  box-shadow: 0 0 0 4px #ebf8f4;
+  border-radius: 6px;
+}
+@media (max-width: 760px) {
+  #wRequest .portrait {
+    width: 32px;
+    margin: 4px 3px 0;
+  }
+  #mayor #council #wRequest {
+    font-size: 12px;
+  }
+}
+#mayor #council #wAlert {
+  width: 100%;
+  background: #ffe4cb;
+  font-size: 12px;
+  padding: 5px;
+  border-radius: 0;
+  min-height: 28px;
+}
+#mayor #council #wAlert[hidden] {
+  display: none;
+}
+.rideChat {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  bottom: 145px;
+  right: 18px;
+  max-width: min(275px, 42vw);
+  padding: 10px 12px;
+  background: #fffdf6;
+  color: #132e46;
+  border: 2px solid #122e48;
+  border-radius: 18px;
+  font-size: 14px;
+  font-weight: 750;
+  pointer-events: none;
+  animation: rideMessage 7s both;
+}
+.rideChat .portrait {
+  width: 40px;
+}
+@keyframes rideMessage {
+  0%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .rideChat {
+    bottom: 24%;
+    right: 12px;
+    max-width: 75vw;
+    font-size: 13px;
+  }
+}
+@media (max-height: 480px) {
+  .rideChat {
+    bottom: 68px;
+    right: 7px;
+    max-width: 205px;
+    font-size: 11px;
+    padding: 4px;
+  }
+  .rideChat .portrait {
+    width: 24px;
+  }
+}
+#mayor #council #wGoal button {
+  color: #0e2b41;
+  background: #ffda65;
+  font-size: 12px;
+  min-height: 24px;
+  padding: 3px 7px;
+}
+#mayor #council #wSheet [data-city^='neighbour'] {
+  display: block;
+  text-align: left;
+  line-height: 1.45;
+}
+.wHeadline {
+  background: #11443e;
+  color: #f1fff9;
+  border-radius: 14px;
+  padding: 15px 18px;
+  margin-top: 10px;
+}
+.wHeadline h2 {
+  color: #ffdb58;
+  font-size: 27px;
+  letter-spacing: -1px;
+  margin: 8px 0;
+}
+.wHeadline p {
+  margin: 8px 0;
+}
+#wGoal .wOk {
+  color: #90f9cd;
+}
+#wGoal .wNeed {
+  color: #ffb59c;
+}
+@media (max-width: 480px) {
+  #mayor #council #wGoal button {
+    font-size: 11px;
+    padding: 3px 5px;
+  }
+  #council .wPulse #wGoal {
+    font-size: 11px;
+  }
+}
+#council :is(.wStory, .wHeadline) small {
+  color: #ffdf79;
+}
+#council #wSheet [data-city^='vote'] small {
+  color: #243e51;
+}
+@media (max-width: 965px) {
+  .wBar strong span {
+    display: none;
+  }
+}
+@media (max-width: 520px) {
+  #turno footer:has(button:nth-child(3)) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  #turno footer:has(button:nth-child(3)) button {
+    padding: 10px 6px;
+    align-self: stretch;
+  }
+  #turno footer:has(button:nth-child(3)) button:last-child {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 360px) and (max-height: 660px) {
+  #council .wPanel {
+    min-height: 268px;
+  }
+  #mayor #council #wRequest {
+    font-size: 11px;
+    line-height: 1.3;
+  }
+  #council #wStats {
+    padding: 4px;
+  }
+  #mayor #council #wGoal button {
+    font-size: 10px;
+  }
+  #mayor #council #wAlert {
+    min-height: 22px;
+    font-size: 10px;
+  }
+}
+.wLedger,
+.wControls {
+  display: contents;
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  #council .wPanel {
+    display: contents;
+  }
+  #council .wBar {
+    margin-bottom: 0;
+  }
+  #council :is(.wControls, .wLedger) {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    border-radius: 15px;
+    overflow: hidden;
+    pointer-events: auto;
+    box-shadow: 0 6px 30px #00182f45;
+  }
+  #council .wLedger {
+    margin-bottom: auto;
+    flex: none;
+  }
+  #council .wControls {
+    order: 3;
+    min-height: 0;
+    max-height: min(480px, 51dvh);
+    background: #fffdf6;
+  }
+  #council .wLedger .wFinance {
+    flex-wrap: nowrap;
+  }
+  #council .wLedger #wCash {
+    font-size: clamp(15px, 5vw, 20px);
+  }
+}
+.wRisk {
+  grid-column: 1/-1;
+  margin-top: 4px;
+  padding: 3px 5px;
+  background: #dbf5e8;
+  color: #075d48;
+  font-size: 11px;
+  border-radius: 6px;
+}
+.wRisk.unsafe {
+  background: #ffe8cd;
+  color: #8e3709;
+}

@@ -96,6 +96,51 @@ function verify() {
     position = { ...points.at(-1), a: start.a }
     assert(nav.arrived(position))
   }
+  for (const [initial, stops] of [
+    [
+      { x: 1931.2, z: -1102, a: 0.013 },
+      [
+        ['Feria', 1816, -1345, 95],
+        ['Chilemex', 551, -1209, 110],
+        sites[0],
+        sites[16],
+        ['Los Saltos', 1500.2, -198.1, 32],
+        ['Costa América', 772, -970, 102],
+      ],
+    ],
+    [
+      { x: 1931.2, z: -1102, a: 0.013 },
+      [
+        ['Feria', 1816, -1345, 95],
+        ['Rotary', 1114, -1296, 95],
+        sites[14],
+        sites[16],
+        ['Los Saltos', 1500.2, -198.1, 32],
+        ['Costa América', 772, -970, 102],
+      ],
+    ],
+    [{ x: -1397, z: 336.7, a: 1.357 }, [sites[14]]],
+  ]) {
+    let pos = initial
+    for (const destination of stops) {
+      const nav = missionGPS(destination)
+      const { points, length, turn } = nav.route(pos)
+      const issues = []
+      for (let j = 1; j < points.length; j++) {
+        const a = points[j - 1],
+          b = points[j]
+        for (let f = 0; f < 1; f += 2 / Math.hypot(b.x - a.x, b.z - a.z)) {
+          const x = a.x + f * (b.x - a.x),
+            z = a.z + f * (b.z - a.z)
+          if (obstructed(x, z, 1)) issues.push([Math.round(x), Math.round(z), roadAt(x, z)?.name])
+        }
+      }
+      assert(length > 100 && length < 4200)
+      assert.equal(issues.length, 0, destination[0])
+      assert(nav.arrived(points.at(-1)))
+      pos = { ...points.at(-1), a: 0 }
+    }
+  }
   // At this location the owning tile center is past both fetch and eviction
   // thresholds, while the western facade is still inside the camera fog.
   const mall = oversizedOwners(160, 10000).get(-79999)

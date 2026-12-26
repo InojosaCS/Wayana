@@ -345,7 +345,7 @@ function createWorld() {
   const garage = { T, profile, piece, box, tires, smallOval }
   const avatar = person(),
     auto = group(scene)
-  const sedan = buildVehicle(garage, 0, 0x963729, true)
+  const sedan = buildVehicle(garage, 1, 0x963729, true)
   auto.add(sedan)
   shade(auto, 1.67, 3.34)
   const createPlates = fleetPlates(T, scene, texture)
@@ -353,7 +353,7 @@ function createWorld() {
   const plateMat = new T.MeshBasicMaterial({ map: plateTexture(texture) })
   for (const end of [-1, 1]) {
     const plate = new T.Mesh(new T.PlaneGeometry(plateWidth, plateHeight), plateMat)
-    plate.position.set(0, end > 0 ? 0.69 : 0.695, end * (bodyTypes[0].length / 2 + 0.052))
+    plate.position.set(0, end > 0 ? 0.69 : 0.695, end * (bodyTypes[1].length / 2 + 0.052))
     if (end < 0) plate.rotation.y = Math.PI
     auto.add(plate)
   }
@@ -1421,7 +1421,10 @@ function createWorld() {
     auto.visible = !(driving && hoodView && Math.abs(viewYaw) > 0.95)
     updateParking(a)
     cam.position.y += driving ? autoHeight + bump * 0.47 : walkingHeight(p.x, p.z)
-    if (finale) {
+    if (finale === 'menu') {
+      cam.position.set(p.x + 65, 79, p.z + 93)
+      cam.lookAt(p.x, 4, p.z)
+    } else if (finale) {
       // A cutaway above the canopy keeps the last scene clear even if the
       // driver stopped next to a palm. The actual car stays parked.
       cam.position.set(-1310, 48, 286)

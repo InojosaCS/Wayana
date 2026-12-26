@@ -312,7 +312,11 @@ if (scene3d?.aerial) {
   }
   mayor.attach()
   openLandmark()
-  if (location.hash === '#turno') nightShift.start()
+  if (['#turno', '#cita', '#bachillerato', '#planta'].includes(location.hash))
+    nightShift.start(
+      null,
+      { '#cita': 'date', '#bachillerato': 'school', '#planta': 'power' }[location.hash]
+    )
   else if (location.hash === '#alcaldia' || (!location.hash && !g.deadline)) mayor.start()
   addEventListener('hashchange', openLandmark)
 } else {

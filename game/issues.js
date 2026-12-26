@@ -19,13 +19,7 @@ function updateIssues() {
       $('mayorOpen').innerHTML =
         '<small>' + (es ? 'GOBERNAR' : 'GOVERN') + '</small>' + (es ? 'Alcaldía' : 'Mayor')
     $('nightShift').innerHTML =
-      '<small>ALTA VISTA · GPS</small>' +
-      (g.uyapar ? '✓ ' : '') +
-      '<span class="missionPrefix">' +
-      (es ? 'Misión' : 'Mission') +
-      ' · </span>' +
-      (es ? '¡Prende la final!' : 'Power the final!') +
-      ' →'
+      '<small>PUERTO ORDAZ · GPS</small>' + (es ? '3 misiones →' : '3 missions →')
     $('nextVote').innerHTML =
       '<span><small>WAYANA · ' +
       (es ? 'ALCALDÍA' : 'CITY HALL') +
