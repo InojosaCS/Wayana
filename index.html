@@ -4010,6 +4010,365 @@ body:has(#pique:not([hidden])) #world {
     padding: 5px;
   }
 }
+#mayor #council #wRequest {
+  width: 100%;
+  border-radius: 0;
+  padding: 10px 14px;
+  text-align: left;
+  background: #e1f2ff;
+  color: #11354e;
+  font-size: 13px;
+  line-height: 1.4;
+  white-space: normal;
+}
+#mayor #council #wRequest.ready {
+  background: #97f2ca;
+}
+#council #wGoal {
+  line-height: 1.5;
+}
+@media (max-width: 760px) {
+  #mayor #council #wRequest {
+    font-size: 11px;
+    text-align: center;
+    padding: 5px;
+  }
+  #council .wPulse #wGoal {
+    padding: 4px;
+  }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  #council .wPanel {
+    flex-shrink: 1;
+    min-height: 0;
+  }
+}
+#turno .jobCards {
+  display: grid;
+  gap: 10px;
+}
+#turno .jobCards button,
+#turno .answer {
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #e6eef4;
+  touch-action: pan-y;
+}
+#turno .jobCards b {
+  font-size: 1.1em;
+  display: block;
+}
+#turno .jobCards span {
+  display: block;
+  margin-top: 4px;
+  font-weight: 700;
+  font-size: 0.84em;
+}
+#turno .jobCards button:hover,
+#turno .jobCards button:focus-visible {
+  background: var(--yellow);
+}
+#turno .answer.right {
+  background: #98ebca;
+}
+#turno .answer.miss {
+  background: #ffd1c4;
+}
+#turno .diploma {
+  text-align: center;
+  padding: 22px 12px;
+  border: 5px double #ae872e;
+  background: #fff6d9;
+}
+#turno footer:not(:empty) {
+  margin-top: 16px;
+}
+#turno.brief {
+  padding-top: max(72px, 5vw);
+}
+.wStory {
+  background: #122f47;
+  color: white;
+  padding: 16px;
+  border-radius: 14px;
+  margin: 8px 0;
+}
+.wStory small {
+  color: #ffda50;
+  letter-spacing: 2px;
+}
+.wStory h3 {
+  font-size: 18px;
+  line-height: 1.3;
+  margin: 10px 0;
+}
+#mayor #council #wSheet button[data-city^='vote'] {
+  text-align: left;
+  padding: 13px 16px;
+  font-size: 16px;
+  background: #cef2e4;
+}
+#mayor #council #wSheet button[data-city='vote1'] {
+  background: #ffedbe;
+}
+#mayor #council #wSheet button[data-city^='vote']:hover {
+  box-shadow: inset 0 0 0 2px #104056;
+}
+#mayor #council #wRequest,
+#mayor #council #wSheet button[data-city^='vote'] {
+  display: block;
+}
+#wRequest .portrait {
+  float: left;
+  width: 44px;
+  margin: 3px 12px 0 0;
+  border: 2px solid #fff;
+}
+.wConsequence {
+  font-size: 12px;
+  line-height: 1.55;
+  border-top: 1px solid #10344224;
+  margin-top: 6px;
+  padding-top: 5px;
+  font-weight: 800;
+}
+#wPin {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  background: #112d48;
+  color: white;
+  border: 2px solid white;
+  border-radius: 16px;
+  padding: 6px 12px;
+  box-shadow: 0 2px 11px #13334866;
+  white-space: nowrap;
+  font-size: 13px;
+}
+#wPin:after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: calc(50% - 7px);
+  border: 7px solid transparent;
+  border-top-color: white;
+}
+#wPin.earned {
+  background: #ffe06d;
+  color: #102b40;
+}
+#council .wRow.activePetition {
+  background: #ebf8f4;
+  box-shadow: 0 0 0 4px #ebf8f4;
+  border-radius: 6px;
+}
+@media (max-width: 760px) {
+  #wRequest .portrait {
+    width: 32px;
+    margin: 4px 3px 0;
+  }
+  #mayor #council #wRequest {
+    font-size: 12px;
+  }
+}
+#mayor #council #wAlert {
+  width: 100%;
+  background: #ffe4cb;
+  font-size: 12px;
+  padding: 5px;
+  border-radius: 0;
+  min-height: 28px;
+}
+#mayor #council #wAlert[hidden] {
+  display: none;
+}
+.rideChat {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  bottom: 145px;
+  right: 18px;
+  max-width: min(275px, 42vw);
+  padding: 10px 12px;
+  background: #fffdf6;
+  color: #132e46;
+  border: 2px solid #122e48;
+  border-radius: 18px;
+  font-size: 14px;
+  font-weight: 750;
+  pointer-events: none;
+  animation: rideMessage 7s both;
+}
+.rideChat .portrait {
+  width: 40px;
+}
+@keyframes rideMessage {
+  0%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .rideChat {
+    bottom: 24%;
+    right: 12px;
+    max-width: 75vw;
+    font-size: 13px;
+  }
+}
+@media (max-height: 480px) {
+  .rideChat {
+    bottom: 68px;
+    right: 7px;
+    max-width: 205px;
+    font-size: 11px;
+    padding: 4px;
+  }
+  .rideChat .portrait {
+    width: 24px;
+  }
+}
+#mayor #council #wGoal button {
+  color: #0e2b41;
+  background: #ffda65;
+  font-size: 12px;
+  min-height: 24px;
+  padding: 3px 7px;
+}
+#mayor #council #wSheet [data-city^='neighbour'] {
+  display: block;
+  text-align: left;
+  line-height: 1.45;
+}
+.wHeadline {
+  background: #11443e;
+  color: #f1fff9;
+  border-radius: 14px;
+  padding: 15px 18px;
+  margin-top: 10px;
+}
+.wHeadline h2 {
+  color: #ffdb58;
+  font-size: 27px;
+  letter-spacing: -1px;
+  margin: 8px 0;
+}
+.wHeadline p {
+  margin: 8px 0;
+}
+#wGoal .wOk {
+  color: #90f9cd;
+}
+#wGoal .wNeed {
+  color: #ffb59c;
+}
+@media (max-width: 480px) {
+  #mayor #council #wGoal button {
+    font-size: 11px;
+    padding: 3px 5px;
+  }
+  #council .wPulse #wGoal {
+    font-size: 11px;
+  }
+}
+#council :is(.wStory, .wHeadline) small {
+  color: #ffdf79;
+}
+#council #wSheet [data-city^='vote'] small {
+  color: #243e51;
+}
+@media (max-width: 965px) {
+  .wBar strong span {
+    display: none;
+  }
+}
+@media (max-width: 520px) {
+  #turno footer:has(button:nth-child(3)) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  #turno footer:has(button:nth-child(3)) button {
+    padding: 10px 6px;
+    align-self: stretch;
+  }
+  #turno footer:has(button:nth-child(3)) button:last-child {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 360px) and (max-height: 660px) {
+  #council .wPanel {
+    min-height: 268px;
+  }
+  #mayor #council #wRequest {
+    font-size: 11px;
+    line-height: 1.3;
+  }
+  #council #wStats {
+    padding: 4px;
+  }
+  #mayor #council #wGoal button {
+    font-size: 10px;
+  }
+  #mayor #council #wAlert {
+    min-height: 22px;
+    font-size: 10px;
+  }
+}
+.wLedger,
+.wControls {
+  display: contents;
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  #council .wPanel {
+    display: contents;
+  }
+  #council .wBar {
+    margin-bottom: 0;
+  }
+  #council :is(.wControls, .wLedger) {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    border-radius: 15px;
+    overflow: hidden;
+    pointer-events: auto;
+    box-shadow: 0 6px 30px #00182f45;
+  }
+  #council .wLedger {
+    margin-bottom: auto;
+    flex: none;
+  }
+  #council .wControls {
+    order: 3;
+    min-height: 0;
+    max-height: min(480px, 51dvh);
+    background: #fffdf6;
+  }
+  #council .wLedger .wFinance {
+    flex-wrap: nowrap;
+  }
+  #council .wLedger #wCash {
+    font-size: clamp(15px, 5vw, 20px);
+  }
+}
+.wRisk {
+  grid-column: 1/-1;
+  margin-top: 4px;
+  padding: 3px 5px;
+  background: #dbf5e8;
+  color: #075d48;
+  font-size: 11px;
+  border-radius: 6px;
+}
+.wRisk.unsafe {
+  background: #ffe8cd;
+  color: #8e3709;
+}
 </style>
   </head>
   <body>
@@ -13570,13 +13929,7 @@ function updateIssues() {
       $('mayorOpen').innerHTML =
         '<small>' + (es ? 'GOBERNAR' : 'GOVERN') + '</small>' + (es ? 'Alcaldía' : 'Mayor')
     $('nightShift').innerHTML =
-      '<small>ALTA VISTA · GPS</small>' +
-      (g.uyapar ? '✓ ' : '') +
-      '<span class="missionPrefix">' +
-      (es ? 'Misión' : 'Mission') +
-      ' · </span>' +
-      (es ? '¡Prende la final!' : 'Power the final!') +
-      ' →'
+      '<small>PUERTO ORDAZ · GPS</small>' + (es ? '3 misiones →' : '3 missions →')
     $('nextVote').innerHTML =
       '<span><small>WAYANA · ' +
       (es ? 'ALCALDÍA' : 'CITY HALL') +
@@ -28633,6 +28986,8 @@ for (const [use, wall, roof, material, compound, gaps] of facadeSurvey) {
 const housingDistricts = landmarks.filter((p) => p[3] === 'district')
 const localFinishes = new WeakMap()
 const wallPaint = {
+  saltos: [0xffedbd, 0xf6e3b6, 0xfff4d9, 0xeecf99, 0xf6e9d0, 0xffedc9],
+  colombia: [0xebba89, 0xdb917e, 0x9ec6b4, 0xf3d5a1, 0x91bdc9, 0xe7e1ce],
   campo: [0xb45c3f, 0xbd6a4f, 0xd07d61, 0xf2e8d6, 0xf0dbbe, 0xe9e2d6],
   garden: [0xf1ede2, 0xeee9dd, 0xe9d4b7, 0xdedfd9, 0xf8f6ed, 0xd1c2af],
   clay: [0xc68461, 0xc88f6d, 0xddd1b7, 0xc69772, 0xe7d6af, 0xf2e6d2],
@@ -28671,23 +29026,48 @@ function housingFinish(block, x, z, seed) {
   const variant = (seed * 2654435761) >>> 0
   const palette = (variant >>> 9) % 6
   const terrace = family === 'campo' && block[0] >= 5.4 && variant % 3 !== 2
+  // Keep compound finishes and measured colours ahead of neighbourhood defaults.
+  const saltos = !compound && place === 'Los Saltos'
+  const colombia = !compound && place === 'Villa Colombia'
+  const colours = wallPaint[saltos ? 'saltos' : colombia ? 'colombia' : family]
   const paint =
-    survey?.wall ??
-    wallPaint[family][terrace ? palette % 3 : family === 'campo' ? 3 + (palette % 3) : palette]
+    survey?.wall ?? colours[terrace ? palette % 3 : family === 'campo' ? 3 + (palette % 3) : palette]
   const brick = survey?.material
     ? survey.material === 'brick'
     : terrace || (family === 'clay' && palette < 4)
-  const modern =
-    family === 'garden' || family === 'campo' || (family === 'coastal' && variant % 5 === 1)
+  const modern = saltos
+    ? variant % 5 === 4
+    : family === 'garden' ||
+      family === 'campo' ||
+      (!colombia && family === 'coastal' && variant % 5 === 1)
   const arch = family === 'arc' && compound !== 'nautica' && (variant >>> 6) % 3 !== 1
-  const tiled =
-    compound === 'nautica' || (!modern && family !== 'clay' && (family === 'arc' || variant % 5 < 2))
-  const metal =
-    family === 'arc' || family === 'row'
+  const tiled = saltos
+    ? !modern
+    : colombia
+      ? variant % 5 === 0
+      : compound === 'nautica' ||
+        (!modern && family !== 'clay' && (family === 'arc' || variant % 5 < 2))
+  const metal = saltos
+    ? [0x373b38, 0x5c4131, 0x353d42, 0x674a39][(variant >>> 17) % 4]
+    : family === 'arc' || family === 'row'
       ? 0xe2dfd2
       : [0x484c49, 0x55473d, 0xdbd6c8, 0x384045, 0x77635a, 0x58726c][(variant >>> 17) % 6]
   const tile = [0xac543c, 0xa85a3f, 0xbb7051, 0xc18064][(variant >>> 8) % 4]
-  style = { place, terrace, paint, brick, modern, arch, tiled, metal, tile, family, variant }
+  style = {
+    place,
+    saltos,
+    colombia,
+    terrace,
+    paint,
+    brick,
+    modern,
+    arch,
+    tiled,
+    metal,
+    tile,
+    family,
+    variant,
+  }
   localFinishes.set(block, style)
   return style
 }
@@ -28731,17 +29111,23 @@ function houseWall(solid, at, len, h, style, edge, street) {
     floors,
     ((variant >>> 8) + edge) % 47
   )
+  if (street && style.saltos && blank && len > 4 && h <= 9.5) {
+    // Return the trim around blank side walls visible from the street.
+    cladding(solid, at, 0, len, 0, 0.38, 0.025, 0xb49472, 9, len / 3)
+    cladding(solid, at, 0, len, h - 0.16, h, 0.04, 0xfff4dd, 9, len / 3)
+  }
 }
 
 function neighbourhoodFront(solid, at, panel, len, h, style, street, ox, oz, leaves) {
-  const { paint, brick, modern, arch, tiled, metal, tile, family, variant } = style
+  const { paint, brick, modern, arch, tiled, metal, tile, family, variant, saltos, colombia } = style
   const courses = brick ? 13 : 9
   const upper = h >= 5.4
   const height = upper ? Math.min(3.35, h / 2) : h
   const lintel = Math.min(height - 0.25, 2.51)
   const left = (variant & 2) === 0
   const gated = family !== 'row'
-  const opening = gated ? Math.min(len * 0.53, modern ? 5.05 : variant % 3 ? 3.42 : 4.5) : 1.24
+  const garageWidth = saltos ? 5.85 : colombia ? 3.05 : modern ? 5.05 : variant % 3 ? 3.42 : 4.5
+  const opening = gated ? Math.min(len * (saltos ? 0.61 : 0.53), garageWidth) : 1.24
   const l = left ? 0.3 : len - opening - 0.3,
     r = l + opening
   const a = left ? r + 0.26 : 0.23,
@@ -28749,19 +29135,36 @@ function neighbourhoodFront(solid, at, panel, len, h, style, street, ox, oz, lea
   const olivos = style.place === 'Los Olivos' && len >= 8 && variant % 4 !== 2
   const chilemex = style.place === 'Chilemex' && len >= 8 && variant % 5 !== 1
   const alianza = style.place === 'Villa Alianza'
-  const privateWall = olivos || chilemex || (modern && !style.terrace && (variant >>> 7) % 3 !== 1)
+  const privateWall =
+    (saltos && variant % 3 !== 0) ||
+    olivos ||
+    chilemex ||
+    (modern && !style.terrace && (variant >>> 7) % 3 !== 1)
   const row = family === 'row'
-  const base = brick
-    ? 0x965c43
-    : modern
-      ? 0xc6bcaf
-      : family === 'mixed' && variant % 3 === 0
-        ? 0xac674d
-        : 0xaaa08d
+  const base =
+    colombia && !brick
+      ? [0x826354, 0x994e3f, 0x426861, 0xae7945, 0x47687b, 0x767762][(variant >>> 9) % 6]
+      : brick
+        ? 0x965c43
+        : modern
+          ? 0xc6bcaf
+          : family === 'mixed' && variant % 3 === 0
+            ? 0xac674d
+            : 0xaaa08d
   const accent = tiled ? tile : modern ? 0xf4f0e8 : paint
   const glass = family === 'arc' || row ? 0xe9e4d8 : metal
   cladding(solid, at, 0, len, 0, height, 0, paint, courses, len / 3)
-  const gateSlot = alianza && variant % 3 ? 20 : row || modern ? 18 : variant % 3 === 0 ? 4 : 20
+  const gateSlot = saltos
+    ? 18
+    : colombia
+      ? 20
+      : alianza && variant % 3
+        ? 20
+        : row || modern
+          ? 18
+          : variant % 3 === 0
+            ? 4
+            : 20
   cladding(solid, at, l, r, 0.02, lintel, 0.052, row ? 0xe8e2d6 : metal, gateSlot, gated ? 2 : 1)
   const entry = !row && b - a > 4.65
   const door = left ? a : b - 1.07
@@ -28776,7 +29179,7 @@ function neighbourhoodFront(solid, at, panel, len, h, style, street, ox, oz, lea
     if (entry) cladding(solid, at, door, door + 1.07, 0.06, lintel, 0.075, 0x834e34, 4)
   } else if (!privateWall) {
     cladding(solid, at, u, v, 0.87, lintel - 0.13, 0.04, glass, 15, lights)
-  } else if (!olivos && (variant & 4) !== 0) {
+  } else if (!saltos && !olivos && (variant & 4) !== 0) {
     cladding(solid, at, u, v, 1.83, 2.27, 0.035, paint, 19, Math.ceil((v - u) * 2.8), 2)
   }
   if (style.terrace && len > 5.6) {
@@ -28827,13 +29230,61 @@ function neighbourhoodFront(solid, at, panel, len, h, style, street, ox, oz, lea
   // depths. Stop the apron short of the nearest carriageway.
   const [cx, , cz] = at((l + r) * 0.5, 0)
   const road = roadAt(cx + ox, cz + oz)
-  const pad = Math.min(8.8, road.d - road.w * 0.5 - 0.29)
+  let pad = Math.min(8.8, road.d - road.w * 0.5 - 0.29)
+  if (saltos) {
+    for (const t of [l - 0.21, r + 0.21, left ? a + 1.07 : b - 1.07]) {
+      const [x, , z] = at(t, 0)
+      const near = roadAt(x + ox, z + oz)
+      pad = Math.min(pad, near.d - near.w * 0.5 - 0.29)
+    }
+  }
   if (pad > 0.5) {
-    const sand = family === 'arc' || brick ? 0xb68069 : 0xbcb4a7
+    const sand = saltos ? 0xd1bda3 : family === 'arc' || brick ? 0xb68069 : 0xbcb4a7
     line(l - 0.21, r + 0.21, 0.086, 0.078, 0, pad, sand)
+    if (saltos) {
+      // Contrasting paver borders end with the driveway at the kerb.
+      for (const t of [l - 0.21, r + 0.02]) line(t, t + 0.19, 0.1, 0.092, 0, pad, 0x986848)
+      if (entry) line(door, door + 1.07, 0.086, 0.078, 0, pad, sand)
+    }
     if (pad > 1.6) line(a, b, 0.058, 0.058, 0, 0.84, 0xb7b0a3)
   }
-  panel(u - 0.14, v + 0.14, 0, brick ? 0.22 : privateWall ? 0.31 : 0.62, 0.028, base)
+  if (!colombia) panel(u - 0.14, v + 0.14, 0, brick ? 0.22 : privateWall ? 0.31 : 0.62, 0.028, base)
+  if (saltos) {
+    // Capped masonry piers frame the two leaves of the metal portón.
+    const trim = 0xfff4dd
+    const piers = [l - 0.07, r + 0.07, left ? len - 0.18 : 0.18]
+    for (const t of piers) {
+      panel(t - 0.16, t + 0.16, 0, lintel, 0.32, trim)
+      for (const k of [t - 0.16, t + 0.16])
+        solid.quad(at(k, 0), at(k, 0, 0.32), at(k, lintel, 0.32), at(k, lintel), 0xc6ad86)
+      panel(t - 0.21, t + 0.21, lintel - 0.14, lintel + 0.06, 0.38, trim)
+      panel(t - 0.19, t + 0.19, 0, 0.38, 0.36, 0xb49472)
+    }
+    panel((l + r) / 2 - 0.04, (l + r) / 2 + 0.04, 0.02, lintel, 0.1, 0x292727)
+    if (privateWall) {
+      const t = (u + v) / 2
+      panel(t - 0.12, t + 0.12, 1.44, 1.89, 0.09, metal)
+      panel(t - 0.08, t + 0.08, 1.53, 1.8, 0.11, 0xffdf9f)
+    }
+  } else if (colombia) {
+    // Painted dado, a ventilated transom and welded horizontal window guards.
+    panel(0, len, 0, 0.62, 0.022, base)
+    for (const y of [1.22, 1.72, 2.15]) panel(u, v, y, y + 0.04, 0.088, metal)
+    if (height > 3.13)
+      cladding(
+        solid,
+        at,
+        l,
+        r,
+        lintel + 0.24,
+        lintel + 0.58,
+        0.032,
+        paint,
+        19,
+        Math.ceil(opening * 3),
+        2
+      )
+  }
   if (olivos) {
     line(a, b, height + 0.07, height - 0.08, 0, 0.31, tile)
     panel(a, b, height - 0.16, height - 0.08, 0.31, tile)
@@ -28862,10 +29313,10 @@ function neighbourhoodFront(solid, at, panel, len, h, style, street, ox, oz, lea
       panel(t - 0.088, t + 0.088, 0.62, lintel, 0.108, paint)
     }
   const gallery = upper && family === 'mixed' && variant % 3 !== 0
-  const d = gallery ? 0.87 : modern ? 0.41 : tiled ? 0.76 : 0.49
+  const d = saltos ? 1.04 : gallery ? 0.87 : modern ? 0.41 : tiled ? 0.76 : 0.49
   const y = gallery ? height : lintel + 0.14
-  const from = modern ? l - 0.24 : 0,
-    to = modern ? r + 0.24 : len
+  const from = modern && !saltos ? l - 0.24 : 0,
+    to = modern && !saltos ? r + 0.24 : len
   if (tiled && !gallery) {
     uvQuad(
       solid,
@@ -28888,7 +29339,7 @@ function neighbourhoodFront(solid, at, panel, len, h, style, street, ox, oz, lea
     line(0, len, h - 0.16, h - 0.16, 0, 0.29, 0x8c837a)
     line(0, len, h + 0.09, h + 0.09, 0, 0.29, rim)
   }
-  if (upper && modern && !style.terrace && !chilemex && (olivos || variant % 3 === 1)) {
+  if (upper && modern && !style.terrace && !saltos && !chilemex && (olivos || variant % 3 === 1)) {
     const shade = (h - height) * 0.81 + height
     for (let j = 0; j < 2; j++) {
       const span = olivos ? opening : len
@@ -28930,7 +29381,7 @@ function neighbourhoodFront(solid, at, panel, len, h, style, street, ox, oz, lea
         const [x, , z] = at(u + ((v - u) * (j + 0.5)) / n, 0, Math.min(depth * 0.61, 1.43))
         weedClump(leaves, x, z, 0.66 + ((variant + j * 3) % 7) * 0.095, 1.12)
       }
-      if (leaves && depth > 2.1 && v - u > 3.6 && (modern || variant % 5 === 1)) {
+      if (leaves && depth > 2.1 && v - u > 3.6 && (saltos || modern || variant % 5 === 1)) {
         const [x, , z] = at(left ? v - 1.05 : u + 1.05, 0, depth - 0.14)
         plant(
           leaves,
@@ -34027,7 +34478,7 @@ function createWorld() {
   const garage = { T, profile, piece, box, tires, smallOval }
   const avatar = person(),
     auto = group(scene)
-  const sedan = buildVehicle(garage, 0, 0x963729, true)
+  const sedan = buildVehicle(garage, 1, 0x963729, true)
   auto.add(sedan)
   shade(auto, 1.67, 3.34)
   const createPlates = fleetPlates(T, scene, texture)
@@ -34035,7 +34486,7 @@ function createWorld() {
   const plateMat = new T.MeshBasicMaterial({ map: plateTexture(texture) })
   for (const end of [-1, 1]) {
     const plate = new T.Mesh(new T.PlaneGeometry(plateWidth, plateHeight), plateMat)
-    plate.position.set(0, end > 0 ? 0.69 : 0.695, end * (bodyTypes[0].length / 2 + 0.052))
+    plate.position.set(0, end > 0 ? 0.69 : 0.695, end * (bodyTypes[1].length / 2 + 0.052))
     if (end < 0) plate.rotation.y = Math.PI
     auto.add(plate)
   }
@@ -35103,7 +35554,10 @@ function createWorld() {
     auto.visible = !(driving && hoodView && Math.abs(viewYaw) > 0.95)
     updateParking(a)
     cam.position.y += driving ? autoHeight + bump * 0.47 : walkingHeight(p.x, p.z)
-    if (finale) {
+    if (finale === 'menu') {
+      cam.position.set(p.x + 65, 79, p.z + 93)
+      cam.lookAt(p.x, 4, p.z)
+    } else if (finale) {
       // A cutaway above the canopy keeps the last scene clear even if the
       // driver stopped next to a palm. The actual car stays parked.
       cam.position.set(-1310, 48, 286)
@@ -36065,9 +36519,9 @@ function positionRacePin() {
     <script>
 // Navigation reads positions only. Build one shortest-path tree per destination
 // so missing a turn only requires a new projection onto the street network.
-function missionGPS([name, x, z]) {
+function missionGPS([name, x, z, reach]) {
   const goal = { x, z },
-    radius = 135
+    radius = typeof reach === 'number' ? reach : 135
   const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
   const arrived = (p) => distance(p, goal) <= radius
   const vertices = new Map(),
@@ -36085,7 +36539,29 @@ function missionGPS([name, x, z]) {
     }
     return vertices.get(id)
   }
-  for (const [, width, , points] of city.roads) {
+  // Simplified street polylines sometimes omit the shared vertex at a T junction.
+  // Split at nearby endpoints so navigation follows the road instead of cutting across blocks.
+  const bins = new Map()
+  const key = (i, j) => i * 10000 + j
+  for (const [, width, bridge, p] of city.roads) {
+    if (width < 4.8 || bridge) continue
+    for (const i of [0, p.length - 2]) {
+      const x = p[i],
+        z = p[i + 1]
+      if (!inPlayArea(x, z)) continue
+      const k = key(Math.floor(x / 64), Math.floor(z / 64))
+      if (!bins.has(k)) bins.set(k, new Set())
+      bins.get(k).add(vertex(x, z))
+    }
+  }
+  function link(a, b, width) {
+    const cost = distance(a, b) * (width < 7 ? 1.24 : 1)
+    if (!cost) return
+    a.links.push({ to: b, cost })
+    b.links.push({ to: a, cost })
+    edges.push({ a, b, cost })
+  }
+  for (const [, width, bridge, points] of city.roads) {
     if (width < 4.8) continue
     let a
     for (let j = 0; j < points.length; j += 2) {
@@ -36093,10 +36569,33 @@ function missionGPS([name, x, z]) {
         z = points[j + 1]
       const b = inPlayArea(x, z) ? vertex(x, z) : null
       if (a && b && a !== b) {
-        const cost = distance(a, b) * (width < 7 ? 1.24 : 1)
-        a.links.push({ to: b, cost })
-        b.links.push({ to: a, cost })
-        edges.push({ a, b, cost })
+        const cuts = [],
+          dx = x - a.x,
+          dz = z - a.z
+        if (!bridge) {
+          for (
+            let i = Math.floor((Math.min(a.x, x) - 3) / 64);
+            i <= Math.floor((Math.max(a.x, x) + 3) / 64);
+            i++
+          )
+            for (
+              let j = Math.floor((Math.min(a.z, z) - 3) / 64);
+              j <= Math.floor((Math.max(a.z, z) + 3) / 64);
+              j++
+            )
+              for (const v of bins.get(key(i, j)) || []) {
+                if (v === a || v === b) continue
+                const t = ((v.x - a.x) * dx + (v.z - a.z) * dz) / (dx * dx + dz * dz)
+                if (t > 0 && t < 1 && Math.hypot(v.x - a.x - t * dx, v.z - a.z - t * dz) < 2.6)
+                  cuts.push({ v, t })
+              }
+        }
+        let head = a
+        for (const { v } of cuts.sort((u, v) => u.t - v.t)) {
+          link(head, v, width)
+          head = v
+        }
+        link(head, b, width)
       }
       a = b
     }
@@ -36245,12 +36744,177 @@ function missionGPS([name, x, z]) {
 
 </script>
     <script>
+// Original practice questions. The first answer is correct before shuffling.
+const bachillerato = [
+  [
+    'Álgebra',
+    'Si 3x − 5 = 16, ¿cuánto vale x?',
+    '7',
+    '11',
+    '3',
+    'Suma 5 a ambos lados y divide 21 entre 3.',
+  ],
+  [
+    'Geometría',
+    'Una cancha mide 30 m por 40 m. ¿Cuánto mide su diagonal?',
+    '50 m',
+    '70 m',
+    '35 m',
+    'Por Pitágoras, la diagonal es la raíz de 900 + 1.600.',
+  ],
+  [
+    'Probabilidad',
+    'Hay 3 metras azules y 2 verdes en una bolsa. Sacas una al azar. ¿Qué probabilidad hay de que sea verde?',
+    '40 %',
+    '60 %',
+    '20 %',
+    'Dos de las cinco metras son verdes.',
+  ],
+  [
+    'Física',
+    'Una buseta recorre 18 km en 30 minutos. ¿Cuál es su rapidez media?',
+    '36 km/h',
+    '9 km/h',
+    '54 km/h',
+    'Divide 18 km entre media hora.',
+  ],
+  [
+    'Física',
+    'En la central de Guri, ¿qué energía entrega el generador a la red?',
+    'Eléctrica',
+    'Térmica',
+    'Química',
+    'Las turbinas giran y el generador convierte ese movimiento en electricidad.',
+  ],
+  [
+    'Química',
+    'Un átomo neutro de carbono tiene 6 protones. ¿Cuántos electrones tiene?',
+    '6',
+    '12',
+    '3',
+    'La carga positiva y la negativa se compensan.',
+  ],
+  [
+    'Química',
+    'A 25 °C, una solución tiene pH 3. ¿Cómo se clasifica?',
+    'Ácida',
+    'Básica',
+    'Neutra',
+    'A esa temperatura, un pH menor que 7 indica acidez.',
+  ],
+  [
+    'Biología',
+    '¿En qué orgánulo de una hoja ocurre la fotosíntesis?',
+    'Cloroplasto',
+    'Mitocondria',
+    'Núcleo',
+    'Los cloroplastos contienen clorofila que capta la luz.',
+  ],
+  [
+    'Biología',
+    '¿Qué células de la sangre transportan la mayor parte del oxígeno?',
+    'Glóbulos rojos',
+    'Plaquetas',
+    'Glóbulos blancos',
+    'La hemoglobina de los glóbulos rojos se une al oxígeno.',
+  ],
+  [
+    'Historia',
+    '¿Qué se declaró en Venezuela el 5 de julio de 1811?',
+    'La independencia',
+    'La abolición de la esclavitud',
+    'La creación de la Gran Colombia',
+    'El Congreso declaró la independencia de siete provincias.',
+  ],
+  [
+    'Historia',
+    '¿En qué año se libró la batalla de Carabobo que consolidó la independencia?',
+    '1821',
+    '1810',
+    '1830',
+    'El ejército patriota venció el 24 de junio de 1821.',
+  ],
+  [
+    'Geografía',
+    '¿Qué río desemboca en el Orinoco en Ciudad Guayana?',
+    'Caroní',
+    'Apure',
+    'Caura',
+    'Puerto Ordaz y San Félix están junto a la confluencia del Caroní y el Orinoco.',
+  ],
+  [
+    'Geografía',
+    '¿Cuál es la capital del estado Bolívar?',
+    'Ciudad Bolívar',
+    'Ciudad Guayana',
+    'Upata',
+    'Ciudad Bolívar se conocía antes como Angostura.',
+  ],
+  [
+    'Castellano',
+    'En «Llegaron los muchachos a clase», ¿cuál es el sujeto?',
+    'Los muchachos',
+    'Llegaron',
+    'A clase',
+    'El sujeto concuerda en número con el verbo, aunque aparezca después.',
+  ],
+  [
+    'Literatura',
+    '¿Quién escribió Doña Bárbara?',
+    'Rómulo Gallegos',
+    'Andrés Bello',
+    'Arturo Uslar Pietri',
+    'Gallegos situó la novela en los llanos venezolanos.',
+  ],
+  [
+    'Castellano',
+    '¿Por qué lleva tilde la palabra «río»?',
+    'Por el hiato con í tónica',
+    'Porque es aguda',
+    'Porque es esdrújula',
+    'La vocal cerrada tónica se separa de la abierta en dos sílabas, rí-o.',
+  ],
+]
+function schoolQuiz() {
+  function shuffle(items) {
+    for (let i = items.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1))
+      ;[items[i], items[j]] = [items[j], items[i]]
+    }
+    return items
+  }
+  // Keep a mix of language, sciences, math and Venezuelan studies on every attempt.
+  const questions = shuffle(
+    [
+      [0, 3, 2],
+      [3, 7, 2],
+      [7, 9, 1],
+      [9, 13, 3],
+      [13, 16, 2],
+    ].flatMap(([a, b, count]) => shuffle(bachillerato.slice(a, b)).slice(0, count))
+  )
+  return {
+    questions: questions.map(([subject, text, a, b, c, why]) => ({
+      subject,
+      text,
+      options: shuffle([a, b, c]),
+      answer: a,
+      why,
+    })),
+    index: 0,
+    score: 0,
+    choice: null,
+  }
+}
+
+</script>
+    <script>
 // The map owns the city state. Each mission temporarily takes over street controls.
 globalThis.shortStory = null
 const nightShift = (() => {
   let started, previous, listeners, errand
   const t = (es, en) => (lang === 'es' ? es : en)
-  const spawn = { x: -14.7, z: -295.7, a: -1.921 }
+  let spawn = { x: -14.7, z: -295.7, a: -1.921 }
   let stage = 0,
     mode,
     root,
@@ -36264,8 +36928,226 @@ const nightShift = (() => {
     stop()
   }
   const held = new Set()
-  const destinations = [highlights.find(([name]) => name === 'Ciudad Traki Alta Vista'), sites[1]]
-  const stops = destinations.map(([name]) => name)
+  const generator = [highlights.find(([name]) => name === 'Ciudad Traki Alta Vista'), sites[1]]
+  const rides = [
+    ['Gran Feria · Villa Colombia', 1816, -1345, 95],
+    ['C.C. Chilemex', 551, -1209, 110],
+    sites[0],
+    sites[16],
+    ['Los Saltos · Calle 04', 1500.2, -198.1, 32],
+    ['C.C. Costa América', 772, -970, 102],
+  ]
+  const quick = [rides[0], ['Monumento de Rotary', 1114, -1296, 95], sites[14], ...rides.slice(3)]
+  const jobs = {
+    date: { spawn: { x: 1931.2, z: -1102, a: 0.013 }, route: quick },
+    school: { spawn: { x: -1397, z: 336.7, a: 1.357 }, route: [sites[14]] },
+    power: { spawn, route: generator },
+  }
+  let jobId = 'power',
+    destinations = generator,
+    stops = generator.map((d) => d[0]),
+    exam
+  const wallet = () => [0, 0, 4, 9, 15, 15][stage]
+  const stamped = () => {
+    try {
+      return JSON.parse(localStorage.getItem('wayana.trips.1')) || {}
+    } catch {
+      return {}
+    }
+  }
+  const keep = () => {
+    try {
+      localStorage.setItem('wayana.trips.1', JSON.stringify({ ...stamped(), [jobId]: true }))
+    } catch {}
+  }
+  function select(id, extended = false) {
+    jobId = id
+    spawn = jobs[id].spawn
+    destinations = extended ? rides : jobs[id].route
+    stops = destinations.map((d) => d[0])
+    stage = seconds = 0
+    exam = null
+    running = perfect = false
+    Object.assign(car, spawn)
+    mode = 'intro'
+    halt()
+    show()
+  }
+  function menu() {
+    const done = stamped()
+    const item = (id, title, desc) =>
+      button('<b>' + (done[id] ? '✓ ' : '') + title + ' →</b><span>' + desc + '</span>', 'pick-' + id)
+    panel(
+      t('¿Pa’ dónde vamos?', 'Where to?'),
+      '<div class="jobCards">' +
+        item(
+          'date',
+          t('Tres carreritas y una cita', 'Three fares and a date'),
+          t(
+            'Villa Colombia → Los Saltos → Costa América · Yummy',
+            'Villa Colombia → Los Saltos → Costa América · Yummy'
+          )
+        ) +
+        item(
+          'school',
+          t('¡Por fin bachiller!', 'Graduation day'),
+          t('Orinokia → Loyola Gumilla · 10 preguntas', 'Orinokia → Loyola Gumilla · 10 questions')
+        ) +
+        item(
+          'power',
+          t('¡Prende la final!', 'Power the final!'),
+          t('Traki → Orinokia · Carrera contra el reloj', 'Traki → Orinokia · Beat the clock')
+        ) +
+        '</div>',
+      checkpoint ? button(t('Continuar · ', 'Resume · ') + checkpoint.label, 'continue') : ''
+    )
+  }
+  const rideAction = () =>
+    [
+      t('Recoge a Mari', 'Pick up Mari'),
+      t('Cobra $4 · Sube Leo', 'Collect $4 · Pick up Leo'),
+      t('Cobra $5 · Sube Ana', 'Collect $5 · Pick up Ana'),
+      t('Cobra $6', 'Collect $6'),
+      t('Busca a Vale', 'Pick up Vale'),
+      t('Invita a Vale · $15', 'Take Vale out · $15'),
+    ][stage]
+  function passenger() {
+    const chats = [
+      [
+        'Mari',
+        0,
+        t('Estoy en la feria, con dos bolsas de mango.', 'I’m at the fair with two bags of mangoes.'),
+      ],
+      [
+        'Mari',
+        0,
+        t(
+          'Déjame en Chilemex. ¡Cuidado con los mangos!',
+          'Drop me at Chilemex. Watch those mangoes!'
+        ),
+      ],
+      [
+        'Leo',
+        2,
+        t(
+          '¿Me dejas en la Plaza del Hierro? Voy a ensayar.',
+          'Plaza del Hierro, please. I have rehearsal.'
+        ),
+      ],
+      [
+        'Ana',
+        3,
+        t('A la UCAB, porfa. Hoy defiendo la tesis.', 'UCAB, please. My thesis defense is today.'),
+      ],
+      [
+        'Vale',
+        1,
+        t(
+          '¿Ya vienes? Estoy en el portón de la calle 04.',
+          'Are you close? I’m at the gate on Calle 04.'
+        ),
+      ],
+      [
+        'Vale',
+        1,
+        t(
+          '¿Tres carreras por mí? Hoy el postre va por mi cuenta.',
+          'Three fares for me? Dessert’s on me.'
+        ),
+      ],
+    ]
+    if (destinations === quick) {
+      chats[1][2] = t(
+        'Me bajo en el Monumento de Rotary. ¡Mosca con los mangos!',
+        'Drop me by the Rotary monument. Watch those mangoes!'
+      )
+      chats[2][2] = t(
+        '¿Me dejas en el Loyola? Tengo ensayo en el auditorio.',
+        'Loyola, please. I have rehearsal at the auditorium.'
+      )
+    }
+    const [name, p, text] = chats[stage]
+    return (
+      '<div class="rideChat">' + portrait(p) + '<span><b>' + name + '</b> · ' + text + '</span></div>'
+    )
+  }
+  function quiz() {
+    const q = exam.questions[exam.index]
+    const answered = exam.choice !== null,
+      ok = exam.choice === q.answer
+    panel(
+      q.subject,
+      '<b>' +
+        t('Aciertos', 'Correct') +
+        ' · ' +
+        exam.score +
+        '/10　' +
+        t('Meta', 'Goal') +
+        ' 7</b><p lang="es">' +
+        q.text +
+        '</p><div class="jobCards" lang="es">' +
+        q.options
+          .map((o, i) =>
+            answered
+              ? '<div class="answer ' +
+                (o === q.answer ? 'right' : o === exam.choice ? 'miss' : '') +
+                '">' +
+                (o === q.answer ? '✓ ' : o === exam.choice ? '✗ ' : '') +
+                o +
+                '</div>'
+              : button(o, 'answer' + i)
+          )
+          .join('') +
+        '</div>' +
+        (answered ? '<p><b>' + (ok ? '¡Bien!' : 'Repaso') + '</b> · ' + q.why + '</p>' : ''),
+      answered
+        ? button(exam.index === 9 ? t('Ver nota', 'Results') : t('Siguiente →', 'Next →'), 'next')
+        : ''
+    )
+  }
+  function roadTips() {
+    return (
+      '<p class="how">' +
+      t(
+        '↑ Acelera · ↓ Reversa · ← → Gira. Sigue el GPS morado o toma tu ruta. Pulsa T al llegar.',
+        '↑ Gas · ↓ Reverse · ← → Steer. Follow the purple GPS or take any route. Press T on arrival.'
+      ) +
+      '</p>'
+    )
+  }
+  const other = () => button(t('Misiones', 'Missions'), 'menu')
+  function jobIntro() {
+    if (jobId === 'date')
+      return panel(
+        t('Tres carreritas y una cita', 'Three fares and a date'),
+        '<div class="call"><div class="portrait p1"></div><p><b>Vale · Los Saltos</b><br>' +
+          t(
+            '«¿Sí vamos a Costa América? Yo ya estoy lista, pues 😏»',
+            '“Are we still going to Costa América? I’m ready 😏”'
+          ) +
+          '</p></div><p>' +
+          t(
+            'Sales de tu casa en Villa Colombia con $0. Busca a Mari en la feria. Haz tres carreras de Yummy y cobra $15 para la cita. Luego pasa por Vale en Los Saltos.',
+            'Leave home in Villa Colombia with $0. Pick up Mari at the fair. Collect $15 from three Yummy fares, then pick up Vale in Los Saltos.'
+          ) +
+          '</p>' +
+          roadTips(),
+        button(t('Vía Loyola · 5,8 km', 'Via Loyola · 5.8 km'), 'drive') +
+          button(t('Vía Plaza del Hierro · 9,3 km', 'Via Plaza del Hierro · 9.3 km'), 'longTrip') +
+          other()
+      )
+    return panel(
+      t('¡Por fin bachiller!', 'Graduation day'),
+      '<p>' +
+        t(
+          'Sales de Orinokia. Maneja al Colegio Loyola Gumilla y acierta al menos 7 de 10 preguntas de bachillerato. Si te quedas corto, repites el examen sin volver a manejar.',
+          'Drive from Orinokia to Colegio Loyola Gumilla. Answer at least 7 of 10 questions in Spanish. You can retry the exam without driving again.'
+        ) +
+        '</p>' +
+        roadTips(),
+      button(t('Ir al Loyola', 'To Loyola'), 'drive') + other()
+    )
+  }
   const par = 90
   let seconds = 0,
     running = false,
@@ -36286,11 +37168,15 @@ const nightShift = (() => {
     return '<button data-turno="' + id + '">' + label + '</button>'
   }
   function finish() {
-    if (!errand && mode !== 'intro')
-      checkpoint = ['drive', 'pause', 'ignition'].includes(mode)
+    if (!errand && !['menu', 'intro'].includes(mode))
+      checkpoint = ['drive', 'pause', 'ignition', 'quiz', 'failed'].includes(mode)
         ? {
             mode: mode === 'pause' ? 'drive' : mode,
             stage,
+            jobId,
+            extended: destinations === rides,
+            label: stops[stage],
+            exam,
             position: { ...car },
             seconds,
             running,
@@ -36306,7 +37192,7 @@ const nightShift = (() => {
     ;({ driving, hoodView, viewPitch, viewYaw } = previous)
     globalThis.shortStory = null
     if (g.deadline && !g.done) g.deadline += Date.now() - started
-    if (mode === 'end' && !g.done && !g.uyapar) {
+    if (jobId === 'power' && mode === 'end' && !g.done && !g.uyapar) {
       g.uyapar = true
       tally(g)
       notice(t('Primeros auxilios · Salud +10', 'First aid · Health +10'))
@@ -36352,11 +37238,15 @@ const nightShift = (() => {
       ' (N)">⏭</button>' +
       button(t('Mapa', 'Map'), 'map') +
       '</div><article><div class="tricolor"></div><small>PUERTO ORDAZ / ' +
-      (mode === 'intro'
-        ? '1–2 MIN'
-        : mode === 'end'
-          ? '2 / 2'
-          : stage + 1 + ' / 2　' + stops[stage]) +
+      (mode === 'menu'
+        ? t('3 MISIONES', '3 MISSIONS')
+        : mode === 'quiz'
+          ? 'LOYOLA · ' + (exam.index + 1) + '/10'
+          : mode === 'intro'
+            ? { power: 'ALTA VISTA', school: 'ORINOKIA', date: 'VILLA COLOMBIA' }[jobId]
+            : mode === 'end'
+              ? timeText()
+              : stops[stage]) +
       '</small><h1>' +
       title +
       '</h1>' +
@@ -36373,12 +37263,42 @@ const nightShift = (() => {
       : stage
         ? t('Lleva la planta', 'Deliver the generator')
         : t('Recoge la planta', 'Pick up the generator')
-    if (mode === 'intro' && checkpoint)
+    if (mode === 'menu') return menu()
+    if (mode === 'quiz') return quiz()
+    if (mode === 'failed')
       return panel(
-        t('Continuar misión', 'Resume mission'),
-        '<p>' + stops[checkpoint.stage] + ' · ' + timeText() + '</p>' + guide(),
-        button(t('Seguir', 'Resume'), 'continue') + button(t('Reiniciar', 'Restart'), 'again')
+        exam.score + '/10',
+        '<p>' +
+          t(
+            'Te faltaron ' + (7 - exam.score) + ' para graduarte. ¡Vamos otra vez!',
+            'You needed ' + (7 - exam.score) + ' more to graduate. Try again!'
+          ) +
+          '</p>',
+        button(t('Repetir examen', 'Retry exam'), 'retry') + other()
       )
+    if (mode === 'end') {
+      keep()
+      if (jobId === 'date')
+        return panel(
+          t('¡Llegamos, Vale!', 'Date night!'),
+          '<div class="call"><div class="portrait p1"></div><p>' +
+            t(
+              '«¡Por fin! Tú pagas las hamburguesas, yo invito los helados.»',
+              '“Finally! Burgers are on you, ice cream is on me.”'
+            ) +
+            '</p></div><p>✓ 3/3 Yummy · $4 + $5 + $6 = $15</p><p>✓ Los Saltos → Costa América · −$15</p>',
+          other() + button(t('Repetir', 'Replay'), 'replay')
+        )
+      if (jobId === 'school')
+        return panel(
+          t('¡Te graduaste!', 'You graduated!'),
+          '<div class="diploma">★ WAYANA ★<h2>Bachiller de la República</h2>Colegio Loyola Gumilla<br><b>' +
+            exam.score +
+            '/10</b><br><small>Recuerdo del juego · Sin validez oficial</small></div>',
+          other() + button(t('Otro examen', 'New quiz'), 'retry')
+        )
+    }
+    if (mode === 'intro' && jobId !== 'power') return jobIntro()
     if (mode === 'intro')
       return panel(
         t('¡Prende la final!', 'Power the final!'),
@@ -36391,7 +37311,7 @@ const nightShift = (() => {
           ) +
           '</p></div>' +
           guide(),
-        button(t('Ir a Traki →', 'Go to Traki →'), 'drive')
+        button(t('Ir a Traki →', 'Go to Traki →'), 'drive') + other()
       )
     if (mode === 'ignition') {
       panel(
@@ -36435,16 +37355,22 @@ const nightShift = (() => {
         button(
           t('Mapa', 'Map') + (!g.done && !g.uyapar ? t(' · Salud +10', ' · Health +10') : ''),
           'map'
-        ) + button(t('Repetir', 'Replay'), 'replay')
+        ) +
+          button(t('Repetir', 'Replay'), 'replay') +
+          other()
       )
     }
     root.scrollTop = 0
     root.className = 'trip'
     root.innerHTML =
       '<aside><small style="font-size:0.9em">' +
-      (errand ? 'Paseo Las Américas' : stage + 1 + ' / 2　' + stops[stage]) +
+      (errand ? 'Paseo Las Américas' : stage + 1 + ' / ' + stops.length + '　' + stops[stage]) +
       '</small><br>' +
-      job +
+      (errand || jobId === 'power'
+        ? job
+        : jobId === 'date'
+          ? rideAction()
+          : t('Presenta el examen', 'Take the exam')) +
       (errand
         ? ''
         : '<div id="runTime" style="font-size:13px;font-variant-numeric:tabular-nums;color:#88f9ca"></div>') +
@@ -36458,11 +37384,21 @@ const nightShift = (() => {
       button('▲', 'gas') +
       button('▶', 'right') +
       '</div><div id="tip"></div><button id="collect" data-turno="collect" hidden></button>'
+    if (!errand && jobId === 'date') root.insertAdjacentHTML('beforeend', passenger())
     root.querySelector('#routeBox').classList.toggle('wide', wide)
     lastGuide = -Infinity
     updateGuide()
   }
   function guide() {
+    if (jobId !== 'power')
+      return (
+        '<p>' +
+        stops[stage] +
+        ' · ' +
+        (jobId === 'date' ? rideAction() : t('Acierta 7 de 10', 'Get 7 out of 10')) +
+        '</p>' +
+        roadTips()
+      )
     return (
       '<ol class="itinerary">' +
       '<li><b>Ciudad Traki</b> · ' +
@@ -36484,7 +37420,11 @@ const nightShift = (() => {
   function updateGuide() {
     if (!errand)
       $('runTime').textContent =
-        timeText() + (seconds <= par ? '　★ ≤ 1:30' : '　' + t('¡Sigue!', 'Keep going!'))
+        jobId === 'date'
+          ? 'Yummy · ' + Math.max(0, Math.min(3, stage - 1)) + '/3　$' + wallet() + ' / $15'
+          : jobId === 'school'
+            ? t('Meta · 7/10', 'Goal · 7/10')
+            : timeText() + (seconds <= par ? '　★ ≤ 1:30' : '　' + t('¡Sigue!', 'Keep going!'))
     const ready = gps.arrived(car)
     const collect = $('collect')
     collect.hidden = !ready
@@ -36495,7 +37435,11 @@ const nightShift = (() => {
       ][stage]
       collect.textContent = errand
         ? t('Presiona T para recoger materiales', 'Press T to pick up supplies')
-        : t('Presiona T para ', 'Press T to ') + label
+        : jobId === 'date'
+          ? 'T · ' + rideAction()
+          : jobId === 'school'
+            ? t('T · Presentar examen', 'T · Start exam')
+            : t('Presiona T para ', 'Press T to ') + label
       $('tip').hidden = true
     } else $('tip').hidden = false
     const { length, turn, points, ahead } = gps.route(car)
@@ -36564,6 +37508,40 @@ const nightShift = (() => {
     )
   }
   function action(id) {
+    if (id === 'menu') {
+      if (mode === 'end' && jobId === 'power' && !g.done && !g.uyapar) {
+        g.uyapar = true
+        tally(g)
+        save()
+      }
+      mode = 'menu'
+      return show()
+    }
+    if (id?.startsWith('pick-')) return select(id.slice(5))
+    if (id === 'retry') {
+      exam = schoolQuiz()
+      mode = 'quiz'
+      return show()
+    }
+    if (mode === 'quiz' && id?.startsWith('answer') && exam.choice === null) {
+      const q = exam.questions[exam.index]
+      exam.choice = q.options[Number(id.slice(6))]
+      if (exam.choice === q.answer) {
+        exam.score++
+        chime([523, 659])
+      }
+      return show()
+    }
+    if (mode === 'quiz' && id === 'next' && exam.choice !== null) {
+      if (exam.index === 9) {
+        mode = exam.score >= 7 ? 'end' : 'failed'
+        if (mode === 'end') chime([392, 494, 587, 784])
+      } else {
+        exam.index++
+        exam.choice = null
+      }
+      return show()
+    }
     if (id === 'lang') {
       changeLanguage()
       return mode === 'pause' ? pause() : show()
@@ -36574,6 +37552,20 @@ const nightShift = (() => {
         return finish()
       }
       chime([494, 660])
+      if (jobId !== 'power') {
+        halt()
+        if (jobId === 'school') {
+          exam = schoolQuiz()
+          mode = 'quiz'
+        } else if (stage === rides.length - 1) {
+          mode = 'end'
+          chime([392, 494, 587, 784])
+        } else {
+          stage++
+          setupGPS()
+        }
+        return show()
+      }
       if (!stage) {
         stage++
         setupGPS()
@@ -36601,7 +37593,8 @@ const nightShift = (() => {
     }
     if (id === 'map') return finish()
     if (id === 'continue' && checkpoint) {
-      ;({ stage, mode } = checkpoint)
+      select(checkpoint.jobId, checkpoint.extended)
+      ;({ stage, mode, exam } = checkpoint)
       ;({ seconds, running, spin } = checkpoint)
       Object.assign(car, checkpoint.position)
       checkpoint = null
@@ -36626,11 +37619,23 @@ const nightShift = (() => {
       mode = 'drive'
       show()
     }
-    if (id === 'drive' && mode === 'intro') go()
+    if (id === 'longTrip' || (id === 'drive' && jobId === 'date')) {
+      destinations = id === 'longTrip' ? rides : quick
+      stops = destinations.map((d) => d[0])
+      id = 'drive'
+    }
+    if (id === 'drive' && mode === 'intro') {
+      checkpoint = null
+      go()
+    }
   }
-  function start(run = null) {
+  function start(run = null, direct = 'menu') {
     if (globalThis.shortStory || popup.open || raceStartedAt !== null || checkDeadline()) return
     errand = run
+    spawn = jobs.power.spawn
+    jobId = 'power'
+    destinations = generator
+    stops = generator.map((d) => d[0])
     started = Date.now()
     clearInterval(ticker)
     previous = { car: { ...car }, driving, hoodView, viewPitch, viewYaw, issues: issueView }
@@ -36700,7 +37705,8 @@ const nightShift = (() => {
       )
     window.addEventListener('blur', halt, { signal: listeners.signal })
     if (errand) return go()
-    mode = 'intro'
+    if (jobs[direct]) return select(direct)
+    mode = 'menu'
     show()
   }
   function frame(dt, ms) {
@@ -36727,7 +37733,12 @@ const nightShift = (() => {
         updateGuide()
       }
     }
-    scene3d.draw(dt, ms, errand ? null : destinations[stage], mode === 'end' || mode === 'ignition')
+    scene3d.draw(
+      dt,
+      ms,
+      errand || mode === 'menu' ? null : destinations[stage],
+      mode === 'menu' ? 'menu' : jobId === 'power' && (mode === 'end' || mode === 'ignition')
+    )
   }
   return { start, frame }
 })()
@@ -36956,9 +37967,10 @@ const citySettings = {
 function policyStart() {
   return {
     month: 1,
-    cash: 36,
+    cash: 27,
     streak: 0,
     won: false,
+    medals: 0,
     settings: Object.fromEntries(Object.entries(citySettings).map(([k, v]) => [k, v[2]])),
     metrics: {
       approval: 55,
@@ -36978,7 +37990,87 @@ function policyStart() {
     },
   }
 }
-function policyForecast({ settings: p, metrics: m, cash }) {
+// Each neighbourhood gets three months, then the next unsolved request takes over.
+const petitions = [
+  [
+    'Villa Colombia',
+    'blackouts',
+    'power',
+    8,
+    -1,
+    '¡Otra vez se fue la luz!',
+    'Another blackout!',
+    'Ya podemos abrir la panadería de noche.',
+    'Our bakery can stay open after dark.',
+  ],
+  [
+    'Unare',
+    'commute',
+    'transit',
+    35,
+    -1,
+    'Se nos va el día en la parada.',
+    'We spend all day at the bus stop.',
+    '¡Llegamos a tiempo al turno!',
+    'We made it to work on time!',
+  ],
+  [
+    'Alta Vista',
+    'robbery',
+    'police',
+    46,
+    -1,
+    'Nos robaron al salir del cine.',
+    'We got robbed outside the movies.',
+    'La gente volvió a la plaza.',
+    'The square is busy again.',
+  ],
+  [
+    'Los Saltos',
+    'literacy',
+    'education',
+    94,
+    1,
+    'Faltan cupos en la escuela.',
+    'We need more school places.',
+    '¡Abrimos el club de lectura!',
+    'Our reading club is open!',
+  ],
+  [
+    'San Félix',
+    'water',
+    'water',
+    85,
+    1,
+    'El tanque está seco.',
+    'The water tank is empty.',
+    '¡Volvió el agua!',
+    'The taps are running again!',
+  ],
+  [
+    'Chilemex',
+    'response',
+    'fire',
+    14,
+    -1,
+    'Los bomberos tardan demasiado.',
+    'Fire engines take too long.',
+    'El mercado se salvó del incendio.',
+    'The market survived the fire.',
+  ],
+]
+function civicRequest(s) {
+  const round = Math.floor((s.month - 1) / 3)
+  return s.petition ?? round % petitions.length
+}
+function honors(s) {
+  return petitions.filter((_, i) => s.medals & (1 << i)).length
+}
+function activeDistricts(s) {
+  return honors({ medals: s.medals & ~s.suspended })
+}
+function policyForecast(state) {
+  const { settings: p, metrics: m, cash } = state
   const cap = (x, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, x))
   const round = (x, d = 1) => Math.round(x * d) / d
   const next = {}
@@ -36993,7 +38085,8 @@ function policyForecast({ settings: p, metrics: m, cash }) {
   }
   const subsidies = round((p.power + p.water + p.fuel) * 0.05, 10)
   const services = p.health + p.education + p.police + p.fire + p.transit + p.roads
-  const grants = 10
+  const grantBonus = Math.min(3, activeDistricts(state))
+  const grants = 10 + grantBonus
   const taxes = round(p.tax * (1.45 + m.economy * 0.019), 10)
   const visitors = round(m.tourists / 2300, 10)
   const income = round(grants + taxes + visitors + p.bets * 3 + p.crime * 0.05, 10)
@@ -37133,7 +38226,12 @@ function policyForecast({ settings: p, metrics: m, cash }) {
     )
   )
   move('approval', target, 0, 100, 0.45, 10)
+  const [, metric, , goal, sign] = petitions[civicRequest(state)]
+  const missed =
+    honors(state) < petitions.length && state.turns === 1 && (next[metric] - goal) * sign < 0
+  if (missed) next.approval = Math.max(0, round(next.approval - 2, 10))
   return {
+    missed,
     next,
     net,
     balance,
@@ -37153,15 +38251,47 @@ function policyForecast({ settings: p, metrics: m, cash }) {
 }
 function policyMonth(s) {
   const f = policyForecast(s)
+  const i = civicRequest(s),
+    [, k, , goal, sign] = petitions[i]
+  s.lastMiss = f.missed ? i : null
+  s.lastMedal = null
+  if (!(s.medals & (1 << i)) && (f.next[k] - goal) * sign >= 0) {
+    s.medals |= 1 << i
+    s.lastMedal = i
+  }
+  if (s.lastMedal !== null || (s.turns ?? 3) === 1) {
+    s.petition = (i + 1) % petitions.length
+    for (let n = 0; n < petitions.length && s.medals & (1 << s.petition); n++)
+      s.petition = (s.petition + 1) % petitions.length
+    if (Number.isInteger(s.priority) && !(s.medals & (1 << s.priority))) s.petition = s.priority
+    delete s.priority
+    s.turns = 3
+  } else {
+    s.petition = i
+    s.turns = (s.turns ?? 3) - 1
+  }
+  // A short interruption is forgiven. A second missed close suspends funding.
+  s.suspended = 0
+  s.slips = petitions.map(([, key, , target, direction], j) => {
+    if (!(s.medals & (1 << j)) || (f.next[key] - target) * direction >= 0) return 0
+    const months = (s.slips?.[j] || 0) + 1
+    if (months >= 2) s.suspended |= 1 << j
+    return months
+  })
+  s.balanced = f.net >= 0 && f.balance >= 0
   s.metrics = f.next
   s.cash = f.balance
   s.month++
-  s.streak = s.cash >= 0 && s.metrics.approval >= 70 ? s.streak + 1 : 0
+  s.streak =
+    s.cash >= 0 && f.net >= 0 && s.metrics.approval >= 70 && activeDistricts(s) >= 3
+      ? s.streak + 1
+      : 0
   if (s.streak >= 3) s.won = true
 }
 function cityCouncil(host, t, action, onWin) {
   const key = 'wayana.government.2',
-    initial = policyStart()
+    initial = policyStart(),
+    opening = { ...initial.metrics }
   let s = initial,
     tab = 0,
     pace = 1,
@@ -37178,13 +38308,26 @@ function cityCouncil(host, t, action, onWin) {
       a.month > 0 &&
       Number.isSafeInteger(a.streak) &&
       Number.isFinite(a.cash) &&
+      [a.petition, a.priority, a.lastMiss, a.lastMedal].every(
+        (index) =>
+          index == null || (Number.isInteger(index) && index >= 0 && index < petitions.length)
+      ) &&
+      (a.bulletin == null || [-1, 0, 1, 2, 3].includes(a.bulletin)) &&
+      (a.turns == null || [1, 2, 3].includes(a.turns)) &&
+      Number.isFinite(a.metrics?.approval) &&
       Object.entries(citySettings).every(
         ([k, [lo, hi]]) =>
           Number.isInteger(a.settings[k]) && a.settings[k] >= lo && a.settings[k] <= hi
       ) &&
       Object.keys(initial.metrics).every((k) => Number.isFinite(a.metrics[k]))
-    )
+    ) {
       s = a
+      if (!Number.isInteger(s.medals)) {
+        s.medals = 0
+        s.streak = 0
+        s.petition = 0
+      }
+    }
   } catch {}
   const saveCity = () => {
     try {
@@ -37370,17 +38513,19 @@ function cityCouncil(host, t, action, onWin) {
   function build() {
     language = lang
     host.innerHTML =
-      '<div class="wBar"><strong>WAYANA <span> / Alta Vista</span></strong>' +
+      '<div class="wBar"><strong>WAYANA <span> / ' +
+      (visiting === null ? 'Alta Vista' : petitions[visiting][0]) +
+      '</span></strong>' +
       action('driveNow', t('Manejar', 'Drive')) +
       action('govMap', t('Mapa ↗', 'Map ↗')) +
       action('moreGov', '•••') +
       '</div>' +
-      '<div class="wPanel"><div class="wFinance"><div><small id="wMonth"></small><strong id="wCash"></strong></div><div>' +
+      '<div class="wPanel"><div class="wLedger"><div class="wFinance"><div><small id="wMonth"></small><strong id="wCash"></strong></div><div>' +
       action('pauseGov', pace ? 'Ⅱ' : '▶') +
       action('fastGov', (pace || 1) + '×') +
       action('monthGov', t('+1 mes', '+1 mo')) +
       '</div></div>' +
-      '<div id="wBalance"></div><progress max="15" id="wClock"></progress>' +
+      '<div id="wBalance"></div><progress max="15" id="wClock"></progress></div><div class="wControls">' +
       '<div class="wTabs">' +
       [
         t('Servicios', 'Services'),
@@ -37406,8 +38551,8 @@ function cityCouncil(host, t, action, onWin) {
       '<div class="wFoot">' +
       action('undoGov', t('↶ Deshacer', '↶ Undo')) +
       action('whyGov', t('¿Cómo funciona?', 'How it works')) +
-      '</div></div>' +
-      '<section class="wPulse"><div id="wStats"></div><div id="wGoal"></div></section><div id="wSheet" hidden></div>'
+      '</div></div></div>' +
+      '<div id="wPin" hidden></div><section class="wPulse"><div id="wStats"></div><div id="wGoal"></div><button id="wAlert" data-city="protectGov" hidden></button><button data-city="requestGov" id="wRequest"></button></section><div id="wSheet" hidden></div>'
     host
       .querySelector('[data-city=moreGov]')
       .setAttribute('aria-label', t('Más opciones', 'More options'))
@@ -37432,6 +38577,108 @@ function cityCouncil(host, t, action, onWin) {
   }
   let previous = null,
     drag = ''
+  function outlook(state) {
+    const preview = { ...state }
+    let horizon = 0
+    do {
+      policyMonth(preview)
+      horizon++
+    } while (horizon < (state.turns ?? 3) && preview.lastMedal == null)
+    return { preview, horizon, ready: preview.lastMedal != null }
+  }
+  function choose(state, [, cash, k, delta, side, impact]) {
+    if (side) choose(state, ['', 0, side, impact])
+    state.cash = Math.round((state.cash + cash) * 10) / 10
+    state.metrics[k] = Math.max(
+      k === 'commute' ? 10 : k === 'response' ? 3 : k === 'robbery' ? 2 : 0,
+      Math.min(k === 'tourists' ? 32000 : 100, Math.round((state.metrics[k] + delta) * 10) / 10)
+    )
+  }
+  function optionPreview(option) {
+    const trial = { ...s, metrics: { ...s.metrics } }
+    choose(trial, option)
+    const { preview, horizon, ready } = outlook(trial)
+    const [place, k, , goal, sign] = petitions[civicRequest(s)]
+    const projected = { ...trial }
+    policyMonth(projected)
+    return (
+      '<div class="wConsequence">' +
+      t('Caja ', 'Cash ') +
+      money(trial.cash) +
+      (s.bulletin === -1
+        ? ''
+        : t(' · Próximo apoyo ', ' · Next approval ') + format(projected.metrics.approval) + '%') +
+      t(' · Al cierre ★ ', ' · At close ★ ') +
+      activeDistricts(projected) +
+      '/6' +
+      (honors(s) < 6
+        ? '<br>' +
+          place +
+          ' · ' +
+          metrics()[k] +
+          ' ' +
+          value(k, preview.metrics[k]) +
+          ' / ' +
+          (sign === 1 ? '≥' : '≤') +
+          value(k, goal) +
+          t(' en ', ' in ') +
+          horizon +
+          t(' mes', ' mo') +
+          (horizon !== 1 && lang === 'es' ? 'es' : '') +
+          (ready
+            ? ' ✓'
+            : honors(s) >= 3
+              ? t(' · Sin estrella extra', ' · No bonus star')
+              : t(' · Falta ajustar', ' · Adjust budget'))
+        : '') +
+      '</div>'
+    )
+  }
+  const anchors = [
+    [1905, -1087],
+    [-3112, 2207],
+    [-68, -23],
+    [1514, -162],
+    [6330, -5190],
+    [772, -970],
+  ]
+  let visiting = null
+  function visit(i) {
+    visiting = i
+    const [x, z] = anchors[i]
+    host.querySelector('.wBar strong span').textContent = ' / ' + petitions[i][0]
+    const small = innerWidth <= 760 && innerHeight > innerWidth
+    const gap = host.querySelector('.wPulse').getBoundingClientRect().top
+    const top = small ? host.querySelector('.wLedger').getBoundingClientRect().bottom : 70
+    const [u, v] = flightPick(
+      small ? innerWidth / 2 : host.querySelector('.wPanel').getBoundingClientRect().left / 2,
+      (gap + top) / 2
+    )
+    centerX += x - u
+    centerZ += z - v
+    refreshMap()
+    marker()
+  }
+  function marker() {
+    const pin = $('wPin')
+    if (visiting === null || !pin) return
+    const [x, y] = flightProject(...anchors[visiting])
+    const gap = host.querySelector('.wPulse').getBoundingClientRect().top
+    const top = host.querySelector('.wLedger').getBoundingClientRect().bottom
+    pin.hidden = y < Math.max(94, top + 30) || y > gap || x < 70 || x > innerWidth - 70
+    if (pin.hidden) return
+    const awarded = s.medals & ~s.suspended & (1 << visiting)
+    const [place, k] = petitions[visiting]
+    pin.style.left = x + 'px'
+    pin.style.top = y + 'px'
+    pin.classList.toggle('earned', !!awarded)
+    const v = (awarded ? '★ ' : '') + place + ' · ' + metrics()[k] + ' ' + value(k, s.metrics[k])
+    if (pin.textContent !== v) pin.textContent = v
+  }
+  function urgentDistrict() {
+    const urgent = petitions.findIndex((_, j) => s.slips?.[j] === 1)
+    return urgent === -1 ? petitions.findIndex((_, j) => s.slips?.[j] > 0) : urgent
+  }
   function draw() {
     const f = policyForecast(s)
     $('wClock').value = seconds
@@ -37457,16 +38704,117 @@ function cityCouncil(host, t, action, onWin) {
           '<div><small>' + metrics()[k] + '</small><output>' + comparison(k, f) + '</output></div>'
       )
       .join('')
-    $('wGoal').textContent = s.won
-      ? t('✓ Puerto Ordaz en marcha · Juego libre', '✓ Puerto Ordaz is thriving · Free play')
-      : t(
-          'Mantén 70% o más de apoyo sin deuda 3 meses seguidos',
-          'Keep 70%+ approval debt-free for 3 months in a row'
-        ) +
-        '　' +
-        s.streak +
-        '/3' +
-        (s.month === 1 ? t(' · Ajusta y pulsa +1 mes', ' · Adjust and tap +1 mo') : '')
+    const count = activeDistricts(s),
+      i = civicRequest(s),
+      [place, k, , goal, sign, es, en] = petitions[i]
+    const badge = (ok) => (ok ? '✓ ' : '○ ')
+    const viable = f.net >= 0 && f.balance >= 0
+    const projected = { ...s }
+    policyMonth(projected)
+    const status = (ok, label) =>
+      '<span class="' + (ok ? 'wOk' : 'wNeed') + '">' + badge(ok) + label + '</span>'
+    $('wGoal').innerHTML =
+      (s.won
+        ? t('✓ ¡Ganaste! · Juego libre', '✓ You won! · Free play')
+        : t('Reelección · 3 meses seguidos', 'Re-election · 3 months in a row') +
+          '　' +
+          s.streak +
+          '/3 → ' +
+          projected.streak +
+          '/3<br>' +
+          t('Próximo cierre　', 'Next close　') +
+          status(f.next.approval >= 70, t('Apoyo ≥70%', 'Approval ≥70%')) +
+          '　' +
+          status(
+            viable,
+            f.balance < 0
+              ? t('Deuda', 'Debt')
+              : viable
+                ? t('Sin déficit', 'Balanced')
+                : t('Déficit', 'Deficit')
+          )) +
+      '　' +
+      action(
+        'districtGov',
+        '★ ' +
+          count +
+          ' → ' +
+          activeDistricts(projected) +
+          ' · ' +
+          (s.won ? t('Barrios', 'Districts') : t('Mín. 3', 'Min. 3')) +
+          ' ↗'
+      )
+    const done = honors(s) === petitions.length
+    const reward = s.lastMedal != null ? petitions[s.lastMedal] : null
+    const req = $('wRequest')
+    const risk = urgentDistrict()
+    const alerts = $('wAlert')
+    alerts.hidden = risk < 0
+    if (risk >= 0) {
+      const [district, metric, , n, dir] = petitions[risk]
+      alerts.textContent =
+        district +
+        ' · ' +
+        (projected.slips[risk] === 0
+          ? t('★ a salvo al cierre', '★ safe at close')
+          : s.slips[risk] === 1
+            ? t('Pierdes ★ al cierre', 'Lose ★ at close')
+            : t('Recupera ★', 'Restore ★')) +
+        ' · ' +
+        metrics()[metric] +
+        ' ' +
+        (dir > 0 ? '≥' : '≤') +
+        value(metric, n) +
+        ' →'
+    }
+    const { preview, horizon, ready } = outlook(s)
+    req.innerHTML =
+      (s.lastMiss != null
+        ? '<b>' +
+          petitions[s.lastMiss][0] +
+          t(' · Petición vencida, −2 de apoyo', ' · Missed request, −2 approval') +
+          '</b><br>'
+        : reward
+          ? '<b>★ ' +
+            reward[0] +
+            ' · ' +
+            t(reward[7], reward[8]) +
+            (count <= 3 ? t(' +$1M/mes', ' +$1M/mo') : '') +
+            '</b><br>'
+          : '') +
+      (done
+        ? '★ ' + count + t('/6 barrios activos · Ver datos', '/6 active districts · Stats')
+        : '<b>' +
+          portrait(i % 4) +
+          (activeDistricts(projected) >= 3 && count >= 3 ? t('Extra · ', 'Bonus · ') : '') +
+          place +
+          ' · ' +
+          t(es, en) +
+          '</b><br>' +
+          metrics()[k] +
+          ' ' +
+          (sign > 0 ? '≥' : '≤') +
+          value(k, goal) +
+          ' · ' +
+          (s.turns ?? 3) +
+          t((s.turns ?? 3) === 1 ? ' mes' : ' meses', ' mo') +
+          '<br>' +
+          (ready ? t('Proyección ', 'Forecast ') : t('Al vencer el plazo ', 'At deadline ')) +
+          value(k, preview.metrics[k]) +
+          (ready
+            ? ' ✓ ' + t('en ', 'in ') + horizon + t(horizon === 1 ? ' mes' : ' meses', ' mo')
+            : t(' · Riesgo −2', ' · Risk −2')) +
+          (count < 3 ? t(' · ★ +$1M/mes', ' · ★ +$1M/mo') : ' · ★') +
+          '　' +
+          strings()[petitions[i][2]] +
+          ' →')
+    req.classList.toggle('ready', !done && ready)
+    marker()
+    const current = $('p-' + petitions[i][2])
+    host
+      .querySelectorAll('.wRow.activePetition')
+      .forEach((el) => el.classList.remove('activePetition'))
+    if (!done && current) current.closest('.wRow').classList.add('activePetition')
     for (const k of tab === 3 ? Object.keys(s.metrics) : groups[tab]) {
       $('out-' + k).innerHTML = comparison(tab === 3 ? k : links[k], f)
       if (tab === 3 || citySettings[k][1] === 1) continue
@@ -37476,6 +38824,30 @@ function cityCouncil(host, t, action, onWin) {
       $('val-' + k).textContent = label
       $('p-' + k).setAttribute('aria-valuetext', label)
       $('p-' + k).style.setProperty('--pct', ((v - min) / (max - min)) * 100 + '%')
+    }
+    for (const [index, [district, , key, limit, dir]] of petitions.entries()) {
+      const row = $('p-' + key)?.closest('.wRow')
+      if (!row || !(s.medals & (1 << index))) continue
+      let hint = row.querySelector('.wRisk')
+      if (!hint) {
+        hint = document.createElement('div')
+        hint.className = 'wRisk'
+        row.append(hint)
+      }
+      const misses = projected.slips[index]
+      hint.classList.toggle('unsafe', misses > 0)
+      const status =
+        misses === 0
+          ? s.suspended & (1 << index)
+            ? t('Recuperas ★', 'Regain ★')
+            : t('Mantienes ★', 'Keep ★')
+          : misses === 1
+            ? t('★ en riesgo · 1 mes de margen', '★ at risk · 1 month left')
+            : misses === 2
+              ? t('Pierdes ★ al cerrar', 'Lose ★ at close')
+              : t('★ en pausa', '★ paused')
+      hint.textContent =
+        district + ' · ' + status + ' · ' + (dir > 0 ? '≥' : '≤') + value(petitions[index][1], limit)
     }
     host.querySelector('[data-city=undoGov]').disabled = !previous
     globalThis.transitLevel = s.settings.transit === 0 ? 0 : s.settings.transit < 6 ? 1 : 2
@@ -37489,7 +38861,152 @@ function cityCouncil(host, t, action, onWin) {
     const f = policyForecast(s)
     let title = '',
       body = ''
-    if (mode === 'more') {
+    if (mode === 'districts') {
+      title = t('Barrios de Guayana', 'Guayana districts')
+      body =
+        '<p>' +
+        t(
+          'Para ganar necesitas tres estrellas activas. Cada una aporta $1M al mes, hasta $3M. Después de dos meses por debajo de la meta, pierdes la estrella y el aporte hasta que recuperes el servicio.',
+          'Keep three stars active to win. Each earns $1M a month, up to $3M. Two months below target pause the star and grant until service recovers.'
+        ) +
+        '</p><b>' +
+        t('Bonos activos ', 'Active grants ') +
+        money(Math.min(3, activeDistricts(s))) +
+        t('/mes', '/mo') +
+        '</b>' +
+        petitions
+          .map(([name, metric, , goal, sign], i) => {
+            const earned = s.medals & (1 << i),
+              current = !earned && i === civicRequest(s)
+            const label = earned
+              ? s.suspended & (1 << i)
+                ? t('Recuperar ★', 'Restore ★')
+                : t('Visitar', 'Visit')
+              : current
+                ? t('Ahora', 'Now')
+                : s.priority === i
+                  ? t('Siguiente ✓', 'Next ✓')
+                  : t('Elegir siguiente', 'Choose next')
+            return action(
+              'neighbour' + i,
+              (earned && !(s.suspended & (1 << i)) ? '★ ' : '') +
+                name +
+                ' · ' +
+                label +
+                '<br><small>' +
+                metrics()[metric] +
+                ' ' +
+                value(metric, s.metrics[metric]) +
+                ' · ' +
+                t('Meta ', 'Goal ') +
+                (sign > 0 ? '≥' : '≤') +
+                value(metric, goal) +
+                '</small>'
+            )
+          })
+          .join('')
+    } else if (mode === 'news') {
+      const [headline, story, ...options] = s.bulletin === -1 ? debate() : bulletins()[s.bulletin]
+      title = headline
+      body =
+        '<div class="wStory"><small>' +
+        t('EN VIVO · MES ', 'LIVE · MONTH ') +
+        s.month +
+        '</small><h3>' +
+        story +
+        '</h3>' +
+        t('Caja ', 'Cash ') +
+        money(s.cash) +
+        '　' +
+        t('Apoyo ', 'Approval ') +
+        format(s.metrics.approval) +
+        '%</div>' +
+        options
+          .map(([name, cost, k, delta, side, impact], i) =>
+            action(
+              'vote' + i,
+              name +
+                '<br><small>' +
+                t('Ahora ', 'Now ') +
+                signed(cost) +
+                ' · ' +
+                metrics()[k] +
+                ' ' +
+                (delta > 0 ? '+' : '') +
+                value(k, delta) +
+                (side
+                  ? '<br>' + metrics()[side] + ' ' + (impact > 0 ? '+' : '') + value(side, impact)
+                  : '') +
+                '</small>' +
+                optionPreview(options[i])
+            )
+          )
+          .join('')
+    } else if (mode === 'victory') {
+      title = t('¡Puerto Ordaz te reeligió!', 'Puerto Ordaz re-elected you!')
+      const bestKey = key + '.best'
+      let record
+      try {
+        record = Math.min(s.month - 1, Number(localStorage.getItem(bestKey)) || Infinity)
+        localStorage.setItem(bestKey, String(record))
+      } catch {}
+      body =
+        '<div class="wHeadline"><small>' +
+        t('RESULTADOS AL CIERRE DEL MES ', 'RESULTS AT THE END OF MONTH ') +
+        (s.month - 1) +
+        '</small><h2>' +
+        t('¡Guayana se arregló!', 'Guayana bounces back!') +
+        '</h2>' +
+        petitions
+          .flatMap(([name, metric, , goal, sign, , , es, en], i) =>
+            s.medals & (1 << i)
+              ? [
+                  '<p><b>' +
+                    name +
+                    '</b> · ' +
+                    metrics()[metric] +
+                    ' ' +
+                    value(metric, opening[metric]) +
+                    ' → ' +
+                    value(metric, s.metrics[metric]) +
+                    '<br>' +
+                    (s.slips?.[i]
+                      ? (s.slips[i] === 1
+                          ? t('★ En riesgo', '★ At risk')
+                          : t('☆ En pausa', '☆ Paused')) +
+                        t(' · Meta ', ' · Goal ') +
+                        (sign > 0 ? '≥' : '≤') +
+                        value(metric, goal)
+                      : t(es, en)) +
+                    '</p>',
+                ]
+              : []
+          )
+          .join('') +
+        '</div>' +
+        '<h2>' +
+        format(s.metrics.approval) +
+        '% · ' +
+        money(s.cash) +
+        '</h2><p>' +
+        t(
+          'Tres meses de apoyo sin déficit. Barrios activos',
+          'Three months of support with a balanced budget. Active districts'
+        ) +
+        ' · ' +
+        activeDistricts(s) +
+        '/6</p>' +
+        petitions
+          .map(([place], i) => (s.medals & ~s.suspended & (1 << i) ? '★ ' : '○ ') + place)
+          .join(' · ') +
+        '<p>' +
+        (record
+          ? t('Récord personal · ', 'Personal best · ') + record + t(' meses', ' months')
+          : '') +
+        '</p>' +
+        action('closeGov', t('Seguir gobernando', 'Keep governing')) +
+        action('resetGov', t('Intentar otro mandato', 'Try another term'))
+    } else if (mode === 'more') {
       title = t('Alcaldía', 'City hall')
       body =
         action('langGov', lang === 'es' ? 'English' : 'Español') +
@@ -37518,6 +39035,12 @@ function cityCouncil(host, t, action, onWin) {
         t('Deuda', 'Debt'),
       ]
       body =
+        '<p>' +
+        t(
+          'Mantén tres estrellas vecinales activas. Cada barrio aporta $1M mensual, hasta $3M. Dos cierres sin mantener la meta suspenden la estrella y el aporte hasta recuperarla. Si se vence una petición, pierdes dos puntos de apoyo y la petición volverá. Para ganar, mantén 70% de apoyo, ingresos iguales o superiores a gastos y caja sin deuda tres meses seguidos.',
+          'Keep three district stars active. Each district adds $1M a month, up to $3M. Two missed closes suspend its star and grant until service recovers. Missed requests cost two approval points and return later. Keep approval at 70% or higher with no monthly loss and no debt for three consecutive months.'
+        ) +
+        '</p>' +
         '<p>' +
         t(
           'Prueba un ajuste y compara las dos cifras. Cada 15 segundos se aplica el pronóstico. El reloj se detiene al abrir esta ayuda.',
@@ -37567,7 +39090,7 @@ function cityCouncil(host, t, action, onWin) {
       '<div role="dialog" aria-modal="true"><div class="wLegend"><b>' +
       title +
       '</b>' +
-      action('closeGov', t('Cerrar', 'Close')) +
+      (mode === 'news' ? '' : action('closeGov', t('Cerrar', 'Close'))) +
       '</div>' +
       body +
       '</div>'
@@ -37601,6 +39124,77 @@ function cityCouncil(host, t, action, onWin) {
       )
     }
   }
+  function debate() {
+    const critical = urgentDistrict()
+    const [name, metric, , target, sign] = petitions[critical >= 0 ? critical : civicRequest(s)]
+    const service =
+      activeDistricts(s) === 6
+        ? ['roads', 1, 15]
+        : [metric, sign, Math.max(1, Math.ceil((target - s.metrics[metric]) * sign) + 4)]
+    const [k, direction, size] = service
+    return [
+      t('Último debate · Plaza del Hierro', 'Final debate · Plaza del Hierro'),
+      activeDistricts(s) === 6
+        ? t(
+            'Los seis barrios te apoyan. ¿Contratas una cuadrilla para arreglar las vías o cierras calles para una jornada vecinal?',
+            'All six districts back you. Hire a crew for street repairs or close roads for volunteers?'
+          )
+        : name +
+          t(
+            ' pide una solución antes de votar. ¿Pagas una cuadrilla o apoyas la jornada vecinal con desvíos de tráfico?',
+            ' wants action before voting. Hire a crew or redirect traffic for a volunteer drive?'
+          ),
+      [t('Contratar una cuadrilla', 'Hire a crew'), -12, k, direction * size, 'approval', 2],
+      [
+        t('Organizar una jornada vecinal', 'Organize volunteers'),
+        -2,
+        k,
+        direction * Math.ceil(size / 2),
+        'commute' === k ? 'roads' : 'commute',
+        k === 'commute' ? -6 : 3,
+      ],
+    ]
+  }
+  function bulletins() {
+    return [
+      [
+        t('¡Llenazo en el Cachamay!', 'Packed stadium at Cachamay!'),
+        t(
+          'Juega la Vinotinto. Unare pide buses para volver del estadio. Alta Vista pide vigilancia a la salida. Solo hay personal para un turno.',
+          'La Vinotinto is playing. Unare needs buses home. Alta Vista needs patrols near the exit. You can staff one shift.'
+        ),
+        [t('Buses a Unare', 'Buses to Unare'), -5, 'commute', -9, 'robbery', 6],
+        [t('Patrullas en Alta Vista', 'Patrol Alta Vista'), -3, 'robbery', -18, 'commute', 4],
+      ],
+      [
+        t('Lluvias en Alta Vista', 'Storm in Alta Vista'),
+        t(
+          'Se inundó el paso al hospital Uyapar. ¿Reparamos el paso o reservamos un canal para emergencias?',
+          'The road to Uyapar hospital flooded. Repair the crossing or reserve an emergency lane?'
+        ),
+        [t('Reparar los drenajes', 'Repair drainage'), -9, 'roads', 15, 'commute', 3],
+        [t('Dar prioridad a emergencias', 'Prioritize emergencies'), -2, 'response', -6, 'roads', -6],
+      ],
+      [
+        t('Festival en La Llovizna', 'La Llovizna festival'),
+        t(
+          'La tarima está lista. ¿Entrada libre o preventa para turistas?',
+          'The stage is set. Free admission or tourist passes?'
+        ),
+        [t('Abrir las puertas', 'Open the gates'), -7, 'approval', 4],
+        [t('Vender pases', 'Sell passes'), 4, 'tourists', 1200],
+      ],
+      [
+        t('Un apagón en Orinokia', 'Blackout at Orinokia'),
+        t(
+          'Los comercios cierran en plena quincena. ¿Alquilamos plantas de emergencia?',
+          'Shops are closing on payday. Rent emergency generators?'
+        ),
+        [t('Alquilar plantas', 'Rent generators'), -5, 'blackouts', -5],
+        [t('Esperar la reparación', 'Wait for repairs'), 0, 'economy', -6],
+      ],
+    ]
+  }
   function closeMonth() {
     const before = s.won
     policyMonth(s)
@@ -37609,10 +39203,69 @@ function cityCouncil(host, t, action, onWin) {
     drag = ''
     draw()
     saveCity()
-    if (!before && s.won) chime([523, 659, 784])
+    if (s.lastMedal != null) {
+      visit(s.lastMedal)
+      $('wRequest').animate([{ background: '#ffce35' }, { background: '#afffd6' }], {
+        duration: 1150,
+      })
+    }
+    if (!before && s.won) {
+      chime([523, 659, 784])
+      show('victory')
+    } else if (!s.won && ((s.streak === 2 && !s.debated) || s.month % 4 === 3)) {
+      s.bulletin = s.streak === 2 && !s.debated ? -1 : Math.floor(s.month / 4) % bulletins().length
+      saveCity()
+      chime([392, 523])
+      show('news')
+    } else if (s.lastMedal != null) chime([494, 659])
   }
   function act(id) {
-    if (id.startsWith('section')) {
+    if (drawer === 'news') {
+      if (!/^vote[01]$/.test(id)) return true
+      const event = s.bulletin === -1 ? debate() : bulletins()[s.bulletin]
+      if (s.bulletin === -1) s.debated = true
+      choose(s, event[2 + Number(id.slice(-1))])
+      delete s.bulletin
+      saveCity()
+      show('')
+      draw()
+      chime([440, 660])
+      return true
+    }
+    if (id === 'districtGov') {
+      show('districts')
+      return true
+    }
+    if (id.startsWith('neighbour')) {
+      const j = +id.slice(9)
+      if (!(s.medals & (1 << j)) && j !== civicRequest(s)) {
+        s.priority = j
+        saveCity()
+        show('districts')
+        return true
+      }
+      show('')
+    }
+    if (id === 'requestGov' || id === 'protectGov' || id.startsWith('neighbour')) {
+      const i = id.startsWith('neighbour')
+        ? +id.slice(9)
+        : id === 'protectGov'
+          ? urgentDistrict()
+          : civicRequest(s)
+      if (i < 0) return true
+      const key = petitions[i][2]
+      tab =
+        id === 'requestGov' && honors(s) === petitions.length
+          ? 3
+          : groups.findIndex((g) => g.includes(key))
+      build()
+      const el = $('p-' + key)
+      if (el) {
+        visit(i)
+        el.focus({ preventScroll: true })
+        el.closest('.wRow').scrollIntoView({ block: 'nearest' })
+      }
+    } else if (id.startsWith('section')) {
       tab = +id.slice(7)
       drag = ''
       build()
@@ -37635,6 +39288,10 @@ function cityCouncil(host, t, action, onWin) {
     else if (id === 'resetGov') show('reset')
     else if (id === 'tutorGov') tutor()
     else if (id === 'confirmGov') {
+      visiting = null
+      centerX = -182
+      centerZ = -177
+      refreshMap()
       s = policyStart()
       tab = 0
       pace = 1
@@ -37656,6 +39313,7 @@ function cityCouncil(host, t, action, onWin) {
       drawer = ''
       build()
     }
+    if (visiting != null) marker()
     if (drawer || !pace) return
     motion += dt
     seconds += dt * pace
@@ -37668,6 +39326,7 @@ function cityCouncil(host, t, action, onWin) {
     $('wClock').value = seconds
   }
   build()
+  if (s.bulletin != null) show('news')
   return { act, tick, won: () => false }
 }
 
@@ -38859,7 +40518,11 @@ if (scene3d?.aerial) {
   }
   mayor.attach()
   openLandmark()
-  if (location.hash === '#turno') nightShift.start()
+  if (['#turno', '#cita', '#bachillerato', '#planta'].includes(location.hash))
+    nightShift.start(
+      null,
+      { '#cita': 'date', '#bachillerato': 'school', '#planta': 'power' }[location.hash]
+    )
   else if (location.hash === '#alcaldia' || (!location.hash && !g.deadline)) mayor.start()
   addEventListener('hashchange', openLandmark)
 } else {
