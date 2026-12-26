@@ -654,6 +654,39 @@ function cityCouncil(host, t, action, onWin) {
     const [place, k, , goal, sign] = petitions[civicRequest(s)]
     const projected = { ...trial }
     policyMonth(projected)
+    const details =
+      honors(s) === 6
+        ? ''
+        : '<div class="timing"><b>' +
+          place +
+          ' · ' +
+          metrics()[k] +
+          ' ' +
+          (sign === 1 ? '≥' : '≤') +
+          value(k, goal) +
+          '</b>' +
+          '<span>' +
+          t('Ahora', 'Now') +
+          '<strong>' +
+          value(k, trial.metrics[k]) +
+          '</strong></span>' +
+          '<span>' +
+          t('Al cierre', 'At close') +
+          '<strong>' +
+          value(k, projected.metrics[k]) +
+          (projected.lastMedal === civicRequest(s) ? ' ★' : '') +
+          '</strong></span>' +
+          (horizon > 1
+            ? '<span>' +
+              t('En ', 'In ') +
+              horizon +
+              t(' meses', ' mo') +
+              '<strong>' +
+              value(k, preview.metrics[k]) +
+              (ready ? ' ★' : '') +
+              '</strong></span>'
+            : '') +
+          '</div>'
     return (
       '<div class="wConsequence">' +
       t('Caja ', 'Cash ') +
@@ -664,26 +697,7 @@ function cityCouncil(host, t, action, onWin) {
       t(' · Al cierre ★ ', ' · At close ★ ') +
       activeDistricts(projected) +
       '/6' +
-      (honors(s) < 6
-        ? '<br>' +
-          place +
-          ' · ' +
-          metrics()[k] +
-          ' ' +
-          value(k, preview.metrics[k]) +
-          ' / ' +
-          (sign === 1 ? '≥' : '≤') +
-          value(k, goal) +
-          t(' en ', ' in ') +
-          horizon +
-          t(' mes', ' mo') +
-          (horizon !== 1 && lang === 'es' ? 'es' : '') +
-          (ready
-            ? ' ✓'
-            : honors(s) >= 3
-              ? t(' · Sin estrella extra', ' · No bonus star')
-              : t(' · Falta ajustar', ' · Adjust budget'))
-        : '') +
+      details +
       '</div>'
     )
   }
@@ -856,7 +870,9 @@ function cityCouncil(host, t, action, onWin) {
           value(k, preview.metrics[k]) +
           (ready
             ? ' ✓ ' + t('en ', 'in ') + horizon + t(horizon === 1 ? ' mes' : ' meses', ' mo')
-            : t(' · Riesgo −2', ' · Risk −2')) +
+            : projected.won && horizon > 1
+              ? t(' · Juego libre', ' · Free play')
+              : t(' · Riesgo −2', ' · Risk −2')) +
           (count < 3 ? t(' · ★ +$1M/mes', ' · ★ +$1M/mo') : ' · ★') +
           '　' +
           strings()[petitions[i][2]] +
@@ -1035,7 +1051,7 @@ function cityCouncil(host, t, action, onWin) {
               'vote' + i,
               name +
                 '<br><small>' +
-                t('Ahora ', 'Now ') +
+                t('Efecto inmediato ', 'Immediate effect ') +
                 signed(cost) +
                 ' · ' +
                 metrics()[k] +

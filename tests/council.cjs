@@ -35,7 +35,12 @@ async function run() {
     await click('monthGov')
     await adjust('power', 0)
     await click('monthGov')
+    const forecast = (await page.locator('[data-city=vote1] .timing strong').allTextContents()).map(
+      (t) => parseFloat(t.replace(',', '.'))
+    )
+    assert.equal(forecast.length, 3)
     await click('vote1')
+    assert.equal((await state()).metrics.commute, forecast[0])
     await click('monthGov')
     await save('warning')
     const endangered = await state()
@@ -43,6 +48,7 @@ async function run() {
     const extended = await state()
     assert.equal(extended.month, endangered.month + 1)
     assert.equal(extended.suspended, 0)
+    assert.equal(extended.metrics.commute, forecast[1])
     assert.equal(extended.extension, true)
     await click('monthGov')
     assert.equal(await page.locator('[data-city=extendGov]').count(), 0)
@@ -51,6 +57,8 @@ async function run() {
     await click('monthGov')
     await click('acceptGov')
     assert.equal((await state()).suspended, 1)
+    assert.equal((await state()).metrics.commute, forecast[2])
+    console.log('Unare now, next close and deadline matched', forecast)
     await click('moreGov')
     await click('resetGov')
     await click('confirmGov')
@@ -94,14 +102,36 @@ async function run() {
     await click('whyGov')
     await click('closeGov')
     await page.setViewportSize({ width: 1190, height: 745 })
+    let expected = []
+    const compareTiming = async (offset) => {
+      if (!expected.length) return
+      const snapshot = await state()
+      const metric = expected[0]
+      assert.equal(snapshot.metrics[metric], expected[1 + offset])
+      if (offset === expected.length - 2) expected = []
+    }
     for (let i = 0; i < 24 && !(await state()).won; i++) {
       await click('monthGov')
       if (await page.locator('[data-city=acceptGov]').isVisible()) await click('acceptGov')
+      if (expected.length) await compareTiming((await state()).month - expected.start)
       if (await page.locator('[data-city=vote1]').isVisible()) {
         const event = (await state()).bulletin
         if (event === -1) {
           await click('forecastGov')
           assert.match(await page.innerText('.wConsequence'), /Próximo apoyo/)
+        }
+        const snapshot = await state()
+        const key = ['blackouts', 'commute', 'robbery', 'literacy', 'water', 'response'][
+          snapshot.petition
+        ]
+        const button = event === -1 || event === 1 ? 'vote0' : 'vote1'
+        const readings = await page
+          .locator('[data-city=' + button + '] .timing strong')
+          .allTextContents()
+        if (readings.length) {
+          expected = [key, ...readings.map((t) => parseFloat(t.replace(',', '.')))]
+          expected.start = snapshot.month
+          console.log('Forecast', expected)
         }
         await save('news' + event)
         if (event === 0) {
@@ -109,7 +139,8 @@ async function run() {
           await page.waitForSelector('[data-city=vote1]')
           await click('vote1')
           await click('pauseGov')
-        } else await click(event === -1 || event === 1 ? 'vote0' : 'vote1')
+        } else await click(button)
+        await compareTiming(0)
       }
     }
     const before = await state()

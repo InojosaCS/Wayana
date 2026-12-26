@@ -4368,3 +4368,37 @@ body:has(#pique:not([hidden])) #world {
 #mayor #council #wSheet [data-city='forecastGov'] {
   background: #dbeafa;
 }
+.wConsequence .timing {
+  display: flex;
+  gap: 3px;
+  flex-wrap: wrap;
+  padding-top: 3px;
+}
+.wConsequence .timing b {
+  width: 100%;
+}
+.wConsequence .timing span {
+  flex: 1;
+  text-align: center;
+  background: #ffffffa6;
+  border-radius: 6px;
+  line-height: 1.35;
+  font-weight: 700;
+  padding: 4px;
+}
+.wConsequence .timing strong {
+  display: block;
+  font-size: 13px;
+}
+@media (max-height: 730px) {
+  .wStory h3 {
+    font-size: 15px;
+    margin: 3px 0;
+  }
+  .wStory {
+    padding: 10px;
+  }
+  #mayor #council #wSheet button[data-city^='vote'] {
+    padding: 8px 10px;
+  }
+}
