@@ -138,6 +138,7 @@ function walkingHeight(x, z) {
   return bridgeRise(x, z, true) || loyolaRise(x, z)
 }
 function createAvenues({
+  texture,
   plates,
   T,
   scene,
@@ -278,20 +279,76 @@ function createAvenues({
   // Use one animated draw per level of detail. Use per-instance colour only
   // for the fabric so that shoes, hair and skin retain their own tones.
   const clock = { value: 0 }
-  // Share one sedan shader with the fleet. Only the light bar vertices use
+  // Share the coachwork shader with the fleet. Only the light bar vertices use
   // the response phase, so this needs neither new lights nor a shadow pass.
+  // One original decal shared by all units. Orient the door number independently
+  // on each side so the lettering is never mirrored.
+  const marking = texture?.(512, 256, (c) => {
+    c.textAlign = 'center'
+    c.fillStyle = '#171e2a'
+    c.font = '900 114px Arial'
+    c.fillText('255', 122, 222, 210)
+    c.translate(126, 0)
+    c.beginPath()
+    c.moveTo(164, 45)
+    c.quadraticCurveTo(256, 2, 348, 45)
+    c.quadraticCurveTo(358, 190, 256, 233)
+    c.quadraticCurveTo(154, 190, 164, 45)
+    c.fillStyle = '#0656a6'
+    c.fill()
+    c.lineWidth = 6
+    c.strokeStyle = '#ffffff'
+    c.stroke()
+    c.font = '900 34px Arial'
+    c.fillStyle = '#ffffff'
+    c.fillText('POLICÍA', 256, 76, 150)
+    c.fillStyle = '#ffda51'
+    c.beginPath()
+    for (let i = 0; i < 10; i++) {
+      const r = i % 2 ? 23 : 53,
+        a = (i * Math.PI) / 5
+      c.lineTo(256 + r * Math.sin(a), 142 - r * Math.cos(a))
+    }
+    c.fill()
+  })
   const response = { value: 0 }
   const finish = patrols.material
   patrols.material = finish.clone()
   patrols.material.onBeforeCompile = (shader) => {
     finish.onBeforeCompile(shader)
     shader.uniforms.response = response
+    shader.uniforms.patrolMark = { value: marking }
+    shader.vertexShader =
+      'varying vec3 truckLocal;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\ntruckLocal=position;'
+      )
+    shader.fragmentShader =
+      'uniform sampler2D patrolMark; varying vec3 truckLocal;\n' +
+      shader.fragmentShader.replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        if(abs(truckLocal.x)>.89 && abs(truckLocal.z)<2.29 && truckLocal.y>.48 && truckLocal.y<1.07){
+          float h=truckLocal.y;
+          if(h>.817 && h<.947)diffuseColor.rgb=h>.886?vec3(1.,.72,.02):vec3(.004,.23,.42);
+          if(truckLocal.z>-1.16 && truckLocal.z<.71){
+            float front=truckLocal.z<-.28?1.:0.;
+            float u=front>.5?(truckLocal.z+.72)/.88:(truckLocal.z-.215)/.99;
+            vec2 uvD=vec2(.25+.5*front-sign(truckLocal.x)*u*.5,(h-.48)/.59);
+            vec4 decal=texture2D(patrolMark,uvD);
+            diffuseColor.rgb=mix(diffuseColor.rgb,decal.rgb,decal.a);
+          }
+        }
+      `
+      )
+
     shader.fragmentShader =
       'uniform float response;\n' +
       shader.fragmentShader.replace(
         '#include <opaque_fragment>',
         `
-      if(coachwork.y>1.55){
+      if(coachwork.y>1.916 && max(vColor.r,vColor.b)>.6 && vColor.g<.3){
         float beacon=mix(.5+response,.5-response,step(vColor.r,vColor.b));
         outgoingLight+=vColor.rgb*(.32+beacon*1.65);
       }
@@ -420,7 +477,7 @@ function createAvenues({
       const deck = walking ? 0 : bridgeRise(x, z)
       const pitch = deck ? bridgePitch(x, z, a) : 0
       if (!walking && range < 32 ** 2)
-        plates?.put(x, z, a, bus ? 3 : police ? 0 : fleetType(id), id, deck, pitch)
+        plates?.put(x, z, a, bus ? 3 : police ? 2 : fleetType(id), id, deck, pitch)
       if (!walking && !bus) carCount++
       const rise = walking ? (baseball ? 0.104 : walkingHeight(x, z)) : deck
       const scale = walking ? 0.93 + (id % 15) * 0.01 : 1
@@ -443,6 +500,7 @@ function createAvenues({
         .setPosition(x, rise + 0.029, z)
       shadows.setMatrixAt(shadows.count++, matrix)
     }
+    place(altaPatrol.x, altaPatrol.z, -altaPatrol.angle, 15341, false, true)
     if (post) place(post.x, post.z, -post.angle, 15340, false, true)
     if (Math.abs(p.x + 1872) < 160 && Math.abs(p.z - 876) < 160)
       terminalBuses.forEach((b, i) => place(b.x, b.z, -b.angle, 120 + i, true))
@@ -517,20 +575,30 @@ function patrolPrompt() {
   )
 }
 function buildPatrol(garage) {
-  const vehicle = buildVehicle(garage, 0, 0xf1f3ee)
+  const white = 0xf7f8fa,
+    black = 0x1e252a
+  const vehicle = buildVehicle(garage, 2, white)
   const panel = (...dims) => garage.box(vehicle, ...dims)
-  const navy = 0x0b3969,
-    gold = 0xffb52b
+  // Roof beacon, bed rack and the projecting brush guard from the reference.
+  panel(black, 0, 1.89, -0.13, 1.46, 0.06, 0.25)
+  panel(white, 0, 1.994, -0.13, 0.23, 0.15, 0.236)
+  panel(black, 0, 1.78, 0.94, 1.56, 0.082, 0.082)
+  panel(black, 0, 0.56, -2.567, 1.97, 0.224, 0.147)
+  panel(black, 0, 1.118, -2.581, 1.1, 0.084, 0.08)
+  // Tailgate plane closes the gap between the rounded shell and lamp corners.
+  panel(white, 0, 0.788, 2.358, 1.78, 0.66, 0.274)
+  panel(black, 0, 0.441, 2.472, 1.86, 0.134, 0.158)
+  panel(0xffdb55, 0, 0.651, 2.516, 1.78, 0.064, 0.021)
+  panel(0x0275ab, 0, 0.589, 2.516, 1.78, 0.061, 0.021)
   for (const side of [-1, 1]) {
-    panel(navy, side * 0.874, 0.598, 0, 0.031, 0.32, 1.93)
-    panel(gold, side * 0.875, 0.753, 0, 0.02, 0.05, 1.94)
-    for (let i = -2; i <= 2; i++) panel(0xf0f4f8, side * 0.894, 0.566, i * 0.34, 0.013, 0.081, 0.163)
-    panel(navy, side * 0.5, 1.501, 0.085, 0.139, 0.09, 0.193)
-    panel(side === 1 ? 0x045afd : 0xf32330, side * 0.36, 1.613, 0.085, 0.548, 0.126, 0.218)
-    panel(0xd2e8ed, side * 0.36, 1.61, 0.085, 0.48, 0.025, 0.224)
+    panel(black, side * 0.55, 1.83, -0.13, 0.133, 0.12, 0.16)
+    panel(side === 1 ? 0x045afd : 0xf32330, side * 0.41, 1.994, -0.13, 0.58, 0.15, 0.23)
+    panel(black, side * 0.75, 1.45, 0.94, 0.082, 0.68, 0.082)
+    panel(black, side * 0.77, 1.46, 1.23, 0.077, 0.86, 0.072).rotation.x = -0.83
+    panel(black, side * 0.534, 0.89, -2.61, 0.077, 0.584, 0.08).rotation.x = 0.12
+    panel(black, side * 0.743, 0.747, -2.581, 0.41, 0.071, 0.075)
+    panel(black, side * 0.919, 0.65, -2.584, 0.07, 0.282, 0.08).rotation.z = -side * 0.27
+    panel(black, side * 0.98, 0.329, 0, 0.141, 0.08, 2.046)
   }
-  panel(0x151e2a, 0, 1.548, 0.085, 1.33, 0.06, 0.226)
-  panel(navy, 0, 0.935, -1.573, 0.78, 0.025, 0.77)
-  panel(gold, 0, 0.954, -1.61, 0.22, 0.019, 0.227)
   return vehicle
 }

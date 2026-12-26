@@ -122,9 +122,11 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
   }
   // Vary reflected sky over adjoining panes. This runs only on the
   // blue-glass sections in the existing opaque tile pass.
+  const upkeep = { value: 0 }
   const porcelain = solid.clone()
   porcelain.onBeforeCompile = (shader) => {
     districtFinish(shader)
+    shader.uniforms.cityUpkeep = upkeep
     shader.vertexShader =
       'varying vec3 blockPosition;\n' +
       shader.vertexShader.replace(
@@ -132,7 +134,7 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
         '#include <begin_vertex>\nblockPosition=position;'
       )
     shader.fragmentShader =
-      'varying vec3 blockPosition;\n' +
+      'varying vec3 blockPosition; uniform float cityUpkeep;\n' +
       shader.fragmentShader.replace(
         '#include <opaque_fragment>',
         `
@@ -144,6 +146,12 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
           float cloud=smoothstep(.54,1.07,sin(u*.43+h*.62)+.23*cos(u*.77-h));
           outgoingLight*=.55+sparkle*.41+.011*p.y;
           outgoingLight+=vec3(.21,.36,.41)*cloud*smoothstep(3.,32.,p.y);
+        }
+        if (blockPosition.y>1.8) {
+          float age=max(0.,-cityUpkeep);
+          float streak=.5+.5*sin(1.8*blockPosition.x+1.5*blockPosition.z+.3*sin(blockPosition.y*.93));
+          outgoingLight=mix(outgoingLight,vec3(dot(outgoingLight,vec3(.24,.62,.14)))*vec3(.72,.64,.53),age*(.32+.5*streak));
+          outgoingLight+=max(0.,cityUpkeep)*(.09+.1*outgoingLight);
         }
         outgoingLight*=.76+.28*smoothstep(0.,14.,blockPosition.y);
         #include <opaque_fragment>
@@ -340,6 +348,8 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
   traffic.frustumCulled = false
   scene.add(traffic)
   function moveCars() {
+    const economy = globalThis.cityProsperity ?? 55
+    upkeep.value = clamp((economy - 55) / 35, -1, 1)
     let n = 0
     for (const { group, ways } of cache.values()) {
       if (!group.visible) continue
@@ -352,12 +362,26 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
           (globalThis.transitLevel === 0 || (globalThis.transitLevel === 1 && id % 2))
         )
           return
+        const premium = !bus && id % 100 < Math.max(0, (economy - 46) * 0.68)
         vehicle.position.set(x, bridgeRise(x, z) + (bus ? 1.55 : 0.85), z)
         vehicle.rotation.y = a
-        vehicle.scale.set(bus ? 2.55 : 2, bus ? 2.95 : 1.5, bus ? 9.5 : 4.6)
+        vehicle.scale.set(
+          bus ? 2.55 : premium ? 2.2 : 2,
+          bus ? 2.95 : 1.5,
+          bus ? 9.5 : premium ? 5.35 : 4.6
+        )
         vehicle.updateMatrix()
         traffic.setMatrixAt(n, vehicle.matrix)
-        traffic.setColorAt(n++, paint.set(bus ? 0xf4ad26 : paintColors[id % paintColors.length]))
+        traffic.setColorAt(
+          n++,
+          paint.set(
+            bus
+              ? 0xf4ad26
+              : premium
+                ? [0xfff8e9, 0x17304f, 0xd6bb82, 0x19212c][id % 4]
+                : paintColors[id % paintColors.length]
+          )
+        )
       }
       for (const way of ways)
         for (const sign of [-1, 1]) sampleFlow(way, globalThis.cityFlowTime || 0, false, sign, add)

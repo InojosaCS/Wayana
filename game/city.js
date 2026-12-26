@@ -997,7 +997,7 @@ function createWorld() {
   }
   const cache = new Map()
   const oversized = oversizedOwners(tile, 10000)
-  function stream(p) {
+  function stream(p, yaw = p.a) {
     let ix = Math.floor(p.x / tile),
       iz = Math.floor(p.z / tile),
       queue = []
@@ -1014,10 +1014,21 @@ function createWorld() {
       if (existing) existing[0] = Math.min(existing[0], d)
       else queue.push([d, key, a.i, a.j])
     }
-    queue.sort((a, b) => a[0] - b[0])
+    // Keep the roadway under traffic in the same frame, even when a slow
+    // device skips several frames or the driver resumes at a new location.
+    const sx = sin(yaw),
+      sz = -cos(yaw)
+    for (const item of queue) {
+      const [distance, , i, j] = item
+      const dx = (i + 0.5) * tile - p.x,
+        dz = (j + 0.5) * tile - p.z
+      const forward = Math.min(200, Math.max(0, dx * sx + dz * sz))
+      item[4] = distance <= 125 || hyp(dx - sx * forward, dz - sz * forward) < 125
+    }
+    queue.sort((a, b) => Number(b[4]) - Number(a[4]) || a[0] - b[0])
     let count = 0
-    for (let [d, k, i, j] of queue) {
-      if (count++ && d > 125) break
+    for (let [, k, i, j, urgent] of queue) {
+      if (count++ && !urgent) break
       cache.set(k, makeTile(i, j))
       previous.x = Infinity
     }
@@ -1271,6 +1282,7 @@ function createWorld() {
   }
   const ambientStart = scene.children.length
   const avenues = createAvenues({
+    texture,
     plates: createPlates(54),
     T,
     scene,
@@ -1293,11 +1305,51 @@ function createWorld() {
   }
   let extraCalls = 0,
     extraFaces = 0
-  function draw(dt, ms) {
+  // Keep the active landmark legible from either approach without placing
+  // any new structures on the street. The marker follows the mall, not the HUD.
+  let missionSign, signTarget
+  function highlightStop(stop) {
+    if (signTarget !== stop) {
+      if (missionSign) {
+        scene.remove(missionSign)
+        missionSign.material.map.dispose()
+        missionSign.material.dispose()
+        missionSign.geometry.dispose()
+        missionSign = null
+      }
+      signTarget = stop
+      if (stop) {
+        const [name, x, z] = stop
+        missionSign = board(
+          scene,
+          name.replace(' Alta Vista', ''),
+          x,
+          26,
+          z,
+          0,
+          4,
+          1,
+          '#123052',
+          '#ffdc5b'
+        )
+        missionSign.material.depthTest = missionSign.material.depthWrite = false
+        missionSign.material.fog = false
+        missionSign.material.transparent = true
+        missionSign.renderOrder = 100
+      }
+    }
+    if (!missionSign) return
+    const d = cam.position.distanceTo(missionSign.position)
+    missionSign.visible = d < 380
+    missionSign.material.opacity = clamp((380 - d) / 80, 0, 1)
+    missionSign.quaternion.copy(cam.quaternion)
+    missionSign.scale.setScalar(d * Math.min(0.066, cam.aspect * 0.1))
+  }
+  function draw(dt, ms, stop, finale) {
     let p = target(),
       a = p.a + viewYaw,
       rad = driving ? 7.43 : 5.12
-    stream(p)
+    stream(p, a)
     // The campus fits inside a 205 m sphere. Skip its batches beyond opaque fog.
     if (schoolModel)
       schoolModel.visible = (p.x - 1971) ** 2 + (p.z + 446) ** 2 < (scene.fog.far + 205) ** 2
@@ -1369,6 +1421,13 @@ function createWorld() {
     auto.visible = !(driving && hoodView && Math.abs(viewYaw) > 0.95)
     updateParking(a)
     cam.position.y += driving ? autoHeight + bump * 0.47 : walkingHeight(p.x, p.z)
+    if (finale) {
+      // A cutaway above the canopy keeps the last scene clear even if the
+      // driver stopped next to a palm. The actual car stays parked.
+      cam.position.set(-1310, 48, 286)
+      cam.lookAt(-1310, 5, 437)
+    }
+    highlightStop(stop)
     sky.position.copy(cam.position)
     base.position.set(p.x, -0.18, p.z)
     if (ms > stamp + 4000) {

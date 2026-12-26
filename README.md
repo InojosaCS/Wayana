@@ -1,16 +1,16 @@
 # Wayana
 
-[Play Alcaldía](https://inojosacs.github.io/puerto-ordaz-play/#alcaldia) starts above Alta Vista. Change taxes, hospital and transit funding, betting licenses and crime policy while traffic moves. The panel previews next month's cash and changes to health, mobility, safety and approval. A neighborhood case opens every two months. Resolve six cases and close three consecutive months with all four scores at least 65 and no debt. You can keep playing after the win.
+[Play Alcaldía](https://inojosacs.github.io/puerto-ordaz-play/#alcaldia) starts above Alta Vista. Set six departmental budgets, three utility subsidies, taxes, crime tolerance, betting and border policies. Compare current values with next month’s projections under **Datos**. Keep approval at 70% or higher and cash nonnegative for three consecutive months. The 0.32 simulation has a separate save from older city hall games.
 
 [Cómo se calculan el apoyo y los ingresos](docs/alcaldia.md) explains the simulation with a worked example.
 
-[Aprende a conectar Ollama paso a paso](docs/ollama.md). The public game includes a rule-based tax comparison. The optional local tutor explains a snapshot on request. These mechanics use fictional values.
+[Aprende a conectar Ollama paso a paso](docs/ollama.md). The public game includes a live breakdown of approval. The optional local tutor explains a snapshot on request. These mechanics use fictional values.
 
-**Otro modo · Construir** switches to a separate sandbox with its own clock, budget and goal. **Gobierno** resumes the policy game. Select **Vivienda**, tap a + and confirm. Add **Comercio** for jobs and **Energía** when the district runs out of connections. Preview bus and park coverage before building. Industry creates more jobs but reduces nearby housing capacity. Adjust taxes to balance income and growth. Each month takes 15 seconds at normal speed.
+**••• → Modo aparte · Construir** switches to a separate sandbox with its own clock, budget and goal. **Gobierno** resumes the policy game. Select **Vivienda**, tap a + and confirm. Add **Comercio** for jobs and **Energía** when the district runs out of connections. Preview bus and park coverage before building. Industry creates more jobs but reduces nearby housing capacity. Adjust taxes to balance income and growth. Each month takes 15 seconds at normal speed.
 
 Bring 1,000 new residents to Puerto Ordaz to open the fair at Plaza del Hierro. Keep building across 33 lots in four districts. The city saves in this browser. **Manejar** offers a one-time $5 supply run. You can finish the city entirely from above.
 
-Choose **Mapa** to explore, enter **Elecciones** for the timed budget challenge or choose **Servicios** to review the four service areas. **Turno de noche** takes you from Alta Vista to Mercado de Unare, the terminal and Hospital Uyapar. Drive any route into the yellow destination zone, press T or tap the yellow action button, then choose one response per stop. W/↑ accelerates, S/↓ brakes and reverses, A/D or ←/→ steer, and Space brakes. Tap the GPS to see the full route. Press M or tap Map to leave. Reopen the mission in the same session to resume. The city clock pauses during the mission. Return to the map after completing it for +10 health once per term.
+Choose **Mapa** to explore, enter **Elecciones** for the timed budget challenge or choose **Servicios** to review the four service areas. **¡Prende la final!** starts in Alta Vista. Drive to Ciudad Traki, press T to collect the generator and deliver it to Orinokia. Hit T in the green zone for a precision star. Arriving within 90 seconds earns another star. The deadline is optional. W/↑ accelerates, S/↓ brakes and reverses, A/D or ←/→ steer, and Space brakes. Tap the GPS to see the full route. Press M or tap Map to leave. Reopen the mission in the same session to resume. The city clock pauses during the mission. Return to the map after completing it for +10 health once per term.
 
 [Wayana Radio](game/radio/README.md) plays four CC0 recordings by Abstraction. Press N to skip or J to mute. On mobile, pause and tap ⏭ or the speaker.
 

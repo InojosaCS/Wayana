@@ -4,7 +4,7 @@ Vas a comparar dos cosas. La simulación calcula el próximo mes con reglas fija
 
 ## 1. Prueba sin instalar nada
 
-Abre [Alcaldía](https://inojosacs.github.io/puerto-ordaz-play/#alcaldia). Pausa con Ⅱ. Cambia el impuesto del 10% al 15% y observa el saldo y el pronóstico de apoyo. Pulsa **¿Por qué?** para comparar dos tasas. Esta explicación funciona sin IA y sin conexión en el archivo descargado.
+Abre [Alcaldía](https://inojosacs.github.io/puerto-ordaz-play/#alcaldia). Pausa con Ⅱ. Cambia el impuesto del 10% al 15% y observa el saldo y el pronóstico de apoyo. Pulsa **¿Cómo funciona?** para consultar los aportes al apoyo. Esta explicación funciona sin IA y sin conexión en el archivo descargado.
 
 ## 2. Instala el modelo en tu Mac
 
@@ -28,18 +28,18 @@ cd Wayana
 npm run serve
 ```
 
-Deja abierta la terminal y visita [tu servidor local](http://127.0.0.1:7330/#alcaldia). Pulsa **¿Por qué? → Explicar con Ollama**. Solo el servidor local ofrece este botón. El sitio público no llama a tu Mac. La primera respuesta puede tardar mientras se carga el modelo. Para detener Wayana pulsa Control+C en Terminal.
+Deja abierta la terminal y visita [tu servidor local](http://127.0.0.1:7330/#alcaldia). Pulsa **¿Cómo funciona? → Consultar a Ollama**. Solo el servidor local ofrece este botón. El sitio público no llama a tu Mac. La primera respuesta puede tardar mientras se carga el modelo. Para detener Wayana pulsa Control+C en Terminal.
 
 ## 4. Sigue una consulta
 
-1. En [policy.js](../game/policy.js), busca `policyForecast`. Predice los cuatro indicadores. La función `ask` envía una foto numérica del mes, políticas, saldo, indicadores e idioma a `/api/advisor`.
-2. [server.cjs](../tools/server.cjs) valida la solicitud y [advisor.cjs](../tools/advisor.cjs) transforma las opciones en cantidades. No incluye nombres, coordenadas ni historial.
+1. En [policy.js](../game/policy.js), busca `policyForecast`. Predice los 14 indicadores. La función `tutor` envía una foto numérica del mes, políticas, saldo, indicadores e idioma a `/api/advisor`.
+2. [server.cjs](../tools/server.cjs) valida la solicitud y [advisor.cjs](../tools/advisor.cjs) selecciona los datos del juego. No incluye nombres, coordenadas ni historial.
 3. El mensaje `system` define cómo enseñar. El mensaje `user` lleva los datos. [Ollama recibe la consulta](https://docs.ollama.com/api/chat) por el puerto 11434. Con `stream: false` llega una sola respuesta. El juego muestra `message.content` como texto. La IA no puede cambiar las políticas.
-4. Abre las herramientas de desarrollo del navegador, pestaña Red, y filtra por `advisor`. Compara la solicitud y la respuesta. Los indicadores siguen el orden salud, movilidad, seguridad y apoyo.
+4. Abre las herramientas de desarrollo del navegador, pestaña Red, y filtra por `advisor`. Compara la solicitud y la respuesta. Los objetos `scores` y `next` contienen los indicadores actuales y previstos.
 
 ## 5. Haz un experimento
 
-En una partida nueva y pausada, predice qué pasará al subir transporte de $2M a $4M. Cambia solo esa opción. El saldo mensual debe bajar $2M y la movilidad prevista debe subir. Pide la explicación. Avanza un mes y comprueba si acertó. Si inventa cifras, conserva el cálculo del juego.
+En una partida nueva y pausada, predice qué pasará al subir transporte de $4M a $6M. Cambia solo esa opción. El saldo mensual debe bajar $2M y el trayecto previsto debe acortarse. Pide la explicación. Avanza un mes y comprueba si acertó. Si inventa cifras, conserva el cálculo del juego.
 
 Edita el mensaje de sistema en `tools/advisor.cjs` para pedir una pregunta en vez de una explicación. Reinicia el servidor y repite el experimento. ¿Qué cambió en la respuesta? ¿Cambió el resultado del mes?
 

@@ -1,34 +1,63 @@
-// The model is a read-only tutor. Accept only numeric simulation data.
+// Only a validated monthly snapshot is passed to the local tutor.
+const limits = {
+  health: 10,
+  education: 10,
+  police: 10,
+  fire: 10,
+  transit: 10,
+  roads: 10,
+  power: 100,
+  water: 100,
+  fuel: 100,
+  tax: 20,
+  crime: 100,
+  bets: 1,
+  border: 1,
+}
+const measurements = [
+  'approval',
+  'economy',
+  'tourists',
+  'demand',
+  'roads',
+  'commute',
+  'life',
+  'literacy',
+  'robbery',
+  'murder',
+  'blackouts',
+  'response',
+  'water',
+  'fuel',
+]
 function validSnapshot(s) {
   return (
     ['es', 'en'].includes(s?.lang) &&
     Number.isSafeInteger(s.month) &&
     s.month > 0 &&
-    Number.isSafeInteger(s.net) &&
-    Math.abs(s.net) < 100 &&
-    Array.isArray(s.choices) &&
-    s.choices.length === 5 &&
-    s.choices.every((n, i) => Number.isInteger(n) && n >= 0 && n <= (i < 3 ? 2 : 1)) &&
-    [s.scores, s.next].every(
-      (a) =>
-        Array.isArray(a) &&
-        a.length === 4 &&
-        a.every((n) => Number.isInteger(n) && n >= 0 && n <= 100)
+    Number.isFinite(s.net) &&
+    Math.abs(s.net) < 150 &&
+    Object.entries(limits).every(
+      ([k, max]) =>
+        Number.isInteger(s.settings?.[k]) &&
+        s.settings[k] >= (k === 'tax' ? 4 : 0) &&
+        s.settings[k] <= max
+    ) &&
+    [s.scores, s.next].every((row) =>
+      measurements.every((k) => Number.isFinite(row?.[k]) && row[k] >= 0 && row[k] <= 32000)
     )
   )
 }
-async function advise({ lang, month, choices, scores, next, net }, send = fetch) {
-  const [tax, health, bus, casino, crime] = choices
+async function advise(input, send = fetch) {
+  if (!validSnapshot(input)) throw Error('Invalid city data')
+  const { lang, month, settings, scores, next, net } = input
+  const pick = (obj, keys) => Object.fromEntries(keys.map((k) => [k, obj[k]]))
   const facts = {
     month,
-    taxPercent: [6, 10, 15][tax],
-    hospital: health * 3,
-    transit: bus * 2,
-    betting: Boolean(casino),
-    toleratingCrime: Boolean(crime),
     monthlyBalance: net,
-    scores,
-    next,
+    policies: pick(settings, Object.keys(limits)),
+    current: pick(scores, measurements),
+    forecast: pick(next, measurements),
   }
   const response = await send('http://127.0.0.1:11434/api/chat', {
     method: 'POST',
@@ -42,9 +71,9 @@ async function advise({ lang, month, choices, scores, next, net }, send = fetch)
         {
           role: 'system',
           content:
-            'Teach a fictional city game in ' +
+            'Explain this fictional city game in ' +
             (lang === 'es' ? 'Spanish' : 'English') +
-            '. In 2 short sentences explain one forecast change and suggest testing one policy. Scores in order are health, mobility, safety, approval. Money in millions. Higher taxes raise income and lower approval. Hospital helps health. Transit helps mobility. Betting and crime increase revenue but hurt safety. Never give real-world instructions or claim real statistics.',
+            '. In two short sentences compare one current and forecast value and propose one change to test. Health, education, police, fire, transit and roads are monthly millions. Utilities, crime tolerance and tax are percentages. Betting and borders are switches. Tourism follows city quality. Do not claim real statistics or give real-world advice.',
         },
         { role: 'user', content: JSON.stringify(facts) },
       ],

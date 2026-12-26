@@ -5,90 +5,89 @@ const fs = require('node:fs')
 const { policyStart, policyMonth, policyForecast } = require('node:vm').runInNewContext(
   fs.readFileSync('game/policy.js', 'utf8') + '\n;({policyStart,policyMonth,policyForecast})'
 )
-const city = policyStart()
-const base = policyForecast(city)
-assert.equal(base.target, 57)
-assert.equal(policyForecast({ ...city, trust: 3 }).target, 60)
-assert.equal(policyForecast({ ...city, streak: 3 }).net, base.net + 3)
-assert.equal(policyForecast({ ...city, scores: [46, 42, 72, 56] }).loss, 2)
-const late = { ...city, month: 2 }
-assert.equal(policyForecast(late).next[1], base.next[1] - 10)
-assert.equal(policyForecast({ ...late, answered: 0 }).next[1], base.next[1])
-assert.equal(policyForecast({ ...late, won: true }).missed, false)
-const poor = policyForecast({ ...city, cash: 0, choices: [0, 2, 2, 0, 0] })
-assert.equal(poor.debt, 2)
-assert.equal(poor.overtime, 2)
-const close = { ...city, scores: [78, 75, 76, 76], resolved: 5, streak: 2 }
-policyMonth(close)
-assert(!close.won)
-close.resolved = 6
-close.answered = 0
-policyMonth(close)
-assert(close.won)
-assert.equal(close.finished, 2)
-function choose(i, v) {
+const city = policyStart(),
+  base = policyForecast(city)
+function forecast(settings) {
+  return policyForecast({ ...city, settings: { ...city.settings, ...settings } })
+}
+for (const [key, metric, positive] of [
+  ['health', 'life', true],
+  ['education', 'literacy', true],
+  ['police', 'robbery', false],
+  ['fire', 'response', false],
+  ['transit', 'commute', false],
+  ['roads', 'roads', true],
+  ['water', 'water', true],
+  ['power', 'blackouts', false],
+  ['fuel', 'fuel', true],
+  ['crime', 'murder', true],
+  ['tax', 'approval', false],
+  ['border', 'demand', true],
+]) {
+  const test = forecast({
+    [key]:
+      key === 'tax'
+        ? 20
+        : key === 'border'
+          ? 1
+          : ['water', 'power', 'fuel', 'crime'].includes(key)
+            ? 100
+            : 10,
+  })
+  assert(
+    positive ? test.next[metric] > base.next[metric] : test.next[metric] < base.next[metric],
+    key
+  )
+  if (!['tax', 'border', 'crime'].includes(key)) assert(test.net < base.net, key)
+}
+assert(forecast({ fuel: 100 }).next.commute > base.next.commute)
+assert(forecast({ bets: 1 }).next.robbery > base.next.robbery)
+assert(forecast({ crime: 100 }).net > base.net)
+assert(forecast({ border: 1 }).next.tourists > base.next.tourists)
+assert(
+  forecast({ border: 1, police: 10 }).next.demand > forecast({ border: 1, police: 0 }).next.demand
+)
+assert.equal(base.next.demand, 0)
+assert(forecast({ tax: 20 }).net > base.net)
+assert.equal(forecast({ health: 0 }).next.approval < base.next.approval, true)
+const city2 = policyStart()
+Object.assign(city2.settings, {
+  health: 5,
+  education: 5,
+  police: 6,
+  transit: 6,
+  roads: 6,
+  power: 70,
+  border: 1,
+  bets: 1,
+})
+for (let i = 0; i < 18; i++) policyMonth(city2)
+assert(city2.won)
+let seed = 43
+function rand() {
+  seed = (Math.imul(1664525, seed) + 1013904223) >>> 0
+  return seed / 4294967296
+}
+for (let n = 0; n < 1000; n++) {
   const s = policyStart()
-  s.choices[i] = v
-  return policyForecast(s)
-}
-assert(choose(0, 2).net > base.net && choose(0, 2).next[3] < base.next[3])
-assert(choose(0, 0).net < base.net && choose(0, 0).next[3] > base.next[3])
-assert(choose(1, 2).next[0] > base.next[0] && choose(1, 2).net === base.net - 3)
-assert(choose(2, 2).next[1] > base.next[1] && choose(2, 2).net === base.net - 2)
-assert(choose(3, 1).net === base.net + 3 && choose(3, 1).next[2] < base.next[2])
-assert(choose(4, 1).net === base.net + 6 && choose(4, 1).next[2] < base.next[2])
-for (let tax = 0; tax < 3; tax++)
-  for (let h = 0; h < 3; h++)
-    for (let b = 0; b < 3; b++)
-      for (let bet = 0; bet < 2; bet++)
-        for (let crime = 0; crime < 2; crime++) {
-          const s = policyStart()
-          s.choices = [tax, h, b, bet, crime]
-          for (let i = 0; i < 20; i++) {
-            const f = policyForecast(s),
-              cash = s.cash
-            const correct = Math.max(
-              0,
-              Math.min(
-                100,
-                f.parts.reduce((a, b) => a + b, 0)
-              )
-            )
-            assert.equal(f.target, correct)
-            assert.equal(f.missed, i % 2 === 1)
-            policyMonth(s)
-            assert.deepEqual(s.scores, f.next)
-            assert.equal(s.cash, cash + f.net)
-            assert(s.scores.every((n) => n >= 0 && n <= 100))
-          }
-          assert(!s.won)
-        }
-const s = policyStart()
-for (let i = 0; i < 20; i++) {
-  if (i % 2 === 0) {
-    s.answered = i / 2
-    s.resolved++
+  for (const k in s.settings)
+    s.settings[k] =
+      k === 'tax'
+        ? 4 + Math.floor(rand() * 17)
+        : ['border', 'bets'].includes(k)
+          ? Number(rand() > 0.5)
+          : ['power', 'water', 'fuel', 'crime'].includes(k)
+            ? 5 * Math.floor(rand() * 21)
+            : Math.floor(rand() * 11)
+  for (let j = 0; j < 24; j++) {
+    const f = policyForecast(s)
+    policyMonth(s)
+    assert.deepEqual(s.metrics, f.next)
+    assert.equal(s.cash, f.balance)
+    assert(Object.values(s.metrics).every((x) => Number.isFinite(x) && x >= 0))
+    assert(s.metrics.approval <= 100 && s.metrics.literacy <= 100 && s.metrics.economy <= 100)
   }
-  s.choices = [1, i < 14 ? 1 : 2, 2, 0, 0]
-  policyMonth(s)
 }
-assert(s.won)
-const rotating = policyStart()
-for (let i = 0; i < 20; i++) {
-  rotating.answered = Math.floor(i / 2)
-  rotating.resolved = rotating.answered + 1
-  rotating.choices = [1, i % 2 ? 2 : 1, i % 2 ? 1 : 2, 0, 0]
-  const forecast = policyForecast(rotating)
-  if (i >= 2) {
-    assert(forecast.recovering[i % 2 ? 0 : 1])
-    assert(forecast.delta[i % 2 ? 0 : 1] <= 1)
-  }
-  policyMonth(rotating)
-}
-assert(!rotating.won)
-rotating.choices = [1, 2, 2, 0, 0]
-policyMonth(rotating)
-assert(!policyForecast(rotating).recovering.some(Boolean))
 async function test() {
   const server = gameServer('', (input) =>
     advise(input, async (url, opts) => {
@@ -108,12 +107,19 @@ async function test() {
         headers: { 'content-type': 'application/json', origin: from },
         body: JSON.stringify(input),
       })
-    const snapshot = { ...city, lang: 'es', next: base.next, net: base.net, name: 'private' }
+    const snapshot = {
+      ...city,
+      scores: city.metrics,
+      lang: 'es',
+      next: base.next,
+      net: base.net,
+      name: 'private',
+    }
     assert.equal((await call(snapshot, 'https://example.com')).status, 403)
-    assert.equal((await call({ ...snapshot, choices: [7] })).status, 422)
+    assert.equal((await call({ ...snapshot, settings: { police: 90 } })).status, 422)
     assert.equal((await (await call(snapshot)).json()).text, 'respuesta simulada')
     console.log(
-      '108 policy combinations, balanced term, forecasts, local advisor request and mocked response verified.'
+      '1,000 two-year city simulations, balanced term, forecasts, local advisor request and mocked response verified.'
     )
   } finally {
     server.close()

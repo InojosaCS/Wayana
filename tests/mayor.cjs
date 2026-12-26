@@ -31,6 +31,7 @@ async function test() {
     }
     await page.goto(pathToFileURL('Puerto-Ordaz.html').href)
     await page.waitForSelector('#mayor')
+    await button('moreGov')
     await button('buildMode')
     await build(4, 0)
     await button('undo')
@@ -75,6 +76,7 @@ async function test() {
     await build(21, 0)
     await page.reload()
     await page.waitForSelector('#mayor')
+    await button('moreGov')
     await button('buildMode')
     assert.equal((await state()).zones[21], 0)
     await button('trip')

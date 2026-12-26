@@ -276,7 +276,7 @@ function buildVehicle(
             (i * Math.PI) / 5
         wheel(chrome, w + 0.09, 0.071, 0.01)
       }
-      const handle = (end < 0 ? -0.134 : truck ? 0.5 : 0.944) - (truck ? 0.28 : 0)
+      const handle = end < 0 ? (truck ? -0.414 : -0.134) : truck ? 0.5 : 0.944
       add(chrome, s * (w - 0.009), belt - 0.145, handle, 0.046, 0.038, 0.148)
       add(0x373d41, s * w, belt - 0.359, handle + 0.15, 0.01, 0.49, 0.012)
     }

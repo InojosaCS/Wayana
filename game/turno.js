@@ -3,7 +3,7 @@ globalThis.shortStory = null
 const nightShift = (() => {
   let started, previous, listeners, errand
   const t = (es, en) => (lang === 'es' ? es : en)
-  const spawn = { x: -14.7, z: -295.7, a: -1.94 }
+  const spawn = { x: -14.7, z: -295.7, a: -1.921 }
   let stage = 0,
     mode,
     root,
@@ -16,72 +16,38 @@ const nightShift = (() => {
     held.clear()
     stop()
   }
-  const held = new Set(),
-    results = []
-  const stops = ['Mercado de Unare', 'Terminal de Pasajeros', 'Hospital Uyapar']
-  function jobs() {
-    return [
-      [
-        t('Busca una planta eléctrica', 'Pick up a generator'),
-        t('¡Hay dos plantas!', 'Two generators!'),
-        t(
-          'Una va al hospital. ¿A dónde mandamos la otra?',
-          'One goes to the hospital. Where should we send the other?'
-        ),
-        [
-          t('Al mercado', 'The market'),
-          t('Los puestos vuelven a abrir.', 'The market stalls reopen.'),
-        ],
-        [
-          t('A la escuela', 'The school'),
-          t('La escuela recupera la luz.', 'The school lights come back on.'),
-        ],
-      ],
-      [
-        t('Busca al personal de guardia', 'Pick up the night crew'),
-        t('¡Arrancan los buses!', 'The buses are running!'),
-        t(
-          'Un bus lleva al personal al Uyapar. ¿A quién recoge el segundo?',
-          'One bus takes the staff to Uyapar. Who gets the second bus?'
-        ),
-        [
-          t('A los pacientes', 'Patients'),
-          t('Los pacientes llegan a sus citas.', 'Patients make their appointments.'),
-        ],
-        [
-          t('A las familias', 'Families'),
-          t('Las familias pueden visitar a los pacientes.', 'Families can visit their loved ones.'),
-        ],
-      ],
-      [
-        t('Lleva la planta al hospital', 'Deliver the generator'),
-        t('¡Volvió la luz!', 'Power is back!'),
-        t(
-          'Emergencias ya tiene luz y personal. ¿Qué abrimos también?',
-          'The ER has power and staff. What else should we open?'
-        ),
-        [
-          t('La farmacia', 'The pharmacy'),
-          t('La farmacia abre toda la noche.', 'The pharmacy stays open all night.'),
-        ],
-        [
-          t('El laboratorio', 'The lab'),
-          t('El laboratorio vuelve a hacer exámenes.', 'The lab starts running tests again.'),
-        ],
-      ],
-    ]
+  const held = new Set()
+  const destinations = [highlights.find(([name]) => name === 'Ciudad Traki Alta Vista'), sites[1]]
+  const stops = destinations.map(([name]) => name)
+  const par = 90
+  let seconds = 0,
+    running = false,
+    spin = 0,
+    perfect = false
+  const timeText = () =>
+    Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0')
+  const inGreen = () => Math.abs(Math.sin(spin)) <= 0.34
+  function meter() {
+    const needle = $('startNeedle')
+    needle.style.left = 50 + Math.sin(spin) * 49 + '%'
+    needle.style.background = inGreen() ? '#fff' : '#10253e'
+    $('startCue').textContent = inGreen()
+      ? t('¡AHORA!', 'NOW!')
+      : t('Espera el centro…', 'Wait for the middle…')
   }
   function button(label, id) {
     return '<button data-turno="' + id + '">' + label + '</button>'
   }
   function finish() {
     if (!errand && mode !== 'intro')
-      checkpoint = ['drive', 'pause', 'choice', 'report'].includes(mode)
+      checkpoint = ['drive', 'pause', 'ignition'].includes(mode)
         ? {
             mode: mode === 'pause' ? 'drive' : mode,
             stage,
             position: { ...car },
-            results: [...results],
+            seconds,
+            running,
+            spin,
           }
         : null
     halt()
@@ -96,7 +62,7 @@ const nightShift = (() => {
     if (mode === 'end' && !g.done && !g.uyapar) {
       g.uyapar = true
       tally(g)
-      notice(t('Uyapar en servicio · Salud +10', 'Uyapar is open · Health +10'))
+      notice(t('Primeros auxilios · Salud +10', 'First aid · Health +10'))
     }
     save()
     showMap(true)
@@ -140,10 +106,10 @@ const nightShift = (() => {
       button(t('Mapa', 'Map'), 'map') +
       '</div><article><div class="tricolor"></div><small>PUERTO ORDAZ / ' +
       (mode === 'intro'
-        ? '5–8 MIN'
+        ? '1–2 MIN'
         : mode === 'end'
-          ? '3 / 3'
-          : stage + 1 + ' / 3　' + stops[stage]) +
+          ? '2 / 2'
+          : stage + 1 + ' / 2　' + stops[stage]) +
       '</small><h1>' +
       title +
       '</h1>' +
@@ -155,64 +121,86 @@ const nightShift = (() => {
       '</article>'
   }
   function show() {
-    const job = errand ? [t('Busca materiales', 'Pick up supplies')] : jobs()[stage]
+    const job = errand
+      ? t('Busca materiales', 'Pick up supplies')
+      : stage
+        ? t('Lleva la planta', 'Deliver the generator')
+        : t('Recoge la planta', 'Pick up the generator')
     if (mode === 'intro' && checkpoint)
       return panel(
         t('Continuar misión', 'Resume mission'),
-        '<p>' + stops[checkpoint.stage] + ' · ' + jobs()[checkpoint.stage][0] + '</p>' + guide(),
+        '<p>' + stops[checkpoint.stage] + ' · ' + timeText() + '</p>' + guide(),
         button(t('Seguir', 'Resume'), 'continue') + button(t('Reiniciar', 'Restart'), 'again')
       )
     if (mode === 'intro')
       return panel(
-        t('Turno de noche', 'Night shift'),
+        t('¡Prende la final!', 'Power the final!'),
         '<div class="call"><div class="portrait p1"></div><p><b>' +
-          t('Mamá · Turno de noche', 'Mamá · Night shift') +
+          t('Dani · Orinokia', 'Dani · Orinokia') +
           '</b><br>' +
           t(
-            '«Se fue la luz en el Uyapar y estamos varados en el terminal. ¿Nos ayudas?»',
-            '“Uyapar lost power and we’re stuck at the bus station. Can you help?”'
+            '«¡Chamo, nos quedamos sin luz en los penales! Trae la planta de Traki para la pantalla y el puesto de primeros auxilios.»',
+            '“Blackout during penalties! Get the generator from Traki for the big screen and first aid tent.”'
           ) +
           '</p></div>' +
           guide(),
-        button(t('Ir al mercado →', 'Go to the market →'), 'drive')
+        button(t('Ir a Traki →', 'Go to Traki →'), 'drive')
       )
-    if (mode === 'choice')
-      return panel(job[1], '<p>' + job[2] + '</p>', button(job[3][0], '0') + button(job[4][0], '1'))
-    if (mode === 'report')
-      return panel(
-        t('¡Listo!', 'Done!'),
-        '<p>' +
-          jobs()[stage][3 + results[stage]][1] +
-          '</p><p>' +
-          t('Siguiente parada', 'Next stop') +
-          ' · ' +
-          stops[stage + 1] +
-          '</p>',
-        button(t('Continuar →', 'Continue →'), 'next')
-      )
-    if (mode === 'end')
-      return panel(
-        '¡Venezuela se arregló!',
+    if (mode === 'ignition') {
+      panel(
+        t('¡Dale arranque!', 'Fire it up!'),
         '<p>' +
           t(
-            'Mamá dice «Bueno, por lo menos el Uyapar. ¡Ya estamos de guardia!»',
-            'Mamá says “Well, Uyapar did, anyway. We’re on duty!”'
+            'Pulsa T o toca el botón cuando la raya cruce el centro verde. ¡Un arranque preciso vale una estrella!',
+            'Press T or tap the button as the line crosses the green center. A perfect start earns a star!'
           ) +
           '</p>' +
-          results.map((n, i) => '<div>✓ ' + jobs()[i][3 + n][1] + '</div>').join(''),
-        button(
-          t('Volver al mapa', 'Return to map') +
-            (!g.done && !g.uyapar ? t(' · Salud +10', ' · Health +10') : ''),
-          'map'
-        )
+          '<div style="position:relative;height:34px;background:linear-gradient(to right,#e59738 33.33%,#078468 33.33% 66.67%,#e59738 66.67%);border-radius:10px"><span id="startNeedle" style="position:absolute;top:-4px;bottom:-4px;width:6px;transform:translateX(-50%);border-radius:4px"></span></div><p id="startCue" style="text-align:center;font-weight:1000"></p>',
+        button(t('T · Encender', 'T · Start'), 'collect')
       )
+      meter()
+      return
+    }
+    if (mode === 'end') {
+      const stars = 1 + Number(seconds <= par) + Number(perfect)
+      return panel(
+        t('¡Gooool de Guayana!', 'Guayana scores!'),
+        '<div style="background:#123052;border-radius:14px;color:#ffd44a;text-align:center;padding:12px;font-size:28px;font-weight:1000">' +
+          '★'.repeat(stars) +
+          '☆'.repeat(3 - stars) +
+          '　' +
+          timeText() +
+          '</div><p>' +
+          t(
+            'Volvió la luz en Orinokia justo para el último penal. ¡El puesto de primeros auxilios también está activo!',
+            'Lights came back at Orinokia for the final penalty. The first aid tent is back up too!'
+          ) +
+          '</p>' +
+          '<div>✓ ' +
+          t('Planta entregada', 'Generator delivered') +
+          '</div><div>' +
+          (seconds <= par ? '✓ ' : '○ ') +
+          t('Llegar en 90 segundos', 'Arrive in 90 seconds') +
+          '</div><div>' +
+          (perfect ? '✓ ' : '○ ') +
+          t('Arranque en verde', 'Green start') +
+          '</div>',
+        button(
+          t('Mapa', 'Map') + (!g.done && !g.uyapar ? t(' · Salud +10', ' · Health +10') : ''),
+          'map'
+        ) + button(t('Repetir', 'Replay'), 'replay')
+      )
+    }
     root.scrollTop = 0
     root.className = 'trip'
     root.innerHTML =
-      '<aside><small>' +
-      (errand ? 'Paseo Las Américas' : stage + 1 + ' / 3　' + stops[stage]) +
+      '<aside><small style="font-size:0.9em">' +
+      (errand ? 'Paseo Las Américas' : stage + 1 + ' / 2　' + stops[stage]) +
       '</small><br>' +
-      job[0] +
+      job +
+      (errand
+        ? ''
+        : '<div id="runTime" style="font-size:13px;font-variant-numeric:tabular-nums;color:#88f9ca"></div>') +
       '<progress max="1"></progress><div id="meters"></div><div id="direction"></div></aside><div class="tools">' +
       button('← ' + t('Mapa', 'Map'), 'map') +
       button(t('Pausa', 'Pause'), 'pause') +
@@ -230,24 +218,33 @@ const nightShift = (() => {
   function guide() {
     return (
       '<ol class="itinerary">' +
-      stops.map((stop, i) => '<li><b>' + stop + '</b><br>' + jobs()[i][0] + '</li>').join('') +
+      '<li><b>Ciudad Traki</b> · ' +
+      t('Pulsa T para recoger la planta.', 'Press T to collect the generator.') +
+      '</li><li><b>Orinokia Mall</b> · ' +
+      t(
+        'Pulsa T para instalarla. Cuando la raya pase por el verde, pulsa T otra vez.',
+        'Press T to install it. Press T again when the line crosses green.'
+      ) +
+      '</li>' +
       '</ol><p class="how">' +
       t(
-        'Maneja por donde quieras. Sigue el GPS morado hasta la zona amarilla, pulsa T y elige una opción. ↑ acelera · ↓ frena y retrocede · ← → gira. M vuelve al mapa.',
-        'Take any route. Follow the purple GPS to the yellow zone, press T and choose an option. ↑ accelerates · ↓ brakes and reverses · ← → steer. M opens the map.'
+        'Sigue el GPS morado o toma tu ruta hasta el círculo amarillo. ↑ acelera · ↓ retrocede · ← → gira. ★ Extra si llegas en 90 s.',
+        'Follow the purple GPS or take any route to the yellow circle. ↑ gas · ↓ reverse · ← → steer. ★ Bonus if you arrive in 90s.'
       ) +
       '</p>'
     )
   }
   function updateGuide() {
+    if (!errand)
+      $('runTime').textContent =
+        timeText() + (seconds <= par ? '　★ ≤ 1:30' : '　' + t('¡Sigue!', 'Keep going!'))
     const ready = gps.arrived(car)
     const collect = $('collect')
     collect.hidden = !ready
     if (ready) {
       const label = [
         t('recoger la planta', 'pick up the generator'),
-        t('recoger al personal', 'pick up the crew'),
-        t('entregar la planta', 'deliver the generator'),
+        t('instalar la planta', 'install the generator'),
       ][stage]
       collect.textContent = errand
         ? t('Presiona T para recoger materiales', 'Press T to pick up supplies')
@@ -282,7 +279,7 @@ const nightShift = (() => {
           : t('↑ Acelera · ↓ Reversa · ← → Gira', '↑ Gas · ↓ Reverse · ← → Steer')
   }
   function setupGPS() {
-    gps = missionGPS(errand ? ['Paseo Las Américas', -827, 2] : sites[[2, 8, 4][stage]])
+    gps = missionGPS(errand ? ['Paseo Las Américas', -827, 2] : destinations[stage])
     initialDistance = Math.max(1, gps.route(car).length)
     wide = false
   }
@@ -325,12 +322,27 @@ const nightShift = (() => {
       return mode === 'pause' ? pause() : show()
     }
     if (id === 'collect' && mode === 'drive' && gps.arrived(car)) {
-      halt()
       if (errand) {
         mode = 'delivered'
         return finish()
       }
-      mode = 'choice'
+      chime([494, 660])
+      if (!stage) {
+        stage++
+        setupGPS()
+        show()
+      } else {
+        halt()
+        mode = 'ignition'
+        spin = -Math.PI / 2
+        show()
+      }
+      return
+    }
+    if (id === 'collect' && mode === 'ignition') {
+      perfect = inGreen()
+      mode = 'end'
+      chime([392, 494, 587, 784])
       show()
       return
     }
@@ -343,20 +355,23 @@ const nightShift = (() => {
     if (id === 'map') return finish()
     if (id === 'continue' && checkpoint) {
       ;({ stage, mode } = checkpoint)
-      results.splice(0, results.length, ...checkpoint.results)
+      ;({ seconds, running, spin } = checkpoint)
       Object.assign(car, checkpoint.position)
       checkpoint = null
       if (mode === 'drive') setupGPS()
       show()
       return
     }
-    if (id === 'again') {
+    if (id === 'again' || id === 'replay') {
       checkpoint = null
       stage = 0
-      results.length = 0
+      seconds = 0
+      running = false
+      perfect = false
       mode = 'intro'
       Object.assign(car, spawn)
       halt()
+      if (id === 'replay') return go()
       show()
     }
     if (id === 'pause') pause()
@@ -365,15 +380,6 @@ const nightShift = (() => {
       show()
     }
     if (id === 'drive' && mode === 'intro') go()
-    if (id === 'next' && mode === 'report') {
-      stage++
-      go()
-    }
-    if (mode === 'choice' && (id === '0' || id === '1')) {
-      results.push(+id)
-      mode = stage === 2 ? 'end' : 'report'
-      show()
-    }
   }
   function start(run = null) {
     if (globalThis.shortStory || popup.open || raceStartedAt !== null || checkDeadline()) return
@@ -384,7 +390,9 @@ const nightShift = (() => {
     globalThis.shortStory = nightShift
     listeners = new AbortController()
     stage = 0
-    results.length = 0
+    seconds = 0
+    running = false
+    perfect = false
     showMap(false)
     stop()
     driving = true
@@ -449,7 +457,15 @@ const nightShift = (() => {
     show()
   }
   function frame(dt, ms) {
+    if (mode === 'ignition') {
+      spin += dt * 2.5
+      meter()
+    }
     if (mode === 'drive') {
+      if (!errand) {
+        if (held.has('gas') || held.has('reverse')) running = true
+        if (running) seconds += dt
+      }
       keys.KeyW = held.has('gas')
       keys.KeyS = held.has('reverse')
       keys.KeyA = held.has('left')
@@ -464,7 +480,7 @@ const nightShift = (() => {
         updateGuide()
       }
     }
-    scene3d.draw(dt, ms)
+    scene3d.draw(dt, ms, errand ? null : destinations[stage], mode === 'end' || mode === 'ignition')
   }
   return { start, frame }
 })()

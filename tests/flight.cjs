@@ -75,24 +75,25 @@ function verify() {
   assert(curbSpans(crossing[3], 2, crossing[1] / 2 + 0.07, 1, 57).every(([a]) => a > 2))
   // Take Carrera Tocoma instead of following Paseo Las Américas.
   const gps = missionGPS(sites[2])
-  const start = { x: -14.7, z: -295.7, a: -1.94 }
+  const start = { x: -14.7, z: -295.7, a: -1.921 }
   const detour = { x: -28.87, z: -328.4, a: -0.28 }
   const rerouted = gps.route(detour)
   assert(rerouted.length > gps.route(start).length + 30)
   assert(Math.abs(rerouted.turn) > 2.3)
   assert(gps.arrived(rerouted.points.at(-1)))
   let position = start
-  for (const index of [2, 8, 4]) {
-    const nav = missionGPS(sites[index])
-    const { points } = nav.route(position)
-    assert(points.length > 10)
+  for (const stop of [highlights.find(([name]) => name === 'Ciudad Traki Alta Vista'), sites[1]]) {
+    const nav = missionGPS(stop)
+    const { points, length } = nav.route(position)
+    assert(length > 650 && length < 800)
+    assert(points.length >= 10)
     for (let j = 1; j < points.length; j++) {
       const a = points[j - 1],
         b = points[j]
       for (let f = 0; f < 1; f += 2 / Math.hypot(b.x - a.x, b.z - a.z))
         assert(!obstructed(a.x + f * (b.x - a.x), a.z + f * (b.z - a.z), 1))
     }
-    position = { ...points.at(-1), a: 0 }
+    position = { ...points.at(-1), a: start.a }
     assert(nav.arrived(position))
   }
   // At this location the owning tile center is past both fetch and eviction
@@ -653,6 +654,17 @@ function verify() {
   assert(hyp(arrivalX - sites[8][1], arrivalZ - sites[8][2]) < 50, 'On foot at the campaign stop')
   const atTerminal = { x: arrivalX, z: arrivalZ }
   const view = atan2(terminalX - arrivalX, arrivalZ - terminalZ)
+  // The pickup is visible at the Alta Vista start but clear of both roads.
+  drawActors(start, start.a, 1.5, 0)
+  const unit = new THREE.Matrix4()
+  patrols.getMatrixAt(0, unit)
+  assert(patrols.count > 0 && parkedAt(altaPatrol.x, altaPatrol.z, 0.27))
+  for (const x of [-1.1, 1.1])
+    for (const z of [-2.67, 2.67]) {
+      const point = new THREE.Vector3(x, 0, z).applyMatrix4(unit)
+      const road = roadAt(point.x, point.z)
+      assert(road.d > road.w / 2 + 2 && !blocked(point.x, point.z, 0.15))
+    }
   trafficPost.active = true
   drawActors(atTerminal, view, 1.78, 0, true)
   assert(patrols.count > 0)

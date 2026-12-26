@@ -534,7 +534,12 @@ const mayor = (() => {
       '</footer></article>'
   }
   function act(id) {
+    if (id === 'driveNow') {
+      leave()
+      return nightShift.start()
+    }
     if (id === 'buildMode' || id === 'govern') {
+      council.act('closeGov')
       governing = id === 'govern'
       root.classList.toggle('gov', governing)
       freeCamera = false

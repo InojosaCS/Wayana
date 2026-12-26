@@ -13,7 +13,9 @@ async function verifyTrip() {
     const page = await browser.newPage({ viewport: { width: 1100, height: 680 } })
     const errors = []
     page.on('pageerror', (e) => errors.push(e.message))
-    await page.goto(process.env.TRIP_URL || pathToFileURL('Puerto-Ordaz.html').href)
+    await page.goto(
+      (process.env.TRIP_URL || pathToFileURL('Puerto-Ordaz.html').href).split('#')[0] + '#turno'
+    )
     const tap = (id) =>
       page
         .locator('[data-turno="' + id + '"]')
@@ -24,9 +26,6 @@ async function verifyTrip() {
       if (process.env.TRIP_SHOTS)
         await page.screenshot({ path: process.env.TRIP_SHOTS + '/' + name + '.jpg' })
     }
-    if (await page.locator('#mayor').count())
-      await page.click('[data-city=govMap]:visible, #fairExit:visible')
-    await page.click('#nightShift')
     await tap('drive')
     const clock = await page.evaluate(() => elapsed)
     const initial = await pose()
@@ -66,22 +65,36 @@ async function verifyTrip() {
     await page.click('#nightShift')
     await tap('continue')
     assert.deepEqual(await pose(), saved)
-    for (let i = 0; i < 3; i++) {
-      // Approach from different compass directions without touching intermediate streets.
+    await page.keyboard.press('t')
+    assert.equal(await page.locator('#collect:visible').count(), 0)
+    for (let i = 0; i < 2; i++) {
       await page.evaluate((i) => {
-        const [, x, z] = sites[[2, 8, 4][i]]
+        const [, x, z] = i
+          ? sites[1]
+          : highlights.find(([name]) => name === 'Ciudad Traki Alta Vista')
         Object.assign(car, { x: x + 130 * Math.cos(i * 2), z: z + 130 * Math.sin(i * 2) })
       }, i)
       await page.waitForSelector('#collect:visible', { timeout: 4000 })
-      assert.equal(await page.locator('[data-turno="0"]').count(), 0)
-      if (i === 1) await tap('collect')
+      await shot(i ? 'orinokia' : 'traki')
+      if (i) await tap('collect')
       else await page.keyboard.press('t')
-      console.log('Arrived', i + 1)
-      await tap(i === 1 ? '1' : '0')
-      if (i < 2) await tap('next')
+      if (!i) assert((await page.locator('#turno aside').innerText()).includes('2 / 2'))
     }
-    await page.locator('#turno footer button').click()
+    await page.waitForSelector('#startNeedle')
+    await page.keyboard.press('m')
+    await page.click('#nightShift')
+    await tap('continue')
+    await page.waitForSelector('#startNeedle')
+    await shot('meter')
+    await page.evaluate(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyT' }))
+    })
+    await page.waitForSelector('[data-turno="replay"]')
+    await shot('final')
+    await page.locator('#turno footer button[data-turno="map"]').click()
     assert(await page.locator('#atlas').isVisible())
+    assert(await page.evaluate(() => g.uyapar))
+    console.log('Both stops, handoff, timing challenge, saved stops and health award verified.')
     assert.deepEqual(errors, [])
   } finally {
     await browser.close()

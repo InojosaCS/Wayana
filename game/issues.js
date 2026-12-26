@@ -24,7 +24,7 @@ function updateIssues() {
       '<span class="missionPrefix">' +
       (es ? 'Misión' : 'Mission') +
       ' · </span>' +
-      (es ? 'Turno de noche' : 'Night shift') +
+      (es ? '¡Prende la final!' : 'Power the final!') +
       ' →'
     $('nextVote').innerHTML =
       '<span><small>WAYANA · ' +

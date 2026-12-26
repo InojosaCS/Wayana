@@ -131,6 +131,8 @@ for (const r of [-47.5, -30.5])
 // The municipal unit waits beside the terminal protesters, clear of
 // both bus turning circles and the walking approach from the south.
 const trafficPost = { active: false, x: -1883.3, z: 891.5, angle: -1.07 }
+// A turnout beside Paseo Las Américas, behind the pedestrian path.
+const altaPatrol = { x: -28.35, z: -300.5, angle: 0.92 }
 const terminalBuses = [
   { x: -1877.2, z: 875.2, angle: -0.391 },
   { x: -1867.2, z: 877.1, angle: -0.391 },
@@ -314,7 +316,13 @@ function parkedAt(x, z, radius) {
     Math.abs(x - trafficPost.x) < 5 &&
     Math.abs(z - trafficPost.z) < 5 &&
     trafficPost.active &&
-    inBay(x, z, radius, trafficPost, 0.89, 2.2)
+    inBay(x, z, radius, trafficPost, 1, 2.58)
+  )
+    return true
+  if (
+    Math.abs(x - altaPatrol.x) < 5 &&
+    Math.abs(z - altaPatrol.z) < 5 &&
+    inBay(x, z, radius, altaPatrol, 1, 2.58)
   )
     return true
   if (curbOccupied(x, z, radius)) return true
