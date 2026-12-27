@@ -384,63 +384,51 @@ const mayor = (() => {
         ([4, 5].includes(selected) ? t('★ beneficia viviendas · ', '★ helps homes · ') : '') +
         (selected === kind ? hint : descriptions[selected]) +
         '</b>' +
-        (selected !== kind ? action('type' + kind, '→ ' + names()[kind]) : '') +
-        '<b>' +
-        '</b>'
+        (selected !== kind ? action('type' + kind, '→ ' + names()[kind]) : '')
       )
     }
     const { result, price, prior, blocked } = preview(choice)
-    const more = result.details[choice]
-    const p = prior >= 0 ? stats.details[choice] : more
-    let desc = prior >= 0 ? t('Retirar', 'Remove') + ' ' + names()[prior] : names()[selected]
-    if (prior < 0) {
-      desc +=
-        ' · ' +
-        [
-          p.beds +
-            t(' plazas', ' beds') +
-            (p.linked || p.green || p.smog ? ' = 100' : '') +
-            (p.linked ? ' +60 bus' : '') +
-            (p.green ? t(' +40 parque', ' +40 park') : '') +
-            (p.smog ? ' −30' : ''),
-          p.work + t(' empleos', ' jobs'),
-          p.work + t(' empleos', ' jobs'),
-          t('+6 conexiones', '+6 connections'),
-          result.served - stats.served + t(' viviendas conectadas', ' homes linked'),
-          result.details.filter(
-            (d, j) => d.green && !stats.details[j].green && state.zones[j] === 0 && d.power
-          ).length + t(' viviendas · 160 m', ' homes · 160 m'),
-        ][selected]
-      if (blocked) desc = t('Sin luz. Primero instala energía.', 'No power. Install solar first.')
-    }
-    const kindId = prior < 0 ? selected : prior
-    const [metric, before, after] =
-      kindId === 3
-        ? [t('Luz', 'Power'), stats.grid[state.area], result.grid[state.area]]
-        : [1, 2].includes(kindId)
-          ? [t('Empleos', 'Jobs'), stats.jobs, result.jobs]
-          : [t('Plazas', 'Beds'), stats.homes, result.homes]
-    if (!blocked && prior < 0 && selected === 0 && result.limit - stats.limit < p.beds)
-      desc += t(' · Empleos limitan a +', ' · Jobs limit to +') + (result.limit - stats.limit)
+    const cancel = action('cancel', '×')
+    if (blocked)
+      return (
+        '<b>' +
+        t('Red llena', 'Grid full') +
+        '</b>' +
+        cancel +
+        action('type3', t('Energía', 'Power'), 'confirm')
+      )
+    const building = prior < 0
+    const buildingType = building ? selected : prior
+    const change = (n, label) => (n ? (n > 0 ? '+' : '−') + Math.abs(n) + ' ' + label : '')
+    const capacity = result.limit - stats.limit
+    const jobs = result.jobs - stats.jobs
+    const power =
+      result.grid[state.area] -
+      stats.grid[state.area] -
+      (result.demand[state.area] - stats.demand[state.area])
+    const impact = [
+      change(capacity, t('de capacidad', 'capacity')),
+      change(jobs, t('empleos', 'jobs')),
+      change(power, t('de luz', 'power')),
+    ].filter(Boolean)
+    if (!capacity && result.homes > stats.homes && result.limit === result.jobs * 2)
+      impact.unshift(t('Faltan empleos', 'More jobs needed'))
+    if (!impact.length) impact.push(t('Sin efecto inmediato', 'No immediate effect'))
     const money = state.cash - price
     return (
       '<span><b>' +
-      desc +
+      impact.join(' · ') +
       '</b><small>' +
-      (blocked ? t('Red llena', 'Grid full') : metric + ' ' + before + ' → ' + after) +
-      ' · ' +
-      t('Caja', 'Cash') +
-      ' $' +
+      names()[buildingType] +
+      ' · $' +
       state.cash +
       ' → $' +
       money +
       '</small></span>' +
-      action('cancel', '×') +
-      (blocked
-        ? action('type3', t('Energía', 'Power'), 'confirm')
-        : money >= 0
-          ? action('build', prior < 0 ? t('Construir', 'Build') : t('Retirar', 'Remove'), 'confirm')
-          : '<b>' + t('Falta dinero', 'Need funds') + '</b>')
+      cancel +
+      (money >= 0
+        ? action('build', building ? t('Construir', 'Build') : t('Retirar', 'Remove'), 'confirm')
+        : '<b>' + t('Falta dinero', 'Need funds') + '</b>')
     )
   }
   function ui() {
@@ -494,20 +482,14 @@ const mayor = (() => {
     $('mBar').value = state.pop
     $('mCash').textContent = '$' + state.cash
     $('mIncome').textContent = '+$' + income() + '/' + t('mes', 'mo')
+    const used = stats.demand[state.area],
+      supply = stats.grid[state.area]
+    $('mInfo').classList.toggle('powerAlert', used >= supply)
     $('mInfo').textContent =
       t('Capacidad ', 'Capacity ') +
       stats.limit +
-      '  ·  ' +
-      t('Empleos ', 'Jobs ') +
-      stats.jobs +
-      '×2 · ' +
-      Math.ceil(Math.min(Math.max(0, stats.limit - state.pop), 15 * [4.8, 3.4, 2.3][state.tax])) +
-      t('/mes', '/mo') +
-      '  ·  ' +
-      t('Luz local ', 'Local power ') +
-      stats.demand[state.area] +
-      '/' +
-      stats.grid[state.area]
+      (used >= supply ? ' · ' + t('Luz ', 'Power ') + used + '/' + supply : '') +
+      (used > supply ? ' · ' + t('Déficit ', 'Short by ') + (used - supply) : '')
     $('mMonth').textContent = t('Mes ', 'Month ') + state.month
   }
   function tell(s) {
@@ -590,10 +572,22 @@ const mayor = (() => {
     if (id === 'extra')
       return panel(
         t('Alcaldía', 'City hall'),
-        t(
-          'Atrae 1.000 vecinos. Cada empleo sostiene a dos personas. Las casas crecen junto al bus y los parques. El sol alimenta la red de cada sector. Toca un edificio para retirarlo y recuperar su costo.',
-          'Attract 1,000 residents. Each job supports two people. Homes grow near buses and parks. Solar power serves its district. Tap a building for a full refund.'
-        ),
+        stats.jobs +
+          t(' empleos × 2 · ', ' jobs × 2 · ') +
+          stats.homes +
+          t(' plazas · ', ' beds · ') +
+          t('Luz ', 'Power ') +
+          stats.demand[state.area] +
+          '/' +
+          stats.grid[state.area] +
+          '<br>' +
+          t('Crecimiento mensual máximo ', 'Max monthly growth ') +
+          Math.ceil(15 * [4.8, 3.4, 2.3][state.tax]) +
+          '<br><br>' +
+          t(
+            'Cada empleo sostiene a dos personas. Las casas crecen junto al bus y los parques. Toca un edificio para retirarlo y recuperar su costo.',
+            'Each job supports two people. Homes grow near buses and parks. Tap a building to remove it for a full refund.'
+          ),
         action('close', t('Seguir', 'Continue'), 'confirm') +
           action('lang', lang === 'es' ? 'English' : 'Español') +
           musicButton() +
@@ -714,7 +708,13 @@ const mayor = (() => {
     pins()
     refreshMap()
   }
-  function start() {
+  // Enter the selected panel directly, preserving the current mode after a supply run.
+  let government, returnFocus
+  function governmentState() {
+    if (council) return council.state()
+    return (government ??= loadGovernment())
+  }
+  function start(view) {
     if (
       root ||
       globalThis.shortStory ||
@@ -724,6 +724,8 @@ const mayor = (() => {
       checkDeadline()
     )
       return
+    returnFocus = document.activeElement
+    if (view) governing = view !== 'build'
     started = Date.now()
     clearInterval(ticker)
     globalThis.mayorOpenNow = true
@@ -741,10 +743,18 @@ const mayor = (() => {
     freeCamera = false
     root.insertAdjacentHTML('beforeend', '<div id="council"></div>')
     root.classList.toggle('gov', governing)
-    council = cityCouncil($('council'), t, action, () => {
-      attach()
-      refreshMap()
-    })
+    council = cityCouncil(
+      $('council'),
+      t,
+      action,
+      () => {
+        attach()
+        refreshMap()
+      },
+      governmentState(),
+      view === 'stats' ? 3 : 0
+    )
+    if (view === 'districtGov') council.act(view)
     let dragStart
     root.onwheel = (e) => {
       if (!$('mModal').hidden || e.target.closest('#council')) return
@@ -782,12 +792,22 @@ const mayor = (() => {
     attach()
     ui()
   }
+  function back() {
+    if (governing && !$('wSheet').hidden) {
+      const close = $('wSheet').querySelector('[data-city=closeGov]')
+      if (close) close.click()
+      return
+    }
+    if (!$('mModal').hidden) return act('close')
+    leave()
+  }
   function leave() {
     if (!root) return
     root.remove()
     root = null
     globalThis.mayorOpenNow = false
     document.body.classList.remove('buildingCity')
+    if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true })
     if (g.deadline && !g.done) g.deadline += Date.now() - started
     ;({ centerX, centerZ, azimuth, inclination, zoomLevel, issueView } = old)
     if (issueView) showIssues()
@@ -858,6 +878,8 @@ const mayor = (() => {
   addEventListener('pagehide', storeCity)
   return {
     start,
+    governmentState,
+    back,
     leave,
     fit,
     frame,

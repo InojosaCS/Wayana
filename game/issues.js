@@ -13,23 +13,7 @@ function updateIssues() {
       ? tr('Election night')
       : 'Puerto Ordaz · 5:00'
   const html = `${portrait(ready ? 1 : 0)}<span><small>${summary}</small>${tr(heading)}</span><b>${tr(action)}</b>`
-  if ($('nightShift')) {
-    const es = lang === 'es'
-    if ($('mayorOpen'))
-      $('mayorOpen').innerHTML =
-        '<small>' + (es ? 'GOBERNAR' : 'GOVERN') + '</small>' + (es ? 'Alcaldía' : 'Mayor')
-    $('nightShift').innerHTML =
-      '<small>PUERTO ORDAZ · GPS</small>' + (es ? '3 misiones →' : '3 missions →')
-    $('nextVote').innerHTML =
-      '<span><small>WAYANA · ' +
-      (es ? 'ALCALDÍA' : 'CITY HALL') +
-      '</small>' +
-      (g.done ? tr('Your results') : es ? 'Elecciones' : 'Election') +
-      '</span>'
-  } else $('nextVote').innerHTML = html
   $('issueDesk').innerHTML = html
-  $('mapStats').innerHTML =
-    `<span>${icon('Budget', 22)}<strong><small>${tr('Budget')}</small>${money(g.money, true)}</strong></span><span>${icon('Approval', 21)}<strong><small>${tr('Vote share')}</small>${shares(g)[0]}%</strong></span>`
   $('mapPins').innerHTML = cityCases
     .map(({ place }, i) => {
       const hot = hotIssue(i),

@@ -1,4 +1,13 @@
 const icons = {
+  menu: '<path d="M4 6h16M4 12h16M4 18h16" stroke-width="2.6"/>',
+  hall: '<path fill="#79c8fa" d="M3 9h18L12 3Z"/><path d="M5 9v10m5-10v10m4-10v10m5-10v10"/><path fill="#fff" d="M2 19h20v3H2z"/><path d="M12 3V1h4"/>',
+  star: '<path fill="#ffcc32" d="m12 1 3.3 6.9L23 9l-5.6 5.4 1.4 7.6-6.8-3.6L5.2 22l1.4-7.6L1 9l7.7-1.1Z"/>',
+  ballot:
+    '<path fill="#bda8ff" d="M2 13h20v9H2zM2 13l3-5h14l3 5"/><path fill="white" d="M6 11V2h12v9"/><path d="m9 6 2 2 4-4M8 17h8"/>',
+  homes: '<path fill="#7ce1b3" d="m3 10 9-8 9 8v11H3z"/><path d="M1 11 12 1l11 10M9 21v-8h6v8"/>',
+  race: '<path d="M4 22V3"/><path fill="white" d="M4 4c6-5 11 3 17-1v11c-6 4-11-4-17 1Z"/><path fill="currentColor" stroke="none" d="M4 4q3-2 6-1v5.5q3 0 5 1V4q4 1 6-1v5.5q-3 2-6 1V15l-5-1V8.5q-3-1-6 1Z"/>',
+  chevron: '<path d="m9 5 7 7-7 7" stroke-width="2.7"/>',
+  list: '<path d="M9 5h12M9 12h12M9 19h12M3 5h.7M3 12h.7M3 19h.7" stroke-width="2.8"/>',
   walk: '<circle cx="14" cy="4" r="2"/><path d="m5 12 2-4 5-1 4 5h4m-8-4-2 6 5 3 1 5m-6-8-2 5-4 2"/>',
   map: '<path d="m2 5 6-3 8 3 6-3v17l-6 3-8-3-6 3zM8 2v17m8-14v17"/>',
   search: '<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>',

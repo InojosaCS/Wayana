@@ -30,9 +30,9 @@ function serviceStrip(interactive = false) {
       const attrs = interactive ? `aria-pressed="${budgetTab === i}" onclick="issue(${i})"` : ''
       const chosen = cityCases[i].plans[g.plans[i]]
       return `<${tag} class="serviceCell ${ok ? 'safe' : 'urgent'}" ${attrs}>
-      <strong>${icon(sectorIcons[i], 18)}<span>${tr(name)}</span><b>${n}%</b></strong>
+      <strong>${icon(sectorIcons[i], 18)}<span>${tr(name)}</span><b>${ok ? '✓ ' : ''}${n}%</b></strong>
       <span class="budgetMeter"><i style="width:${n}%"></i></span>
-      <small>${ok ? '✓ ' + tr('Stable') : tr('At risk')}${chosen ? ' · ' + money(chosen.cost) : i === 3 ? ' · ' + tr('Water and power') : ''}</small>
+      ${!interactive && chosen ? `<small>${money(chosen.cost)}</small>` : ''}
     </${tag}>`
     })
     .join('')}</div>`
@@ -81,15 +81,12 @@ function mandateIntro() {
   modal(
     mandateIntro,
     `Puerto Ordaz · ${tr('Challenge')} ${g.stage + 1}/${challenges.length}`,
-    'Five minutes to fix the city',
-    `<p>You have five minutes. Spend the budget on four urgent problems in Puerto Ordaz.</p>
-     ${serviceStrip()}
-     <div class="termGoals"><div>${icon('chart', 21)} <span>Keep every bar at 50% or more.</span></div>
+    lang === 'es' ? 'Elecciones' : 'Election',
+    `<div class="termGoals"><div>${icon('chart', 21)} <span>Keep every bar at 50% or more.</span></div>
      <div>${icon('goal', 21)} <span>Get more votes than both rivals. A tie loses.</span></div></div>
-     <p class="hint">The clock keeps running when you leave. Call the election early or wait for time to run out.</p>` +
+     <p class="hint">The clock keeps running on the map.</p>` +
       primary('Start · 5:00', 'begin') +
-      '<button class="explore" data-act="close">Explore first</button>',
-    1
+      '<button class="explore" data-act="close">Explore first</button>'
   )
 }
 function electionPrompt() {
@@ -146,7 +143,7 @@ async function scenarioRun(input) {
 }
 
 function verdictCard(stable, reelected) {
-  return `<div class="verdict"><div class="${stable ? 'pass' : 'fail'}"><small>${tr('City services')}</small><b>${tr(stable ? 'Stable' : 'In crisis')}</b></div><div class="${reelected ? 'pass' : 'fail'}"><small>${tr('Election')}</small><b>${tr(reelected ? 'Reelected' : 'Lost')}</b></div></div>`
+  return `<div class="verdict"><div class="${stable ? 'pass' : 'fail'}"><small>${tr('Stable areas')}</small><b>${safeCount(g)}/${sectors.length}</b></div><div class="${reelected ? 'pass' : 'fail'}"><small>${tr('Election')}</small><b>${tr(reelected ? 'Reelected' : 'Lost')}</b></div></div>`
 }
 function results() {
   clearInterval(ticker)
@@ -162,15 +159,21 @@ function results() {
   const last = g.stage === challenges.length - 1
   const success = healthy && won
   const next = success && !last ? challenges[g.stage + 1] : null
+  const planned = g.plans.filter((index) => index >= 0).length
+  const low = weakest(g)
+  const tip = !healthy
+    ? tr(sectors[low]) + ' ' + g.s[low] + '% → ' + safetyLine + '%'
+    : !won
+      ? tr('You need more votes than either rival.')
+      : ''
   modal(
     results,
     g.expired ? 'Time’s up' : 'Election night',
     title,
     verdictCard(healthy, won) +
-      serviceStrip() +
       poll(g) +
-      (healthy ? '' : '<p class="hint">Each bar needs at least 50%.</p>') +
-      (won ? '' : '<p class="hint">You need a higher vote share than both rivals.</p>') +
+      `<details class="resultServices"><summary>${tr('City services')} · ${planned}/${sectors.length} ${lang === 'es' ? 'con plan' : 'planned'}</summary>${serviceStrip()}</details>` +
+      (tip ? '<p class="hint">' + tip + '</p>' : '') +
       (success && last ? '<p class="gain">All challenges complete</p>' : '') +
       (next
         ? primary(tr('Next challenge') + ' · ' + money(next.funds), 'next')

@@ -267,6 +267,8 @@ Next challenge|Siguiente reto
 Play again|Volver a jugar
 Restart challenge|Reiniciar reto
 Challenge|Reto
+The clock keeps running on the map.|El reloj sigue corriendo en el mapa.
+Net price after refund|Precio con reembolso
 Completed|Completado
 Review plans|Ver planes
 The polls are tied or a rival is ahead. Campaign to win more votes.|Hay un empate o te gana un rival. Haz campaña para conseguir más votos.
@@ -362,15 +364,17 @@ function changeLanguage(next = lang === 'es' ? 'en' : 'es') {
   if (!matches.hidden) showMatches()
   if (popup.open && !checkDeadline()) {
     const scroll = popup.scrollTop
-    const expanded = popup.querySelector('details[open]')
+    const expanded = Array.from(popup.querySelectorAll('details'), (detail) => detail.open)
     refreshDialog()
-    if (expanded) popup.querySelector('details')?.setAttribute('open', '')
+    popup.querySelectorAll('details').forEach((detail, i) => {
+      detail.open = !!expanded[i]
+    })
     popup.scrollTop = scroll
     popup.querySelector('.languageSwitch[aria-pressed=true]')?.focus({ preventScroll: true })
   }
 }
 const fixedLabels = []
-for (let id of ['radar', 'touch', 'atlas', 'views']) {
+for (let id of ['radar', 'touch', 'atlas', 'mapToolsPanel']) {
   const nodes = document.createTreeWalker($(id), NodeFilter.SHOW_TEXT)
   for (let node = nodes.nextNode(); node; node = nodes.nextNode())
     if (node.nodeValue.trim()) fixedLabels.push([node, node.nodeValue])

@@ -23,7 +23,7 @@ function effects({ change, shift, risk, next, votes }) {
   return (
     change.map((n, i) => (n ? chip(sectors[i], n, next?.s[i]) : '')).join('') +
     (risk ? chip('Corruption', risk, next?.pol.risk, true) : '') +
-    chip('Votes', shift, votes?.[0])
+    (shift ? chip('Votes', shift, votes?.[0]) : '')
   )
 }
 function purchase(category, index) {
@@ -53,15 +53,20 @@ function casePlans(category) {
   const current = political ? g.campaign : g.plans[category]
   const heading = political ? tr('Campaign') : tr(cityCases[category].title)
   const place = political ? tr('Mayoral race') : cityCases[category].place
-  const context = political
-    ? 'The contractor offers cash in return for a contract. Corruption costs votes.'
-    : cityCases[category].message
-  let html = `<section class="caseDetail"><div class="caseName"><h3>${heading}</h3>${political ? '' : `<button class="markCase" onclick="visitIssue(${category})">${icon('location', 16)} ${place}</button>`}</div>
-    <p>${tr(context)}</p>`
+  const story = political
+    ? `<h3>${heading}</h3>`
+    : `<details><summary>${heading}</summary><p>${tr(cityCases[category].message)}</p></details>
+      <button class="markCase" onclick="visitIssue(${category})">${icon('location', 16)} ${place}</button>`
+  let html = `<section class="caseDetail"><div class="caseName">${story}</div>`
+  if (political)
+    html +=
+      '<p>' +
+      tr('The contractor offers cash in return for a contract. Corruption costs votes.') +
+      '</p>'
   if (current >= 0) {
     const chosen = plans[current]
     html += `<div class="chosen">${icon('check', 18)}<span>${tr(chosen.name)}</span><b>${money(chosen.cost)}</b></div>
-      <small>${tr('The new price includes the refund of the previous plan.')}</small>`
+      <small>${tr('Net price after refund')}</small>`
   }
   html +=
     '<div class="offers">' +
@@ -80,16 +85,14 @@ function casePlans(category) {
   return html + '</section>'
 }
 function budgetFeedback() {
-  const last = g.log[0]
-  if (!last)
-    return `<p class="boardTip">${tr('One plan per area. Changing plans refunds the old one.')}</p>`
+  if (!g.log.length) return ''
   const next = weakest(g)
   const hint = !stableCity(g)
     ? `<button class="nextArea" onclick="issue(${next})">${tr('At risk')} · ${tr(sectors[next])} ${g.s[next]}% →</button>`
     : !elected(g)
       ? `<button class="nextArea" onclick="politics()">${tr('Campaign to win more votes')} →</button>`
       : `<button class="nextArea" data-act="election">${tr('Both goals reached')} · ${tr('Call election')} →</button>`
-  return `<div role="status" class="receipt"><span>${planReport(last)}</span><div class="effects"><b>${money(last.price)}</b>${effects(last)}</div>${hint}</div>`
+  return `<div role="status" class="receipt">${hint}</div>`
 }
 function showDecision(index = weakest(g)) {
   if (checkDeadline()) return

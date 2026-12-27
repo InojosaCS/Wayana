@@ -339,20 +339,11 @@ function policyMonth(s) {
       : 0
   if (s.streak >= 3) s.won = true
 }
-function cityCouncil(host, t, action, onWin) {
-  const key = 'wayana.government.2',
-    initial = policyStart(),
-    opening = { ...initial.metrics }
-  let s = initial,
-    tab = 0,
-    pace = 1,
-    seconds = 0,
-    motion = 0,
-    language,
-    drawer = '',
-    request = 0
+const governmentKey = 'wayana.government.2'
+function loadGovernment() {
+  const initial = policyStart()
   try {
-    const a = JSON.parse(localStorage.getItem(key))
+    const a = JSON.parse(localStorage.getItem(governmentKey))
     if (
       a &&
       Number.isSafeInteger(a.month) &&
@@ -372,17 +363,28 @@ function cityCouncil(host, t, action, onWin) {
       ) &&
       Object.keys(initial.metrics).every((k) => Number.isFinite(a.metrics[k]))
     ) {
-      s = a
-      if (!Number.isInteger(s.medals)) {
-        s.medals = 0
-        s.streak = 0
-        s.petition = 0
+      if (!Number.isInteger(a.medals)) {
+        a.medals = 0
+        a.streak = 0
+        a.petition = 0
       }
+      return a
     }
   } catch {}
+  return initial
+}
+function cityCouncil(host, t, action, onWin, s, initialTab = 0) {
+  const opening = policyStart().metrics
+  let tab = initialTab,
+    pace = 1,
+    seconds = 0,
+    motion = 0,
+    language,
+    drawer = '',
+    request = 0
   const saveCity = () => {
     try {
-      localStorage.setItem(key, JSON.stringify(s))
+      localStorage.setItem(governmentKey, JSON.stringify(s))
     } catch {}
   }
   const groups = [
@@ -460,6 +462,7 @@ function cityCouncil(host, t, action, onWin) {
     const a = s.metrics[k],
       b = f.next[k],
       good = b > a !== lower.includes(k)
+    if (a === b) return value(k, a)
     return (
       '<span>' +
       value(k, a) +
@@ -505,69 +508,61 @@ function cityCouncil(host, t, action, onWin) {
         ) +
         '</small>'
       )
-    return (
-      groups[tab]
-        .map((k) => {
-          const [min, max] = citySettings[k],
-            toggle = max === 1
-          return (
-            (k === 'power'
-              ? '<h4>' + t('Subsidios de servicios', 'Utility subsidies') + '</h4>'
-              : '') +
-            '<div class="wRow"><label for="p-' +
-            k +
-            '"><i>' +
-            svg(art[k]) +
-            '</i>' +
-            labels[k] +
-            '</label>' +
-            (toggle
-              ? '<input type="checkbox" role="switch" ' + (s.settings[k] ? 'checked' : '')
-              : '<strong id="val-' +
-                k +
-                '"></strong><input type="range" min="' +
-                min +
-                '" max="' +
-                max +
-                '" step="' +
-                (max === 100 ? 5 : 1) +
-                '" value="' +
-                s.settings[k] +
-                '"') +
-            ' id="p-' +
-            k +
-            '" data-budget="' +
-            k +
-            '"><div class="wEffect"><span>' +
-            out[links[k]] +
-            '</span><output id="out-' +
-            k +
-            '"></output></div></div>'
-          )
-        })
-        .join('') +
-      (tab === 0
-        ? t(
-            '<small>Robos por cada 100.000 habitantes al mes.</small>',
-            '<small>Robberies per 100,000 residents per month.</small>'
-          )
-        : tab === 2
-          ? '<small>' +
-            t(
-              'Homicidios por 100.000 al mes. Apuestas y crimen dan ingresos y reducen seguridad. La calidad de vida atrae a nuevos residentes.',
-              'Homicides per 100,000 per month. Betting and crime raise revenue and reduce safety. Quality of life attracts residents.'
-            ) +
-            '</small>'
-          : '')
-    )
+    return groups[tab]
+      .map((k) => {
+        const [min, max] = citySettings[k],
+          toggle = max === 1
+        return (
+          (k === 'power' ? '<h4>' + t('Subsidios de servicios', 'Utility subsidies') + '</h4>' : '') +
+          '<div class="wRow"><label for="p-' +
+          k +
+          '"><i>' +
+          svg(art[k]) +
+          '</i>' +
+          labels[k] +
+          '</label>' +
+          (toggle
+            ? '<input type="checkbox" role="switch" ' + (s.settings[k] ? 'checked' : '')
+            : '<strong id="val-' +
+              k +
+              '"></strong><input type="range" min="' +
+              min +
+              '" max="' +
+              max +
+              '" step="' +
+              (max === 100 ? 5 : 1) +
+              '" value="' +
+              s.settings[k] +
+              '"') +
+          ' id="p-' +
+          k +
+          '" aria-describedby="out-' +
+          k +
+          '" data-budget="' +
+          k +
+          '"></div>'
+        )
+      })
+      .join('')
+  }
+  function forecasts() {
+    if (tab === 3) return ''
+    const out = metrics()
+    return groups[tab]
+      .map(
+        (k) =>
+          `<div class="wEffect"><span>${out[links[k]]}</span><output id="out-${k}"></output></div>`
+      )
+      .join('')
   }
   function build() {
+    const focused = host.contains(document.activeElement) ? document.activeElement.dataset.city : null
     language = lang
     host.innerHTML =
       '<div class="wBar"><strong>WAYANA <span> / ' +
       (visiting === null ? 'Alta Vista' : petitions[visiting][0]) +
       '</span></strong>' +
-      action('driveNow', t('Manejar', 'Drive')) +
+      action('driveNow', icon('race', 17) + t('Misiones', 'Missions')) +
       action('govMap', t('Mapa ↗', 'Map ↗')) +
       action('moreGov', '•••') +
       '</div>' +
@@ -587,7 +582,7 @@ function cityCouncil(host, t, action, onWin) {
         .map((v, i) => action('section' + i, v, i === tab ? 'chosen' : ''))
         .join('') +
       '</div>' +
-      '<div class="wScroll"><div class="wLegend"><b>' +
+      '<div class="wForecast"><div class="wLegend"><b>' +
       [
         t('Gasto mensual', 'Monthly budget'),
         t('Transporte y servicios', 'Transit & utilities'),
@@ -597,22 +592,38 @@ function cityCouncil(host, t, action, onWin) {
       '</b>' +
       t('Hoy → Próximo mes', 'Today → Next month') +
       '</div>' +
+      forecasts() +
+      '</div><div class="wScroll">' +
       rows() +
       '</div>' +
       '<div class="wFoot">' +
       action('undoGov', t('↶ Deshacer', '↶ Undo')) +
       action('whyGov', t('¿Cómo funciona?', 'How it works')) +
       '</div></div></div>' +
-      '<div id="wPin" hidden></div><section class="wPulse"><div id="wStats"></div><div id="wGoal"></div><button id="wAlert" data-city="protectGov" hidden></button><button data-city="requestGov" id="wRequest"></button></section><div id="wSheet" hidden></div>'
+      '<div id="wPin" hidden></div><section class="wPulse"><div id="wGoal"><div id="wStats"></div>' +
+      action('districtGov', '') +
+      '<details id="wTarget"><summary></summary><div></div></details></div>' +
+      '<button id="wAlert" data-city="protectGov" hidden></button><button data-city="requestGov" id="wRequest"></button></section><div id="wSheet" hidden></div>'
     host
       .querySelector('[data-city=moreGov]')
       .setAttribute('aria-label', t('Más opciones', 'More options'))
     host
       .querySelector('[data-city=pauseGov]')
       .setAttribute('aria-label', t('Pausa o continuar', 'Pause or resume'))
+    if (focused) host.querySelector('[data-city="' + focused + '"]')?.focus({ preventScroll: true })
+    function previewRow(input) {
+      const effect = $('out-' + input.dataset.budget).parentElement
+      if (effect.classList.contains('preview')) return
+      host.querySelector('.wEffect.preview')?.classList.remove('preview')
+      effect.classList.add('preview')
+    }
+    host.querySelector('.wScroll').addEventListener('focusin', (e) => {
+      if (e.target.dataset.budget) previewRow(e.target)
+    })
     host.oninput = (e) => {
       const k = e.target.dataset.budget
       if (!k) return
+      previewRow(e.target)
       if (drag !== k) {
         previous = { ...s.settings }
         drag = k
@@ -776,7 +787,7 @@ function cityCouncil(host, t, action, onWin) {
   function draw() {
     const f = policyForecast(s)
     $('wClock').value = seconds
-    $('wMonth').textContent = t('Caja · Mes ', 'Cash · Month ') + s.month
+    $('wMonth').textContent = t('Mes ', 'Month ') + s.month
     $('wCash').innerHTML =
       money(s.cash) +
       ' <span class="' +
@@ -792,52 +803,35 @@ function cityCouncil(host, t, action, onWin) {
       money(f.costs) +
       t('  ·  Cierre ', '  ·  Close ') +
       money(f.balance)
-    $('wStats').innerHTML = ['approval', 'economy', 'tourists']
-      .map(
-        (k) =>
-          '<div><small>' + metrics()[k] + '</small><output>' + comparison(k, f) + '</output></div>'
-      )
-      .join('')
+    $('wBalance').hidden = tab !== 3 && f.balance >= 0
     const count = activeDistricts(s),
       i = civicRequest(s),
-      [place, k, , goal, sign, es, en] = petitions[i]
-    const badge = (ok) => (ok ? '✓ ' : '○ ')
-    const viable = f.net >= 0 && f.balance >= 0
+      [place, k, , goal, sign] = petitions[i]
     const projected = { ...s }
     policyMonth(projected)
+    const change = (now, next) => (now === next ? String(now) : now + ' → ' + next)
+    $('wStats').innerHTML =
+      icon('Approval', 20) + '<output>' + comparison('approval', f) + '</output>'
+    $('wStats').title = metrics().approval
+    $('wStats').querySelector('output').ariaLabel = metrics().approval + ' ' + $('wStats').textContent
+    const districts = host.querySelector('[data-city=districtGov]')
+    districts.textContent = '★ ' + change(count, activeDistricts(projected)) + '/6'
+    districts.title = t('Barrios activos', 'Active districts')
+    districts.ariaLabel = districts.title + ' ' + districts.textContent
+    const target = $('wTarget')
+    target.querySelector('summary').textContent = s.won
+      ? t('✓ Ganaste', '✓ You won')
+      : t('Reelección ', 'Re-election ') + change(s.streak, projected.streak) + '/3'
     const status = (ok, label) =>
-      '<span class="' + (ok ? 'wOk' : 'wNeed') + '">' + badge(ok) + label + '</span>'
-    $('wGoal').innerHTML =
-      (s.won
-        ? t('✓ ¡Ganaste! · Juego libre', '✓ You won! · Free play')
-        : t('Reelección · 3 meses seguidos', 'Re-election · 3 months in a row') +
-          '　' +
-          s.streak +
-          '/3 → ' +
-          projected.streak +
-          '/3<br>' +
-          t('Próximo cierre　', 'Next close　') +
-          status(f.next.approval >= 70, t('Apoyo ≥70%', 'Approval ≥70%')) +
-          '　' +
-          status(
-            viable,
-            f.balance < 0
-              ? t('Deuda', 'Debt')
-              : viable
-                ? t('Sin déficit', 'Balanced')
-                : t('Déficit', 'Deficit')
-          )) +
-      '　' +
-      action(
-        'districtGov',
-        '★ ' +
-          count +
-          ' → ' +
-          activeDistricts(projected) +
-          ' · ' +
-          (s.won ? t('Barrios', 'Districts') : t('Mín. 5', 'Min. 5')) +
-          ' ↗'
-      )
+      '<span class="' + (ok ? 'wOk' : 'wNeed') + '">' + (ok ? '✓ ' : '○ ') + label + '</span>'
+    target.querySelector('div').innerHTML =
+      t('3 meses seguidos', '3 months in a row') +
+      '<br>' +
+      status(f.next.approval >= 70, t('Apoyo ≥70%', 'Approval ≥70%')) +
+      ' · ' +
+      status(f.net >= 0 && f.balance >= 0, t('Sin deuda ni déficit', 'No debt or deficit')) +
+      ' · ' +
+      status(activeDistricts(projected) >= 5, t('5 barrios', '5 districts'))
     const done = honors(s) === petitions.length
     const reward = s.lastMedal != null ? petitions[s.lastMedal] : null
     const req = $('wRequest')
@@ -862,48 +856,41 @@ function cityCouncil(host, t, action, onWin) {
         ' →'
     }
     const { preview, horizon, ready } = outlook(s)
+    const missed = s.lastMiss != null ? petitions[s.lastMiss] : null
+    const update = missed
+      ? missed[0] +
+        ' · ' +
+        value(missed[1], s.metrics[missed[1]]) +
+        t(' · Plazo vencido · −2 de apoyo', ' · Missed · −2 approval')
+      : reward
+        ? '★ ' + reward[0] + t(' · +$1M/mes', ' · +$1M/mo')
+        : ''
+    const months = (n) => n + t(n === 1 ? ' mes' : ' meses', ' mo')
     req.innerHTML =
-      (s.lastMiss != null
-        ? '<b>' +
-          petitions[s.lastMiss][0] +
-          t(' · Petición vencida, −2 de apoyo', ' · Missed request, −2 approval') +
-          '</b><br>'
-        : reward
-          ? '<b>★ ' +
-            reward[0] +
-            ' · ' +
-            t(reward[7], reward[8]) +
-            t(' +$1M/mes', ' +$1M/mo') +
-            '</b><br>'
-          : '') +
+      (update ? '<b class="wUpdate">' + update + '</b>' : '') +
       (done
-        ? '★ ' + count + t('/6 barrios activos · Ver datos', '/6 active districts · Stats')
-        : '<b>' +
-          portrait(i % 4) +
-          (activeDistricts(projected) >= 5 && count >= 5 ? t('Extra · ', 'Bonus · ') : '') +
+        ? t('Ver datos de la ciudad →', 'View city stats →')
+        : portrait(i % 4) +
+          '<span><b>' +
           place +
           ' · ' +
-          t(es, en) +
+          months(s.turns ?? 3) +
           '</b><br>' +
           metrics()[k] +
           ' ' +
+          format(s.metrics[k]) +
+          ' · ' +
           (sign > 0 ? '≥' : '≤') +
           value(k, goal) +
-          ' · ' +
-          (s.turns ?? 3) +
-          t((s.turns ?? 3) === 1 ? ' mes' : ' meses', ' mo') +
-          '<br>' +
-          (ready ? t('Proyección ', 'Forecast ') : t('Al vencer el plazo ', 'At deadline ')) +
-          value(k, preview.metrics[k]) +
-          (ready
-            ? ' ✓ ' + t('en ', 'in ') + horizon + t(horizon === 1 ? ' mes' : ' meses', ' mo')
-            : projected.won && horizon > 1
-              ? t(' · Juego libre', ' · Free play')
-              : t(' · Riesgo −2', ' · Risk −2')) +
-          t(' · ★ +$1M/mes', ' · ★ +$1M/mo') +
-          '　' +
-          strings()[petitions[i][2]] +
-          ' →')
+          (ready ? ' ✓' : '') +
+          '</span>' +
+          icon('chevron', 17))
+    req.title = done
+      ? t('Datos', 'Stats')
+      : strings()[petitions[i][2]] +
+        ' · ' +
+        t('Proyección ', 'Forecast ') +
+        value(k, preview.metrics[k])
     req.classList.toggle('ready', !done && ready)
     marker()
     const current = $('p-' + petitions[i][2])
@@ -1034,16 +1021,19 @@ function cityCouncil(host, t, action, onWin) {
     } else if (mode === 'districts') {
       title = t('Barrios de Guayana', 'Guayana districts')
       body =
-        '<p>' +
-        t(
-          'Para ganar necesitas cinco estrellas activas. Cada una aporta $1M al mes, hasta $6M. Después de dos meses por debajo de la meta, pierdes la estrella y el aporte hasta que recuperes el servicio.',
-          'Keep five stars active to win. Each earns $1M a month, up to $6M. Two months below target pause the star and grant until service recovers.'
-        ) +
-        '</p><b>' +
-        t('Bonos activos ', 'Active grants ') +
-        money(activeDistricts(s)) +
+        '<p>★ ' +
+        activeDistricts(s) +
+        '/6 · ' +
+        signed(activeDistricts(s)) +
         t('/mes', '/mo') +
-        '</b>' +
+        '</p><details><summary>' +
+        t('Cómo ganar estrellas', 'How to earn stars') +
+        '</summary><p>' +
+        t(
+          'Cumple la meta de cada barrio. Cada estrella aporta $1M al mes. Si fallas dos cierres seguidos, el aporte se pausa hasta que recuperes el servicio.',
+          'Meet each district target for $1M a month per star. Two missed closes pause funding until service recovers.'
+        ) +
+        '</p></details>' +
         petitions
           .map(([name, metric, , goal, sign], i) => {
             const earned = s.medals & (1 << i),
@@ -1093,21 +1083,16 @@ function cityCouncil(host, t, action, onWin) {
         t('Apoyo ', 'Approval ') +
         format(s.metrics.approval) +
         '%</div>' +
-        (s.bulletin === -1
-          ? action(
-              'forecastGov',
-              reveal
-                ? t('Ocultar encuesta', 'Hide poll')
-                : t('Ver apoyo proyectado', 'Show projected approval')
-            )
-          : '') +
+        action(
+          'forecastGov',
+          reveal ? t('Ocultar proyección', 'Hide forecast') : t('Ver proyección', 'View forecast')
+        ) +
         options
           .map(([name, cost, k, delta, side, impact], i) =>
             action(
               'vote' + i,
               name +
                 '<br><small>' +
-                t('Efecto inmediato ', 'Immediate effect ') +
                 signed(cost) +
                 ' · ' +
                 metrics()[k] +
@@ -1118,12 +1103,11 @@ function cityCouncil(host, t, action, onWin) {
                   ? '<br>' + metrics()[side] + ' ' + (impact > 0 ? '+' : '') + value(side, impact)
                   : '') +
                 '</small>' +
-                previews[i].line +
-                (same ? '' : previews[i].details)
+                (reveal ? previews[i].line + (same ? '' : previews[i].details) : '')
             )
           )
           .join('') +
-        (same
+        (same && reveal
           ? '<div class="sharedOutlook">' +
             t('Con ambas opciones', 'With either choice') +
             same +
@@ -1131,7 +1115,7 @@ function cityCouncil(host, t, action, onWin) {
           : '')
     } else if (mode === 'victory') {
       title = t('¡Puerto Ordaz te reeligió!', 'Puerto Ordaz re-elected you!')
-      const bestKey = key + '.best'
+      const bestKey = governmentKey + '.best'
       let record
       try {
         record = Math.min(s.month - 1, Number(localStorage.getItem(bestKey)) || Infinity)
@@ -1547,5 +1531,5 @@ function cityCouncil(host, t, action, onWin) {
   }
   build()
   if (s.bulletin != null) show('news')
-  return { act, tick, won: () => false }
+  return { act, tick, state: () => s, won: () => false }
 }

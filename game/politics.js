@@ -12,7 +12,7 @@ function elected(state) {
 }
 function poll(state) {
   const votes = shares(state)
-  return `<div class="poll">${['You', 'Mariela Soto', 'Rafael León'].map((name, i) => `<div><strong>${tr(name)} <b>${votes[i]}%</b></strong><i><span style="width:${votes[i]}%"></span></i></div>`).join('')}</div>`
+  return `<div class="poll">${['You', 'Soto', 'León'].map((name, i) => `<div><strong>${tr(name)} <b>${votes[i]}%</b></strong><i><span style="width:${votes[i]}%"></span></i></div>`).join('')}</div>`
 }
 function distanceToStop() {
   const [, x, z] = sites[campaignSite(g)]

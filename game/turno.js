@@ -1,7 +1,7 @@
 // The map owns the city state. Each mission temporarily takes over street controls.
 globalThis.shortStory = null
 const nightShift = (() => {
-  let started, previous, listeners, errand
+  let started, previous, listeners, errand, returnFocus
   const t = (es, en) => (lang === 'es' ? es : en)
   let spawn = { x: -14.7, z: -295.7, a: -1.921 }
   let stage = 0,
@@ -64,28 +64,38 @@ const nightShift = (() => {
   }
   function menu() {
     const done = stamped()
-    const item = (id, title, desc) =>
-      button('<b>' + (done[id] ? '✓ ' : '') + title + ' →</b><span>' + desc + '</span>', 'pick-' + id)
+    const item = (id, symbol, title, desc) =>
+      button(
+        icon(symbol, 29) +
+          '<span><b>' +
+          (done[id] ? '✓ ' : '') +
+          title +
+          '</b>' +
+          desc +
+          '</span>' +
+          icon('chevron', 16),
+        'pick-' + id
+      )
     panel(
       t('¿Pa’ dónde vamos?', 'Where to?'),
-      '<div class="jobCards">' +
+      '<div class="jobCards missions">' +
         item(
           'date',
+          'Approval',
           t('Tres carreritas y una cita', 'Three fares and a date'),
-          t(
-            'Villa Colombia → Los Saltos → Costa América · Yummy',
-            'Villa Colombia → Los Saltos → Costa América · Yummy'
-          )
+          t('Gana $15 para salir con Vale', 'Earn $15 for your date')
         ) +
         item(
           'school',
+          'book',
           t('¡Por fin bachiller!', 'Graduation day'),
-          t('Orinokia → Loyola Gumilla · 10 preguntas', 'Orinokia → Loyola Gumilla · 10 questions')
+          t('Acierta 7 de 10 en el Loyola', 'Score 7/10 at Loyola · Spanish quiz')
         ) +
         item(
           'power',
+          'Power',
           t('¡Prende la final!', 'Power the final!'),
-          t('Traki → Orinokia · Carrera contra el reloj', 'Traki → Orinokia · Beat the clock')
+          t('Lleva la planta a Orinokia', 'Deliver the generator to Orinokia')
         ) +
         '</div>',
       checkpoint ? button(t('Continuar · ', 'Resume · ') + checkpoint.label, 'continue') : ''
@@ -198,8 +208,8 @@ const nightShift = (() => {
     return (
       '<p class="how">' +
       t(
-        '↑ Acelera · ↓ Reversa · ← → Gira. Sigue el GPS morado o toma tu ruta. Pulsa T al llegar.',
-        '↑ Gas · ↓ Reverse · ← → Steer. Follow the purple GPS or take any route. Press T on arrival.'
+        'Sigue el GPS. Al llegar, toca el botón o pulsa T.',
+        'Follow the GPS. Tap the button or press T on arrival.'
       ) +
       '</p>'
     )
@@ -216,8 +226,8 @@ const nightShift = (() => {
           ) +
           '</p></div><p>' +
           t(
-            'Sales de tu casa en Villa Colombia con $0. Busca a Mari en la feria. Haz tres carreras de Yummy y cobra $15 para la cita. Luego pasa por Vale en Los Saltos.',
-            'Leave home in Villa Colombia with $0. Pick up Mari at the fair. Collect $15 from three Yummy fares, then pick up Vale in Los Saltos.'
+            'Recoge a Mari en la feria. Gana $15 en tres carreras y busca a Vale en Los Saltos.',
+            'Pick up Mari at the fair. Earn $15 in three fares, then meet Vale in Los Saltos.'
           ) +
           '</p>' +
           roadTips(),
@@ -229,8 +239,8 @@ const nightShift = (() => {
       t('¡Por fin bachiller!', 'Graduation day'),
       '<p>' +
         t(
-          'Sales de Orinokia. Maneja al Colegio Loyola Gumilla y acierta al menos 7 de 10 preguntas de bachillerato. Si te quedas corto, repites el examen sin volver a manejar.',
-          'Drive from Orinokia to Colegio Loyola Gumilla. Answer at least 7 of 10 questions in Spanish. You can retry the exam without driving again.'
+          'Maneja al Loyola y acierta 7 de 10. Puedes repetir el examen allí mismo.',
+          'Drive to Loyola and score 7/10 on the Spanish quiz. You can retry at the school.'
         ) +
         '</p>' +
         roadTips(),
@@ -255,6 +265,13 @@ const nightShift = (() => {
   }
   function button(label, id) {
     return '<button data-turno="' + id + '">' + label + '</button>'
+  }
+  function awardPower() {
+    if (mode !== 'end' || jobId !== 'power' || g.done || g.uyapar) return false
+    g.uyapar = true
+    tally(g)
+    save()
+    return true
   }
   function finish() {
     if (!errand && !['menu', 'intro'].includes(mode))
@@ -281,15 +298,12 @@ const nightShift = (() => {
     ;({ driving, hoodView, viewPitch, viewYaw } = previous)
     globalThis.shortStory = null
     if (g.deadline && !g.done) g.deadline += Date.now() - started
-    if (jobId === 'power' && mode === 'end' && !g.done && !g.uyapar) {
-      g.uyapar = true
-      tally(g)
-      notice(t('Primeros auxilios · Salud +10', 'First aid · Health +10'))
-    }
-    save()
+    if (awardPower()) notice(t('Primeros auxilios · Salud +10', 'First aid · Health +10'))
+    else save()
     showMap(true)
     if (previous.issues) showIssues()
     render()
+    if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true })
     resumeTerm()
     if (errand) {
       const done = errand
@@ -395,8 +409,8 @@ const nightShift = (() => {
           t('Dani · Orinokia', 'Dani · Orinokia') +
           '</b><br>' +
           t(
-            '«¡Chamo, nos quedamos sin luz en los penales! Trae la planta de Traki para la pantalla y el puesto de primeros auxilios.»',
-            '“Blackout during penalties! Get the generator from Traki for the big screen and first aid tent.”'
+            '«¡Se fue la luz en los penales! Trae la planta de Traki a Orinokia.»',
+            '“Blackout during penalties! Bring the generator from Traki to Orinokia.”'
           ) +
           '</p></div>' +
           guide(),
@@ -407,8 +421,8 @@ const nightShift = (() => {
         t('¡Dale arranque!', 'Fire it up!'),
         '<p>' +
           t(
-            'Pulsa T o toca el botón cuando la raya cruce el centro verde. ¡Un arranque preciso vale una estrella!',
-            'Press T or tap the button as the line crosses the green center. A perfect start earns a star!'
+            'Toca o pulsa T en la zona verde para ganar ★.',
+            'Tap or press T in the green zone for a ★.'
           ) +
           '</p>' +
           '<div style="position:relative;height:34px;background:linear-gradient(to right,#e59738 33.33%,#078468 33.33% 66.67%,#e59738 66.67%);border-radius:10px"><span id="startNeedle" style="position:absolute;top:-4px;bottom:-4px;width:6px;transform:translateX(-50%);border-radius:4px"></span></div><p id="startCue" style="text-align:center;font-weight:1000"></p>',
@@ -454,7 +468,7 @@ const nightShift = (() => {
     root.innerHTML =
       '<aside><small style="font-size:0.9em">' +
       (errand ? 'Paseo Las Américas' : stage + 1 + ' / ' + stops.length + '　' + stops[stage]) +
-      '</small><br>' +
+      '</small>' +
       (errand || jobId === 'power'
         ? job
         : jobId === 'date'
@@ -489,20 +503,9 @@ const nightShift = (() => {
         roadTips()
       )
     return (
-      '<ol class="itinerary">' +
-      '<li><b>Ciudad Traki</b> · ' +
-      t('Pulsa T para recoger la planta.', 'Press T to collect the generator.') +
-      '</li><li><b>Orinokia Mall</b> · ' +
-      t(
-        'Pulsa T para instalarla. Cuando la raya pase por el verde, pulsa T otra vez.',
-        'Press T to install it. Press T again when the line crosses green.'
-      ) +
-      '</li>' +
-      '</ol><p class="how">' +
-      t(
-        'Sigue el GPS morado o toma tu ruta hasta el círculo amarillo. ↑ acelera · ↓ retrocede · ← → gira. ★ Extra si llegas en 90 s.',
-        'Follow the purple GPS or take any route to the yellow circle. ↑ gas · ↓ reverse · ← → steer. ★ Bonus if you arrive in 90s.'
-      ) +
+      roadTips() +
+      '<p class="how">★ ' +
+      t('Extra si llegas en 90 s', 'Bonus for arriving within 90s') +
       '</p>'
     )
   }
@@ -528,9 +531,9 @@ const nightShift = (() => {
           ? 'T · ' + rideAction()
           : jobId === 'school'
             ? t('T · Presentar examen', 'T · Start exam')
-            : t('Presiona T para ', 'Press T to ') + label
+            : 'T · ' + label
       $('tip').hidden = true
-    } else $('tip').hidden = false
+    } else $('tip').hidden = running && speed >= 0 && !(speed === 0 && held.has('gas'))
     const { length, turn, points, ahead } = gps.route(car)
     gps.draw(root.querySelector('canvas'), car, points, wide)
     root.querySelector('#routeBox span').textContent = wide
@@ -556,7 +559,7 @@ const nightShift = (() => {
         ? t('↓ Reversa', '↓ Reverse')
         : !speed && held.has('gas')
           ? t('↓ Retrocede y gira', '↓ Reverse and steer')
-          : t('↑ Acelera · ↓ Reversa · ← → Gira', '↑ Gas · ↓ Reverse · ← → Steer')
+          : t('↑ Acelera · ← → Gira', '↑ Gas · ← → Steer')
   }
   function setupGPS() {
     gps = missionGPS(errand ? ['Paseo Las Américas', -827, 2] : destinations[stage])
@@ -589,20 +592,16 @@ const nightShift = (() => {
       guide() +
         '<p class="how">' +
         t(
-          'W / ↑ acelera · S / ↓ retrocede · A / D gira · Espacio frena. M vuelve al mapa y guarda tu avance en esta partida.',
-          'W / ↑ accelerates · S / ↓ reverses · A / D steers · Space brakes. M returns to the map and keeps your place this session.'
+          '↑ Acelera · ↓ Reversa · ← → Gira · Espacio frena. M guarda tu avance en esta pestaña.',
+          '↑ Gas · ↓ Reverse · ← → Steer · Space brakes. M keeps your place in this tab.'
         ) +
         '</p>',
       button(t('Seguir', 'Resume'), 'resume') + button(t('Reiniciar', 'Restart'), 'again')
     )
   }
   function action(id) {
+    if (id === 'menu' || id === 'replay') awardPower()
     if (id === 'menu') {
-      if (mode === 'end' && jobId === 'power' && !g.done && !g.uyapar) {
-        g.uyapar = true
-        tally(g)
-        save()
-      }
       mode = 'menu'
       return show()
     }
@@ -720,6 +719,7 @@ const nightShift = (() => {
   }
   function start(run = null, direct = 'menu') {
     if (globalThis.shortStory || popup.open || raceStartedAt !== null || checkDeadline()) return
+    returnFocus = document.activeElement
     errand = run
     spawn = jobs.power.spawn
     jobId = 'power'
@@ -794,6 +794,7 @@ const nightShift = (() => {
       )
     window.addEventListener('blur', halt, { signal: listeners.signal })
     if (errand) return go()
+    if (direct === 'continue' && checkpoint) return action('continue')
     if (jobs[direct]) return select(direct)
     mode = 'menu'
     show()
@@ -829,5 +830,14 @@ const nightShift = (() => {
       mode === 'menu' ? 'menu' : jobId === 'power' && (mode === 'end' || mode === 'ignition')
     )
   }
-  return { start, frame }
+  function status() {
+    const stamps = stamped()
+    const ids = Object.keys(jobs)
+    return {
+      total: ids.length,
+      completed: ids.filter((id) => stamps[id] === true).length,
+      paused: !!checkpoint,
+    }
+  }
+  return { start, frame, status }
 })()

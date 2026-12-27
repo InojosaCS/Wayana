@@ -93,19 +93,29 @@
         <span class="simRing"><canvas width="144" height="144" id="simFace"></canvas></span>
         <b id="simTag">You</b>
       </button>
-      <button id="mapStats" onclick="story()"></button>
       <div id="mapPins"></div>
       <button id="racePin" hidden>🏁 Pique</button>
-      <div id="moveHint">
-        <div id="cityActions">
-          <button id="mayorOpen" onclick="mayor.start()">Alcaldía</button>
-          <button id="nextVote" onclick="story()"></button>
-          <button id="nightShift" onclick="nightShift.start()"></button>
+      <button id="mapStats" class="mapControl"></button>
+      <div id="cityActions">
+        <button
+          id="cityToggle"
+          class="mapControl"
+          aria-expanded="false"
+          aria-controls="cityMenu"
+        ></button>
+        <div id="cityMenu" role="group" aria-labelledby="cityToggle" hidden>
+          <button id="mayorOpen" data-office="budget"></button>
+          <button id="districtOpen" data-office="districtGov"></button>
+          <button id="buildOpen" data-office="build"></button>
+          <button id="nextVote" data-office="election"></button>
         </div>
-        <span>Drag your sim or pick a place</span>
+      </div>
+      <div id="missionActions">
+        <button id="nightShift" class="mapControl"></button>
+        <button id="allMissions" class="mapControl" hidden></button>
       </div>
       <div id="finder">
-        <div class="fieldbox">
+        <label class="fieldbox" for="search">
           <span data-symbol="search"></span>
           <input
             id="search"
@@ -114,9 +124,33 @@
             spellcheck="false"
             enterkeyhint="search"
           />
-        </div>
+        </label>
         <div id="matches" hidden></div>
       </div>
+      <button
+        id="mapOptions"
+        class="mapControl"
+        aria-controls="mapToolsPanel"
+        aria-expanded="false"
+        data-symbol="menu"
+      ></button>
+      <div id="mapDetail" hidden></div>
+      <button id="issueDesk" onclick="story()" hidden></button>
+      <span id="ruler"></span>
+    </section>
+    <div id="mapToolsPanel">
+      <nav id="views">
+        <button id="toStreet" aria-pressed="true" onclick="showMap(false)">
+          <span data-symbol="walk"></span>
+          Street
+        </button>
+        <button id="toMap" aria-pressed="false" onclick="showMap(true)">
+          <span data-symbol="map"></span>
+          Map
+          <kbd>M</kbd>
+        </button>
+        <div id="lang" role="group" aria-keyshortcuts="L"></div>
+      </nav>
       <button id="servicesMap" onclick="showIssues()">
         <span data-symbol="chart"></span>
         <span class="wideService">City services</span>
@@ -131,22 +165,7 @@
           <button id="zoomOut" onclick="mapZoom(1/1.5)" data-symbol="minus"></button>
         </div>
       </div>
-      <div id="mapDetail" hidden></div>
-      <button id="issueDesk" onclick="story()" hidden></button>
-      <span id="ruler"></span>
-    </section>
-    <nav id="views">
-      <button id="toStreet" aria-pressed="true" onclick="showMap(false)">
-        <span data-symbol="walk"></span>
-        Street
-      </button>
-      <button id="toMap" aria-pressed="false" onclick="showMap(true)">
-        <span data-symbol="map"></span>
-        Map
-        <kbd>M</kbd>
-      </button>
-      <div id="lang" role="group" aria-keyshortcuts="L"></div>
-    </nav>
+    </div>
     <a id="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">
       © OpenStreetMap contributors
     </a>
@@ -244,6 +263,7 @@
     <script src="mayor-model.js"></script>
     <script src="policy.js"></script>
     <script src="mayor.js"></script>
+    <script src="city-hud.js"></script>
     <script src="play.js"></script>
   </body>
 </html>

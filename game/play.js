@@ -16,22 +16,16 @@ function notice(s) {
 function render() {
   trafficPost.active = protest(g)
   updateMapUI()
+  cityHud.render()
   const votes = shares(g)[0]
   $('stat').innerHTML =
     `<button onclick="story()">${icon('Budget', 22)} ${money(g.money, true)}</button><button onclick="politics()">${icon('Approval', 21)} ${votes}%</button>`
-  const current = g.done
-    ? 'Your results'
-    : g.deadline
-      ? 'City budget'
-      : 'Five minutes to fix the city'
-  const sub = g.deadline && !g.done ? safeCount(g) + '/4 ' + tr('stable') : 'Puerto Ordaz'
-  $('mission').innerHTML =
-    `<button onclick="story()">${portrait(1)}<span><small>${sub} · F</small>${tr(current)}</span></button>`
-  $('controls').innerHTML = `<button onclick="showIssues()"><kbd>I</kbd> Issues</button>
-    <button class="budgetShortcut" onclick="story()"><kbd>B</kbd> City budget</button>
-    <button onclick="politics()"><kbd>P</kbd> Campaign</button>
-    <button onclick="toggleView()"><kbd>V</kbd> Camera</button>
-    <button onclick="help()"><kbd>H</kbd> Controls</button>`
+  const active = g.deadline && !g.done
+  $('stat').hidden = $('mission').hidden = !active
+  $('mission').innerHTML = active
+    ? `<button onclick="story()">${portrait(1)}<span><small>${safeCount(g)}/4 ${tr('stable')} · F</small>${tr('City budget')}</span></button>`
+    : ''
+  $('controls').innerHTML = '<button onclick="help()"><kbd>H</kbd> Controls</button>'
   translate($('controls'))
   updateHud()
 }
@@ -50,8 +44,13 @@ function help() {
     help,
     tr('Free roam') + ' · ' + Math.round(fps) + ' FPS',
     'Street controls',
-    instructions.map((text) => `<p>${tr(text)}</p>`).join('') +
-      '<button class="choice" onclick="toggleView();popup.close()">Switch camera</button><button class="choice" onclick="relocate(target().x,target().z);popup.close()">Call car</button>'
+    `<button class="choice" onclick="toggleView();popup.close()"><kbd>V</kbd> Switch camera</button>
+    <button class="choice" onclick="relocate(target().x,target().z);popup.close()"><kbd>R</kbd> Call car</button>
+    <button class="choice" onclick="popup.close();showIssues()"><kbd>I</kbd> Issues</button>
+    <button class="choice" data-act="story"><kbd>B</kbd> City budget</button>
+    <button class="choice" onclick="politics()"><kbd>P</kbd> Campaign</button>
+    <details><summary>${lang === 'es' ? 'Cómo moverte y manejar' : 'Walking and driving'}</summary>
+    ${instructions.map((text) => `<p>${tr(text)}</p>`).join('')}</details>`
   )
 }
 function toggleView() {
@@ -182,9 +181,12 @@ addEventListener('keydown', (e) => {
   if (k === 'KeyL' && !e.repeat) return changeLanguage()
   if (popup.open) return
   if (mayor.active) {
-    if (k === 'Escape' || k === 'KeyM') mayor.leave()
+    if (k === 'Escape') mayor.back()
+    if (k === 'KeyM') mayor.leave()
     return
   }
+  if (full && cityHud.handleKey(e)) return
+  if (full && k === 'Space' && e.target instanceof HTMLButtonElement) return
   if (k === 'Space' || k.startsWith('Arrow')) e.preventDefault()
   if (e.repeat) return
   if (k === 'KeyG') {
@@ -317,7 +319,7 @@ if (scene3d?.aerial) {
       null,
       { '#cita': 'date', '#bachillerato': 'school', '#planta': 'power' }[location.hash]
     )
-  else if (location.hash === '#alcaldia' || (!location.hash && !g.deadline)) mayor.start()
+  else if (location.hash === '#alcaldia') mayor.start('budget')
   addEventListener('hashchange', openLandmark)
 } else {
   $('unavailable').hidden = false

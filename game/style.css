@@ -534,11 +534,7 @@ dialog {
     max-width: 48%;
   }
   .gear {
-    background: none;
-    border: none;
-    box-shadow: none;
-    color: #14293e;
-    width: 26px;
+    flex: 0 0 42px;
   }
   #stat {
     padding: 9px 6px;
@@ -751,7 +747,7 @@ dialog {
   }
 }
 
-/* The view control stays in the same spot on both sides of the switch. */
+/* Street view and map tools share the same navigation buttons. */
 :root {
   --lift: 0 2px 5px #1b364a25, 0 5px 16px #162f4920;
 }
@@ -809,7 +805,7 @@ dialog {
   color: white;
 }
 #views button[aria-pressed='false']:hover,
-#atlas button:not(.issuePin, #servicesMap, #nextVote, #moveHere):hover {
+#atlas button:not(.issuePin, #servicesMap, .mapControl, #moveHere):hover {
   background: #ebf2fd;
   filter: none;
 }
@@ -1228,7 +1224,7 @@ dialog {
     display: none;
   }
   #views {
-    top: 72px;
+    top: calc(var(--edge) + 66px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1452,23 +1448,6 @@ dialog {
   background: #efac26;
   color: #182735;
 }
-#moveHint {
-  pointer-events: none;
-  position: absolute;
-  left: 50%;
-  translate: -50% 0;
-  bottom: 37px;
-  background: #10243cf0;
-  color: #fff;
-  padding: 9px 17px;
-  border-radius: 28px;
-  box-shadow: var(--lift);
-  font-size: 14px;
-  white-space: nowrap;
-}
-#atlas:has(#mapDetail:not([hidden]), #issueDesk:not([hidden])) #moveHint {
-  display: none;
-}
 #mapDetail #moveHere {
   background: var(--blue);
   color: white;
@@ -1536,15 +1515,6 @@ dialog {
     font-size: 12px;
     padding: 10px 6px;
   }
-  #moveHint {
-    font-size: 12px;
-    bottom: 62px;
-  }
-}
-@media (max-height: 520px) {
-  #moveHint {
-    display: none;
-  }
 }
 #servicesMap {
   color: white;
@@ -1565,141 +1535,6 @@ dialog {
 .issuePin span {
   border-width: 3px;
 }
-#moveHint {
-  background: none;
-  box-shadow: none;
-  bottom: 22px;
-  text-align: center;
-  padding: 0;
-}
-#moveHint > span {
-  font-size: 13px;
-  display: inline-block;
-  color: white;
-  paint-order: stroke fill;
-  -webkit-text-stroke: 4px #10243c;
-}
-#atlas #mapStats {
-  display: none;
-}
-#nextVote,
-#issueDesk,
-#mapStats {
-  pointer-events: auto;
-  align-items: center;
-  background: var(--paper);
-  color: var(--navy);
-  border: 3px solid var(--navy);
-  border-radius: 22px;
-  box-shadow:
-    0 5px 0 var(--navy),
-    0 8px 16px #14293e35;
-}
-#nextVote {
-  display: flex;
-  text-align: left;
-  padding: 9px 13px 9px 10px;
-  gap: 14px;
-  max-width: min(54vw, 560px);
-  margin: 0 auto 10px;
-  font-size: 20px;
-}
-#nextVote .portrait {
-  width: 57px;
-  flex: none;
-}
-#nextVote span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-#nextVote small {
-  display: block;
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  color: #b7392b;
-}
-#nextVote b,
-#issueDesk b {
-  background: var(--yellow);
-  padding: 10px 20px;
-  border: 2px solid var(--navy);
-  border-radius: 16px;
-  box-shadow: 0 3px 0 var(--navy);
-  color: var(--navy);
-  font-size: 16px;
-}
-#nextVote:hover b,
-#issueDesk:hover b {
-  background: #ffda60;
-}
-@media (min-width: 1180px) {
-  #mapStats strong {
-    display: block;
-  }
-  #atlas #mapStats {
-    display: flex;
-    position: fixed;
-    top: calc(var(--edge) + 2px);
-    left: 44%;
-    transform: translateX(-50%);
-    padding: 6px 3px;
-    height: 51px;
-    text-align: left;
-    font-size: 16px;
-  }
-  #mapStats span {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    padding: 0 10px;
-    line-height: 1.1;
-  }
-  #mapStats span + span {
-    border-left: 2px solid #dfded3;
-  }
-  #mapStats small {
-    display: block;
-    font-size: 12px;
-    color: #4f6171;
-  }
-  #atlas:not([hidden]) ~ #views {
-    left: auto;
-    right: 211px;
-    translate: 0 0;
-  }
-  #finder {
-    width: min(23vw, 342px);
-  }
-}
-@media (max-width: 900px) {
-  #nextVote {
-    font-size: 16px;
-    gap: 9px;
-    max-width: min(80vw, 480px);
-  }
-  #nextVote b {
-    padding: 7px 12px;
-    font-size: 14px;
-  }
-  #nextVote .portrait {
-    width: 39px;
-  }
-  #nextVote small {
-    font-size: 10px;
-  }
-}
-@media (max-width: 520px) {
-  #nextVote {
-    white-space: normal;
-    font-size: 14px;
-    padding: 6px 9px;
-    line-height: 1.15;
-  }
-  #nextVote .portrait {
-    display: none;
-  }
-}
 @media (max-width: 850px) {
   #servicesMap .wideService {
     display: none;
@@ -1707,24 +1542,7 @@ dialog {
   #servicesMap .miniService {
     display: inline;
   }
-  #nextVote {
-    max-width: 58vw;
-    font-size: 13px;
-    padding: 9px;
-  }
 }
-@media (max-width: 660px) {
-  #nextVote {
-    max-width: 65vw;
-  }
-  #moveHint > span {
-    display: none;
-  }
-  #moveHint {
-    bottom: 47px;
-  }
-}
-
 /* Keep navigation clear of the decision card and search results. */
 #termClock {
   position: fixed;
@@ -1828,6 +1646,33 @@ dialog {
   margin: 16px 0;
   font-weight: 850;
 }
+.resultServices {
+  margin: 10px 0 6px;
+  padding: 8px 10px;
+  background: #edf2f4;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 900;
+}
+.resultServices summary {
+  cursor: pointer;
+  padding: 5px 0;
+}
+.resultServices .serviceStrip {
+  margin-bottom: 0;
+}
+@media (max-width: 420px) {
+  .poll strong {
+    display: grid;
+    gap: 0;
+  }
+  .verdict > div {
+    padding: 10px;
+  }
+  .verdict b {
+    font-size: 18px;
+  }
+}
 .outlook summary {
   cursor: pointer;
 }
@@ -1843,16 +1688,6 @@ dialog {
   #termClock {
     font-size: 14px;
     padding: 8px 11px;
-  }
-  #nextVote {
-    max-width: calc(100vw - 140px);
-  }
-  #nextVote b {
-    font-size: 14px;
-    padding: 8px 10px;
-  }
-  #nextVote .portrait {
-    display: none;
   }
   .termBar {
     padding: 8px 14px;
@@ -2102,37 +1937,6 @@ button.serviceCell:hover,
 }
 .issuePin span b.good {
   background: #087651;
-}
-@media (max-width: 1179px) {
-  #atlas #mapStats {
-    display: flex;
-    position: fixed;
-    left: var(--edge);
-    top: calc(var(--edge) + 65px);
-    height: 39px;
-    padding: 0 9px;
-    font-size: 14px;
-  }
-  #mapStats span {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-  }
-  #mapStats span + span,
-  #mapStats small {
-    display: none;
-  }
-  body:has(#termClock:not([hidden])) #atlas #mapStats {
-    left: calc(var(--edge) + 78px);
-  }
-}
-@media (max-width: 690px) {
-  body:has(#termClock:not([hidden])) #atlas #mapStats {
-    left: calc(var(--edge) + 62px);
-  }
-  #atlas #mapStats {
-    height: 34px;
-  }
 }
 @media (max-width: 490px) {
   .termBar > b {
@@ -2532,7 +2336,7 @@ body:has(#pique:not([hidden])) #world {
 #atlas #racePin[hidden] {
   display: none;
 }
-.short > :is(#hud, #views, #termClock, #toast, #perf, #atlas) {
+.short > :is(#hud, #mapToolsPanel, #termClock, #toast, #perf, #atlas) {
   display: none !important;
 }
 #turno {
@@ -2695,39 +2499,6 @@ body:has(#pique:not([hidden])) #world {
     font-size: 13px;
   }
 }
-#cityActions {
-  display: flex;
-  align-items: stretch;
-  justify-content: center;
-  gap: 10px;
-  margin: 0 auto 8px;
-}
-#cityActions #nextVote,
-#nightShift {
-  pointer-events: auto;
-  display: block;
-  text-align: left;
-  background: var(--paper);
-  color: var(--navy);
-  font-size: 17px;
-  line-height: 1.25;
-  font-weight: 1000;
-  border: 3px solid var(--navy);
-  box-shadow: 0 4px var(--navy);
-  border-radius: 17px;
-  padding: 11px 18px;
-  margin: 0;
-}
-#cityActions #nightShift {
-  background: var(--yellow);
-}
-#cityActions small {
-  display: block;
-  font-size: 11px;
-  font-weight: 950;
-  letter-spacing: 1px;
-  color: #5c4231;
-}
 #turno button.soundSwitch {
   display: flex;
   align-items: center;
@@ -2735,59 +2506,6 @@ body:has(#pique:not([hidden])) #world {
   width: 43px;
   height: 43px;
   padding: 0;
-}
-@media (max-width: 720px) {
-  #cityActions {
-    gap: 5px;
-    max-width: 94vw;
-    white-space: normal;
-  }
-  #cityActions #nextVote,
-  #cityActions #nightShift {
-    padding: 8px;
-    font-size: 13px;
-    border-radius: 13px;
-    max-width: 46vw;
-  }
-  #cityActions small {
-    font-size: 9px;
-    letter-spacing: 0;
-  }
-}
-#atlas #cityActions #nightShift {
-  display: block;
-}
-#atlas #moveHint {
-  width: max-content;
-  max-width: 96vw;
-}
-#atlas:has(#issueDesk:not([hidden])) #moveHint {
-  display: block;
-}
-#atlas #issueDesk {
-  display: none;
-}
-@media (max-width: 720px) {
-  #cityActions {
-    width: min(94vw, 390px);
-  }
-  #cityActions #nextVote {
-    flex: 1 1 43%;
-  }
-  #cityActions #nightShift {
-    flex: 1 1 57%;
-  }
-  #cityActions small {
-    margin-bottom: 3px;
-  }
-}
-@media (max-width: 520px) {
-  #nightShift .missionPrefix {
-    display: none;
-  }
-  #atlas #cityActions button {
-    min-height: 55px;
-  }
 }
 #turno.trip aside {
   width: min(326px, calc(100vw - 218px));
@@ -2993,23 +2711,7 @@ body:has(#pique:not([hidden])) #world {
   border-radius: 12px;
   pointer-events: none;
 }
-#cityActions #mayorOpen small {
-  display: block;
-}
-#cityActions #mayorOpen {
-  border-radius: 16px;
-  padding: 7px 14px;
-  border: var(--line);
-  background: var(--yellow);
-  box-shadow: 0 4px var(--navy);
-  pointer-events: auto;
-  color: var(--navy);
-  font-weight: 1000;
-}
-#atlas #cityActions #nightShift {
-  background: var(--paper);
-}
-.buildingCity :is(#atlas, #views, #perf, #termClock, #toast) {
+.buildingCity :is(#atlas, #mapToolsPanel, #perf, #termClock, #toast) {
   display: none !important;
 }
 #mayor {
@@ -3188,6 +2890,10 @@ body:has(#pique:not([hidden])) #world {
   color: white;
   padding: 7px 0 5px;
 }
+#mInfo.powerAlert {
+  color: #ffd35c;
+  font-weight: 900;
+}
 #mayor #mOther button {
   padding: 6px 11px;
   color: white;
@@ -3283,16 +2989,6 @@ body:has(#pique:not([hidden])) #world {
     font-size: 23px;
     border-radius: 10px;
   }
-  #atlas #cityActions {
-    flex-wrap: wrap;
-  }
-  #atlas #cityActions button {
-    min-height: 44px;
-    flex: auto;
-    max-width: 32%;
-    font-size: 12px;
-    padding: 5px;
-  }
 }
 @media (max-height: 550px) and (min-width: 550px) {
   #mTop,
@@ -3387,6 +3083,17 @@ body:has(#pique:not([hidden])) #world {
   }
   #mTabs button {
     white-space: nowrap;
+  }
+}
+@media (max-width: 365px) {
+  #mayor #mTabs button {
+    padding-inline: 4px;
+    font-size: 11px;
+    min-height: 36px;
+  }
+  #mayor #mStatus button {
+    white-space: nowrap;
+    padding-inline: 7px;
   }
 }
 @media (max-height: 550px) and (min-width: 550px) {
@@ -3698,9 +3405,6 @@ body:has(#pique:not([hidden])) #world {
   grid-column: 1/-1;
   font-size: 13px;
   color: #486070;
-}
-#council input[type='checkbox'] + .wEffect {
-  margin-top: 9px;
 }
 #council output {
   white-space: nowrap;
@@ -4424,4 +4128,675 @@ body:has(#pique:not([hidden])) #world {
   color: #14354b;
   padding: 8px 12px;
   margin-top: 10px;
+}
+
+/* The map remains draggable between the three HUD groups. */
+#atlas {
+  --floor: max(38px, calc(env(safe-area-inset-bottom) + 30px));
+  --action-height: 66px;
+  --side: max(22px, env(safe-area-inset-left), env(safe-area-inset-right));
+  --top: max(20px, env(safe-area-inset-top));
+}
+#atlas .mapControl,
+#cityMenu {
+  border: 3px solid var(--navy);
+  border-radius: 20px;
+  background: var(--paper);
+  color: var(--navy);
+  box-shadow:
+    0 5px var(--navy),
+    0 8px 18px #0a1c3445;
+  font-weight: 1000;
+  line-height: 1.12;
+}
+#atlas .mapControl {
+  gap: 12px;
+  height: var(--action-height);
+  padding: 0 19px;
+  font-size: 19px;
+  text-align: left;
+}
+#atlas .mapControl small,
+#cityMenu small {
+  font-size: 12px;
+  font-weight: 850;
+  color: #465a69;
+}
+#atlas .mapControl svg,
+#cityMenu svg {
+  flex: none;
+}
+#atlas .mapControl:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px var(--navy);
+}
+#atlas button:focus-visible,
+#views button:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 8px #1254b6;
+}
+@media (hover: hover) {
+  #atlas .mapControl:hover {
+    filter: brightness(1.05);
+  }
+  #atlas #cityMenu button:hover {
+    background: #e2f2ff;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #atlas .mapControl {
+    transition:
+      transform 100ms,
+      box-shadow 100ms;
+  }
+  #atlas .mapControl:hover:not(:active) {
+    transform: translateY(-2px);
+    box-shadow:
+      0 7px var(--navy),
+      0 10px 18px #0a1c3445;
+  }
+}
+#atlas #mapStats {
+  position: absolute;
+  z-index: 4;
+  top: var(--top);
+  left: 50%;
+  translate: -50% 0;
+  height: 57px;
+  gap: 0;
+  padding: 0 10px 0 2px;
+  font-size: 17px;
+}
+#mapStats > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 15px;
+  white-space: nowrap;
+}
+#mapStats > span + span {
+  border-left: 2px solid #dcdfd9;
+}
+#mapStats.inDebt > span:first-child b {
+  color: #ad251c;
+}
+#mapStats b {
+  font-weight: 1000;
+}
+#cityActions,
+#missionActions {
+  position: absolute;
+  bottom: var(--floor);
+  z-index: 5;
+}
+#cityActions {
+  left: var(--side);
+}
+#atlas #cityToggle svg:last-child {
+  rotate: 180deg;
+}
+#atlas #cityToggle[aria-expanded='true'] svg:last-child {
+  rotate: 0deg;
+}
+#cityMenu {
+  position: absolute;
+  bottom: calc(100% + 13px);
+  left: 0;
+  width: min(252px, 100vw - 2 * var(--side));
+  max-height: calc(100dvh - var(--floor) - var(--action-height) - var(--top) - 97px);
+  padding: 5px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#atlas #cityMenu button {
+  width: 100%;
+  padding: 10px 9px;
+  min-height: 52px;
+  text-align: left;
+  font-size: 16px;
+  font-weight: 950;
+  gap: 12px;
+  border-radius: 12px;
+}
+#cityMenu button + button {
+  border-top: 1px solid #dce3de;
+}
+#cityMenu span {
+  flex: 1;
+}
+#cityMenu small {
+  margin-top: 2px;
+}
+#atlas #cityMenu button:focus-visible {
+  outline: 3px solid #1262bd;
+  outline-offset: -3px;
+  box-shadow: none;
+}
+#missionActions {
+  right: var(--side);
+  display: flex;
+  gap: 9px;
+}
+#atlas #nightShift {
+  background: var(--yellow);
+  box-shadow:
+    inset 0 3px #ffe882,
+    inset 0 -4px #f2a91d,
+    0 5px var(--navy),
+    0 8px 18px #0a1c3445;
+}
+#atlas #nightShift small {
+  color: #553806;
+  text-transform: uppercase;
+  font-weight: 1000;
+  font-size: 11px;
+  letter-spacing: 0.09em;
+  margin-bottom: 2px;
+}
+#atlas #allMissions {
+  padding: 0 12px;
+}
+#atlas #nightShift:active {
+  box-shadow: 0 1px var(--navy);
+}
+/* Search expands over the statistics only while entering a destination. */
+#atlas #finder,
+#atlas #mapOptions {
+  top: var(--top);
+  width: 49px;
+  height: 49px;
+  border-radius: 17px;
+  border: var(--line);
+  background: var(--paper);
+  color: var(--navy);
+  box-shadow:
+    0 4px var(--navy),
+    0 6px 14px #0a1c3430;
+  z-index: 5;
+}
+#atlas #finder {
+  left: var(--side);
+}
+#atlas #finder:focus-within,
+#atlas #finder:has(#matches:not([hidden])) {
+  height: auto;
+  width: min(365px, 100vw - 2 * var(--side));
+  z-index: 8;
+}
+#atlas .fieldbox {
+  height: 44px;
+  color: var(--navy);
+  cursor: pointer;
+  padding: 0 12px;
+  gap: 0;
+}
+#atlas #finder:not(:focus-within):not(:has(#matches:not([hidden]))) #search {
+  width: 0;
+  padding: 0;
+  opacity: 0;
+}
+#atlas #finder:focus-within #search {
+  margin-left: 8px;
+  font-size: 16px;
+}
+#atlas #mapOptions {
+  position: absolute;
+  right: var(--side);
+  padding: 0;
+}
+#atlas #mapOptions[aria-expanded='true'] {
+  background: var(--navy);
+  color: white;
+  box-shadow: 0 4px #0b1522;
+}
+#atlas #issueDesk,
+#atlas:has(#mapDetail:not([hidden])) :is(#cityActions, #missionActions),
+#atlas:not(:has(#mapOptions[aria-expanded='true'])) #ruler,
+#atlas:not([hidden]):has(#mapOptions[aria-expanded='false']) ~ #mapToolsPanel,
+#atlas[hidden] ~ #mapToolsPanel > :not(#views),
+#atlas[hidden] ~ #mapToolsPanel #lang {
+  display: none;
+}
+#atlas[hidden] ~ #mapToolsPanel {
+  display: contents;
+}
+#atlas:not([hidden]) ~ #mapToolsPanel {
+  position: fixed;
+  z-index: 6;
+  top: max(83px, env(safe-area-inset-top) + 63px);
+  right: max(22px, env(safe-area-inset-right));
+  padding: 7px;
+  background: var(--paper);
+  border: 3px solid var(--navy);
+  box-shadow:
+    0 5px var(--navy),
+    0 8px 18px #0a1c3445;
+  border-radius: 19px;
+  display: grid;
+  gap: 6px;
+  max-height: calc(100dvh - 125px);
+  overflow: auto;
+}
+#mapToolsPanel #servicesMap,
+#mapToolsPanel #mapActions,
+#atlas:not([hidden]) ~ #mapToolsPanel #views,
+#atlas:not([hidden]) ~ #mapToolsPanel #lang {
+  position: static;
+  inset: auto;
+  translate: none;
+  padding: 0;
+  width: auto;
+  box-shadow: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 12px;
+  background: none;
+}
+#atlas:not([hidden]) ~ #mapToolsPanel #views {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+#atlas:not([hidden]) ~ #mapToolsPanel #lang {
+  grid-column: 1/-1;
+  grid-row: 3;
+  background: #edf1f4;
+}
+#atlas:not([hidden]) ~ #mapToolsPanel #views > button {
+  height: 44px;
+  font-size: 14px;
+  padding: 0 12px;
+}
+#mapToolsPanel #servicesMap {
+  height: 44px;
+  color: var(--navy);
+  gap: 8px;
+  background: #e9f5ff;
+  font-weight: 900;
+}
+#mapToolsPanel #servicesMap .wideService {
+  display: inline;
+}
+#mapToolsPanel #servicesMap .miniService {
+  display: none;
+}
+#mapToolsPanel #mapActions > * {
+  display: flex;
+  width: auto;
+  box-shadow: none;
+  background: none;
+  gap: 4px;
+}
+#mapToolsPanel #mapActions button {
+  color: var(--navy);
+  width: 46px;
+  height: 44px;
+  background: #e8efef;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  border: none;
+}
+#mapToolsPanel #mapActions button:hover,
+#mapToolsPanel #servicesMap:hover {
+  background: #cde6ff;
+}
+#mayor #council .wBar [data-city='driveNow'] {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+@media (max-width: 900px), (max-height: 550px) {
+  #atlas {
+    --side: max(12px, env(safe-area-inset-left), env(safe-area-inset-right));
+    --top: max(12px, env(safe-area-inset-top));
+    --action-height: 56px;
+  }
+  #atlas:not([hidden]) ~ #mapToolsPanel {
+    right: max(12px, env(safe-area-inset-right));
+    top: max(75px, env(safe-area-inset-top) + 63px);
+  }
+  #atlas #mapStats {
+    height: 50px;
+    font-size: 15px;
+  }
+  #mapStats > span {
+    gap: 5px;
+    padding: 0 10px;
+  }
+  #mapStats > span svg {
+    width: 21px;
+  }
+  #atlas .mapControl {
+    padding: 0 13px;
+    gap: 9px;
+    font-size: 17px;
+    border-radius: 17px;
+  }
+}
+@media (max-width: 660px) {
+  #atlas {
+    --floor: max(52px, env(safe-area-inset-bottom) + 39px);
+  }
+  #atlas .mapControl {
+    gap: 7px;
+    font-size: 16px;
+    padding: 0 12px;
+  }
+  #atlas #nightShift > svg:last-child {
+    display: none;
+  }
+  #atlas #nightShift small {
+    font-size: 10px;
+    letter-spacing: 0.04em;
+  }
+  #atlas #nightShift > svg,
+  #atlas #cityToggle > svg:first-child {
+    width: 23px;
+  }
+  #atlas #cityToggle > svg:last-child {
+    width: 17px;
+  }
+  #atlas #allMissions {
+    padding: 0 9px;
+  }
+  #atlas:has(#allMissions:not([hidden])) #nightShift > svg {
+    display: none;
+  }
+  #missionActions {
+    gap: 5px;
+  }
+  #atlas #cityMenu {
+    width: min(223px, 100vw - 2 * var(--side));
+  }
+  #atlas #ruler {
+    display: none;
+  }
+}
+@media (max-width: 500px) {
+  #atlas {
+    --side: max(9px, env(safe-area-inset-left), env(safe-area-inset-right));
+  }
+  #atlas #mapStats {
+    padding: 0 3px;
+    gap: 0;
+    font-size: 14px;
+    max-width: calc(100vw - 2 * var(--side) - 110px);
+  }
+  #atlas #mapStats > svg,
+  #atlas #mapStats small {
+    display: none;
+  }
+  #mapStats > span {
+    padding: 0 7px;
+    gap: 4px;
+  }
+  #mapStats > span svg {
+    width: 18px;
+  }
+}
+@media (max-width: 410px) {
+  #atlas .mapControl {
+    gap: 5px;
+    padding-inline: 9px;
+    font-size: 15px;
+  }
+  #atlas #allMissions {
+    padding-inline: 8px;
+  }
+  #atlas:has(#allMissions:not([hidden])) #cityToggle > svg:first-child {
+    display: none;
+  }
+  #mapStats > span {
+    flex-direction: column;
+    gap: 0;
+    padding: 0 8px;
+  }
+  #mapStats > span svg {
+    height: 19px;
+  }
+  #atlas #mapStats {
+    font-size: 13px;
+  }
+}
+@media (max-width: 365px) {
+  #atlas #nightShift > svg {
+    display: none;
+  }
+  #atlas #cityToggle,
+  #atlas #nightShift {
+    font-size: 14px;
+  }
+  #atlas #cityToggle > svg:first-child {
+    width: 19px;
+  }
+  #mapStats > span {
+    padding: 0 5px;
+  }
+}
+@media (max-height: 540px) {
+  #atlas {
+    --floor: max(34px, env(safe-area-inset-bottom) + 28px);
+    --action-height: 49px;
+    --top: max(8px, env(safe-area-inset-top));
+  }
+  #atlas #cityMenu {
+    max-height: calc(100dvh - var(--floor) - var(--action-height) - 89px);
+  }
+  #atlas #cityMenu button {
+    min-height: 45px;
+    padding-block: 6px;
+  }
+  #atlas #ruler {
+    display: none;
+  }
+  #atlas #mapStats {
+    height: 49px;
+  }
+  #atlas:not([hidden]) ~ #mapToolsPanel {
+    top: 71px;
+    max-height: calc(100dvh - 108px);
+  }
+}
+
+/* Keep the forecast in one fixed slot. Moving rows on focus can
+   displace a switch between pointerdown and click. */
+#council .wForecast {
+  display: grid;
+  margin: 3px 12px 0;
+  flex: none;
+}
+#council .wForecast > * {
+  grid-area: 1 / 1;
+  gap: 5px;
+  padding: 5px 7px;
+  margin: 0;
+}
+#council .wForecast:has(.preview) .wLegend,
+#council .wEffect:not(.preview) {
+  visibility: hidden;
+}
+#council .wEffect {
+  background: #edf6f4;
+  border-radius: 9px;
+}
+#council .wPulse {
+  width: min(406px, 100% - var(--panel) - 60px);
+}
+#council .wPulse #wGoal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 7px 12px;
+  border-top: 0;
+  font-size: 13px;
+}
+#council .wPulse #wStats {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  color: white;
+  gap: 5px;
+  padding: 0;
+}
+#council .wPulse #wStats output {
+  font-size: 14px;
+  margin: 0;
+}
+#council .wPulse #wTarget[open] {
+  flex-basis: 100%;
+  text-align: left;
+}
+#council summary {
+  cursor: pointer;
+  font-weight: 900;
+  padding: 8px 0;
+}
+#council #wTarget div {
+  line-height: 1.6;
+  color: white;
+  padding-bottom: 6px;
+}
+#mayor #council #wGoal button {
+  min-height: 35px;
+  padding: 6px 10px;
+}
+#mayor #council #wRequest {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  text-align: left;
+  padding: 10px 14px;
+  font-weight: 800;
+  font-size: 14px;
+}
+#mayor #council #wRequest b {
+  font-weight: 1000;
+}
+#mayor #council #wRequest span {
+  flex: 1;
+}
+#wRequest .portrait {
+  float: none;
+  width: 37px;
+  margin: 0;
+}
+.wUpdate {
+  flex-basis: 100%;
+  color: #17385a;
+}
+@media (max-width: 1000px) {
+  #council .wPulse {
+    width: calc(52vw - 26px);
+  }
+  #council .wPulse #wStats output,
+  #council .wPulse #wGoal {
+    font-size: 12px;
+  }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  #council .wPulse {
+    width: 100%;
+  }
+  #council .wPulse #wGoal {
+    padding: 4px 8px;
+  }
+  #mayor #council #wRequest {
+    font-size: 13px;
+    padding: 7px 12px;
+  }
+}
+@media (max-height: 540px) {
+  #council .wPulse {
+    max-height: calc(100dvh - 115px);
+    overflow: auto;
+  }
+  #council .wPulse #wGoal {
+    padding: 4px 9px;
+  }
+  #mayor #council #wRequest {
+    font-size: 12px;
+    padding: 6px 10px;
+  }
+}
+#turno .missions button {
+  display: flex;
+  gap: 13px;
+  align-items: center;
+  padding: 14px;
+  background: #edf3f6;
+}
+#turno .missions svg {
+  flex: none;
+}
+#turno .missions span {
+  flex: 1;
+  margin-top: 0;
+  color: #455c70;
+}
+#turno .missions b {
+  color: var(--navy);
+  font-size: 1.15em;
+  margin-bottom: 3px;
+}
+#turno .missions button:is(:hover, :focus-visible) {
+  background: #ffe48b;
+}
+#turno footer:empty {
+  display: none;
+}
+#turno article:has(.missions) h1 {
+  font-size: clamp(28px, 3.2vw, 38px);
+}
+@media (max-width: 460px) {
+  #turno .missions button {
+    gap: 8px;
+    padding: 12px 9px;
+  }
+  #turno .missions svg:first-child {
+    width: 23px;
+  }
+}
+.budgetBoard .caseName summary {
+  font-weight: 950;
+  cursor: pointer;
+  padding: 5px 0;
+}
+.budgetBoard .caseName details[open] {
+  flex: 1;
+}
+.budgetBoard .caseName:has(details[open]) {
+  align-items: baseline;
+}
+.budgetBoard .serviceCell .budgetMeter {
+  margin-bottom: 1px;
+}
+.budgetBoard .receipt {
+  display: flex;
+  padding: 3px 9px;
+}
+.budgetBoard .nextArea {
+  max-width: none;
+}
+@media (max-width: 490px) {
+  .budgetBoard .serviceCell strong span {
+    overflow-wrap: anywhere;
+  }
+  .budgetBoard .serviceCell strong {
+    align-items: flex-start;
+  }
+  .budgetBoard .serviceCell strong b {
+    white-space: nowrap;
+  }
+  .budgetBoard .caseName summary {
+    font-size: 15px;
+  }
+  .budgetBoard .markCase {
+    max-width: 48%;
+  }
 }

@@ -21,7 +21,7 @@ function verify() {
   // calling gameplay actions during a language change fails the test.
   const storage = new Map(),
     updates = []
-  const popup = { open: false, scrollTop: 37, querySelector: () => null }
+  const popup = { open: false, scrollTop: 37, querySelector: () => null, querySelectorAll: () => [] }
   const nodes = { lang: { contains: () => false }, mapDetail: { hidden: true } }
   const matches = { hidden: true }
   const view = {

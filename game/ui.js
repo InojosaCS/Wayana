@@ -102,7 +102,7 @@ function decisionLog() {
     (g.log
       .map(
         (entry) => `<div class="entry"><strong>${planName(entry)}<b>${money(entry.price)}</b></strong>
-    <div class="effects">${effects(entry)}</div><small>${tr('Remaining')} ${money(entry.money, true)}</small></div>`
+    <small>${planReport(entry)}</small><div class="effects">${effects(entry)}</div><small>${tr('Remaining')} ${money(entry.money, true)}</small></div>`
       )
       .join('') || '<p>Your first decision and its outcome will appear here.</p>') +
       primary(g.done ? 'Back to results' : 'Back to budget', 'story')

@@ -812,7 +812,11 @@ function aerialOverlay() {
     'servicesMap',
     'mapStats',
     'mapDetail',
-    'moveHint',
+    'mapOptions',
+    'mapToolsPanel',
+    'cityActions',
+    'cityMenu',
+    'missionActions',
     'issueDesk',
     'termClock',
   ]) {
@@ -857,7 +861,7 @@ function aerialOverlay() {
     const [title, x, z, , height = 0] = point
     const [u, v] = flightProject(x, z, height, lens)
     if (u < 5 || v < 10 || u > w - 5 || v > h - 12 || !inPlayArea(x, z)) return
-    c.font = (heading ? '1000 18px' : '900 13px') + ' Nunito,Arial'
+    c.font = (heading ? '1000 16px' : '900 13px') + ' Nunito,Arial'
     const width = c.measureText(title).width + 24,
       left = u - width / 2,
       right = u + width / 2
@@ -869,7 +873,7 @@ function aerialOverlay() {
       return
     reserve(u, v, width, 38)
     c.strokeStyle = '#10243cf2'
-    c.lineWidth = heading ? 6 : 4
+    c.lineWidth = heading ? 5 : 4
     c.strokeText(title, u, v)
     c.fillStyle = '#ffffff'
     c.fillText(title, u, v)
@@ -898,7 +902,8 @@ function aerialOverlay() {
       ])
         label(p)
     if (zoomLevel < 0.48) for (const p of districts) label(p)
-    if (zoomLevel > 0.6)
+    // Reveal smaller destinations as players zoom into a block.
+    if (zoomLevel > 1.75)
       for (const p of [...highlights, ...extraDestinations.values()]) {
         const [name, x, z] = p
         if (

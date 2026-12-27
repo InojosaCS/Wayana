@@ -4,14 +4,14 @@ const assert = require('node:assert/strict')
 async function run() {
   const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
   try {
-    const page = await browser.newPage({ viewport: { width: 1190, height: 745 } })
+    const page = await browser.newPage({ viewport: { width: 1190, height: 745 }, hasTouch: true })
     page.setDefaultTimeout(15000)
     const errors = []
     page.on('pageerror', (e) => errors.push(e.message))
     page.on('console', (msg) => {
       if (msg.type() === 'error' && /shader|WebGL/i.test(msg.text())) errors.push(msg.text())
     })
-    await page.goto(require('url').pathToFileURL('Puerto-Ordaz.html').href)
+    await page.goto(require('url').pathToFileURL('Puerto-Ordaz.html').href + '#alcaldia')
     const click = (id) => page.click('[data-city="' + id + '"]')
     const state = () => page.evaluate(() => JSON.parse(localStorage.getItem('wayana.government.2')))
     const save = async (n) => {
@@ -41,6 +41,7 @@ async function run() {
     await click('monthGov')
     await adjust('power', 0)
     await click('monthGov')
+    await click('forecastGov')
     const forecast = (
       await page
         .locator('[data-city=vote1] .timing strong,.sharedOutlook .timing strong')
@@ -101,8 +102,12 @@ async function run() {
     await adjust('tax', 12)
     await adjust('crime', 25)
     await adjust('crime', 0)
+    const beforeSwitch = await page.locator('#p-bets').boundingBox()
     await page.click('#p-bets')
-    await page.click('#p-border')
+    assert.equal((await state()).settings.bets, 1)
+    assert.deepEqual(await page.locator('#p-bets').boundingBox(), beforeSwitch)
+    await page.tap('#p-border')
+    assert.equal((await state()).settings.border, 1)
     await save('laws')
     await click('section3')
     assert.equal(await page.locator('.wTable output').count(), 14)
@@ -126,8 +131,8 @@ async function run() {
       if (expected.length) await compareTiming((await state()).month - expected.start)
       if (await page.locator('[data-city=vote1]').isVisible()) {
         const event = (await state()).bulletin
+        await click('forecastGov')
         if (event === -1) {
-          await click('forecastGov')
           assert.match(await page.innerText('.wConsequence'), /Próximo apoyo/)
         }
         const snapshot = await state()

@@ -485,7 +485,7 @@ search.onkeydown = (e) => {
   nodes[highlight].scrollIntoView({ block: 'nearest' })
 }
 document.addEventListener('pointerdown', (e) => {
-  if (!matches.hidden && !$('finder').contains(e.target)) {
+  if ((!matches.hidden || document.activeElement === search) && !$('finder').contains(e.target)) {
     tap = null
     closeSearch()
   }
