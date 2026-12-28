@@ -1,8 +1,16 @@
 # Wayana · Juego online de Puerto Ordaz, Ciudad Guayana
 
-[**Jugar gratis**](https://inojosacs.github.io/puerto-ordaz-play/) · [Siete recorridos por Puerto Ordaz](https://inojosacs.github.io/puerto-ordaz-play/guia/) · [Play in English](https://inojosacs.github.io/puerto-ordaz-play/en/) · [Game guide](https://inojosacs.github.io/puerto-ordaz-play/en/guide/)
+[**Jugar gratis**](https://inojosacs.github.io/puerto-ordaz-play/) · [Diez recorridos por Puerto Ordaz](https://inojosacs.github.io/puerto-ordaz-play/guia/) · [Play in English](https://inojosacs.github.io/puerto-ordaz-play/en/) · [Game guide](https://inojosacs.github.io/puerto-ordaz-play/en/guide/)
 
 Recorre el mapa 3D de Puerto Ordaz, Venezuela, a pie o en carro. Pasa por [Castillito](https://inojosacs.github.io/puerto-ordaz-play/#castillito), visita los [bloques de Ventuari](https://inojosacs.github.io/puerto-ordaz-play/#ventuari) o recoge a Mari en la [Gran Feria](https://inojosacs.github.io/puerto-ordaz-play/#gran-feria). La radio viene apagada en tu primera visita para ahorrar datos. Actívala con **J** o desde el menú.
+
+## [Villa Latina · Los Olivos](https://inojosacs.github.io/puerto-ordaz-play/#villa-latina)
+
+Desde la garita de la carrera Mirandela, toma Mafra y gira hacia la [plaza de la calle Viseo](https://inojosacs.github.io/puerto-ordaz-play/#plaza-villa-latina). Busca el [huerto](https://inojosacs.github.io/puerto-ordaz-play/#huerto-villa-latina) y la escultura de madera. La carrera Leiria termina en el [mural de la calle ciega](https://inojosacs.github.io/puerto-ordaz-play/#mural-leiria). En el juego puedes recorrer ambos circuitos en carro. Las calles internas tienen acceso privado en la vida real.
+
+[Casas de Villa Latina](docs/villa-latina-homes.md) · [Mapa y pruebas](docs/villa-latina-geometry.md) · [Comparaciones calle por calle](docs/avenidas.md)
+
+## City map
 
 [City coverage](docs/neighbourhoods.md) · [Casas y apartamentos](docs/housing-survey.md) · [Shops and hotels](docs/landmark-survey.md) · [Web build and search](docs/web.md)
 
@@ -161,7 +169,7 @@ On macOS the optional preview ZIP includes a launcher for the original address. 
 
 ## Engineering
 
-The client renders two views of a shared metric grid containing **9,451 road paths, 77,859 building footprints and 2,842 named places**. The current boundary leaves 2,101 of those records accessible and retains the full 100-stop tour. Three.js draws the street and aerial scenes on one WebGL context. Canvas draws labels, ground textures and the street GPS. Python prepares the geographic data and builds a single portable HTML file. The simulation runs locally without an account or API key.
+The client renders two views of a shared metric grid containing **9,456 road paths, 77,859 building footprints and 2,842 named places**. The current boundary leaves 2,101 of those records accessible and retains the full 100-stop tour. Three.js draws the street and aerial scenes on one WebGL context. Canvas draws labels, ground textures and the street GPS. Python prepares the geographic data and builds a single portable HTML file. The simulation runs locally without an account or API key.
 
 [Moving traffic](game/avenues.js) uses shared geometry and distance-based detail. At Plaza Monumental CVG the second level of detail cut a sampled frame from 118,000 to 75,000 triangles at the cost of two draw calls. [See the measurements, limits and test setup](docs/architecture.md#street-rendering-in-v06).
 

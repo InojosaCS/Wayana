@@ -12,6 +12,8 @@ const scripts = [
   'outskirts',
   'rooflines',
   'neighbourhoods',
+  'villa-roads',
+  'villa-latina',
   'streets',
   'turno-route',
   'streetscape-data',
@@ -21,6 +23,7 @@ const scripts = [
   'loyola',
   'italo',
   'navidad',
+  'villa-plaza',
   'recreation',
   'parking',
   'facilities',
@@ -38,6 +41,10 @@ const scripts = [
   'buildings',
   'elevations',
   'alta-vista',
+  'north-avenues',
+  'east-avenues',
+  'west-avenues',
+  'paseo-avenues',
   'architecture',
   'education-data',
   'education',
@@ -498,6 +505,22 @@ function verify() {
   assert.throws(() => applyHeightCorrections('gC-', probeBlocks))
   // Keep existing block IDs, including the four previously appended classrooms.
   assert.equal(city.blocks.length, 77859)
+  const avenueIds = new Set()
+  for (const match of [eastAvenueModels, westAvenueModels, northAvenueModels, paseoAvenueModels]) {
+    for (const [id, model] of match) {
+      const block = city.blocks[id]
+      assert(!avenueIds.has(id), model.name)
+      avenueIds.add(id)
+      assert(
+        !campusWalls.has(block) && !districtModels.has(block) && !facadeSites.has(block),
+        model.name
+      )
+      const facade = outerFronts.get(block)
+      assert(facade?.render && shopNames[facade.sign][0] === model.name, model.name)
+      assert(model.edge >= 0 && model.edge * 2 + 3 < block[2].length, model.name)
+    }
+  }
+  assert.equal(avenueIds.size, 26)
   assert.equal(city.blocks.filter((b) => b.roofTint).length, 18489)
   for (const [i, wing] of proceresWings.entries()) {
     assert.equal(wing, city.blocks[76013 + i])

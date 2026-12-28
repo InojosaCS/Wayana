@@ -88,3 +88,7 @@ python3 tools/catalogue.py docs/scenes.csv
 ```
 
 [Visual references and material provenance](docs/art-direction.md) document where the design uses interpretation. The simulation is unsuitable for real navigation.
+
+## Villa Latina and avenue façades
+
+The [Villa Latina geometry](docs/villa-latina-geometry.md) uses the same sources listed above. The [five street sections](game/villa-roads.js) and [plaza positions](game/villa-plaza.js) come from © OpenStreetMap contributors under ODbL 1.0. Positions were projected using the same origin and rounded to 0.1 m. The [street comparisons](docs/avenidas.md) link to the photographs and credit their authors. The game draws its own meshes and uses its own gameplay captures for the public guide. No source photography is embedded in the game.

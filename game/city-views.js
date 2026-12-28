@@ -173,6 +173,48 @@ const campusViews = [
 ]
 for (const [id, name, x, z, tx, tz, pitch, kind] of [
   ...campusViews.map((row) => (row.length === 7 ? [...row, 'school'] : row)),
+  ['loma-linda', 'Torre Loma Linda', -4959, 2219, -4996, 2233, 0.184, 'building'],
+  ['rio-plaza', 'C.C. Río Plaza', -2263, 2272, -2249, 2275, 0.15, 'market'],
+  ['suprema', 'Panadería Suprema', -2281, 1844, -2301.8, 1819.8, 0.081, 'shop'],
+  ['tv-zamora', 'TV Zamora', -3461, 1853, -3485, 1840, 0.14, 'building'],
+  ['biblos', 'Biblos Center · Avenida 02', -2958, 1980, -2954, 2010, 0.11, 'shop'],
+  ['bloques-guarapiche', 'Guarapiche · Bloques 33 y 34', -2273.5, 1954, -2309, 1915, 0.201],
+  ['unare-24', 'Unare · Bloque 24', -3031, 2012, -3098, 2105, 0.162],
+  ['unare-19', 'Unare · Bloque 19', -3315, 2120, -3309, 2156, 0.332],
+  ['banco-caroni', 'Sede del Banco Caroní', 1624.63, -1645.21, 1603.85, -1626.45, 0.315, 'building'],
+  ['kings', "Residencias King's", 1990.1, -1424.6, 1954.1, -1421.8, 0.344, 'building'],
+  ['gaina', 'Edificio Gaina I', 1741.51, -2406.94, 1738.1, -2378.35, 0.142, 'building'],
+  ['marfil', 'Funeraria La Esperanza', 1666.1, -2439.64, 1657.6, -2422.65, 0.059, 'shop'],
+  ['riviera', 'Edificio Riviera', 1442.7, -2564.4, 1430.4, -2530.4, 0.313, 'building'],
+  ['piarde', 'Edificio Piarde', 1414.79, -2193.46, 1407.1, -2222.95, 0.292, 'building'],
+  ['saba', 'C.C. Saba', 1359.15, -2178.68, 1376.45, -2189.2, 0.201, 'market'],
+  [
+    'upata-guasipati',
+    'Carrera Upata · Calle Guasipati',
+    1388.05,
+    -2158.05,
+    1376.45,
+    -2189.2,
+    0.124,
+    'market',
+  ],
+  ['anto', 'C.C. Anto', 1765.7, -2262.9, 1725.3, -2282.8, 0.06, 'building'],
+  ['portugues', 'Salón del Club Portugués', 2519.2, 1343.9, 2511.6, 1365.9, 0.13, 'building'],
+  ['macagua-iii', 'Macagua III', 5522.7, -834.2, 5527.1, -801, 0.08, 'building'],
+  ['cnp-guayana', 'CNP Guayana', 1634, 1947.9, 1620.7, 1971.3, 0.283, 'building'],
+  ['casa-bote', 'Casa Bote', 3944.5, -2703.3, 3930.8, -2737.4, 0, 'building'],
+  ['guayana-mall', 'C.C. Guayana Mall', -5034, 2064, -5065, 2051, 0.08, 'market'],
+  ['ceciamb', 'CECIAMB', -3255, 3162, -3258, 3179, 0.11, 'civic'],
+  ['da-giovanna', 'Da Giovanna · Costa Atlántica', -2668, 3211, -2664, 3221, 0.16, 'market'],
+  ['villa-latina', 'Villa Latina', 2252.5, 972.1, 2260.9, 982.5, 0.129, 'residential'],
+  ['villa-mirandela', 'Villa Latina · Carrera Mirandela', 2351.3, 1116.7, 2382, 1149.2, 0.07],
+  ['villa-mafra', 'Villa Latina · Calle Mafra', 2314.75, 959.6, 2324.6, 945.9, 0.061],
+  ['villa-viseo', 'Villa Latina · Calle Viseo', 2398.3, 1054.1, 2405.3, 1087.8, 0.05],
+  ['villa-leiria', 'Villa Latina · Carrera Leiria', 2428.7, 1203.8, 2432, 1212, 0.11],
+  ['plaza-villa-latina', 'Plaza Villa Latina', 2380.3, 1030.7, 2367.2, 1031.4, 0.018, 'park'],
+  ['huerto-villa-latina', 'Huerto de Villa Latina', 2351.4, 1003.3, 2343.8, 1008, 0.015, 'park'],
+  ['ofrenda', 'Ofrenda a los Niños', 2354.8, 1014.3, 2346.8, 1016.8, 0.06, 'culture'],
+  ['mural-leiria', 'Mural Calle Ciega', 2400.7, 1245.4, 2391.7, 1251.7, 0.015, 'culture'],
   ['gran-feria', 'Gran Feria de Villa Colombia', 1816.8, -1383.6, 1816.55, -1364.6, 0.085, 'shop'],
   ['hotel-286', 'Hotel 286', 1282.7, -377.6, 1288.6, -359.5, 0.126, 'hotel'],
   ['mara-inn', 'Mara Inn Hotel', -3237.6, 1394.2, -3227, 1423.3, 0.135, 'hotel'],
@@ -281,7 +323,9 @@ for (const [id, name, x, z, tx, tz, pitch, kind] of [
   const entry = kind === 'building' && [...districtModels].find(([, model]) => model.name === name)
   const point = entry
     ? districtPoint(...entry)
-    : (landmarks.find((p) => p[0] === name) ?? [name, tx, tz, kind ?? 'residential'])
+    : (sites.find((p) => p[0] === name) ??
+      highlights.find((p) => p[0] === name) ??
+      landmarks.find((p) => p[0] === name) ?? [name, tx, tz, kind ?? 'residential'])
   secondaryViews.set('#' + id, point)
   approaches[name] = [x, z, tx, tz]
   landmarkPitch.set(name, pitch)
@@ -313,6 +357,9 @@ approaches['Terminal de pasajeros'] = approaches['Terminal de Pasajeros de Puert
 // Exceptions where the area centroid or the district tour misses the entrance.
 // Center x/z, short-axis extent in metres, azimuth, and camera inclination.
 const landmarkFraming = new Map([
+  ['Villa Latina', [2376, 1090, 375, -0.49, 43]],
+  ['Plaza Villa Latina', [2350, 1023, 97, 2.56, 47]],
+  ['Mural Calle Ciega', [2396, 1251, 53, 1.84, 39]],
   ['Puente Caroní', [4247, -2949, 326, -1.08, 61]],
   ['Club Náutico Caroní', [3897, -2607, 265, -1.91, 58]],
 

@@ -69,7 +69,17 @@ for (const url of urls) {
   else assert.deepEqual(js, chunks)
 }
 assert.equal(titles.size, 4)
-assert(guideLinks.size >= 40)
+assert(guideLinks.size >= 77)
+for (const stop of [
+  '#villa-latina',
+  '#plaza-villa-latina',
+  '#villa-viseo',
+  '#mural-leiria',
+  '#suprema',
+  '#saba',
+  '#macagua-iii',
+])
+  assert(guideLinks.has(stop), stop)
 const context = vm.createContext({ atob })
 const original = vm.createContext({})
 const readCity = (c) => vm.runInContext('JSON.stringify(city)', c)

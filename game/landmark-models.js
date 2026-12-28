@@ -592,6 +592,7 @@ function createLandmarkModels(T, parent, batch, solid, texture, board, shops, fo
   const builders = landmarkTools({ T, campus, batch, solid, districts, texture, foliage })
   buildPublicSpaces(builders)
   buildNavidad(builders)
+  buildVillaPlaza(builders)
   buildRecreation(builders)
   buildFrontages(builders)
   buildFacilities(builders)

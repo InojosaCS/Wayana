@@ -324,8 +324,8 @@ function landmarkTools({ T, campus, batch, solid, districts, texture, foliage })
   const labels = [],
     jobs = []
   // Pack the short signs into one-row cells and give close, tall lettering
-  // a larger share of the same texture. Fit 40 rows per column without increasing texture memory.
-  const rowsPerColumn = 40
+  // a larger share of the same texture. Fit 44 rows per column without increasing texture memory.
+  const rowsPerColumn = 44
   const nextRow = [0, 0]
   const signs = new T.MeshBasicMaterial({ side: T.DoubleSide, alphaTest: 0.47, vertexColors: true })
   const water = new T.MeshBasicMaterial({ side: T.DoubleSide, vertexColors: true })

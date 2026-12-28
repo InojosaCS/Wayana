@@ -39,7 +39,7 @@ COPY = {
         "Wayana | Juego online de Puerto Ordaz, Ciudad Guayana",
         "Juega gratis en el mapa 3D de Puerto Ordaz, Venezuela. Maneja por Alta Vista, corre en la avenida Loefling y gobierna la ciudad desde tu celular o PC.",
         "Cómo jugar Wayana | Mapa de Puerto Ordaz y misiones",
-        "Explora Ciudad Guayana en Wayana. Encuentra rutas por Unare, Castillito y Cachamay, aprende a manejar y descubre cómo ganar las elecciones en Puerto Ordaz.",
+        "Explora Ciudad Guayana en Wayana. Encuentra rutas por Villa Latina, Unare y Castillito, aprende a manejar y descubre cómo ganar las elecciones en Puerto Ordaz.",
         "Juego online de Puerto Ordaz, Ciudad Guayana",
         "Guía de juego y recorridos",
         "Cargando el mapa…",
@@ -51,7 +51,7 @@ COPY = {
         "Wayana | Puerto Ordaz online game in Ciudad Guayana",
         "Play for free in a 3D map of Puerto Ordaz, Venezuela. Drive across Alta Vista, race on Avenida Loefling and run the city on your phone or computer.",
         "How to play Wayana | Puerto Ordaz map and missions",
-        "Tour Ciudad Guayana in Wayana. Find routes through Unare, Castillito and Cachamay, learn the driving controls and win the Puerto Ordaz election.",
+        "Tour Ciudad Guayana in Wayana. Find routes through Villa Latina, Unare and Castillito, learn the driving controls and win the Puerto Ordaz election.",
         "Puerto Ordaz online game in Ciudad Guayana",
         "Game guide and routes",
         "Loading the map…",
@@ -285,6 +285,8 @@ def build(output):
                 64,
             ),
         )
+    for stop in ["villa-latina", "suprema", "upata-guasipati"]:
+        write(f"images/{stop}.webp", (WEB / f"{stop}.webp").read_bytes())
     for lang, (game, route) in PATHS.items():
         rel = "../" if game else "./"
         other = "en/" if lang == "es" else ""

@@ -10,13 +10,15 @@ The first pass retains 8,717 sections from the previous release. The four hand-b
 
 Google Open Buildings Temporal provides a second check on the Microsoft detections wherever the local 2023 height grid covers them. At least a quarter of the two-metre samples must indicate a building. For small structures up to 100 m², the importer also checks a one-cell margin to allow for alignment error. Beyond the northern edge of the grid, it retains only compact footprints of at least 30 m². For 130 new structures with strong, consistent height evidence, it uses the median rounded to half a metre. Remaining heights are estimates from size or mapped attributes.
 
+See the [Villa Latina survey](villa-latina-geometry.md) for the subsequent 50 local ring corrections, including one relocated infill fragment. The table below includes these changes.
+
 ## Roof colours and street details
 
 The offline build samples 36 Sentinel-2 scenes from 2017–2026. For each roof it chooses the ten-metre pixel with the greatest overlap, requiring at least 50 m² and six usable dates. The median RGB values are adjusted for the warm cast seen on mapped grey roofs. A green-dominant sample keeps the existing finish. **18,489 blocks** carry a three-bit palette cue. Explicit roof colours and special models take precedence. Coarse pixels can mix walls, trees and paving with the roof.
 
 The [neighbourhood file](../game/neighbourhoods.js) grew from 164,330 to 240,855 bytes. Compressing this file alone with gzip level 9 increased the payload by 38,405 bytes. None of the source scenes or height grids load during play.
 
-The [façade survey](../tools/facade_survey.py) now matches 1,659 blocks, including 181 compound memberships. The [street renderer](../game/architecture.js) chooses a road-facing edge for 20,336 of the 33,170 evaluated blocks outside Alta Vista, up from 19,445 of 31,328. This denominator includes shops, institutions and industrial buildings. The counts require a bounding-box centre inside the playable perimeter and a representative point outside Alta Vista. The survey excludes open-plaza objects. The [earlier street comparison](facades.md) describes the 14 test routes.
+The [façade survey](../tools/facade_survey.py) now matches 1,659 blocks, including 181 compound memberships. The [street renderer](../game/architecture.js) chooses a road-facing edge for 20,393 of the 33,170 evaluated blocks outside Alta Vista, up from 19,445 of 31,328. This denominator includes shops, institutions and industrial buildings. The counts require a bounding-box centre inside the playable perimeter and a representative point outside Alta Vista. The survey excludes open-plaza objects. The [earlier street comparison](facades.md) describes the 14 test routes.
 
 ## Roof coverage
 
@@ -24,10 +26,10 @@ The [collector](../tools/measure-buildings.cjs) reads the compiled game and chec
 
 | Reference | Previous hits | Current hits | Previous area | Current area |
 | --- | ---: | ---: | ---: | ---: |
-| Microsoft building detections | 19,188 / 22,434 (85.53%) | 20,271 / 22,434 (90.36%) | 83.76% | 85.83% |
+| Microsoft building detections | 19,188 / 22,434 (85.53%) | 20,272 / 22,434 (90.36%) | 83.76% | 85.84% |
 | OpenStreetMap closed building ways | 1,470 / 1,503 (97.80%) | 1,477 / 1,503 (98.27%) | 95.35% | 95.36% |
 
-The same audit found 1,083 additional Microsoft matches and seven additional OpenStreetMap matches. No previous match was lost. Some custom landmarks outside Alta Vista, including the stadium, use bespoke meshes that this collector does not count.
+The same audit found 1,084 additional Microsoft matches and seven additional OpenStreetMap matches. No previous match was lost. Some custom landmarks outside Alta Vista, including the stadium, use bespoke meshes that this collector does not count.
 
 | Area | Added plans | Microsoft hits before | Microsoft hits now | OpenStreetMap hits now |
 | --- | ---: | ---: | ---: | ---: |
@@ -37,7 +39,7 @@ The same audit found 1,083 additional Microsoft matches and seven additional Ope
 | Curagua and El Guamo | 196 | 2,181 | 2,313 / 2,540 | 176 / 176 |
 | Southern Unare | 330 | 3,206 | 3,401 / 3,742 | 195 / 195 |
 | South | 448 | 5,883 | 6,163 / 6,822 | 289 / 297 |
-| Central districts outside Alta Vista | 501 | 5,577 | 5,840 / 6,312 | 558 / 571 |
+| Central districts outside Alta Vista | 501 | 5,577 | 5,841 / 6,312 | 558 / 571 |
 
 These broad reporting areas follow the local metre grid. Apply the first matching rule to each representative point. North uses z < −2,850 and east uses x > 2,550. West of x = −2,100, separate the airport at z < 2,000, then Curagua at x < −4,400 and assign the remainder to southern Unare. South uses z > 1,100. The other points are central. These divisions are approximate.
 

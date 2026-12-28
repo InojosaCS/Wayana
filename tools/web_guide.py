@@ -15,15 +15,63 @@ ROUTES = [
         ],
     ),
     (
+        "Villa Latina · Los Olivos",
+        "Entra desde la calle Portugal por la garita de Mirandela. Gira en Mafra y sigue por Viseo hasta los juegos y el huerto. Regresa por Leiria hasta la calle ciega. Las calles internas son privadas en la vida real.",
+        "In the game, enter from Calle Portugal through the Mirandela gate. Turn onto Mafra and follow Viseo past the playground and garden. Continue on Leiria to the painted wall at the dead end. In real life, access to these streets is private.",
+        [
+            ("villa-latina", "Villa Latina"),
+            ("villa-mirandela", "Carrera Mirandela"),
+            ("villa-mafra", "Calle Mafra"),
+            ("villa-viseo", "Calle Viseo"),
+            ("plaza-villa-latina", "Plaza Villa Latina"),
+            ("huerto-villa-latina", "Huerto de Villa Latina"),
+            ("ofrenda", "Ofrenda a los Niños"),
+            ("villa-leiria", "Carrera Leiria"),
+            ("mural-leiria", "Mural Calle Ciega"),
+        ],
+    ),
+    (
         "Centro y Castillito",
         "Lee los letreros de la Carrera Upata y sigue las santamarías de la avenida Principal.",
         "Read the shop signs on Carrera Upata and follow the rows of steel shutters along Avenida Principal.",
         [
             ("centro-puerto-ordaz", "Carrera Upata"),
+            ("upata-guasipati", "Upata con Guasipati"),
+            ("saba", "C.C. Saba"),
+            ("piarde", "Edificio Piarde"),
             ("el-trebol", "El Trébol"),
+            ("anto", "C.C. Anto"),
+            ("gaina", "Edificios Gaina"),
+            ("marfil", "Edificio Marfil"),
+            ("riviera", "Edificio Riviera"),
             ("zabaleta", "Av. Monseñor Zabaleta"),
             ("negro-felipe", "Negro Felipe"),
             ("castillito", "Castillito"),
+        ],
+    ),
+    (
+        "Guarapiche y avenida 02",
+        "En la avenida Guarapiche, busca la galería de Río Plaza y los bloques de Unare. En la esquina de la panadería, dobla por la avenida 2 Paragua. Sigue hasta el tramo de la avenida 02 que lleva a Guanipa.",
+        "Find Río Plaza and the Unare apartments on Avenida Guarapiche. Turn by the bakery onto Avenida 2 Paragua and continue along Avenida 02 toward Guanipa.",
+        [
+            ("rio-plaza", "C.C. Río Plaza"),
+            ("bloques-guarapiche", "Bloques 33 y 34"),
+            ("suprema", "Panadería Suprema"),
+            ("biblos", "Biblos Center"),
+            ("unare-24", "Bloque 24"),
+            ("unare-19", "Bloque 19"),
+            ("tv-zamora", "TV Zamora"),
+        ],
+    ),
+    (
+        "Paseo Caroní y avenida Atlántico",
+        "En la avenida Norte-Sur 4, compara la entrada amarilla del centro comercial con la torre de ventanas oscuras cerca del Paseo Caroní. Continúa hacia el sur por las avenidas Yuruaní y Atlántico.",
+        "On Avenida Norte-Sur 4, compare the yellow mall entrance with the dark windows of the tower near Paseo Caroní. Head south toward Avenida Yuruaní and Avenida Atlántico.",
+        [
+            ("guayana-mall", "Guayana Mall"),
+            ("loma-linda", "Torre Loma Linda"),
+            ("ceciamb", "CECIAMB"),
+            ("da-giovanna", "Da Giovanna"),
         ],
     ),
     (
@@ -56,6 +104,8 @@ ROUTES = [
             ("campo-b", "Carrera Colombia"),
             ("roraima-inn", "Roraima Inn"),
             ("gran-feria", "Gran Feria"),
+            ("banco-caroni", "Banco Caroní"),
+            ("kings", "Residencias King's"),
             ("chilemex", "Chilemex"),
         ],
     ),
@@ -69,6 +119,8 @@ ROUTES = [
             ("pzo-62", "UCAB Guayana"),
             ("los-olivos", "Los Olivos"),
             ("italo-piscinas", "El Ítalo"),
+            ("portugues", "Club Portugués"),
+            ("cnp-guayana", "CNP Guayana"),
         ],
     ),
     (
@@ -89,6 +141,8 @@ ROUTES = [
         "Spot the stadium’s two yellow towers. Switch to the aerial map and follow the river to the falls.",
         [
             ("pzo-28", "CTE Cachamay"),
+            ("casa-bote", "Casa Bote"),
+            ("macagua-iii", "Macagua III"),
             ("pzo-2", "Parque Cachamay"),
             ("pzo-0", "La Llovizna"),
             ("pzo-4", "Ecomuseo del Caroní"),
@@ -154,8 +208,34 @@ def guide(lang, head, base):
             else name.replace(" y el sur", " and the south").replace(" y ", " and ")
         )
         links = "".join(jump(key, value) for key, value in stops)
+        photo = ""
+        if stops[0][0] in {"villa-latina", "rio-plaza", "centro-puerto-ordaz"}:
+            key, alt = {
+                "villa-latina": (
+                    "villa-latina",
+                    tr(
+                        "Entrada a Villa Latina por la carrera Mirandela en Wayana",
+                        "The Villa Latina entrance on Carrera Mirandela in Wayana",
+                    ),
+                ),
+                "rio-plaza": (
+                    "suprema",
+                    tr(
+                        "Esquina de la Panadería Suprema en la avenida Guarapiche del juego",
+                        "Panadería Suprema at the Guarapiche junction in the game",
+                    ),
+                ),
+                "centro-puerto-ordaz": (
+                    "upata-guasipati",
+                    tr(
+                        "Centro Comercial Saba y Edificio Piarde en la carrera Upata de Wayana",
+                        "C.C. Saba and Edificio Piarde on Carrera Upata in Wayana",
+                    ),
+                ),
+            }[stops[0][0]]
+            photo = f'<a href="{play}#{key}"><img loading="lazy" width="640" height="370" src="{base}images/{key}.webp" alt="{alt}"></a>'
         routes.append(
-            f'<li><span>{i:02}</span><div><h3>{title}</h3><p>{tr(short, english)}</p><div class="stops">{links}</div></div></li>'
+            f'<li><span>{i:02}</span><div><h3>{title}</h3>{photo}<p>{tr(short, english)}</p><div class="stops">{links}</div></div></li>'
         )
     modes = "".join(
         f"<article><h3>{jump(key, tr(a, b))} ↗</h3><p>{tr(c, d)}</p></article>"
@@ -183,7 +263,7 @@ def guide(lang, head, base):
 </div></section>
 <div class="wrap content">
 <section id="rutas"><span class="label">{tr("Mapa de Puerto Ordaz", "Puerto Ordaz map")}</span>
-<h2>{tr("Siete recorridos por la ciudad", "Seven city tours")}</h2>
+<h2>{tr("Diez recorridos por la ciudad", "Ten city tours")}</h2>
 <p>{tr("Elige una parada para abrir el mapa en ese punto. Toca <b>A pie</b> para mirar de frente o <b>En carro</b> para salir desde una calle cercana. También puedes buscar un lugar con la lupa.", "Choose a stop to open it on the map. Select <b>On foot</b> to face the landmark or <b>Drive</b> to start on a nearby street. Use the magnifying glass to find another place.")}</p>
 <ol>{"".join(routes)}</ol>
 <p class="note">{tr("La zona jugable cubre el lado de Puerto Ordaz del río Caroní. San Félix aparece al fondo. Las fachadas y algunas alturas son aproximadas.", "The playable area covers the Puerto Ordaz side of the Caroní. San Félix is visible in the background. Façades and some heights are approximate.")}</p>

@@ -181,6 +181,24 @@ for (const [id, edge, type, name, colour, other] of [
   outerFronts.set(city.blocks[id], { edge, type, colour, sign, other })
 }
 
+// Each photographed building owns one footprint. Reuse the existing label
+// atlas and local wall coordinates in the street and map cameras.
+for (const [models, render] of [
+  [northAvenueModels, northAvenueFace],
+  [eastAvenueModels, eastAvenueFace],
+  [westAvenueModels, westAvenueFace],
+  [paseoAvenueModels, paseoAvenueFace],
+]) {
+  for (const [id, model] of models) {
+    const block = city.blocks[id]
+    if (!block || outerFronts.has(block)) throw Error('Duplicate or absent building ' + id)
+    if (model.colors) signColours.set(model.name, model.colors)
+    const existing = shopNames.findIndex(([label]) => label === model.name)
+    const sign = existing < 0 ? shopNames.push([model.name, 3]) - 1 : existing
+    outerFronts.set(block, { ...model, sign, render })
+  }
+}
+
 // The loading fronts of small industrial sheds face the road. Avoid
 // repeating roller doors along party walls, backs and narrow alleys.
 const loadingEdges = new WeakMap()
@@ -942,8 +960,8 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
             : orinokia
               ? 14
               : street
-                ? (siteHeights[site] ?? elevation)
-                : aerialHeight(siteHeights[site] ?? elevation)
+                ? (outer?.height ?? siteHeights[site] ?? elevation)
+                : aerialHeight(outer?.height ?? siteHeights[site] ?? elevation)
   if (site === 86) return drawAngi(block, ox, oz, solid, street, h)
   const seed = Math.abs(Math.round(mx * 113 + mz * 73))
   const costa = mx > 737 && mx < 822 && mz > -1040 && mz < -900 && commercial
@@ -1108,7 +1126,8 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
       continue
     }
     if (outer) {
-      outerFace(outer, surfaces, at, panel, side, len, h, i, street, baysByEdge?.get(i))
+      const draw = outer.render ?? outerFace
+      draw(outer, surfaces, at, panel, side, len, h, i, street, baysByEdge?.get(i))
       continue
     }
     if (loeflingTowers.has(block)) {
@@ -1129,10 +1148,6 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
         seed + i,
         along
       )
-      continue
-    }
-    if (block === city.blocks[24472]) {
-      suataFront(surfaces, at, panel, side, len, h, i, street)
       continue
     }
     if (walkUp) {

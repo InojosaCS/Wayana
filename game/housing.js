@@ -87,6 +87,239 @@ function homeDistrict(block, survey, x, z, place) {
   return localHomes[place] ?? null
 }
 
+// The individual houses face internal streets, even when an avenue is
+// closer to the rear wall. Check each edge, including joined roof polygons.
+function villaLatinaFrontage(block) {
+  const p = block[2]
+  let edge = -1,
+    score = Infinity
+  for (let i = 0; i < p.length - 2; i += 2) {
+    const dx = p[i + 2] - p[i],
+      dz = p[i + 3] - p[i + 1],
+      len = hyp(dx, dz)
+    if (len < 3.7 || len > 47) continue
+    const x = p[i] + dx * 0.5,
+      z = p[i + 1] + dz * 0.5
+    const road = roadAt(x, z, villaLatinaRoads)
+    if (road.d > 25 || road.d < road.w * 0.5 + 0.15) continue
+    const u = road.x - x,
+      v = road.z - z
+    const skew = Math.abs(u * dx + v * dz) / (road.d * len)
+    if (skew > 0.65 || inside(x + (u / road.d) * 0.17, z + (v / road.d) * 0.17, p)) continue
+    if ([0.14, 0.41, 0.68].some((t) => blocked(x + u * t, z + v * t))) continue
+    const rank = road.d + 9 * skew - 0.13 * Math.min(len, 13)
+    if (rank < score) {
+      score = rank
+      edge = i / 2
+    }
+  }
+  residentialEdges.set(block, edge)
+  return edge
+}
+
+// Villa Latina in Los Olivos, separate from the similarly named towers.
+// The tiled porch and two-car gate are neighbourhood references. Doors,
+// metalwork, planters and upper windows vary by footprint. No house numbers.
+function villaLatinaHouse(solid, at, panel, len, h, style, street, ox, oz, leaves) {
+  const { paint, tile, variant } = style
+  const iron = [0x434640, 0x684937, 0xe5dfd2, 0x353f43][(variant >>> 13) % 4]
+  const wood = [0x70422e, 0x5b3b2a, 0x8b5640][variant % 3]
+  const stone = [0xcaa684, 0xbb9074, 0xc6b395][(variant >>> 8) % 3]
+  const trim = 0xfff5e5
+  const upper = h >= 5.35
+  const floor = upper ? Math.min(3.3, h * 0.5) : h
+  const cap = Math.min(2.42, floor - 0.33)
+  const span = (a, b, y, k, d, f, tint) =>
+    solid.quad(at(a, y, d), at(b, y, d), at(b, k, f), at(a, k, f), tint)
+  const shade = (a, b, y, depth, drop) => {
+    uvQuad(
+      solid,
+      at(a, y + drop),
+      at(b, y + drop),
+      at(b, y, depth),
+      at(a, y, depth),
+      tile,
+      -1280.01,
+      0.01,
+      -(b - a) * 4.5,
+      Math.max(1.5, depth * 3.8)
+    )
+    panel(a, b, y - 0.13, y, depth, wood)
+    if (street) span(a, b, y - 0.13, y - 0.13, 0, depth, 0x9d7a5a)
+  }
+  const post = (x, d, y) => {
+    panel(x - 0.105, x + 0.105, 0, y, d, trim)
+    for (const u of [x - 0.105, x + 0.105])
+      solid.quad(at(u, 0, 0.02), at(u, 0, d), at(u, y, d), at(u, y, 0.02), 0xd0bca2)
+    panel(x - 0.124, x + 0.124, 0, 0.41, d + 0.018, stone)
+    panel(x - 0.138, x + 0.138, y - 0.17, y, d + 0.014, trim)
+  }
+  cladding(solid, at, 0, len, 0, h, 0, paint, 9, len / 3, upper ? 2 : 1)
+  // Divide wide joined footprints into bays using the local mapped lot widths.
+  const n = Math.max(1, Math.round(len / 10.9))
+  const w = len / n
+  for (let j = 0; j < n; j++) {
+    const start = j * w,
+      end = start + w
+    const left = ((variant >>> 8) + j) % 2 === 0
+    const gate = Math.min(w * 0.57, w - 1.74, 5.38)
+    const l = left ? start + 0.22 : end - 0.22 - gate,
+      r = l + gate
+    const a = left ? r + 0.25 : start + 0.22,
+      b = left ? end - 0.22 : l - 0.25
+    const door = left ? a : b - 0.99
+    const u = left ? a + 1.17 : a,
+      v = left ? b : b - 1.17
+    const narrow = v - u < 0.81
+    const mid = (l + r) / 2
+    const court = ((variant >>> 5) + j) % 4 === 1 && w > 7
+    const eaves = ((variant >>> 9) + j) % 3 !== 1
+    const tone = court ? 0xdcb48a : trim
+    cladding(solid, at, l, r, 0.025, cap, 0.057, iron, variant % 3 === 1 ? 18 : 20, 2)
+    cladding(solid, at, door, door + 0.99, 0.05, cap - 0.09, 0.061, wood, 4, 1)
+    if (court) {
+      panel(a - 0.07, b + 0.07, 0, cap + 0.2, 0.032, stone)
+      if (!narrow)
+        cladding(solid, at, u, v, 1.21, cap - 0.16, 0.07, paint, 19, Math.ceil((v - u) * 3), 5)
+    } else if (!narrow)
+      cladding(
+        solid,
+        at,
+        u,
+        v,
+        0.89,
+        cap - 0.24,
+        0.06,
+        iron,
+        15,
+        Math.max(1, Math.round((v - u) / 2))
+      )
+    if (upper) {
+      cladding(
+        solid,
+        at,
+        start + 0.22,
+        end - 0.22,
+        floor,
+        h,
+        0.032,
+        paint,
+        16,
+        Math.max(2, Math.round(w / 3.7)),
+        1,
+        (variant + j) % 31
+      )
+      panel(start, end, floor - 0.16, floor, 0.16, trim)
+    }
+    if (upper || eaves) {
+      const peak = upper ? 0.23 : 0.31
+      shade(start, end, h - peak + 0.05, 0.44, peak)
+    }
+    if (!street) continue
+    let pad = 7.5
+    // The small projection and paving must finish before either side of a bend.
+    for (const t of [start + 0.12, l, mid, r, end - 0.12]) {
+      const [x, , z] = at(t, 0)
+      const road = roadAt(x + ox, z + oz, undefined, 4)
+      pad = Math.min(pad, road.d - road.w * 0.5 - 0.26)
+    }
+    const depth = Math.max(0.15, Math.min(pad - 0.08, 1.72 + (variant % 5) * 0.19))
+    const top = cap + 0.18
+    if (pad > 0.24) {
+      span(l - 0.13, r + 0.13, 0.082, 0.07, 0, pad, 0xc79773)
+      span(door, door + 0.99, 0.075, 0.066, 0, pad, 0xb87b58)
+      for (const t of [l - 0.13, r - 0.02]) span(t, t + 0.15, 0.095, 0.084, 0, pad, 0x8e5340)
+      for (let z = 0.75; z < pad - 0.04; z += 0.81) span(l, r, 0.091, 0.091, z, z + 0.024, 0xe4c4a6)
+    }
+    // Rolling or paired steel door and a separate wooden pedestrian entrance.
+    panel(mid - 0.04, mid + 0.04, 0.04, cap, 0.081, iron)
+    panel(door + 0.77, door + 0.82, 0.94, 1.22, 0.1, 0xdcc59b)
+    panel(door - 0.05, door + 1.04, cap - 0.1, cap, 0.15, wood)
+    if (!narrow && !court) {
+      panel(u - 0.04, v + 0.04, 0.77, 0.9, 0.146, trim)
+      panel(u - 0.04, v + 0.04, 0, 0.37, 0.05, stone)
+    }
+    const rise = Math.min(0.56, depth * 0.24)
+    if (eaves) shade(start + 0.02, end - 0.02, top, depth, rise)
+    else {
+      shade(l - 0.17, r + 0.17, top, depth, rise)
+      shade(a - 0.07, b + 0.07, top + 0.13, Math.min(depth, 0.79), Math.min(0.26, rise))
+    }
+    if (!upper && h > 3.85) {
+      const t = (start + end) / 2
+      const band = Math.min(w * 0.32, 3.5)
+      const y = top + rise + 0.14
+      if (y < h - 0.69)
+        cladding(
+          solid,
+          at,
+          t - band,
+          t + band,
+          y,
+          y + 0.34,
+          0.041,
+          tone,
+          19,
+          Math.ceil(band * 5.6),
+          2
+        )
+    }
+    const pier = Math.min(depth - 0.045, 0.54)
+    if (depth > 0.33) {
+      for (const x of [l - 0.045, r + 0.045, left ? end - 0.17 : start + 0.17])
+        post(x, pier, top - 0.12)
+      const t = left ? end - 0.17 : start + 0.17
+      panel(t - 0.073, t + 0.073, 1.59, 1.87, pier + 0.04, iron)
+      panel(t - 0.048, t + 0.048, 1.65, 1.8, pier + 0.06, 0xffdd9c)
+    }
+    if (depth > 0.92) {
+      for (const x of [l - 0.045, r + 0.045]) {
+        panel(x - 0.074, x + 0.074, 0, top - 0.12, depth - 0.1, wood)
+        panel(x - 0.092, x + 0.092, 0, 0.42, depth - 0.075, stone)
+      }
+      for (let t = l + 0.16; t < r - 0.13; t += 0.73)
+        panel(t - 0.045, t + 0.045, top - 0.2, top - 0.1, depth - 0.034, wood)
+      if (!narrow) {
+        const t = left ? v - 0.43 : u + 0.43
+        const d = depth - 0.08
+        panel(t - 0.29, t + 0.29, 0.035, 0.42, d, 0xb86a44)
+        panel(t - 0.33, t + 0.33, 0.38, 0.48, d + 0.025, 0xd58155)
+        for (const x of [t - 0.29, t + 0.29])
+          solid.quad(
+            at(x, 0.035, d - 0.52),
+            at(x, 0.035, d),
+            at(x, 0.42, d),
+            at(x, 0.42, d - 0.52),
+            0x914932
+          )
+        const [x, , z] = at(t, 0, d - 0.23)
+        weedClump(leaves, x, z, 1.06, 0.47)
+      }
+    }
+    if (upper) {
+      const y = floor + 0.75
+      span(l, r, floor, floor, 0, 0.4, 0xbeac96)
+      panel(l, r, y, y + 0.056, 0.39, iron)
+      if (court && leaves) {
+        panel(mid - 0.63, mid + 0.63, floor, floor + 0.33, 0.41, 0xb56346)
+        for (let k = 0; k < 3; k++)
+          panel(
+            mid - 0.6 + 0.38 * k,
+            mid - 0.3 + 0.38 * k,
+            floor + 0.33,
+            floor + 0.56 + (k % 2) * 0.1,
+            0.3,
+            0x6f8e48
+          )
+      }
+      for (let k = 0; k <= 7; k++) {
+        const t = l + (k * gate) / 7
+        panel(t - 0.023, t + 0.023, floor, y, 0.39, iron)
+      }
+    }
+  }
+}
+
 // Place points choose a family of finishes, never an individual address.
 // Cache by footprint so streaming either camera uses exactly the same family.
 const housingDistricts = landmarks.filter((p) => p[3] === 'district')
@@ -120,8 +353,14 @@ function housingFinish(block, x, z, seed) {
       place = name
     }
   }
-  const local = homeDistrict(block, survey, x, z, place)
+  // OSM way 694563590 is the plaza service building.
+  const service = block === city.blocks[24091]
+  if (service) residentialEdges.set(block, -1)
+  const local = service ? null : homeDistrict(block, survey, x, z, place)
   const estate = estateFaces.get(block)
+  const [west, north, east, south] = block.b
+  if (local === 'latina' && east - west < 44 && south - north < 44 && block[0] >= 3)
+    villaLatinaFrontage(block)
   const compound = survey?.compound
   let family = 'coastal'
   if (compound === 'guayana') family = 'row'
@@ -174,6 +413,7 @@ function housingFinish(block, x, z, seed) {
     local === 'country' ? 0xe4b23f : [0xac543c, 0xa85a3f, 0xbb7051, 0xc18064][(variant >>> 8) % 4]
   style = {
     place,
+    service,
     estate,
     entry: estate ? estateEntry(block, estate) : null,
     local,
@@ -212,6 +452,12 @@ function cladding(solid, at, l, r, base, cap, d, tint, slot, panes = 1, rows = 1
 }
 
 function houseWall(solid, at, len, h, style, edge, street) {
+  if (style.service) {
+    cladding(solid, at, 0, len, 0, h, 0, 0xe6ddc6, 9, len / 3)
+    if (len > 3.8)
+      cladding(solid, at, 0.35, len - 0.35, 1.86, 2.51, 0.035, 0xbd9472, 19, Math.round(len * 2), 3)
+    return
+  }
   const { paint, brick, variant } = style
   const floors = Math.max(1, Math.round(h / 3.6))
   // Keep the blank party walls, occasional ventilation panel or smaller
@@ -233,6 +479,10 @@ function houseWall(solid, at, len, h, style, edge, street) {
     floors,
     ((variant >>> 8) + edge) % 47
   )
+  if (street && style.local === 'latina' && len > 3.2) {
+    cladding(solid, at, 0, len, 0, 0.32, 0.028, 0xcda886, 9, len / 3)
+    cladding(solid, at, 0, len, h - 0.14, h, 0.047, style.tile, 5, len * 4, 1)
+  }
   if (street && style.saltos && blank && len > 4 && h <= 9.5) {
     // Return the trim around blank side walls visible from the street.
     cladding(solid, at, 0, len, 0, 0.38, 0.025, 0xb49472, 9, len / 3)
@@ -241,6 +491,8 @@ function houseWall(solid, at, len, h, style, edge, street) {
 }
 
 function neighbourhoodFront(solid, at, panel, len, h, style, street, ox, oz, leaves) {
+  if (style.local === 'latina')
+    return villaLatinaHouse(solid, at, panel, len, h, style, street, ox, oz, leaves)
   const { paint, brick, modern, arch, tiled, metal, tile, family, variant, saltos, colombia } = style
   const courses = brick ? 13 : 9
   const upper = h >= 5.4
@@ -254,7 +506,6 @@ function neighbourhoodFront(solid, at, panel, len, h, style, street, ox, oz, lea
     local === 'brasil' ||
     local === 'caujaro' ||
     local === 'curagua' ||
-    local === 'latina' ||
     local === 'granada'
   const gated = family !== 'row' && local !== 'country'
   const wide =
@@ -376,7 +627,7 @@ function neighbourhoodFront(solid, at, panel, len, h, style, street, ox, oz, lea
   if (pad > 0.5) {
     const sand = saltos
       ? 0xd1bda3
-      : family === 'arc' || brick || local === 'granada' || local === 'caura' || local === 'latina'
+      : family === 'arc' || brick || local === 'granada' || local === 'caura'
         ? 0xb68069
         : 0xbcb4a7
     line(l - 0.21, r + 0.21, 0.086, 0.078, 0, pad, sand)

@@ -11,6 +11,8 @@ const source = [
   'outskirts',
   'rooflines',
   'neighbourhoods',
+  'villa-roads',
+  'villa-latina',
   'streets',
   'streetscape-data',
   'streetscape',
@@ -19,6 +21,7 @@ const source = [
   'loyola',
   'italo',
   'navidad',
+  'villa-plaza',
   'recreation',
   'parking',
   'facilities',
@@ -36,6 +39,10 @@ const source = [
   'buildings',
   'elevations',
   'alta-vista',
+  'north-avenues',
+  'east-avenues',
+  'west-avenues',
+  'paseo-avenues',
   'architecture',
   'education-data',
   'education',
@@ -319,6 +326,15 @@ function verify() {
   for (const [hash, point] of secondaryViews) {
     assert.equal(findPlaces(point[0])[0][0], point, hash)
     assert(walkArrival(point), hash)
+  }
+  for (const query of [
+    'Villa Latina',
+    'villalatina',
+    'Urbanización Villa Latina',
+    'Urb. Villa Latina',
+    'Villa Latina Los Olivos',
+  ]) {
+    assert.equal(findPlaces(query)[0][0], secondaryViews.get('#villa-latina'), query)
   }
   function checkRoute(radius, points) {
     for (let i = 1; i < points.length; i++) {
