@@ -200,6 +200,10 @@ const mayor = (() => {
       models[i] = { street, air, type, level }
     })
   }
+  // The unpowered variants use the low-rise models in districtModel.
+  const roofHeights = [13, 7, 12]
+  const outageIcon =
+    '<svg aria-hidden="true" viewBox="0 0 28 24"><path fill="#ffdb56" d="M10 1 1 14h7l-1 9L19 9h-8l3-8Z"/><path stroke="white" stroke-linecap="round" stroke-width="3.6" d="M24 5v9m0 5v.1"/></svg>'
   function fit() {
     if (!root) return
     if (governing) {
@@ -220,7 +224,8 @@ const mayor = (() => {
     freeCamera = false
     const side = innerHeight <= 550 && innerWidth >= 550
     const left = side ? Math.min(326, innerWidth * 0.56) : 0
-    const top = side ? 30 : $('mTop').getBoundingClientRect().bottom + 33
+    const outage = stats.demand[state.area] > stats.grid[state.area]
+    const top = (side ? 30 : $('mTop').getBoundingClientRect().bottom + 33) + (outage ? 18 : 0)
     const bottom = side ? innerHeight - 35 : $('mBottom').getBoundingClientRect().top - 35
     const middle = (top + bottom) / 2
     let lo = 0.03,
@@ -248,9 +253,9 @@ const mayor = (() => {
     $('mLots').innerHTML = lots
       .map(({ x, z, district }, i) => {
         if (district !== state.area) return ''
-        const [a, b] = projectMap(x, z)
         const type = state.zones[i],
           info = stats.details[i]
+        const [a, b] = info.power ? projectMap(x, z) : flightProject(x, z, roofHeights[type])
         const boost =
           type < 0 &&
           (selected === 4 || selected === 5) &&
@@ -273,8 +278,10 @@ const mayor = (() => {
           (type < 0 ? t('Terreno libre', 'Open lot') : names()[type]) +
           ' ' +
           (i + 1) +
+          (info.power ? '' : t(' sin luz', ' without power')) +
           '" class="lot ' +
           (type < 0 ? 'free' : 'built') +
+          (info.power ? '' : ' outage') +
           (i === choice ? ' selected' : '') +
           (preview ? ' served' : '') +
           (boost ? ' boost' : '') +
@@ -285,7 +292,7 @@ const mayor = (() => {
           'px;--lot:' +
           (colors[type] || colors[selected]) +
           '">' +
-          (type < 0 ? (boost ? '★' : '+') : !info.power ? '⚡' : svg(type)) +
+          (type < 0 ? (boost ? '★' : '+') : !info.power ? outageIcon : svg(type)) +
           '</button>'
         )
       })
@@ -319,10 +326,7 @@ const mayor = (() => {
       return [0, t('Sector lleno. Elige otro arriba.', 'District full. Choose another above.')]
     }
     if (stats.demand[a] > stats.grid[a])
-      return [
-        3,
-        t('Hay edificios sin luz. Instala energía.', 'Buildings need power. Add a solar plant.'),
-      ]
+      return [3, t('Toca + para dar luz.', 'Tap + to restore power.')]
     if (!state.zones.includes(0))
       return [0, t('Construye viviendas. Toca un + en el mapa.', 'Build homes. Tap a + on the map.')]
     if (stats.demand[a] === stats.grid[a])
@@ -396,6 +400,21 @@ const mayor = (() => {
         cancel +
         action('type3', t('Energía', 'Power'), 'confirm')
       )
+    if (!stats.details[choice].power) {
+      const room = lots.some((l, i) => l.district === state.area && state.zones[i] < 0)
+      return (
+        '<span class="outageLabel"><b>' +
+        t('Sin luz', 'No power') +
+        '</b><small>' +
+        names()[prior] +
+        '</small></span>' +
+        cancel +
+        action('build', t('Retirar', 'Remove') + ' +$' + -price, 'refund') +
+        (room
+          ? action('type3', svg(3) + t('Energía', 'Power') + ' $' + zoningPrices[3], 'confirm')
+          : '')
+      )
+    }
     const building = prior < 0
     const buildingType = building ? selected : prior
     const change = (n, label) => (n ? (n > 0 ? '+' : '−') + Math.abs(n) + ' ' + label : '')
@@ -453,6 +472,7 @@ const mayor = (() => {
           '</small></button>'
       )
       .join('')
+    if (stats.demand[state.area] > stats.grid[state.area]) $('mNews').hidden = true
     $('mHint').innerHTML = describe()
     $('mOther').innerHTML =
       action('undo', t('↶ Deshacer', '↶ Undo')) +
@@ -488,8 +508,11 @@ const mayor = (() => {
     $('mInfo').textContent =
       t('Capacidad ', 'Capacity ') +
       stats.limit +
-      (used >= supply ? ' · ' + t('Luz ', 'Power ') + used + '/' + supply : '') +
-      (used > supply ? ' · ' + t('Déficit ', 'Short by ') + (used - supply) : '')
+      (used > supply
+        ? ' · ' + (used - supply) + t(' sin luz', ' without power')
+        : used === supply
+          ? ' · ' + t('Luz ', 'Power ') + used + '/' + supply
+          : '')
     $('mMonth').textContent = t('Mes ', 'Month ') + state.month
   }
   function tell(s) {
@@ -678,7 +701,10 @@ const mayor = (() => {
       state.cash -= price
       history.push({ slot: choice, prior, price })
       const kind = prior < 0 ? selected : prior
+      const lostPower = prior === 3 && result.demand[state.area] > result.grid[state.area]
+      if (lostPower) selected = 3
       update()
+      if (lostPower) return
       tell(
         names()[kind] +
           ' · ' +

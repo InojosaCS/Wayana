@@ -1,8 +1,5 @@
 // The map, the response board and street navigation use the same four anchors.
 let issueView = false
-function hotIssue(i) {
-  return !g.done && g.s[i] < safetyLine
-}
 function updateIssues() {
   const ready = g.started && !g.done
   const heading = g.done ? 'Your results' : ready ? 'City budget' : 'Elections'
@@ -12,13 +9,14 @@ function updateIssues() {
     : g.done
       ? tr('Election night')
       : 'Puerto Ordaz'
+  const focus = ready ? nextCityPlan(g)?.target : !g.done ? weakest(g) : null
   const html = `${portrait(ready ? 1 : 0)}<span><small>${summary}</small>${tr(heading)}</span><b>${tr(action)}</b>`
   $('issueDesk').innerHTML = html
   $('mapPins').innerHTML = cityCases
     .map(({ place }, i) => {
-      const hot = hotIssue(i),
+      const hot = focus === i,
         ok = g.s[i] >= safetyLine
-      return `<button class="issuePin ${hot ? 'urgent' : ''}" onclick="issue(${i})" aria-label="${place} · ${tr(sectors[i])} ${g.s[i]}%"><span>${icon(sectorIcons[i], 24)}<b class="${ok ? 'good' : ''}">${ok ? '✓' : '!'}</b></span><strong>${tr(sectors[i])} ${g.s[i]}%</strong></button>`
+      return `<button class="issuePin ${hot ? 'urgent' : ''}" ${hot ? 'aria-current="step"' : ''} onclick="issue(${i})" aria-label="${place} · ${tr(sectors[i])} ${g.s[i]}%"><span>${icon(sectorIcons[i], 24)}<b class="${ok ? 'good' : ''}">${ok ? '✓' : hot ? '★' : '!'}</b></span><strong>${tr(sectors[i])} ${g.s[i]}%</strong></button>`
     })
     .join('')
 }

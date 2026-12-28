@@ -82,6 +82,82 @@ function testTerm() {
   )
 }
 
+// Every reachable election budget, including both optional mission rewards.
+// A suggestion is a preview. Following it must always be affordable, even
+// when the balance is zero, and eventually stop rather than cycle.
+vm.runInContext('(' + testPlanHints.toString() + ')()', browser)
+function testPlanHints() {
+  const unopened = initial()
+  assert.equal(nextCityPlan(unopened), null)
+  beginMandate(unopened)
+  finishMandate(unopened)
+  assert.equal(nextCityPlan(unopened), null)
+  let checked = 0,
+    empty = 0,
+    longest = 0
+  for (let stage = 0; stage < challenges.length; stage++) {
+    for (let flags = 0; flags < 8; flags++) {
+      const start = {
+        ...initial(stage),
+        started: true,
+        visited: Boolean(flags & 1),
+        uyapar: Boolean(flags & 2),
+        feria: Boolean(flags & 4),
+      }
+      for (let campaign = -1; campaign < campaignPlans.length; campaign++) {
+        for (let mask = 0; mask < 3 ** sectors.length; mask++) {
+          const plans = start.plans.map((_, i) => (Math.floor(mask / 3 ** i) % 3) - 1)
+          const city = tally({ ...start, campaign, plans })
+          if (city.money < 0) continue
+          checked++
+          const before = JSON.stringify(city)
+          const hint = nextCityPlan(city)
+          assert.equal(JSON.stringify(city), before)
+          if (wins(city)) {
+            assert.equal(hint, null)
+            continue
+          }
+          const { target, preview } = hint
+          if (stableCity(city)) assert.equal(target, 4)
+          else {
+            assert(city.s[target] < safetyLine)
+            assert(preview.change[target] > 0 || preview.price < 0)
+            if (city.money === 0) {
+              empty++
+              assert(preview.price < 0)
+            }
+          }
+          let step = hint,
+            count = 0
+          while (step) {
+            assert(++count <= 6, 'At most four plans, one campaign and one visit')
+            assert(step.preview.affordable)
+            assert(
+              !(step.category === 4 && step.index === 2),
+              'Never suggest taking the contractor’s money'
+            )
+            assert(commitPlan(city, step.category, step.index))
+            assert.equal(city.money, step.preview.next.money)
+            assert.deepEqual(city.s, step.preview.next.s)
+            step = nextCityPlan(city)
+          }
+          assert(wins(city))
+          longest = Math.max(longest, count)
+        }
+      }
+    }
+  }
+  assert(empty > 0)
+  console.log(
+    checked,
+    'budgets including',
+    empty,
+    'zero-balance repairs reached both goals in at most',
+    longest,
+    'actions.'
+  )
+}
+
 // Test exactly the functions packaged into the worker against the server,
 // including an audit, a strike, an outage and the unmodified election.
 const input = {

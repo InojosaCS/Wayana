@@ -2301,6 +2301,7 @@ body:has(#pique:not([hidden])) #world {
   font-weight: 1000;
 }
 #turno h1 {
+  text-wrap: balance;
   font: 1000 clamp(32px, 4.2vw, 48px) / 1 Nunito;
   letter-spacing: -1.8px;
   margin: 14px 0 18px;
@@ -5352,5 +5353,808 @@ body:has(#pique:not([hidden])) #views {
   }
   #popup .budgetBoard .campaignTab {
     flex-wrap: wrap;
+  }
+}
+/* Keep the outage symbol in the lot's own hit target and layer. */
+#mLots {
+  isolation: isolate;
+}
+/* During a shortage, keep neighboring lot badges on the same side of their
+   buildings so the warning never covers the badge in the row behind it. */
+#mayor #mLots:has(.outage) .built:not(.outage) {
+  transform: translate(-50%, calc(-100% - 7px));
+}
+#mayor .lot.outage {
+  transform: translate(-50%, calc(-100% - 6px));
+  z-index: 1;
+  color: white;
+  background: #b82c31;
+  border-radius: 12px;
+  width: 36px;
+  height: 34px;
+}
+#mayor .lot.outage svg {
+  width: 25px;
+  height: 22px;
+}
+#mayor .lot.outage::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 9px;
+  height: 9px;
+  background: inherit;
+  border: solid white;
+  border-width: 0 2px 2px 0;
+  transform: translateX(-50%) rotate(45deg);
+  box-shadow: 2px 2px var(--navy);
+}
+#mayor .lot.outage.selected {
+  z-index: 2;
+}
+#mHint .outageLabel {
+  color: #ffdc67;
+  line-height: 1.2;
+}
+#mayor #mHint .refund {
+  color: white;
+  background: #2e475b;
+}
+#mayor #mHint:has(.outageLabel) button {
+  white-space: nowrap;
+}
+@media (max-width: 440px), (max-height: 550px) {
+  #mayor #mHint:has(.outageLabel) {
+    gap: 4px;
+  }
+  #mayor #mHint:has(.outageLabel) button {
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+  #mHint .outageLabel ~ .confirm svg {
+    display: none;
+  }
+  #mayor .lot.outage {
+    width: 31px;
+    height: 29px;
+    border-radius: 10px;
+  }
+  #mayor .lot.outage svg {
+    width: 21px;
+    height: 19px;
+  }
+}
+/* History and forecasts share a scale within each graph. */
+#council svg.cityPlot {
+  display: block;
+  width: 74px;
+  height: auto;
+  max-width: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-width: 2.6;
+}
+#council .improves {
+  color: #007865;
+}
+#council .declines {
+  color: #b53d2b;
+}
+#council .steady {
+  color: #597181;
+}
+.cityPlot .plotFuture {
+  stroke-dasharray: 3 5;
+}
+.cityPlot .plotPrior {
+  stroke: #7891a9;
+  stroke-width: 2.3;
+  stroke-dasharray: 4 5;
+}
+.cityPlot .plotFill {
+  fill: currentColor;
+  fill-opacity: 0.085;
+  stroke: none;
+}
+.cityPlot .plotGrid {
+  stroke: #1e415219;
+  stroke-width: 1.5;
+}
+.cityPlot .plotNow {
+  fill: white;
+  stroke-width: 2;
+}
+.cityPlot .plotEnd {
+  fill: currentColor;
+  stroke-width: 2;
+}
+#council .wReach {
+  display: flex;
+  gap: 5px;
+  margin: 5px 13px 0;
+  min-height: 50px;
+  align-items: stretch;
+}
+#council .wReach .wForecast {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  align-items: stretch;
+}
+#mayor #council .wReach .wEffect,
+#mayor #council .wReach .wLegend {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1px;
+  padding: 4px 8px;
+}
+#council .wReach .wLegend b {
+  font-size: 13px;
+  color: #41606e;
+}
+#council .wReach .wEffect span:first-child {
+  font-size: 11px;
+  line-height: 1.1;
+}
+#council .wReach .wEffect output {
+  font-size: 14px;
+  line-height: 1.15;
+  font-weight: 900;
+}
+#mayor #council #wYear {
+  display: flex;
+  gap: 8px;
+  text-align: left;
+  padding: 5px 8px;
+  background: #e1edfa;
+  align-items: center;
+  color: #193f64;
+  line-height: 1.25;
+  white-space: nowrap;
+  font-size: 11px;
+}
+#mayor #council #wYear:hover {
+  background: #d1e6ff;
+}
+#council #wYear b {
+  display: block;
+  font-size: 14px;
+}
+#council #wYear > svg:not(.cityPlot) {
+  width: 14px;
+}
+#council #wYear .cityPlot {
+  width: 60px;
+}
+#council .wTabs .pointsHere::after {
+  display: inline-block;
+  content: '';
+  height: 6px;
+  width: 6px;
+  border-radius: 50%;
+  background: #eb8b00;
+  margin: 0 0 1px 4px;
+}
+#council .wRow.activePetition {
+  background: #ffefc5;
+  box-shadow: 0 0 0 5px #ffefc5;
+}
+#council .wPlan {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 1.2;
+  margin-top: 0;
+  color: #18415a;
+  padding: 5px 7px;
+  background: #fffdf4;
+  border-radius: 10px;
+}
+#council .wPlan b {
+  font-weight: 950;
+}
+#council .wPlan small {
+  font-size: 11px;
+  margin-top: 2px;
+}
+#mayor #council .wPlan button {
+  padding: 7px 11px;
+  color: white;
+  background: #00675d;
+  font-size: 13px;
+  white-space: nowrap;
+  min-height: 38px;
+}
+#mayor #council .wPlan button:hover {
+  background: #034e49;
+}
+#council
+  :is(
+    .districtOverview,
+    .districtMoney,
+    .plotLegend,
+    .plotLegend span,
+    .districtTrend,
+    .yearReport .plotHeading,
+    .plotDates
+  ) {
+  display: flex;
+  align-items: center;
+}
+#council :is(.districtOverview, .yearReport .plotHeading, .plotDates) {
+  justify-content: space-between;
+}
+#council .plotLegend {
+  gap: 12px;
+  font-size: 12px;
+  font-weight: 850;
+  color: #3d5c72;
+  flex-wrap: wrap;
+}
+.plotLegend span::before {
+  content: '';
+  display: block;
+  width: 19px;
+  border-top: 3px solid #007866;
+  margin-right: 5px;
+}
+.plotLegend span + span::before {
+  border-top: 3px dashed #67829c;
+}
+#council .yearReport section {
+  background: white;
+  padding: 12px;
+  margin: 10px 0;
+  border-radius: 13px;
+  box-shadow: 0 1px 4px #142d441f;
+}
+#council .yearReport .plotHeading {
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  line-height: 1.15;
+}
+#council .yearReport .plotHeading span {
+  color: #517087;
+  white-space: nowrap;
+}
+#council .yearReport strong {
+  display: inline;
+  color: var(--navy);
+  font-size: 16px;
+}
+#council .yearReport svg.cityPlot {
+  width: 100%;
+  margin: 6px 0 2px;
+  stroke-width: 3.25;
+}
+#council .yearReport .debtNotice {
+  color: #b23929;
+}
+#council .plotDates {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+#council .districtMoney {
+  font-weight: 1000;
+  gap: 7px;
+  font-size: 15px;
+}
+#council .districtMoney span {
+  color: #007462;
+  font-size: 13px;
+}
+#council .districtOverview {
+  margin: 10px auto;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+#council .districtList {
+  display: grid;
+  gap: 6px;
+}
+#mayor #council #wSheet .districtLink {
+  display: grid;
+  grid-template-columns: auto 1fr auto 15px;
+  text-align: left;
+  align-items: center;
+  padding: 9px;
+  gap: 8px;
+  line-height: 1.32;
+  border: 2px solid transparent;
+  background: #edf2f4;
+  min-height: 60px;
+}
+#mayor #council #wSheet .districtLink.urgent {
+  background: #fff3cd;
+  border-color: #e9ae20;
+}
+#mayor #council #wSheet .districtLink.chosenNext {
+  background: #dff6ee;
+  border-color: #59b39c;
+}
+#mayor #council #wSheet .districtLink:hover {
+  border-color: #1a7590;
+}
+.districtName strong {
+  display: inline;
+  font-size: 15px;
+}
+#council .districtName small {
+  font-size: 12px;
+  color: #415f73;
+}
+#council .districtName em {
+  font-style: normal;
+  color: #0b6560;
+  font-size: 11px;
+}
+#council .urgent .districtName em {
+  color: #844603;
+}
+#council .districtTrend {
+  flex: 0 0 auto;
+  gap: 4px;
+}
+#mayor #council #wRequest .districtTrend {
+  flex: 0 0 auto;
+}
+#council .districtTrend b {
+  font-size: 18px;
+}
+#council .districtTrend svg.cityPlot {
+  width: 65px;
+}
+#council .districtHelp {
+  margin-top: 11px;
+  font-size: 13px;
+}
+#council .srOnly {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+@media (max-width: 900px), (max-height: 650px) {
+  #council .wReach {
+    margin: 4px 8px 0;
+    min-height: 43px;
+  }
+  #council #wYear .cityPlot {
+    width: 44px;
+  }
+  #mayor #council #wYear {
+    gap: 4px;
+    padding: 4px 6px;
+  }
+  #mayor #council #wYear b,
+  #council .wReach .wEffect output {
+    font-size: 12px;
+  }
+  #council .wReach .wEffect span:first-child {
+    font-size: 10px;
+  }
+  #council .wReach .wEffect {
+    padding: 3px 4px;
+  }
+  #council .wPlan {
+    padding: 4px;
+    font-size: 11px;
+  }
+  #mayor #council .wPlan button {
+    padding: 6px 8px;
+    min-height: 36px;
+  }
+}
+@media (max-width: 420px) {
+  #council #wSheet > div:has(.districtList) {
+    padding: 11px;
+  }
+  #mayor #council #wSheet .districtLink {
+    gap: 5px;
+    padding: 7px;
+  }
+  #council .districtName small {
+    font-size: 11px;
+  }
+  #council .districtTrend svg.cityPlot {
+    width: 50px;
+  }
+  #council .districtName strong {
+    font-size: 13px;
+  }
+  #council .districtOverview .plotLegend {
+    font-size: 11px;
+    gap: 6px;
+  }
+}
+@media (max-width: 360px), (max-width: 720px) and (orientation: landscape) {
+  #council #wYear .cityPlot {
+    width: 34px;
+  }
+  #mayor #council #wYear {
+    gap: 3px;
+    padding-inline: 4px;
+  }
+  #council .wReach .wEffect output {
+    font-size: 11px;
+  }
+  #council .districtLink i {
+    display: none;
+  }
+  #mayor #council #wSheet .districtLink {
+    grid-template-columns: 1fr auto 15px;
+  }
+  #council .wReach .wEffect span:first-child {
+    font-size: 10px;
+  }
+  #council .wTabs .pointsHere::after {
+    margin-left: 2px;
+  }
+}
+/* The amber star marks the next unresolved service. The blue outline
+   continues to name the open tab when the player explores alternatives. */
+#popup .budgetBoard .nextService,
+#popup .budgetBoard .campaignTab[aria-current] {
+  position: relative;
+  background: #fff3c7;
+}
+#popup .budgetBoard [aria-current='step'][aria-pressed='false'] {
+  border-color: #e7a322;
+}
+#popup .budgetBoard .planStar {
+  position: absolute;
+  top: -7px;
+  left: -6px;
+  display: grid;
+  place-items: center;
+  color: var(--navy);
+  background: var(--paper);
+  border-radius: 50%;
+}
+#popup .budgetBoard .suggestedPlan {
+  background: #fff7da;
+  border-color: #b47810;
+}
+#popup .budgetBoard .suggestedPlan:hover {
+  background: #ffeaa1;
+  border-color: var(--navy);
+}
+#popup .budgetBoard .suggestedPlan.markCase {
+  padding: 6px;
+  border-radius: 10px;
+  border: 2px solid #b47810;
+}
+#popup .budgetBoard .offerTag,
+#popup .offerPreview > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+#popup .budgetBoard .offerTag {
+  color: var(--navy);
+}
+#popup .offerPreview > span {
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+#popup .offerPreview > span > span {
+  color: #4d6071;
+}
+#popup .offerPreview svg {
+  color: var(--navy);
+}
+#popup .budgetBoard .receipt {
+  align-items: center;
+  gap: 5px;
+  background: #e7f0fa;
+  color: #17446f;
+  font-weight: 900;
+}
+#popup .budgetBoard .receipt svg {
+  flex-shrink: 0;
+}
+#popup .budgetBoard .nextArea span {
+  flex: 1;
+}
+#popup .budgetBoard .nextArea b {
+  max-width: 40%;
+  text-align: right;
+}
+@media (max-width: 490px), (min-width: 810px) and (max-height: 890px) and (max-width: 925px) {
+  #popup .budgetBoard .serviceCell {
+    position: relative;
+  }
+  #popup .budgetBoard .serviceCell strong svg {
+    position: absolute;
+    display: block;
+    width: 15px;
+    height: 15px;
+    left: 6px;
+    bottom: 5px;
+  }
+  #popup .budgetBoard .serviceCell .budgetMeter {
+    margin: 8px 0 3px 18px;
+  }
+  #popup .budgetBoard .offerPreview {
+    gap: 3px;
+  }
+  #popup .budgetBoard .nextArea {
+    font-size: 13px;
+  }
+}
+/* The same fixed corner is available from the mission picker to the last stop. */
+#turno .missionBack {
+  position: fixed;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  top: max(14px, env(safe-area-inset-top));
+  left: max(14px, env(safe-area-inset-left));
+  z-index: 4;
+  padding: 9px 13px 9px 9px;
+  font-size: 15px;
+  min-width: 46px;
+  min-height: 46px;
+}
+#turno .missionBack svg {
+  transform: rotate(180deg);
+  width: 21px;
+  height: 21px;
+}
+#turno.brief .tools {
+  position: fixed;
+  z-index: 3;
+  top: max(14px, env(safe-area-inset-top));
+}
+#turno.trip aside {
+  top: 72px;
+  left: 14px;
+}
+#turno .ridePair {
+  font-size: clamp(14px, 1.58vw, 19px);
+  font-weight: 1000;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  line-height: 1.12;
+  text-align: center;
+  white-space: normal;
+}
+#turno .ridePair strong {
+  display: block;
+  font-weight: 1000;
+  text-wrap: balance;
+}
+#turno .ridePair svg {
+  color: #703dba;
+}
+#turno #routeBox:not(.wide) .ridePair {
+  display: none;
+}
+#turno #routeBox.wide {
+  z-index: 3;
+}
+#turno #routeBox.wide .ridePair {
+  padding: 10px;
+  font-size: 15px;
+}
+#turno #routeBox .ridePair svg {
+  color: var(--yellow);
+}
+#turno .newFare.success {
+  flex-direction: column;
+  gap: 9px;
+  width: min(430px, calc(100vw - 32px));
+  border-radius: 21px;
+  padding: 12px 15px 15px;
+  animation-duration: 4.6s;
+  font-size: 15px;
+}
+#turno .newFare > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 14px;
+  padding: 4px 12px;
+  color: #53358d;
+  background: #ede5ff;
+  font-variant-numeric: tabular-nums;
+}
+#turno .newFare > div > b {
+  color: #006448;
+  line-height: 1;
+}
+#turno .newFare .ridePair {
+  width: 100%;
+}
+#turno .newFare .ridePair strong:first-child {
+  color: #54309a;
+}
+#turno .rideCue.success {
+  z-index: 2;
+}
+#turno #collect {
+  z-index: 3;
+}
+#turno:has(#collect:not([hidden])) .rideCue.success {
+  display: none;
+}
+@media (min-width: 1031px) {
+  #turno.trip aside {
+    width: min(310px, calc(50vw - 250px));
+  }
+  #turno .rideCue.success {
+    top: 24px;
+  }
+}
+@media (max-width: 1030px) {
+  #turno .rideCue.success {
+    bottom: 100px;
+    top: auto;
+  }
+  #turno .newFare.success {
+    width: min(395px, calc(100vw - 22px));
+    padding: 9px 12px 12px;
+    gap: 6px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 840px) {
+  #turno .missionBack {
+    left: max(10px, env(safe-area-inset-left));
+    top: max(10px, env(safe-area-inset-top));
+    padding: 8px 11px 8px 7px;
+    min-height: 43px;
+  }
+  #turno.trip aside {
+    width: calc(100vw - 160px);
+    left: 10px;
+    top: 66px;
+    padding: 9px 11px;
+  }
+  #turno.trip #routeBox:not(.wide) {
+    top: 66px;
+    right: 10px;
+  }
+  #turno.yummy #direction {
+    margin-top: 3px;
+  }
+  #turno .rideCue.success {
+    bottom: 90px;
+  }
+}
+@media (max-width: 370px) {
+  #turno.trip #routeBox:not(.wide) {
+    width: 113px;
+    font-size: 11px;
+  }
+  #turno.trip aside {
+    width: calc(100vw - 141px);
+    padding: 8px;
+  }
+  #turno.trip aside small {
+    letter-spacing: 0;
+  }
+  #turno .missionBack span {
+    display: none;
+  }
+  #turno .missionBack {
+    padding: 7px;
+  }
+}
+@media (max-height: 580px) {
+  #turno .missionBack {
+    padding: 5px;
+    min-height: 40px;
+    min-width: 40px;
+    left: 8px;
+    top: 8px;
+  }
+  #turno .missionBack span {
+    display: none;
+  }
+  #turno.trip aside {
+    left: 56px;
+    top: 8px;
+    max-width: 32vw;
+    font-size: 13px;
+    padding: 8px;
+  }
+  #turno.yummy #runTime {
+    font-size: 12px !important;
+  }
+  #turno .fareTrack span {
+    padding: 2px 4px;
+  }
+  #turno.trip #routeBox:not(.wide) {
+    top: 65px;
+    width: 108px;
+    font-size: 11px;
+  }
+  #turno .rideCue.success {
+    bottom: 67px;
+  }
+  #turno .newFare.success {
+    max-width: 325px;
+    font-size: 12px;
+    gap: 5px;
+    padding: 6px 9px;
+  }
+}
+@media (max-height: 580px) and (orientation: portrait) {
+  #turno.trip aside {
+    left: 8px;
+    top: 61px;
+    max-width: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #turno .rideCue.success {
+    animation-name: stillCue;
+  }
+}
+@keyframes stillCue {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@media (max-height: 620px) {
+  #council .yearReport section {
+    padding: 8px;
+    margin: 6px 0;
+  }
+  #council .yearReport .plotHeading {
+    font-size: 13px;
+  }
+  #council .yearReport .plotHeading strong {
+    font-size: 14px;
+  }
+  #council .yearReport svg.cityPlot {
+    max-height: 52px;
+  }
+  #council #wSheet[data-view='year'] > div {
+    padding: 11px;
+  }
+  #council #wSheet[data-view='year'] #sheetHeading {
+    font-size: 15px;
+  }
+  #council .plotDates small {
+    font-size: 11px;
+  }
+}
+@media (max-width: 840px) {
+  #turno.brief .tools {
+    top: max(10px, env(safe-area-inset-top));
+  }
+}
+@media (max-height: 580px) and (orientation: portrait) {
+  #turno .rideCue.success {
+    bottom: 80px;
+  }
+}
+@media (orientation: landscape) and (max-height: 420px) {
+  #turno .rideCue.success {
+    bottom: 72px;
+  }
+  #turno.trip aside {
+    max-width: 31vw;
+    padding: 7px 9px;
+  }
+  #turno.trip aside small {
+    letter-spacing: 0;
   }
 }

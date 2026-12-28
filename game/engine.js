@@ -126,6 +126,70 @@ function previewPlan(state, category, index) {
     risk: next.pol.risk - state.pol.risk,
   }
 }
+// An election has four services, two proposals each and two low-risk
+// campaign choices. Compare their final budgets, including mission awards.
+// A free visit can break a tie if no change to the plans alone suffices.
+function nextCityPlan(state, visit = false) {
+  if (!state.started || state.done || wins(state)) return null
+  const current = [...state.plans, state.campaign]
+  let goal = []
+  let changes = Infinity
+  for (let mask = 0; mask < 2 ** state.plans.length; mask++) {
+    const plans = state.plans.map((_, i) => (mask >> i) & 1)
+    for (const campaign of [-1, 0, 1]) {
+      const choices = [...plans, campaign]
+      const edits = choices.reduce((n, id, i) => n + (id !== current[i]), 0)
+      if (edits > changes) continue
+      const candidate = tally({ ...state, plans, campaign, visited: state.visited || visit })
+      if (candidate.money < 0 || !wins(candidate)) continue
+      if (edits < changes) goal = []
+      changes = edits
+      goal.push(choices)
+    }
+  }
+  if (!goal.length) return visit || state.visited ? null : nextCityPlan(state, true)
+  if (!changes) return { category: 5, index: 0, target: 4, preview: previewPlan(state, 5, 0) }
+  // Only show moves that reduce the remaining edits. This also prevents
+  // suggesting a swap that the next hint would undo.
+  const options = []
+  for (const choices of goal) {
+    for (const [category, index] of choices.entries()) {
+      if (
+        current[category] === index ||
+        options.some((p) => p.category === category && p.index === index)
+      )
+        continue
+      const preview = previewPlan(state, category, index)
+      if (preview?.affordable) options.push({ category, index, preview })
+    }
+  }
+  const pending = state.s
+    .map((_, i) => i)
+    .filter((i) => state.s[i] < safetyLine)
+    .sort((a, b) => state.s[a] - state.s[b])
+  // First look for an affordable direct repair. Another service can
+  // sometimes help if the area is already funded.
+  for (const target of pending) {
+    const upgrade =
+      options.find((p) => p.category === target && p.preview.next.s[target] >= safetyLine) ||
+      options.find((p) => p.preview.next.s[target] >= safetyLine) ||
+      options.find((p) => p.category === target && p.preview.change[target] > 0) ||
+      options.find((p) => p.preview.change[target] > 0)
+    if (upgrade) return { ...upgrade, target }
+  }
+  // When money is locked into another plan, expose a cheaper substitute.
+  const keepsServices = (p) =>
+    state.s.every((n, i) => n < safetyLine || p.preview.next.s[i] >= safetyLine)
+  const swap =
+    options.find((p) => p.preview.price < 0 && keepsServices(p)) ||
+    options.find((p) => p.preview.price < 0)
+  const votes =
+    options.find((p) => wins(p.preview.next)) ||
+    options.find((p) => p.preview.shift > 0 && keepsServices(p))
+  const step = pending.length ? swap : votes || swap
+  return { ...(step || options[0]), target: pending[0] ?? 4 }
+}
+
 function commitPlan(state, category, index) {
   if (!state.started || state.done) return false
   const preview = previewPlan(state, category, index)

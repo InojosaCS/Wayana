@@ -101,6 +101,13 @@ async function verifyTrip() {
     await page.click('#allMissions')
     await shot('jobs33')
     await tap('pick-date')
+    assert.equal(await page.locator('#turno footer button').count(), 1)
+    assert.equal(await page.innerText('#turno footer button'), 'Empezar')
+    assert.match(await page.innerText('#turno article'), /Costa América/)
+    const back = await page.locator('.missionBack').boundingBox()
+    assert(back.x < 30 && back.y < 30)
+    await tap('menu')
+    await tap('pick-date')
     await tap('drive')
     await shot('villa33')
     const reach = async ([x, z]) => {
@@ -125,12 +132,22 @@ async function verifyTrip() {
     }
     await checkDecals(true)
     const route = await page.evaluate(() => yummyRoute.quick)
+    assert.match(route[0][0], /Movistar/)
+    assert.match(route[1][0], /Orinokia/)
+    assert.match(route[2][0], /Alta Vista II/)
+    assert.match(route[3][0], /Loyola/)
+    assert.match(route.at(-1)[0], /Costa América/)
     const awards = [0, 4, 4, 9, 9, 15, 15, 15]
     let i = 0
     for (const [label, x, z] of route) {
       await page.waitForSelector('#turno.trip')
       assert((await page.innerText('#turno aside')).includes(label.toUpperCase()))
-      if (i >= 6) assert.match(await page.innerText('#turno aside'), /Clara Vegas/)
+      if (i >= 6) assert.match(await page.innerText('#turno aside'), /Clara/)
+      if (i % 2 === 0) {
+        assert.equal(await page.locator('.newFare .ridePair strong').count(), 2)
+        const pair = await page.locator('.newFare .ridePair strong').allTextContents()
+        assert.deepEqual(pair, [route[i][0], route[i + 1][0]])
+      }
       await reach([x, z])
       await page.waitForSelector('#turno.handoff')
       await page.keyboard.press('t')

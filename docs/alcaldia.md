@@ -1,10 +1,14 @@
 # Cómo gobernar Wayana
 
-[Abre Alcaldía](https://inojosacs.github.io/puerto-ordaz-play/#alcaldia) sobre Alta Vista. Ajusta el presupuesto y mira **Hoy → Próximo mes**. Pulsa **+1 mes** o espera 15 segundos. Para ganar, mantén cinco estrellas vecinales activas, 70% de apoyo o más, caja sin deuda e ingresos que cubran los gastos durante tres cierres seguidos. La racha cuenta al cerrar el mes. Después puedes seguir jugando. La partida se guarda en este navegador.
+[Abre Alcaldía](https://inojosacs.github.io/puerto-ordaz-play/#alcaldia) sobre Alta Vista. Ajusta el presupuesto y mira **Hoy → Próximo mes**. Pulsa **+1 mes** para avanzar. Los meses automáticos se activan en **•••**. Para ganar, mantén cinco estrellas vecinales activas, 70% de apoyo o más, caja sin deuda e ingresos que cubran los gastos durante tres cierres seguidos. La racha cuenta al cerrar el mes. Después puedes seguir jugando. La partida se guarda en este navegador.
 
 ## Peticiones y noticias
 
-Toca el mensaje de un vecino para visitar su sector y encontrar el control que más le afecta. Cada petición tiene tres meses. Toca **★** para elegir la próxima petición o revisar los bonos. Las estrellas adicionales cuentan para completar los seis barrios. La proyección del mensaje indica cuándo llegas a la meta con ese presupuesto o cómo cerrarías el último mes. Junto al control destacado verás el pronóstico y un aviso si el máximo se queda corto. Pulsa **Ver pista** para consultar un ajuste que alcanza la meta. Esta estimación mantiene los demás controles fijos y no anticipa noticias. Las cifras de la fila comparan hoy con el próximo cierre.
+Toca una petición para ir al barrio y resaltar el control que le corresponde. Cuando hay una mejora asequible, **Usar** aplica la cifra sugerida. Una estrella indica que el ajuste alcanza la meta dentro del plazo. **Deshacer** revierte el último cambio antes del cierre.
+
+En **Barrios**, la línea continua muestra hasta seis meses de historial y la punteada proyecta tres meses. El círculo blanco marca el valor actual. La flecha indica si el valor sube o baja. El verde señala una mejora, por ejemplo menos horas sin luz. Toca otro barrio para elegir la próxima petición. Cada petición tiene tres meses.
+
+Toca un control y abre **12 meses** para comparar el servicio, la caja y el apoyo con el ajuste anterior. La proyección mantiene fijo el presupuesto y simula los doce cierres con sus cambios de aportes vecinales. Las noticias y las decisiones futuras pueden cambiar el resultado.
 
 Cumplir una petición da una estrella y un aporte de $1M al mes a partir del siguiente cierre. Puedes cobrar hasta $6M por mes en total. Si el servicio falla durante dos cierres seguidos pierdes la estrella y el aporte hasta recuperar el nivel. Antes de perder una estrella en campaña puedes revisar el presupuesto, aceptar la pérdida o pagar $4M de la reserva para ganar un mes de gracia una vez por mandato. Si vence una petición sin cumplir, el apoyo baja dos puntos y la petición vuelve a la cola.
 

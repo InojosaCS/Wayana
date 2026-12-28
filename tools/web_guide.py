@@ -161,8 +161,8 @@ MODES = [
         "cita",
         "Tres carreritas y una cita",
         "Three fares and a date",
-        "Recoge a Mari en Plaza del Hierro. Haz tres viajes y lleva a Clara Vegas a Savoye o a Costa América.",
-        "Pick up Mari at Plaza del Hierro. Complete three fares and take Clara Vegas to Savoye or Costa América.",
+        "Recoge a Mari en Torre Movistar y sigue las flechas hasta Orinokia. Tras tres carreras, lleva a Clara de Los Saltos a Costa América.",
+        "Pick up Mari at Torre Movistar and follow the arrows to Orinokia. After three fares, take Clara from Los Saltos to Costa América.",
     ),
     (
         "bachillerato",

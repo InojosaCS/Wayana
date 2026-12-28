@@ -57,6 +57,48 @@ async function test() {
     await button('tax1')
     await build(3, 2)
     await build(7, 0)
+    // Removing solar leaves two live connections and three dark buildings.
+    const outages = () =>
+      page.locator('#mLots .outage').evaluateAll((pins) => pins.map((pin) => +pin.dataset.lot))
+    assert.deepEqual(await outages(), [])
+    await page.click('[data-lot="2"]')
+    await button('build')
+    assert.deepEqual(await outages(), [4, 7, 11])
+    assert.match(await page.innerText('#mInfo'), /3 sin luz/)
+    await snap('outages')
+    await button('area1')
+    assert.deepEqual(await outages(), [])
+    await button('area0')
+    assert.deepEqual(await outages(), [4, 7, 11])
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll('#mLots .outage')].every((pin) => {
+        const rect = pin.getBoundingClientRect()
+        const lot = lots[+pin.dataset.lot]
+        const [x, y] = projectMap(lot.x, lot.z)
+        return (
+          Math.abs(rect.left + rect.width / 2 - x) < 3 &&
+          rect.bottom < y &&
+          document
+            .elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)
+            ?.closest('[data-lot]') === pin
+        )
+      })
+    )
+    await page.getByRole('button', { name: 'Comercio 12 sin luz' }).click()
+    await snap('outage-phone')
+    await page.click('#mHint [data-city="type3"]')
+    assert.equal(await page.getAttribute('#mTools [data-city="type3"]', 'aria-pressed'), 'true')
+    assert.equal((await state()).zones[11], 1)
+    await page.click('[data-lot="2"]')
+    await button('build')
+    assert.deepEqual(await outages(), [])
+    assert.doesNotMatch(await page.innerText('#mInfo'), /sin luz/)
+    await button('undo')
+    assert.deepEqual(await outages(), [4, 7, 11])
+    await button('undo')
+    assert.deepEqual(await outages(), [])
+    await page.setViewportSize({ width: 1120, height: 740 })
     await advance(40)
     await build(5, 0)
     await build(9, 0)

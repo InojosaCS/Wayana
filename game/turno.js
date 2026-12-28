@@ -16,14 +16,15 @@ const nightShift = (() => {
     gps,
     wide,
     lastGuide,
-    initialDistance
+    initialDistance,
+    routePoints
   function halt() {
     held.clear()
     stop()
   }
   const held = new Set()
   const generator = [highlights.find(([name]) => name === 'Ciudad Traki Alta Vista'), sites[1]]
-  const { start: firstFare, quick, coast: rides, clients, fares } = yummyRoute
+  const { start: firstFare, quick, clients, fares } = yummyRoute
   const jobs = {
     date: { spawn: firstFare, route: quick },
     school: { spawn: { x: -1397, z: 336.7, a: 1.357 }, route: [sites[14]] },
@@ -49,10 +50,10 @@ const nightShift = (() => {
       localStorage.setItem('wayana.trips.1', JSON.stringify({ ...stamped(), [jobId]: true }))
     } catch {}
   }
-  function select(id, extended = false) {
+  function select(id) {
     jobId = id
     spawn = jobs[id].spawn
-    destinations = extended ? rides : jobs[id].route
+    destinations = jobs[id].route
     stops = destinations.map((d) => d[0])
     stage = seconds = 0
     exam = null
@@ -83,7 +84,7 @@ const nightShift = (() => {
           'date',
           'Approval',
           t('Tres carreritas y una cita', 'Three fares and a date'),
-          t('3 viajes para ver a Clara Vegas', '3 fares to meet Clara Vegas')
+          t('3 viajes para ver a Clara', '3 fares to meet Clara')
         ) +
         item(
           'school',
@@ -135,6 +136,7 @@ const nightShift = (() => {
     handoff = 0
     root.className = 'handoff'
     root.innerHTML =
+      backButton() +
       '<div class="rideCue" role="status">' +
       (pickup() ? t('Sube ', 'Boarding · ') : t('Baja ', 'Leaving · ')) +
       clients[client()] +
@@ -151,13 +153,45 @@ const nightShift = (() => {
     }
     stage++
     chime(boarded ? [523, 659] : [659, 784, 1047])
-    go()
-    const feedback = boarded
-      ? clients[id] + t(' a bordo', ' on board')
-      : t('Carrera ', 'Fare ') + (id + 1) + '/3　<b>+$' + fares[id] + '</b>'
+
+    go(false)
+    if (boarded) {
+      root.insertAdjacentHTML(
+        'beforeend',
+        '<div role="status" class="rideCue success"><span>✓</span>' +
+          clients[id] +
+          t(' a bordo', ' on board') +
+          '</div>'
+      )
+    } else routeCue(fares[id])
+  }
+  function farePair() {
+    const i = client() * 2
+    return (
+      '<div class="ridePair"><strong>' +
+      stops[i] +
+      '</strong>' +
+      icon('chevron', 20) +
+      '<strong>' +
+      stops[i + 1] +
+      '</strong></div>'
+    )
+  }
+  function routeCue(payment = 0) {
+    if (!isRide() || !pickup()) return
+    const i = client()
+    const title = fares[i] ? t('Carrera ', 'Fare ') + (i + 1) + '/3' : t('♥ Cita', '♥ Date')
+    const earned = payment ? '<b>✓ +$' + payment + '</b>' : ''
     root.insertAdjacentHTML(
       'beforeend',
-      '<div role="status" class="rideCue success"><span>✓</span>' + feedback + '</div>'
+      '<div role="status" class="rideCue success newFare"><div>' +
+        earned +
+        title +
+        ' · ' +
+        clients[i] +
+        '</div>' +
+        farePair() +
+        '</div>'
     )
   }
   function quiz() {
@@ -209,14 +243,12 @@ const nightShift = (() => {
     if (jobId === 'date')
       return panel(
         t('Tres carreritas y una cita', 'Three fares and a date'),
-        '<div class="call"><div class="portrait p1"></div><p><b>Clara Vegas · Los Saltos</b><br>' +
-          t('«¿Me buscas para ir por helados?»', '“Pick me up for ice cream?”') +
+        '<div class="call"><div class="portrait p1"></div><p><b>Clara · Los Saltos</b><br>' +
+          t('«¿Vamos por helados a Costa América?»', '“Ice cream at Costa América?”') +
           '</p></div><div class="fareGoal">Yummy Rides <b>3 ' +
           t('viajes', 'rides') +
           ' → $15</b></div>',
-        button(t('Empezar · 3,7 km', 'Start · 3.7 km'), 'drive') +
-          button(t('Cita en Costa América', 'Date at Costa América'), 'longTrip') +
-          other()
+        button(t('Empezar', 'Start'), 'drive')
       )
     return panel(
       t('¡Por fin bachiller!', 'Graduation day'),
@@ -227,7 +259,7 @@ const nightShift = (() => {
         ) +
         '</p>' +
         roadTips(),
-      button(t('Ir al Loyola', 'To Loyola'), 'drive') + other()
+      button(t('Ir al Loyola', 'To Loyola'), 'drive')
     )
   }
   const par = 90
@@ -264,7 +296,6 @@ const nightShift = (() => {
             mode: mode === 'pause' ? 'drive' : mode,
             stage,
             jobId,
-            extended: destinations === rides,
             label: stops[stage],
             exam,
             position: { ...car },
@@ -310,10 +341,27 @@ const nightShift = (() => {
       '</a>'
     )
   }
+  function backButton() {
+    const intro = mode === 'intro'
+    const label = intro ? t('Misiones', 'Missions') : t('Mapa', 'Map')
+    return (
+      '<button class="missionBack" data-turno="' +
+      (intro ? 'menu' : 'map') +
+      '" aria-label="' +
+      t('Volver a ', 'Back to ') +
+      label +
+      '">' +
+      icon('chevron', 21) +
+      '<span>' +
+      label +
+      '</span></button>'
+    )
+  }
   function panel(title, body, actions) {
     root.scrollTop = 0
     root.className = 'brief'
     root.innerHTML =
+      backButton() +
       '<div class="tools">' +
       button(lang === 'es' ? 'EN' : 'ES', 'lang') +
       musicButton() +
@@ -322,7 +370,6 @@ const nightShift = (() => {
       '" title="' +
       t('Siguiente canción', 'Next track') +
       ' (N)">⏭</button>' +
-      button(t('Mapa', 'Map'), 'map') +
       '</div><article><div class="tricolor"></div><small>PUERTO ORDAZ / ' +
       (mode === 'menu'
         ? t('3 MISIONES', '3 MISSIONS')
@@ -366,7 +413,7 @@ const nightShift = (() => {
       keep()
       if (jobId === 'date')
         return panel(
-          t('¡Cita con Clara Vegas!', 'Date with Clara Vegas!'),
+          t('¡Cita con Clara!', 'Date with Clara!'),
           '<div class="call"><div class="portrait p1"></div><p>' +
             t(
               '«Tú invitas hoy. ¡La próxima me toca a mí!»',
@@ -399,7 +446,7 @@ const nightShift = (() => {
           ) +
           '</p></div>' +
           guide(),
-        button(t('Ir a Traki →', 'Go to Traki →'), 'drive') + other()
+        button(t('Ir a Traki →', 'Go to Traki →'), 'drive')
       )
     if (mode === 'ignition') {
       panel(
@@ -451,6 +498,7 @@ const nightShift = (() => {
     root.scrollTop = 0
     root.className = isRide() ? 'trip yummy' : 'trip'
     root.innerHTML =
+      backButton() +
       '<aside><small style="font-size:0.9em">' +
       (errand
         ? 'Paseo Las Américas'
@@ -467,7 +515,6 @@ const nightShift = (() => {
         ? ''
         : '<div id="runTime" style="font-size:13px;font-variant-numeric:tabular-nums;color:#88f9ca"></div>') +
       '<progress max="1"></progress><div id="meters"></div><div id="direction"></div></aside><div class="tools">' +
-      button('← ' + t('Mapa', 'Map'), 'map') +
       button(t('Pausa', 'Pause'), 'pause') +
       '</div><button id="routeBox" data-turno="zoom"><canvas width="420" height="320"></canvas><span></span></button><div id="pedals">' +
       button('◀', 'left') +
@@ -476,12 +523,16 @@ const nightShift = (() => {
       button('▲', 'gas') +
       button('▶', 'right') +
       '</div><div id="tip"></div><button id="collect" data-turno="collect" hidden></button>'
-    if (isRide()) $('runTime').innerHTML = rideProgress()
+    if (isRide()) {
+      $('runTime').innerHTML = rideProgress()
+      root.querySelector('#routeBox').insertAdjacentHTML('afterbegin', farePair())
+    }
     root.querySelector('#routeBox').classList.toggle('wide', wide)
     lastGuide = -Infinity
     updateGuide()
   }
   function guide() {
+    if (isRide()) return farePair() + '<p class="how">' + rideAction() + ' · ' + stops[stage] + '</p>'
     if (jobId !== 'power')
       return (
         '<p>' +
@@ -507,6 +558,7 @@ const nightShift = (() => {
     const ready = gps.arrived(car)
     const collect = $('collect')
     collect.hidden = !ready
+    if (ready) root.querySelector('.rideCue.success')?.remove()
     if (ready) {
       const label = [
         t('recoger la planta', 'pick up the generator'),
@@ -522,6 +574,7 @@ const nightShift = (() => {
       $('tip').hidden = true
     } else $('tip').hidden = running && speed >= 0 && !(speed === 0 && held.has('gas'))
     const { length, turn, points, ahead } = gps.route(car)
+    routePoints = ready ? null : points
     gps.draw(root.querySelector('canvas'), car, points, wide)
     root.querySelector('#routeBox span').textContent = wide
       ? t('− Volver al GPS', '− Back to GPS')
@@ -557,11 +610,12 @@ const nightShift = (() => {
     initialDistance = Math.max(1, gps.route(car).length)
     wide = false
   }
-  function go() {
+  function go(announce = true) {
     mode = 'drive'
     halt()
     setupGPS()
     show()
+    if (announce) routeCue()
   }
   function pause() {
     mode = 'pause'
@@ -658,6 +712,7 @@ const nightShift = (() => {
       return
     }
     if (id === 'zoom') {
+      root.querySelector('.rideCue.success')?.remove()
       wide = !wide
       root.querySelector('#routeBox').classList.toggle('wide', wide)
       updateGuide()
@@ -665,13 +720,14 @@ const nightShift = (() => {
     }
     if (id === 'map') return finish()
     if (id === 'continue' && checkpoint) {
-      select(checkpoint.jobId, checkpoint.extended)
+      select(checkpoint.jobId)
       ;({ stage, mode, exam } = checkpoint)
       ;({ seconds, running, spin } = checkpoint)
       Object.assign(car, checkpoint.position)
       checkpoint = null
       if (mode === 'drive') setupGPS()
       show()
+      if (mode === 'drive') routeCue()
       return
     }
     if (id === 'again' || id === 'replay') {
@@ -690,11 +746,6 @@ const nightShift = (() => {
     if (id === 'resume') {
       mode = 'drive'
       show()
-    }
-    if (id === 'longTrip' || (id === 'drive' && jobId === 'date')) {
-      destinations = id === 'longTrip' ? rides : quick
-      stops = destinations.map((d) => d[0])
-      id = 'drive'
     }
     if (id === 'drive' && mode === 'intro') {
       checkpoint = null
@@ -726,6 +777,9 @@ const nightShift = (() => {
     root = document.createElement('div')
     root.id = 'turno'
     document.body.append(root)
+    root.onanimationend = (e) => {
+      if (e.target.matches('.rideCue.success')) e.target.remove()
+    }
     root.onclick = (e) => action(e.target.closest('[data-turno]')?.dataset.turno)
     root.onpointerdown = (e) => {
       const key = e.target.dataset.turno
@@ -765,6 +819,7 @@ const nightShift = (() => {
           if (e.code === 'Escape' && !e.repeat) {
             if (mode === 'drive') pause()
             else if (mode === 'pause') action('resume')
+            else if (mode === 'intro') action('menu')
             else finish()
           }
           if (key && mode === 'drive') {
@@ -819,6 +874,7 @@ const nightShift = (() => {
       isRide() && (mode === 'drive' || atDoor)
         ? {
             id: client(),
+            points: atDoor ? null : routePoints,
             pickup: pickup(),
             progress: atDoor ? handoff / 2.6 : null,
             x: destinations[stage][1],

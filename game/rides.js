@@ -1,21 +1,17 @@
-// Boarding points are on the street outside each landmark. Every pair
-// consists of a distinct pickup and drop-off with a separate approach.
-const yummyRoute = (() => {
-  const quick = [
-    ['Plaza del Hierro', -68, -28, 16],
-    ['Teatro Guayana', 355, -180, 16],
-    ['Palacio de Justicia', 587, -4, 16],
-    ['Monumento a la Familia', 1090, -13, 16],
-    ['Los Saltos · Calle 02', 1275, -281, 16],
-    ['Colegio Loyola', 1758, -314, 16],
+// Street entrances, in pickup/drop-off pairs. The initial camera faces west
+// along Calle Cuchivero, looking toward the Movistar tower.
+const yummyRoute = {
+  start: { x: 469.5, z: -220.6, a: -1.915 },
+  quick: [
+    ['Torre Movistar', 311, -164, 16],
+    ['Orinokia Mall', -1129, 207, 16], // Las Américas entrance facing Daka and Traki
+    ['C.C. Alta Vista II', -597, 339, 16],
+    ['Colegio Loyola', 1855, -373, 16],
+    ['UCAB Guayana', 1783, -67, 16],
+    ['Monumento a la Familia', 1093, -13, 16],
     ['Los Saltos · Calle 04', 1500.2, -198.1, 16],
-    ['Savoye · Los Saltos', 1263, -347, 16],
-  ]
-  return {
-    start: { x: -268, z: 44, a: 1.226 },
-    quick,
-    coast: [...quick.slice(0, -1), ['C.C. Costa América', 789, -939, 16]],
-    clients: ['Mari', 'Leo', 'Andrés', 'Clara Vegas'],
-    fares: [4, 5, 6],
-  }
-})()
+    ['C.C. Costa América', 800, -928, 16],
+  ],
+  clients: ['Mari', 'Leo', 'Andrés', 'Clara'],
+  fares: [4, 5, 6],
+}

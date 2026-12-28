@@ -214,7 +214,7 @@ function createRiders({
         soft(0xbc2d4c, 0, 1.582, -0.161, 0.044, 0.012, 0.011)
       }
     })
-    rig.name = ['Mari', 'Leo', 'Andrés', 'Clara Vegas'][id]
+    rig.name = ['Mari', 'Leo', 'Andrés', 'Clara'][id]
     rig.scale.setScalar(size)
     mergeRigid(rig)
     const parts = { rig, torso, limbs }

@@ -1338,7 +1338,7 @@ function createWorld() {
         const [name, x, z] = stop
         missionSign = board(
           scene,
-          name.replace(' Alta Vista', ''),
+          name === 'Ciudad Traki Alta Vista' ? 'Ciudad Traki' : name,
           x,
           26,
           z,
@@ -1360,6 +1360,83 @@ function createWorld() {
     missionSign.material.opacity = clamp((380 - d) / 80, 0, 1)
     missionSign.quaternion.copy(cam.quaternion)
     missionSign.scale.setScalar(d * Math.min(0.066, cam.aspect * 0.1))
+  }
+  // The same short strip of paint is instanced four times. Its outline
+  // stays legible over both the dark asphalt and the white lane markings.
+  const markSlope = new T.Matrix4()
+  let routeMarks, markedPath
+  function makeRouteMarks() {
+    const paint = batch(
+      new T.Group(),
+      new T.MeshBasicMaterial({
+        side: T.DoubleSide,
+        vertexColors: true,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -2,
+      })
+    )
+    for (const side of [-1, 1]) {
+      const wing = (width, front, back, slant) => [
+        [0, 0, front],
+        [side * width, 0, front + slant],
+        [side * width, 0, back + slant],
+        [0, 0, back],
+      ]
+      const edge = wing(1.36, -2.06, -0.36, 2.27)
+      const fill = wing(1.19, -1.74, -0.68, 1.986)
+      paint.quad(...fill, 0x733bd4)
+      for (let i = 0; i < 3; i++) paint.quad(edge[i], edge[i + 1], fill[i + 1], fill[i], 0xffffff)
+    }
+    const mark = paint.finish()
+    const mesh = new T.InstancedMesh(mark.geometry, mark.material, 4)
+    mesh.name = 'Ride route'
+    mesh.frustumCulled = false
+    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+    scene.add(mesh)
+    return mesh
+  }
+  function guideRide(points, stop) {
+    if (!points?.length || !stop || hyp(car.x - stop[1], car.z - stop[2]) <= stop[3]) {
+      if (routeMarks) routeMarks.visible = false
+      markedPath = null
+      return
+    }
+    if (markedPath === points) return
+    markedPath = points
+    routeMarks ??= makeRouteMarks()
+    routeMarks.count = 0
+    // Count back from the destination so painted arrows stay fixed on the
+    // road as the GPS updates. Skip the connector from the car to the road.
+    const length = points.at(-1).d
+    const spacing = 8,
+      first = length - spacing * Math.floor((length - 7) / spacing)
+    let segment = 1
+    for (let i = 0; i < routeMarks.instanceMatrix.count; i++) {
+      const d = first + i * spacing
+      if (d > length - 2) break
+      while (points[segment].d < d) segment++
+      const a = points[segment - 1],
+        b = points[segment]
+      if (segment === 1 && points.length > 2) continue
+      const gap = b.d - (a.d || 0)
+      if (gap < 0.1) continue
+      const dx = (b.x - a.x) / gap,
+        dz = (b.z - a.z) / gap
+      const x = b.x - dx * (b.d - d),
+        z = b.z - dz * (b.d - d)
+      if ((x - car.x) * sin(car.a) - (z - car.z) * cos(car.a) < 1.5) continue
+      const road = roadAt(x, z, undefined, 4.8)
+      if (road.d > road.w / 2 - 1.2 || blocked(x, z, 0.8)) continue
+      const y = roadHeight(x, z),
+        heading = atan2(-dx, -dz)
+      transform.makeRotationY(heading)
+      if (y) transform.multiply(markSlope.makeRotationX(bridgePitch(x, z, heading)))
+      transform.setPosition(x, y + 0.025, z)
+      routeMarks.setMatrixAt(routeMarks.count++, transform)
+    }
+    routeMarks.visible = routeMarks.count > 0
+    routeMarks.instanceMatrix.needsUpdate = true
   }
   function draw(dt, ms, stop, finale, ride, yummy = false) {
     let p = target(),
@@ -1449,6 +1526,7 @@ function createWorld() {
     citizens(p, cutaway ?? a, cutaway != null)
     updateParking(cutaway ?? a)
     highlightStop(stop)
+    guideRide(driving && yummy && !finale && cutaway == null ? ride?.points : null, stop)
     sky.position.copy(cam.position)
     base.position.set(p.x, -0.18, p.z)
     if (ms > stamp + 4000) {
@@ -1505,6 +1583,7 @@ function createWorld() {
     const { root, driver, opponent, camera } = race
     root.visible = driver.visible = true
     riders(null)
+    guideRide(null)
     avatar.visible = auto.visible = march.visible = false
     for (const obj of ambient) obj.visible = false
     const p = route.pose(distance, offset)
@@ -1547,7 +1626,10 @@ function createWorld() {
   }
   return {
     draw,
-    clearRiders: () => riders(null),
+    clearRiders() {
+      riders(null)
+      guideRide(null)
+    },
     scene,
     sprint,
     endSprint,

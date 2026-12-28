@@ -2,9 +2,13 @@ const assert = require('node:assert/strict')
 const { gameServer } = require('../tools/server.cjs')
 const { advise } = require('../tools/advisor.cjs')
 const fs = require('node:fs')
-const { policyStart, policyMonth, policyForecast } = require('node:vm').runInNewContext(
-  fs.readFileSync('game/policy.js', 'utf8') + '\n;({policyStart,policyMonth,policyForecast})'
-)
+const { policyStart, policyMonth, policyForecast, policyPath, districtOffer, loadGovernment } =
+  require('node:vm').runInNewContext(
+    fs.readFileSync('game/policy.js', 'utf8') +
+      '\n;({policyStart,policyMonth,policyForecast,policyPath,districtOffer,loadGovernment})',
+    { localStorage: { getItem: () => storedCity } }
+  )
+let storedCity
 const city = policyStart(),
   base = policyForecast(city)
 function forecast(settings) {
@@ -148,6 +152,76 @@ for (let n = 0; n < 1000; n++) {
     assert.equal(s.cash, f.balance)
     assert(Object.values(s.metrics).every((x) => Number.isFinite(x) && x >= 0))
     assert(s.metrics.approval <= 100 && s.metrics.literacy <= 100 && s.metrics.economy <= 100)
+  }
+}
+// The first affordable proposal must agree with the real monthly close.
+{
+  const s = policyStart()
+  const original = JSON.stringify(s)
+  const offer = districtOffer(s, 0)
+  assert.equal(JSON.stringify(s), original)
+  assert.equal(offer.key, 'power')
+  assert.equal(offer.amount, 70)
+  assert.equal(offer.horizon, 3)
+  assert(offer.reaches)
+  s.settings.power = offer.amount
+  assert.equal(districtOffer(s, 0), null, 'Already on track')
+  assert.equal(policyForecast(s).net, offer.net)
+  assert.equal(policyForecast(s).balance, offer.balance)
+  for (let j = 0; j < offer.horizon; j++) policyMonth(s)
+  assert.equal(s.metrics.blackouts, offer.metricValue)
+  assert.equal(s.lastMedal, 0)
+  const urgent = { ...policyStart(), medals: 1, slips: [1, 0, 0, 0, 0, 0] }
+  assert.equal(districtOffer(urgent, 0).horizon, 1)
+  const partial = districtOffer({ ...policyStart(), petition: 3, turns: 1 }, 3)
+  assert(!partial.reaches && partial.horizon === 1 && partial.metricValue > 91.3)
+  const lean = policyStart()
+  lean.settings.tax = 4
+  lean.cash = 16
+  assert.equal(districtOffer(lean, 0), null, 'An early win would leave the city in debt')
+}
+
+// Twelve real closes match the full preview, including shifts in grants.
+// Loaded city histories survive bad optional data and never mutate in a preview.
+{
+  const city = policyStart()
+  const old = { ...city }
+  delete old.readings
+  storedCity = JSON.stringify(old)
+  assert.equal(loadGovernment().readings.length, 0)
+  const source = JSON.stringify(city)
+  for (const [key, n] of Object.entries({
+    power: 85,
+    water: 100,
+    transit: 8,
+    tax: 4,
+    bets: 1,
+    border: 1,
+    health: 0,
+    education: 10,
+    police: 9,
+    fire: 8,
+    roads: 6,
+    crime: 40,
+    fuel: 55,
+  })) {
+    const copied = JSON.parse(source)
+    copied.settings[key] = n
+    const path = policyPath(city, copied.settings)
+    assert.equal(path.length, 13)
+    for (const [month, row] of path.entries()) {
+      if (month) policyMonth(copied)
+      assert.equal(row.cash, copied.cash)
+      for (const k of Object.keys(copied.metrics)) assert.equal(row[k], copied.metrics[k])
+      assert.equal(copied.readings.length, Math.min(6, month))
+      if (month) assert.equal(copied.readings.at(-1)[0], path[month - 1].blackouts)
+    }
+    assert.equal(JSON.stringify(city), source)
+    storedCity = JSON.stringify(copied)
+    assert.equal(JSON.stringify(loadGovernment()), storedCity)
+    storedCity = JSON.stringify({ ...copied, readings: [['<svg>']] })
+    assert.equal(loadGovernment().month, 13)
+    assert.equal(loadGovernment().readings.length, 0)
   }
 }
 async function test() {

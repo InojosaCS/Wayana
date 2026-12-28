@@ -9,12 +9,14 @@ function finishMandate(state) {
   state.done = true
   return true
 }
-function serviceStrip() {
+function serviceStrip(target) {
   return `<div class="serviceStrip">${sectors
     .map((name, i) => {
       const n = g.s[i],
         ok = n >= safetyLine
-      return `<button class="serviceCell ${ok ? 'safe' : 'urgent'}" aria-pressed="${budgetTab === i}" onclick="issue(${i})">
+      const focus = i === target
+      return `<button class="serviceCell ${ok ? 'safe' : 'urgent'}${focus ? ' nextService' : ''}" aria-pressed="${budgetTab === i}" ${focus ? 'aria-current="step"' : ''} onclick="issue(${i})">
+      ${focus ? '<i class="planStar">' + icon('star', 16) + '</i>' : ''}
       <strong>${icon(sectorIcons[i], 18)}<span>${tr(name)}</span><b>${ok ? '✓ ' : ''}${n}%</b></strong>
       <span class="budgetMeter"><i style="width:${n}%"></i></span>
     </button>`

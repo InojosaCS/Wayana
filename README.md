@@ -2,7 +2,7 @@
 
 [**Jugar gratis**](https://inojosacs.github.io/puerto-ordaz-play/) · [Diez recorridos por Puerto Ordaz](https://inojosacs.github.io/puerto-ordaz-play/guia/) · [Play in English](https://inojosacs.github.io/puerto-ordaz-play/en/) · [Game guide](https://inojosacs.github.io/puerto-ordaz-play/en/guide/)
 
-Recorre el mapa 3D de Puerto Ordaz, Venezuela, a pie o en carro. Pasa por [Castillito](https://inojosacs.github.io/puerto-ordaz-play/#castillito), visita los [bloques de Ventuari](https://inojosacs.github.io/puerto-ordaz-play/#ventuari) o recoge a Mari en [Plaza del Hierro](https://inojosacs.github.io/puerto-ordaz-play/#cita). La radio viene apagada en tu primera visita para ahorrar datos. Actívala con **J** o desde el menú.
+Recorre el mapa 3D de Puerto Ordaz, Venezuela, a pie o en carro. Pasa por [Castillito](https://inojosacs.github.io/puerto-ordaz-play/#castillito), visita los [bloques de Ventuari](https://inojosacs.github.io/puerto-ordaz-play/#ventuari) o recoge a Mari en [Torre Movistar](https://inojosacs.github.io/puerto-ordaz-play/#cita). La radio viene apagada en tu primera visita para ahorrar datos. Actívala con **J** o desde el menú.
 
 ## [Villa Latina · Los Olivos](https://inojosacs.github.io/puerto-ordaz-play/#villa-latina)
 
@@ -20,6 +20,8 @@ Use the magnifying glass to find a place. Switch between **Calle** and **Mapa** 
 
 [Play Alcaldía](https://inojosacs.github.io/puerto-ordaz-play/#alcaldia) starts above Alta Vista. Set six departmental budgets, three utility subsidies, taxes, crime tolerance, betting and border policies. Compare current values with next month’s projections under **Datos**. Maintain at least five active district stars and 70% approval with no debt and no monthly deficit for three consecutive closes. A district suspends its star and funding after two missed service targets. Restore service to win them back. Each of the six active district grants adds $1M a month. Choose **+1 mes** to advance. Automatic progress is optional in the overflow menu and pauses when you return to the map. Existing budgets carry over.
 
+Tap a budget control to see next month’s change. **12 meses** compares a full year under the new budget with the previous setting. **Barrios** shows each service’s recent history and a three-month projection. Select the highlighted request to find its slider. **Usar** applies an affordable adjustment and **Deshacer** reverses it before the next close. In **Construir**, tap a red lightning marker to locate a building without power and choose solar power.
+
 [Cómo se calculan el apoyo y los ingresos](docs/alcaldia.md) explains the simulation with a worked example.
 
 [Aprende a conectar Ollama paso a paso](docs/ollama.md). The public game includes a live breakdown of approval. The optional local tutor explains a snapshot on request. These mechanics use fictional values.
@@ -32,7 +34,7 @@ Bring 1,000 new residents to Puerto Ordaz to open the fair at Plaza del Hierro. 
 
 ## Driving missions
 
-- [Tres carreritas y una cita](https://inojosacs.github.io/puerto-ordaz-play/#cita) starts near Plaza del Hierro. Stop at the marker for each pickup and drop-off, or press **T** there. Earn $4, $5 and $6 for delivering Mari, Leo and Andrés. Pick up Clara Vegas in Los Saltos for ice cream at Savoye or a longer drive to Costa América. The car wears Yummy Rides window decals during this mission only.
+- [Tres carreritas y una cita](https://inojosacs.github.io/puerto-ordaz-play/#cita) starts near Torre Movistar. Follow the purple arrows and stop in the marked zone to board or drop off a passenger. You can also press **T**. Tap the GPS to see the route again. Take Mari to the Orinokia entrance by Daka and Traki, Leo from C.C. Alta Vista II to Colegio Loyola and Andrés from UCAB Guayana to Monumento a la Familia. Pick up Clara in Los Saltos and take her to Costa América. The car wears Yummy Rides decals only during this mission.
 - [¡Por fin bachiller!](https://inojosacs.github.io/puerto-ordaz-play/#bachillerato) starts outside Orinokia. Drive to Colegio Loyola Gumilla. Earn a souvenir diploma with 7 correct answers out of 10. You can retry at the school. Original questions in Spanish cover Venezuelan history, geography, language, mathematics and science. The quiz is independent of the school. Curriculum references include [Matemática](https://www.mppe.gob.ve/media/filer_public/87/aa/87aaac40-b5d3-4f9e-8327-04a6ff93658a/matematica.pdf) and [Ciencias Naturales](https://www.mppe.gob.ve/media/filer_public/0e/ea/0eea1db3-1d11-4c67-9bf1-80bcb4124951/ciencias_naturales.pdf).
 - [¡Prende la final!](https://inojosacs.github.io/puerto-ordaz-play/#planta) starts in Alta Vista. Drive to Ciudad Traki, press T to collect the generator and deliver it to Orinokia. Hit T in the green zone for a precision star. Arriving within 90 seconds earns another star. The deadline is optional. W/↑ accelerates, S/↓ brakes and reverses, A/D or ←/→ steer, and Space brakes. Tap the GPS to see the full route. Press M or tap Map to leave. Reopen the mission in the same session to resume. The city clock pauses during the mission. Completing the delivery grants +10 health once per election term, even when you choose to replay.
 
@@ -40,7 +42,7 @@ Bring 1,000 new residents to Puerto Ordaz to open the fair at Plaza del Hierro. 
 
 [Play the mission beta](https://inojosacs.github.io/puerto-ordaz-play/#turno) · [Give public feedback](https://github.com/InojosaCS/Wayana/issues/new)
 
-On macOS, launch browser tests from a session that allows application registration. Each suite uses a fresh browser profile. After building, run `node tests/city-hud.cjs` with Chrome and Playwright installed to check map navigation, touch and keyboard controls, and 150 combinations of screen size, language and mission progress. Run `node tests/council.cjs` to play a term and verify the save. Run `node tests/mayor.cjs` to test zoning, the fair, save recovery and the supply run. Run `node tests/mission.cjs` with Chrome and Playwright installed to test manual driving and check arrival boundaries. Run `node tests/roadtrip.cjs` for a test-only driver that presses the steering and throttle keys along both date routes and the entire trip to Loyola. It advances simulated time with rendering suspended and never sets the position of the car.
+On macOS, launch browser tests from a session that allows application registration. Each suite uses a fresh browser profile. After building, run `node tests/city-hud.cjs` with Chrome and Playwright installed to check map navigation, touch and keyboard controls, and 150 combinations of screen size, language and mission progress. Run `node tests/council.cjs` to play a term and verify the save. Run `node tests/mayor.cjs` to test zoning, the fair, save recovery and the supply run. Run `node tests/mission.cjs` with Chrome and Playwright installed to test manual driving and check arrival boundaries. Run `node tests/roadtrip.cjs` for a test-only driver that presses the steering and throttle keys along all eight ride stops and the trip to Loyola. It advances simulated time with rendering suspended and never sets the position of the car.
 
 [Visit Calle Montevideo](https://inojosacs.github.io/puerto-ordaz-play/#montevideo) · [Orinokia west](https://inojosacs.github.io/puerto-ordaz-play/#orinokia-oeste) · [Classic mode](https://inojosacs.github.io/puerto-ordaz-play/#classic)
 
@@ -93,7 +95,7 @@ Search for **Torre Maxys**, **Torre Guayana** or **Residencias Grand Palms** and
 
 The game opens in Spanish above Alta Vista. Use the menu or press **L** to change language. Your election stays open until you count the votes.
 
-Open **Presupuesto municipal** and choose a service. Each proposal shows its net cost, the balance you would have left and the effects on services and votes. Switching plans refunds the old one. **Historial** keeps the latest 40 changes. Use **Resultados** to preview your progress.
+Open **Presupuesto municipal** and choose a service. A star marks the next priority. The suggested plan can include a cheaper substitute to recover funds. Selecting a service never purchases a plan. Each proposal shows its net cost, the balance you would have left and the effects on services and votes. Switching plans refunds the old one. **Historial** keeps the latest 40 changes. Use **Resultados** to preview your progress.
 
 To win, bring **healthcare, transport, the economy and public services to at least 50% each** and **beat both rivals** in the vote. Public services combines water and electricity. A tied vote loses. The next two challenges reduce funding to $11M and $10M. The city, polls and election outcomes depend on the plans in place when you vote.
 

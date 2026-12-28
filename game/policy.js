@@ -22,6 +22,7 @@ function policyStart() {
     streak: 0,
     won: false,
     medals: 0,
+    readings: [],
     settings: Object.fromEntries(Object.entries(citySettings).map(([k, v]) => [k, v[2]])),
     metrics: {
       approval: 55,
@@ -330,6 +331,8 @@ function policyMonth(s) {
     return months
   })
   s.balanced = f.net >= 0 && f.balance >= 0
+  // Immutable history keeps trial closes independent from the saved game.
+  s.readings = [...(s.readings || []).slice(-5), petitions.map(([, k]) => s.metrics[k])]
   s.metrics = f.next
   s.cash = f.balance
   s.month++
@@ -339,6 +342,124 @@ function policyMonth(s) {
       : 0
   if (s.streak >= 3) s.won = true
 }
+// Hold every other slider fixed. Check solvency for the whole request
+// window, even if a higher setting would earn the star in the first month.
+function districtOffer(state, index) {
+  if (!petitions[index]) return null
+  const [, metric, key, target, sign] = petitions[index]
+  const current = state.settings[key]
+  const [, max] = citySettings[key]
+  const step = max === 100 ? 5 : 1
+  const months =
+    state.medals & (1 << index) ? 1 : index === civicRequest(state) ? (state.turns ?? 3) : 3
+  const meets = (value) => (value - target) * sign >= 0
+  if (current >= max || meets(state.metrics[metric])) return null
+
+  function simulate(amount) {
+    const trial = { ...state, settings: { ...state.settings, [key]: amount } }
+    return Array.from({ length: months }, () => {
+      policyMonth(trial)
+      return { value: trial.metrics[metric], cash: trial.cash, slips: trial.slips }
+    })
+  }
+  const baseline = simulate(current)
+  if (baseline.some((m) => meets(m.value))) return null
+  const protectedStars = state.medals & ~state.suspended
+  const unsafe = (m, j) =>
+    m.cash < 0 || m.slips.some((n, i) => protectedStars & (1 << i) && n > baseline[j].slips[i])
+  let partial = null
+  // The cheapest successful setting wins. Otherwise keep the strongest
+  // affordable improvement over both today and the unchanged projection.
+  for (let amount = (Math.floor(current / step) + 1) * step; amount <= max; amount += step) {
+    const trial = simulate(amount)
+    if (trial.some(unsafe)) continue
+    const first = trial.findIndex((m) => meets(m.value))
+    const reaches = first >= 0
+    const horizon = reaches ? first + 1 : months
+    const metricValue = trial[horizon - 1].value
+    if (
+      !reaches &&
+      ((metricValue - baseline[horizon - 1].value) * sign <= 0 ||
+        (metricValue - (partial?.metricValue ?? state.metrics[metric])) * sign <= 0)
+    )
+      continue
+    const balance = trial[0].cash
+    const net = Math.round((balance - state.cash) * 10) / 10
+    const offer = { key, amount, horizon, metricValue, net, balance, reaches }
+    if (reaches) return offer
+    partial = offer
+  }
+  return partial
+}
+
+// Future closes use the real model on a copy. No news choices are assumed.
+function policyPath(state, settings = state.settings) {
+  const trial = { ...state, settings }
+  const months = []
+  for (let n = 0; n <= 12; n++) {
+    if (n) policyMonth(trial)
+    months.push({ ...trial.metrics, cash: trial.cash })
+  }
+  return months
+}
+
+// Solid segments are recorded readings. Short dashed segments are projections.
+// The annual report instead compares two budgets on the same vertical scale.
+function cityPlot(series, { history = null, baseline = [], large = false, lower = false } = {}) {
+  const w = large ? 348 : 74,
+    h = large ? 66 : 29
+  const all = [...series, ...baseline]
+  const min = Math.min(...all),
+    max = Math.max(...all)
+  const range = Math.max(max - min, 1)
+  const x = (i) => Math.round(5 + (i * (w - 10)) / (series.length - 1))
+  const y = (n) => Math.round(h / 2 - ((n - (min + max) / 2) / range) * (h - 12))
+  const point = (values, i) => x(i) + ',' + y(values[i])
+  const line = (values, start, end, cls) =>
+    '<polyline class="' +
+    cls +
+    '" points="' +
+    values
+      .slice(start, end + 1)
+      .map((n, i) => point(values, i + start))
+      .join(' ') +
+    '"/>'
+  const dot = (i, cls) =>
+    '<circle class="' + cls + '" r="3.5" cx="' + x(i) + '" cy="' + y(series[i]) + '"/>'
+  const delta = history ? series[history] - series[0] : series.at(-1) - series[0]
+  const tone = !delta ? 'steady' : (lower ? delta < 0 : delta > 0) ? 'improves' : 'declines'
+  let body = ''
+  if (large) {
+    for (const i of [0, 3, 6, 9, 12])
+      body += '<path class="plotGrid" d="M' + x(i) + ' 3v' + (h - 6) + '"/>'
+    body +=
+      '<polygon class="plotFill" points="5,' +
+      h +
+      ' ' +
+      series.map((n, i) => point(series, i)).join(' ') +
+      ' ' +
+      x(12) +
+      ',' +
+      h +
+      '"/>'
+    if (baseline.length) body += line(baseline, 0, 12, 'plotPrior')
+  }
+  if (history) body += line(series, 0, history, '')
+  body += line(series, history ?? 0, series.length - 1, history == null ? '' : 'plotFuture')
+  body += dot(history ?? 0, 'plotNow') + dot(series.length - 1, 'plotEnd')
+  return (
+    '<svg class="cityPlot ' +
+    tone +
+    '" aria-hidden="true" viewBox="0 0 ' +
+    w +
+    ' ' +
+    h +
+    '">' +
+    body +
+    '</svg>'
+  )
+}
+
 const governmentKey = 'wayana.government.2'
 function loadGovernment() {
   const initial = policyStart()
@@ -368,6 +489,17 @@ function loadGovernment() {
         a.streak = 0
         a.petition = 0
       }
+      if (
+        !Array.isArray(a.readings) ||
+        a.readings.length > Math.min(a.month - 1, 6) ||
+        !a.readings.every(
+          (row) =>
+            Array.isArray(row) &&
+            row.length === petitions.length &&
+            row.every((n) => Number.isFinite(n) && n >= 0 && n <= 220)
+        )
+      )
+        a.readings = []
       return a
     }
   } catch {}
@@ -492,6 +624,202 @@ function cityCouncil(host, t, action, onWin, s, initialTab = 0) {
     bets: 'M3 3h18v18H3zM7 7h.1M17 7h.1M7 17h.1M17 17h.1M12 12h.1',
     border: 'M2 8h19l-4-4M22 16H3l4 4',
   }
+  let selectedPolicy = '',
+    lastPath,
+    currentOffer = null
+  const metricName = (key) => (key === 'cash' ? t('Caja', 'Cash') : metrics()[key])
+  const reading = (key, n) => (key === 'cash' ? money(n) : value(key, n))
+  const budgetMetric = () => links[selectedPolicy] || 'cash'
+  function refreshYear() {
+    const metric = budgetMetric()
+    const series = lastPath.map((row) => row[metric])
+    const year = $('wYear')
+    const end = reading(metric, series.at(-1))
+    const label = (metric === 'cash' ? t('Caja · ', 'Cash · ') : '') + t('12 meses', '12 months')
+    year.setAttribute(
+      'aria-label',
+      t('Proyección', 'Forecast') + ' · ' + label + ' · ' + metricName(metric) + ' ' + end
+    )
+    year.innerHTML =
+      cityPlot(series, { lower: lower.includes(metric) }) +
+      '<span>' +
+      label +
+      '<b>' +
+      end +
+      '</b></span>' +
+      icon('chevron', 16)
+  }
+  function annualReport() {
+    const before = previous && policyPath(s, previous)
+    const focus = budgetMetric()
+    const indicators = [...new Set([focus, 'cash', 'approval', petitions[civicRequest(s)][1]])].slice(
+      0,
+      3
+    )
+    const legend = before
+      ? '<div class="plotLegend"><span>' +
+        t('Presupuesto actual', 'Current budget') +
+        '</span><span>' +
+        t('Anterior', 'Previous') +
+        '</span></div>'
+      : ''
+    return (
+      '<div class="yearReport">' +
+      legend +
+      indicators
+        .map((key) => {
+          const series = lastPath.map((m) => m[key])
+          const baseline = before ? before.map((m) => m[key]) : []
+          const now = reading(key, series[0]),
+            later = reading(key, series.at(-1))
+          const debt = key === 'cash' ? series.findIndex((n, i) => i > 0 && n < 0) : -1
+          const note =
+            debt > 0
+              ? '<small class="debtNotice">' +
+                t('Deuda en ', 'Debt in ') +
+                t('mes ', 'month ') +
+                debt +
+                '</small>'
+              : ''
+          const prior =
+            baseline.length && baseline.at(-1) !== series.at(-1)
+              ? '<small>' + t('Antes', 'Before') + ' ' + reading(key, baseline.at(-1)) + '</small>'
+              : ''
+          return (
+            '<section data-metric="' +
+            key +
+            '"><div class="plotHeading"><b>' +
+            metricName(key) +
+            '</b><span>' +
+            now +
+            ' → <strong>' +
+            later +
+            '</strong></span></div>' +
+            cityPlot(series, { baseline, large: true, lower: lower.includes(key) }) +
+            '<div class="plotDates"><small>' +
+            t('Hoy', 'Today') +
+            '</small>' +
+            note +
+            prior +
+            '<small>' +
+            t('+12 meses', '+12 mo') +
+            '</small></div></section>'
+          )
+        })
+        .join('') +
+      '<small>' +
+      t('Mismo presupuesto, sin nuevas decisiones.', 'Same budget, no new decisions.') +
+      '</small></div>'
+    )
+  }
+  function districtTrend(i, compact = false) {
+    const [, key, , , direction] = petitions[i]
+    const past = (s.readings || []).map((row) => row[i])
+    const values = past.concat(lastPath.slice(0, 4).map((row) => row[key]))
+    const change = past.length ? s.metrics[key] - past[0] : values.at(-1) - values[0]
+    const directionLabel = change === 0 ? '–' : change > 0 ? '↑' : '↓'
+    const result = !change ? 'steady' : change * direction > 0 ? 'improves' : 'declines'
+    const alt =
+      (past.length ? t('Últimos meses', 'Recent months') : t('Proyección', 'Forecast')) +
+      ' · ' +
+      (change * direction > 0
+        ? t('Mejora', 'Improving')
+        : !change
+          ? t('Sin cambio', 'Steady')
+          : t('Empeora', 'Worsening')) +
+      ' · ' +
+      reading(key, values[0]) +
+      ' → ' +
+      reading(key, values[past.length || 3])
+    return (
+      '<span class="districtTrend ' +
+      result +
+      '" title="' +
+      alt +
+      '" role="img" aria-label="' +
+      alt +
+      '">' +
+      cityPlot(values, { history: past.length, lower: direction < 0 }) +
+      (compact ? '' : '<b aria-hidden="true">' + directionLabel + '</b>') +
+      '</span>'
+    )
+  }
+  function districtList() {
+    return (
+      '<div class="districtOverview"><div class="districtMoney">★ ' +
+      activeDistricts(s) +
+      '/6 <span>' +
+      signed(activeDistricts(s)) +
+      t('/mes', '/mo') +
+      '</span></div>' +
+      '<div class="plotLegend"><span>' +
+      t('Historial', 'History') +
+      '</span><span>' +
+      t('Proyección', 'Forecast') +
+      '</span></div></div>' +
+      '<div class="districtList">' +
+      petitions
+        .map(([name, metric, key, goal, sign], i) => {
+          const earned = !!(s.medals & (1 << i))
+          const priority = i === guidanceDistrict()
+          const next = s.priority === i
+          const tag = earned
+            ? s.slips?.[i]
+              ? t('Recuperar', 'Restore')
+              : '★'
+            : i === civicRequest(s)
+              ? t('Ahora', 'Now')
+              : next
+                ? '✓ ' + t('Siguiente', 'Next')
+                : ''
+          const task =
+            earned || i === civicRequest(s)
+              ? t('Ver presupuesto', 'View budget')
+              : t('Elegir siguiente', 'Choose next')
+          return (
+            '<button data-city="neighbour' +
+            i +
+            '" title="' +
+            task +
+            '" class="districtLink' +
+            (priority ? ' urgent' : '') +
+            (next ? ' chosenNext' : '') +
+            '">' +
+            '<i>' +
+            svg(art[key]) +
+            '</i><span class="districtName"><strong>' +
+            name +
+            '</strong>' +
+            (tag ? ' <em>' + tag + '</em>' : '') +
+            '<small>' +
+            metrics()[metric] +
+            ' ' +
+            format(s.metrics[metric]) +
+            ' · ' +
+            (sign > 0 ? '≥' : '≤') +
+            value(metric, goal) +
+            '</small></span>' +
+            districtTrend(i) +
+            '<span class="srOnly">' +
+            task +
+            '</span>' +
+            icon('chevron', 16) +
+            '</button>'
+          )
+        })
+        .join('') +
+      '</div>' +
+      '<details class="districtHelp"><summary>' +
+      t('Cómo ganar estrellas', 'How to earn stars') +
+      '</summary><p>' +
+      t(
+        'Toca un barrio para ponerlo en la fila. Cumple su meta para ganar $1M al mes. Dos fallos seguidos pausan el aporte hasta que te recuperes.',
+        'Tap a district to queue it. Reach its goal for $1M a month. Two missed closes pause the grant until service recovers.'
+      ) +
+      '</p></details>'
+    )
+  }
+
   function rows() {
     const labels = strings(),
       out = metrics()
@@ -552,13 +880,14 @@ function cityCouncil(host, t, action, onWin, s, initialTab = 0) {
     return groups[tab]
       .map(
         (k) =>
-          `<div class="wEffect"><span>${out[links[k]]}</span><output id="out-${k}"></output></div>`
+          `<div class="wEffect"><span>${out[links[k]]} · ${t('+1 mes', '+1 mo')}</span><output id="out-${k}"></output></div>`
       )
       .join('')
   }
   function build() {
     const focused = host.contains(document.activeElement) ? document.activeElement.dataset.city : null
     language = lang
+    selectedPolicy = ''
     host.innerHTML =
       '<div class="wBar">' +
       action('govMap', icon('chevron', 18) + t('Mapa', 'Map')) +
@@ -587,20 +916,13 @@ function cityCouncil(host, t, action, onWin, s, initialTab = 0) {
         .map((v, i) => action('section' + i, v, i === tab ? 'chosen' : ''))
         .join('') +
       '</div>' +
-      '<div class="wForecast"><div class="wLegend"><b>' +
-      [
-        t('Gasto mensual', 'Monthly budget'),
-        t('Servicios', 'Utilities'),
-        t('Políticas', 'Policies'),
-        t('Indicadores', 'Indicators'),
-      ][tab] +
-      '</b>' +
+      '<div class="wReach"><div class="wForecast"><div class="wLegend"><b>' +
       (tab === 3
         ? t('Hoy → Próximo mes', 'Today → Next month')
-        : t('Toca para ver el efecto', 'Tap to preview')) +
-      '</div>' +
+        : t('Toca un control', 'Select a control')) +
+      '</b></div>' +
       forecasts() +
-      '</div><div class="wScroll">' +
+      '</div><button id="wYear" data-city="yearGov"></button></div><div class="wScroll">' +
       rows() +
       '</div>' +
       '<div class="wFoot">' +
@@ -626,6 +948,8 @@ function cityCouncil(host, t, action, onWin, s, initialTab = 0) {
       if (effect.classList.contains('preview')) return
       host.querySelector('.wRow.current')?.classList.remove('current')
       input.closest('.wRow').classList.add('current')
+      selectedPolicy = input.dataset.budget
+      refreshYear()
       host.querySelector('.wEffect.preview')?.classList.remove('preview')
       effect.classList.add('preview')
     }
@@ -671,22 +995,13 @@ function cityCouncil(host, t, action, onWin, s, initialTab = 0) {
   let reveal = false,
     atRisk = []
   // Try only the relevant slider. Related budgets and future news can change this result.
-  function remedy(state, warnOnly = false) {
+  function remedy(state) {
     const [, metric, key] = petitions[civicRequest(state)]
     const [, max] = citySettings[key]
     let prediction
     for (let n = state.settings[key]; n <= max; n += max === 100 ? 5 : 1) {
       prediction = outlook({ ...state, settings: { ...state.settings, [key]: n } })
-      if (prediction.ready)
-        return warnOnly
-          ? ''
-          : t('Con ', 'With ') +
-              strings()[key] +
-              ' ' +
-              (max === 100 ? n + '%' : money(n)) +
-              ' → ' +
-              value(metric, prediction.preview.metrics[metric]) +
-              ' ★'
+      if (prediction.ready) return ''
     }
     return (
       strings()[key] +
@@ -735,7 +1050,7 @@ function cityCouncil(host, t, action, onWin, s, initialTab = 0) {
               '</strong></span>'
             : '') +
           '</div>' +
-          (ready ? '' : remedy(trial, true))
+          (ready ? '' : remedy(trial))
     return {
       details,
       line:
@@ -796,7 +1111,91 @@ function cityCouncil(host, t, action, onWin, s, initialTab = 0) {
     const urgent = petitions.findIndex((_, j) => s.slips?.[j] === 1)
     return urgent === -1 ? petitions.findIndex((_, j) => s.slips?.[j] > 0) : urgent
   }
+  function guidanceDistrict() {
+    const urgent = urgentDistrict()
+    if (urgent >= 0 && lastPath && s.slips[urgent] > 0) {
+      const [, k, , goal, sign] = petitions[urgent]
+      if ((lastPath[1][k] - goal) * sign < 0) return urgent
+    }
+    if (honors(s) === petitions.length) return -1
+    return civicRequest(s)
+  }
+
+  function guidanceCard() {
+    const index = guidanceDistrict()
+    const today = petitions[index]
+    const key = today?.[2]
+    const row = key ? $('p-' + key)?.closest('.wRow') : null
+    host.querySelectorAll('.wTabs button').forEach((button, i) => {
+      button.classList.toggle('pointsHere', !!key && !!groups[i]?.includes(key))
+    })
+    host.querySelectorAll('.wRow.activePetition').forEach((el) => {
+      if (el !== row) {
+        el.classList.remove('activePetition')
+        el.querySelector('.wPlan')?.remove()
+      }
+    })
+    currentOffer = null
+    if (!row) return
+    row.classList.add('activePetition')
+    let plan = row.querySelector('.wPlan')
+    if (!plan) {
+      plan = document.createElement('div')
+      plan.className = 'wPlan'
+      row.append(plan)
+    }
+    const [name, metric, , goal, sign] = today
+    const horizon = s.medals & (1 << index) ? 1 : (s.turns ?? 3)
+    const inTime = lastPath.findIndex(
+      (m, n) => n > 0 && n <= horizon && (m[metric] - goal) * sign >= 0
+    )
+    const months = (n) => n + t(n === 1 ? ' mes' : ' meses', ' mo')
+    const dial = (n) => (citySettings[key][1] === 100 ? n + '%' : money(n))
+    if (inTime > 0) {
+      plan.innerHTML =
+        '<b>✓ ' +
+        name +
+        '</b><span>★ ' +
+        value(metric, lastPath[inTime][metric]) +
+        ' · ' +
+        months(inTime) +
+        '</span>'
+      return
+    }
+    currentOffer = districtOffer(s, index)
+    if (!currentOffer) {
+      const cash = lastPath.slice(1, horizon + 1).some((m) => m.cash < 0)
+      plan.innerHTML =
+        '<b>' +
+        name +
+        '</b><span>' +
+        (cash
+          ? t('Revisa la caja', 'Check cash')
+          : t('Meta ', 'Goal ') + (sign > 0 ? '≥' : '≤') + value(metric, goal)) +
+        '</span>'
+      return
+    }
+    const { amount, reaches, metricValue, net, horizon: by } = currentOffer
+    const outcome = (reaches ? '★ ' : '') + value(metric, metricValue) + ' · ' + months(by)
+    const hint = t('Usar ', 'Set ') + dial(amount)
+    plan.innerHTML =
+      '<div><b>' +
+      name +
+      ' · ' +
+      outcome +
+      '</b><small>' +
+      t('Saldo mensual ', 'Monthly net ') +
+      signed(net) +
+      '</small></div>' +
+      action('offerGov', hint)
+    plan
+      .querySelector('button')
+      .setAttribute('aria-label', strings()[key] + ' · ' + hint + ' · ' + outcome)
+  }
+
   function draw() {
+    lastPath = policyPath(s)
+    refreshYear()
     const f = policyForecast(s)
     $('wClock').value = seconds
     $('wMonth').textContent = t('Mes ', 'Month ') + s.month
@@ -896,6 +1295,7 @@ function cityCouncil(host, t, action, onWin, s, initialTab = 0) {
           value(k, goal) +
           (ready ? ' ✓' : '') +
           '</span>' +
+          (s.readings?.length ? districtTrend(i, true) : '') +
           icon('chevron', 17))
     req.title = done
       ? t('Datos', 'Stats')
@@ -905,38 +1305,7 @@ function cityCouncil(host, t, action, onWin, s, initialTab = 0) {
         value(k, preview.metrics[k])
     req.classList.toggle('ready', !done && ready)
     marker()
-    const current = $('p-' + petitions[i][2])
-    host
-      .querySelectorAll('.wRow.activePetition')
-      .forEach((el) => el.classList.remove('activePetition'))
-    if (!done && current) current.closest('.wRow').classList.add('activePetition')
-    const targetRow = host.querySelector('.wRow.activePetition')
-    host.querySelectorAll('.wPlan').forEach((node) => {
-      if (node.parentElement !== targetRow) node.remove()
-    })
-    if (targetRow) {
-      let plan = targetRow.querySelector('.wPlan')
-      if (!plan) {
-        plan = document.createElement('div')
-        plan.className = 'wPlan'
-        targetRow.append(plan)
-      }
-      const warning = ready ? '' : remedy(s, true)
-      if (ready || warning) {
-        plan.textContent =
-          warning ||
-          place + ' · ★ ' + t('En ', 'In ') + horizon + t(horizon === 1 ? ' mes' : ' meses', ' mo')
-      } else {
-        if (!plan.querySelector('details'))
-          plan.innerHTML = '<details><summary></summary><span></span></details>'
-        plan.querySelector('summary').textContent =
-          place +
-          ' · ' +
-          value(k, preview.metrics[k]) +
-          t(' al vencer · Ver pista', ' at deadline · Hint')
-        plan.querySelector('span').textContent = remedy(s)
-      }
-    }
+    guidanceCard()
     for (const k of tab === 3 ? Object.keys(s.metrics) : groups[tab]) {
       $('out-' + k).innerHTML = comparison(tab === 3 ? k : links[k], f)
       if (tab === 3 || citySettings[k][1] === 1) continue
@@ -1036,51 +1405,10 @@ function cityCouncil(host, t, action, onWin, s, initialTab = 0) {
         )
     } else if (mode === 'districts') {
       title = t('Barrios de Guayana', 'Guayana districts')
-      body =
-        '<p>★ ' +
-        activeDistricts(s) +
-        '/6 · ' +
-        signed(activeDistricts(s)) +
-        t('/mes', '/mo') +
-        '</p><details><summary>' +
-        t('Cómo ganar estrellas', 'How to earn stars') +
-        '</summary><p>' +
-        t(
-          'Cumple la meta de cada barrio. Cada estrella aporta $1M al mes. Si fallas dos cierres seguidos, el aporte se pausa hasta que recuperes el servicio.',
-          'Meet each district target for $1M a month per star. Two missed closes pause funding until service recovers.'
-        ) +
-        '</p></details>' +
-        petitions
-          .map(([name, metric, , goal, sign], i) => {
-            const earned = s.medals & (1 << i),
-              current = !earned && i === civicRequest(s)
-            const label = earned
-              ? s.suspended & (1 << i)
-                ? t('Recuperar ★', 'Restore ★')
-                : t('Visitar', 'Visit')
-              : current
-                ? t('Ahora', 'Now')
-                : s.priority === i
-                  ? t('Siguiente ✓', 'Next ✓')
-                  : t('Elegir siguiente', 'Choose next')
-            return action(
-              'neighbour' + i,
-              (earned && !(s.suspended & (1 << i)) ? '★ ' : '') +
-                name +
-                ' · ' +
-                label +
-                '<br><small>' +
-                metrics()[metric] +
-                ' ' +
-                value(metric, s.metrics[metric]) +
-                ' · ' +
-                t('Meta ', 'Goal ') +
-                (sign > 0 ? '≥' : '≤') +
-                value(metric, goal) +
-                '</small>'
-            )
-          })
-          .join('')
+      body = districtList()
+    } else if (mode === 'year') {
+      title = t('Proyección · 12 meses', '12-month forecast')
+      body = annualReport()
     } else if (mode === 'news') {
       const [headline, story, ...options] = s.bulletin === -1 ? debate() : bulletins()[s.bulletin]
       title = headline
@@ -1283,6 +1611,7 @@ function cityCouncil(host, t, action, onWin, s, initialTab = 0) {
             t('Ver las fórmulas ↗', 'See formulas ↗') +
             '</a>')
     }
+    panel.dataset.view = mode
     panel.innerHTML =
       '<div role="dialog" aria-modal="true" aria-labelledby="sheetHeading"><div class="wLegend">' +
       (mode === 'news'
@@ -1458,6 +1787,25 @@ function cityCouncil(host, t, action, onWin, s, initialTab = 0) {
       chime([440, 660])
       return true
     }
+    if (id === 'yearGov') {
+      show('year')
+      host.querySelector('[data-city=closeGov]').focus({ preventScroll: true })
+      return true
+    }
+    if (id === 'offerGov') {
+      if (!currentOffer) return true
+      const { key, amount } = currentOffer
+      const input = $('p-' + key)
+      previous = { ...s.settings }
+      drag = ''
+      input.value = amount
+      s.settings[key] = amount
+      input.focus({ preventScroll: true })
+      draw()
+      saveCity()
+      chime([523, 659])
+      return true
+    }
     if (id === 'districtGov') {
       show('districts')
       return true
@@ -1471,6 +1819,7 @@ function cityCouncil(host, t, action, onWin, s, initialTab = 0) {
         s.priority = j
         saveCity()
         show('districts')
+        host.querySelector('[data-city="neighbour' + j + '"]').focus()
         return true
       }
       show('')
@@ -1505,15 +1854,24 @@ function cityCouncil(host, t, action, onWin, s, initialTab = 0) {
       build()
     } else if (id === 'monthGov') closeMonth()
     else if (id === 'undoGov' && previous) {
+      const row = selectedPolicy
       s.settings = previous
       previous = null
       drag = ''
       saveCity()
       build()
+      const control = $('p-' + row)
+      if (control) {
+        control.focus({ preventScroll: true })
+        control.closest('.wRow').scrollIntoView({ block: 'nearest' })
+      }
     } else if (id === 'whyGov') show('why')
     else if (id === 'moreGov') show('more')
-    else if (id === 'closeGov') show('')
-    else if (id === 'resetGov') show('reset')
+    else if (id === 'closeGov') {
+      const year = drawer === 'year'
+      show('')
+      if (year) $('wYear').focus({ preventScroll: true })
+    } else if (id === 'resetGov') show('reset')
     else if (id === 'tutorGov') tutor()
     else if (id === 'confirmGov') {
       visiting = null

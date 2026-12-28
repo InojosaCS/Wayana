@@ -107,7 +107,6 @@ function verify() {
   }
   for (const [initial, stops] of [
     [yummyRoute.start, yummyRoute.quick],
-    [yummyRoute.start, yummyRoute.coast],
     [{ x: -1397, z: 336.7, a: 1.357 }, [sites[14]]],
   ]) {
     let pos = initial
@@ -125,8 +124,16 @@ function verify() {
         }
       }
       assert(length > 100 && length < 4200)
-      if (initial === yummyRoute.start && stops.indexOf(destination) < 7)
-        assert(length < 750, destination[0])
+      if (initial === yummyRoute.start) {
+        const [, x, z] = destination
+        assert(!obstructed(x, z, 1), destination[0])
+        assert(roadAt(x, z).d < 1, destination[0])
+        if (destination === stops[0]) {
+          assert(length < 250 && Math.abs(turn) < 0.35, 'Open facing Torre Movistar')
+        } else if (stops.indexOf(destination) % 2 === 1) {
+          assert(length > 900, destination[0])
+        }
+      }
       assert.equal(issues.length, 0, destination[0])
       assert(nav.arrived(points.at(-1)))
       pos = { ...points.at(-1), a: 0 }
