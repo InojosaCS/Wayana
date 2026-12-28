@@ -72,6 +72,7 @@ async function run() {
               'finder',
               'mapOptions',
               'allMissions',
+              'views',
             ]
               .map((id) => document.getElementById(id))
               .filter((el) => !el.hidden)
@@ -148,7 +149,9 @@ async function run() {
     await key('ArrowDown')
     await key('Enter')
     await shown('#wGoal')
-    await city('pauseGov')
+    await hidden('#wClock')
+    const back = await page.locator('[data-city=govMap]').boundingBox()
+    assert(back.x < 48 && back.y < 48)
     await hidden('#wBalance')
     assert.equal(await page.locator('.wEffect:visible').count(), 0)
     await shot('budget')
@@ -187,8 +190,10 @@ async function run() {
     await key('Escape')
     await shown('#atlas')
     assert(!(await page.evaluate(() => issueView)))
-    await click('#mapOptions')
-    await click('#toStreet')
+    await hidden('#mapToolsPanel')
+    await shown('#toStreet')
+    await tap('#toStreet')
+    assert.equal(await page.getAttribute('#toStreet', 'aria-pressed'), 'true')
     await shown('#hud')
     await shown('#toMap')
     await hidden('#mapActions')
@@ -260,30 +265,58 @@ async function run() {
     await shown('.chosen')
     await shown('.nextArea')
     await shot('phone-plan')
+    const plan = await page.evaluate(() => ({ index: budgetTab, plans: g.plans }))
     await click('[data-act=log]')
     await shown('.entry')
     await click('[data-act=story]')
     await click('[data-act=close]')
-    // The native dialog close event is queued for the next frame.
-    await page.waitForSelector('#termClock:visible', { timeout: 2000 })
-    await shot('phone-clock')
-    await page.evaluate(() => {
-      g.deadline = Date.now() - 1
-      checkDeadline()
+    await page.reload()
+    await page.waitForSelector('#cityToggle')
+    await tap('#cityToggle')
+    await tap('#nextVote')
+    assert.deepEqual(await page.evaluate(() => g.plans), plan.plans)
+    await page.locator('.serviceCell').nth(plan.index).click()
+    await shown('.chosen')
+    await click('.boardActions [data-act=progress]')
+    await shown('.serviceReport')
+    await hidden('#popup .languages')
+    await hidden('#popup [data-clock]')
+    assert.equal(await page.locator('.progressRow:visible').count(), 4)
+    const values = await page.evaluate(() => {
+      return g.s.map((score, i) => {
+        const row = document.querySelectorAll('.progressRow')[i]
+        const before = challenges[g.stage].start[i]
+        const bars = row.querySelectorAll('.progressTrack i')
+        return [
+          parseFloat(bars[0].style.width) === before,
+          parseFloat(bars[1].style.width) === score - before,
+          row.innerText.includes(score + '%'),
+        ]
+      })
     })
+    assert(values.flat().every(Boolean))
+    await shot('phone-results')
+    await click('[data-act=story]')
+    await shown('.budgetBoard')
+    assert(await page.evaluate(() => !g.done && g.started))
+    await click('[data-act=progress]')
+    await click('[data-act=election]')
+    assert(await page.evaluate(() => !g.done))
+    await click('[data-act=count]')
+    assert(await page.evaluate(() => g.done))
     await click('[data-act=close]')
     await tap('#cityToggle')
     assert.match(await page.innerText('#nextVote'), /Resultados/)
     await tap('#nextVote')
-    await shown('.verdict')
-    await hidden('.resultServices .serviceStrip')
-    assert.match(await page.innerText('.resultServices summary'), /1\/4 con plan/)
-    await click('.resultServices summary')
-    assert.equal(await page.locator('.resultServices .serviceCell:visible').count(), 4)
-    await key('l')
-    await shown('.resultServices .serviceStrip')
+    await shown('.serviceReport')
     await hidden('.outlook #branches')
-    assert.match(await page.innerText('.resultServices summary'), /1\/4 planned/)
+    await key('l')
+    await shown('.serviceReport')
+    assert.equal(await page.innerText('#heading'), 'Results')
+    await click('.outlook summary')
+    await page.waitForSelector('#branches section')
+    assert.equal(await page.locator('#branches section').count(), 3)
+    await shot('phone-election-end')
     console.log(
       'Controls, navigation, language, search, financial data, mission states and elections verified.'
     )

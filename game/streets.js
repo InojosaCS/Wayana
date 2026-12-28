@@ -62,6 +62,14 @@ const treeFootprint = city.blocks.find((b) => b[2][0] === 531.7 && b[2][1] === -
 // Open paths at the CVG monument and the metal tree have no building roof.
 // Keep these records in the source inventory and out of the solid-wall grid.
 const openPlazaObjects = new Set([treeFootprint, city.blocks[48], city.blocks[49], city.blocks[50]])
+// Set back the mapped front of the Calle B outbuilding to the curb.
+// Apply before indexing so the rendered facade and collisions stay aligned.
+const calleBFront = city.blocks.find((b) => b[2][0] === 1421.4 && b[2][1] === -241.8)
+if (calleBFront) {
+  calleBFront[2] = [
+    1424.1, -242.6, 1429.8, -244.4, 1430.4, -239.6, 1428.4, -237.9, 1425.8, -237.3, 1424.1, -242.6,
+  ]
+}
 city.blocks.forEach((b) => {
   if (openPlazaObjects.has(b) || b === city.blocks[0]) b.b = bounds(b[2])
   else index(b, b[2], 1, 1)
@@ -440,7 +448,7 @@ function tick(dt) {
       Math.max(
         0,
         Math.abs(speed) -
-          dt * (k.Space ? 32 : dirt && Math.abs(speed) > 10 ? 21 : forward ? 0.35 : 3.6)
+          dt * (k.Space ? 32 : dirt && Math.abs(speed) > 21 ? 14 : forward ? 0.35 : 3.6)
       )
     speed = clamp(speed, -9, 39)
     p.a +=

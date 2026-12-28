@@ -37,6 +37,10 @@ const { chromium } = require('playwright')
           const change = (code, down) =>
             window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code }))
           for (let i = 0; i < 20000; i++) {
+            if (document.querySelector('#turno.handoff')) {
+              frame(0.05, (now += 50))
+              continue
+            }
             if (!document.querySelector('#turno.trip')) break
             if (nav.arrived(car)) {
               console.log('Reached ' + nav.name + ' at ' + i / 20 + 's')

@@ -44,6 +44,7 @@ const source = [
   'height-corrections',
   'facade-data',
   'housing',
+  'saltos',
   'region',
   'issues',
   'aerial',
@@ -110,6 +111,19 @@ function verify() {
     assert.equal(JSON.stringify([car, player]), start)
     assert.equal(driving, inCar)
   }
+  const parked = { ...car }
+  Object.assign(car, { x: -268, z: 44, a: 1.226 })
+  showMap(true)
+  matches.hidden = true
+  keys.KeyW = true
+  for (let frame = 0; frame < 20; frame++) walkOnMap(0.05)
+  assert(car.x > -258 && speed > 14, 'Drive at map scale')
+  keys.KeyW = false
+  keys.Space = true
+  for (let frame = 0; frame < 10; frame++) walkOnMap(0.05)
+  assert.equal(speed, 0)
+  showMap(false)
+  Object.assign(car, parked)
   for (const aerial of [false, true]) {
     scene3d = aerial ? { aerial: { release() {} }, resize() {} } : null
     azimuth = Math.PI * 0.7

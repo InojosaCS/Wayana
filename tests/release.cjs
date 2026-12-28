@@ -15,8 +15,11 @@ for (const removed of [
   'basemap=satellite',
 ])
   assert(!html.includes(removed), removed)
-assert(html.includes('id="termClock"'))
-assert.match(source, /<nav id="views">[\s\S]*id="lang"[\s\S]*<\/nav>/)
+assert(!html.includes('id="termClock"'))
+assert.match(
+  source,
+  /<nav id="views"[^>]*>[\s\S]*id="toStreet"[\s\S]*id="toMap"[\s\S]*<\/nav>\s*<div id="mapToolsPanel">/
+)
 assert(!html.includes('Compare views'))
 assert(!html.includes('Measure drive'))
 assert(!html.includes("$('mapLang')"))

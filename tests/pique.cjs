@@ -11,7 +11,7 @@ const node = (id) =>
 let raf,
   now = 10
 const events = {}
-const state = { deadline: 60000 }
+const state = { started: true, done: false }
 const globals = {
   $: node,
   document: { createElement: node },
@@ -24,10 +24,8 @@ const globals = {
   popup: { open: false },
   raceStartedAt: null,
   scene3d: { aerial: { release() {} }, sprint() {}, endSprint() {} },
-  checkDeadline: () => false,
   stop() {},
   save() {},
-  resumeTerm() {},
   refreshMap() {},
   g: state,
   location: { hash: '' },
@@ -46,8 +44,7 @@ assert(Math.abs(course.pose(length).z - 2414.2) < 0.001)
 assert(Math.abs(course.pose(length).x - 948.9) < 0.001)
 assert(length > 1900 && length < 2100)
 for (const nitro of [false, true]) {
-  const before = now,
-    deadline = state.deadline
+  const before = JSON.stringify(state)
   node('racePin').onclick()
   node('goRace').onclick()
   for (let i = 0; i < 1100 && node('gridRace').hidden; i++) {
@@ -59,5 +56,5 @@ for (const nitro of [false, true]) {
   console.log(length, node('h2').textContent, node('p').textContent)
   assert.equal(node('h2').textContent, nitro ? '¡GANASTE!' : 'SEGUNDO')
   node('leaveRace').onclick()
-  assert.equal(state.deadline - deadline, now - before)
+  assert.equal(JSON.stringify(state), before)
 }

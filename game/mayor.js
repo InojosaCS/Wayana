@@ -149,7 +149,6 @@ const mayor = (() => {
     choice = -1,
     pace = 1,
     monthTime = 0,
-    started,
     old,
     freeCamera = false,
     lastLang,
@@ -470,7 +469,8 @@ const mayor = (() => {
     $('mGoal').textContent = state.won
       ? t('Ciudad libre', 'Free play')
       : t('Meta · 1.000 vecinos', 'Goal · 1,000 residents')
-    $('fairExit').textContent = t('Mapa', 'Map') + ' ↗'
+    $('fairExit').innerHTML = icon('chevron', 18) + t('Mapa', 'Map')
+    $('fairExit').ariaLabel = t('Volver al mapa', 'Back to map')
     meters()
     if (freeCamera) {
       pins()
@@ -507,7 +507,9 @@ const mayor = (() => {
   function panel(title, body, actions) {
     $('mModal').hidden = false
     $('mModal').innerHTML =
-      '<article><small>WAYANA　/　PUERTO ORDAZ</small><h2>' +
+      '<article>' +
+      action('close', '← ' + t('Volver', 'Back'), 'buildBack') +
+      '<h2>' +
       title +
       '</h2><p>' +
       body +
@@ -516,6 +518,8 @@ const mayor = (() => {
       '</footer></article>'
   }
   function act(id) {
+    if (id === 'govMap' || id === 'newsMap') return leave()
+    if (id === 'sheetBack') return back()
     if (id === 'driveNow') {
       leave()
       return nightShift.start()
@@ -563,7 +567,6 @@ const mayor = (() => {
       return
     }
     if (id === 'center') return fit()
-    if (id === 'govMap') return leave()
     if (id === 'leave') return leave()
     if (id === 'close') {
       $('mModal').hidden = true
@@ -715,19 +718,10 @@ const mayor = (() => {
     return (government ??= loadGovernment())
   }
   function start(view) {
-    if (
-      root ||
-      globalThis.shortStory ||
-      popup.open ||
-      raceStartedAt !== null ||
-      !scene3d?.aerial ||
-      checkDeadline()
-    )
+    if (root || globalThis.shortStory || popup.open || raceStartedAt !== null || !scene3d?.aerial)
       return
     returnFocus = document.activeElement
     if (view) governing = view !== 'build'
-    started = Date.now()
-    clearInterval(ticker)
     globalThis.mayorOpenNow = true
     if (!full) showMap(true)
     old = { centerX, centerZ, azimuth, inclination, zoomLevel, issueView }
@@ -739,7 +733,7 @@ const mayor = (() => {
     root.id = 'mayor'
     document.body.append(root)
     root.innerHTML =
-      '<canvas id="mLines"></canvas><div id="mLots"></div><div id="mTop"><div id="mStatus"><div><small id="mGoal"></small><b id="mCount"></b><progress id="mBar" max="1000"></progress></div><div><small id="mMonth"></small><b id="mCash"></b> <span id="mIncome"></span></div><button id="fairExit" data-city="leave"></button></div><div id="mTabs"></div></div><div id="mZoom"><button data-city="zoomIn">+</button><button data-city="center">◎</button><button data-city="zoomOut">−</button></div><div id="mNews" hidden></div><section id="mBottom"><div id="mHint"></div><div id="mTools"></div><div id="mInfo"></div><div id="mOther"></div></section><div id="mModal" hidden></div>'
+      '<canvas id="mLines"></canvas><div id="mLots"></div><div id="mTop"><div id="mStatus"><button id="fairExit" data-city="leave"></button><div><small id="mGoal"></small><b id="mCount"></b><progress id="mBar" max="1000"></progress></div><div><small id="mMonth"></small><b id="mCash"></b> <span id="mIncome"></span></div></div><div id="mTabs"></div></div><div id="mZoom"><button data-city="zoomIn">+</button><button data-city="center">◎</button><button data-city="zoomOut">−</button></div><div id="mNews" hidden></div><section id="mBottom"><div id="mHint"></div><div id="mTools"></div><div id="mInfo"></div><div id="mOther"></div></section><div id="mModal" hidden></div>'
     freeCamera = false
     root.insertAdjacentHTML('beforeend', '<div id="council"></div>')
     root.classList.toggle('gov', governing)
@@ -796,6 +790,7 @@ const mayor = (() => {
     if (governing && !$('wSheet').hidden) {
       const close = $('wSheet').querySelector('[data-city=closeGov]')
       if (close) close.click()
+      else leave()
       return
     }
     if (!$('mModal').hidden) return act('close')
@@ -808,13 +803,11 @@ const mayor = (() => {
     globalThis.mayorOpenNow = false
     document.body.classList.remove('buildingCity')
     if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true })
-    if (g.deadline && !g.done) g.deadline += Date.now() - started
     ;({ centerX, centerZ, azimuth, inclination, zoomLevel, issueView } = old)
     if (issueView) showIssues()
     storeCity()
     save()
     render()
-    resumeTerm()
     refreshMap()
   }
   function frame(dt, ms) {

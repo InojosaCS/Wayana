@@ -241,6 +241,8 @@ function houseWall(solid, at, len, h, style, edge, street) {
 }
 
 function neighbourhoodFront(solid, at, panel, len, h, style, street, ox, oz, leaves) {
+  if (style.saltos && len >= 7.6 && h >= 3)
+    return saltosFront(solid, at, len, h, style, street, ox, oz, leaves)
   const { paint, brick, modern, arch, tiled, metal, tile, family, variant, saltos, colombia } = style
   const courses = brick ? 13 : 9
   const upper = h >= 5.4

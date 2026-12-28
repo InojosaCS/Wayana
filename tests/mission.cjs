@@ -113,22 +113,57 @@ async function verifyTrip() {
       await page.waitForSelector('#collect:visible')
       await page.keyboard.press('t')
     }
-    for (const [x, z, earned] of [
-      [1841, -1255, 0],
-      [1203, -1275, 4],
-      [1910, -367, 9],
-      [2111, -224, 15],
-      [1497, -224, 15],
-    ]) {
-      await reach([x, z])
-      assert((await page.innerText('#runTime')).includes('$' + earned + ' / $15'))
+    const checkDecals = async (expected) => {
+      await page.waitForFunction(
+        (expected) => {
+          const decals = scene3d.scene.getObjectsByProperty('name', 'Yummy Rides')
+          return decals.length === 3 && decals.every((mesh) => mesh.visible === expected)
+        },
+        expected,
+        { timeout: 4500 }
+      )
     }
-    await shot('pickup33')
-    await reach([801, -878])
+    await checkDecals(true)
+    const route = await page.evaluate(() => yummyRoute.quick)
+    const awards = [0, 4, 4, 9, 9, 15, 15, 15]
+    let i = 0
+    for (const [label, x, z] of route) {
+      await page.waitForSelector('#turno.trip')
+      assert((await page.innerText('#turno aside')).includes(label.toUpperCase()))
+      if (i >= 6) assert.match(await page.innerText('#turno aside'), /Clara Vegas/)
+      await reach([x, z])
+      await page.waitForSelector('#turno.handoff')
+      await page.keyboard.press('t')
+      if (i === 6) {
+        await page.waitForTimeout(1000)
+        await shot('clara')
+      }
+      if (i < route.length - 1) {
+        await page.waitForSelector('#turno.trip')
+        assert((await page.innerText('#runTime')).includes('$' + awards[i] + ' / $15'))
+        assert.equal(await page.locator('.fareTrack .paid').count(), Math.floor((i + 1) / 2))
+        if (i % 2 === 1) assert.match(await page.innerText('.rideCue'), /\+\$/)
+        if (i === 1) {
+          await shot('paid')
+          await page.keyboard.press('m')
+          await checkDecals(false)
+          await page.click('#toStreet')
+          await checkDecals(false)
+          await page.click('#toMap')
+          await page.click('#nightShift')
+          await checkDecals(true)
+          await page.waitForSelector('#turno.trip')
+          assert.match(await page.innerText('#runTime'), /\$4 \/ \$15/)
+        }
+      }
+      i++
+    }
+    await page.waitForSelector('[data-turno=replay]')
     assert((await page.innerText('#turno')).includes('3/3 Yummy'))
     await tap('menu')
     await tap('pick-school')
     await tap('drive')
+    await checkDecals(false)
     await shot('orinokia33')
     await reach([1910, -367])
     for (const pass of [6, 7]) {

@@ -156,10 +156,8 @@ Moved here|Te moviste aquí
 Pick a point closer to land or a street|Elige un punto más cerca de tierra o de una calle
 Enable WebGL and reload to explore the city.|Activa WebGL y vuelve a cargar la página para explorar la ciudad.
 Vote share|Tus votos
-Five minutes to fix the city|Cinco minutos para salvar la ciudad
 Finish your term|Termina tu gestión
 Get more votes than both rivals. A tie loses.|Supera a ambos rivales en votos. Un empate es una derrota.
-Start · 5:00|Empezar · 5:00
 Explore first|Explorar primero
 Stable|Estable
 In crisis|En crisis
@@ -169,7 +167,6 @@ You earned another term|Ganaste otro mandato
 The city holds. You lost the vote.|La ciudad resiste. Perdiste la elección.
 Reelected in a city in crisis|Reelecto con la ciudad en crisis
 A new mayor inherits a crisis|El nuevo alcalde hereda una crisis
-Time’s up|Se acabó el tiempo
 Election night|Noche electoral
 votes cast|votaciones completadas
 Lowest service|Servicio más débil
@@ -257,18 +254,15 @@ Each bar needs at least 50%.|Cada barra necesita al menos 50%.
 Raise every bar to 50% and beat both rivals.|Lleva las cuatro barras al 50% y supera a ambos rivales.
 You lead the race.|Vas ganando.
 You need more votes than either rival.|Debes superar en votos a ambos rivales.
-You have five minutes. Spend the budget on four urgent problems in Puerto Ordaz.|Tienes cinco minutos para resolver cuatro urgencias en Puerto Ordaz.
 Choose one plan per area. You can change it before the election.|Elige un plan por área. Puedes cambiarlo antes de las elecciones.
-The clock keeps running when you leave. Call the election early or wait for time to run out.|El reloj sigue si sales. Puedes adelantar las elecciones o esperar a que se acabe el tiempo.
 The vote is final. Your budget and the polls will be locked.|La votación es definitiva. Ya no podrás cambiar tu presupuesto ni hacer campaña.
-Call the election now?|¿Adelantar las elecciones?
+Call the election now?|¿Celebrar las elecciones?
 Keep planning|Seguir planificando
 Try again|Reintentar
 Next challenge|Siguiente reto
 Play again|Volver a jugar
 Restart challenge|Reiniciar reto
 Challenge|Reto
-The clock keeps running on the map.|El reloj sigue corriendo en el mapa.
 Net price after refund|Precio con reembolso
 Completed|Completado
 Review plans|Ver planes
@@ -315,6 +309,11 @@ This replaces your current plan.|Esto reemplaza tu plan actual.
 Spend|Gastar
 Change|Cambio
 Elections|Elecciones
+You choose when to vote.|Tú decides cuándo votar.
+Choose plans|Elegir planes
+Before|Antes
+Now|Ahora
+View results|Ver resultados
 Mayor of Puerto Ordaz|Alcalde de Puerto Ordaz`
 dictionary.split('\n').forEach((line) => pair(...line.split('|')))
 function tr(txt) {
@@ -363,7 +362,7 @@ function changeLanguage(next = lang === 'es' ? 'en' : 'es') {
   render()
   if (!$('mapDetail').hidden) renderPoint(waypoint(), destination)
   if (!matches.hidden) showMatches()
-  if (popup.open && !checkDeadline()) {
+  if (popup.open) {
     const scroll = popup.scrollTop
     const expanded = Array.from(popup.querySelectorAll('details'), (detail) => detail.open)
     refreshDialog()
@@ -375,7 +374,7 @@ function changeLanguage(next = lang === 'es' ? 'en' : 'es') {
   }
 }
 const fixedLabels = []
-for (let id of ['radar', 'touch', 'atlas', 'mapToolsPanel']) {
+for (let id of ['radar', 'touch', 'atlas', 'views', 'mapToolsPanel']) {
   const nodes = document.createTreeWalker($(id), NodeFilter.SHOW_TEXT)
   for (let node = nodes.nextNode(); node; node = nodes.nextNode())
     if (node.nodeValue.trim() && node.parentElement.id !== 'tourLink')

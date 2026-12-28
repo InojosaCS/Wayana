@@ -1543,28 +1543,6 @@ dialog {
     display: inline;
   }
 }
-/* Keep navigation clear of the decision card and search results. */
-#termClock {
-  position: fixed;
-  background: var(--navy);
-  font: 1000 14px Nunito;
-  color: white;
-  z-index: 3;
-  box-shadow: var(--lift);
-  border-radius: 20px;
-  padding: 9px 14px;
-}
-#termClock {
-  left: var(--edge);
-  top: calc(var(--edge) + 65px);
-  font-size: 18px;
-  font-variant-numeric: tabular-nums;
-}
-#termClock:has(+ #hud:not([hidden])) {
-  top: auto;
-  bottom: 160px;
-  left: var(--edge);
-}
 #unavailable {
   position: fixed;
   inset: 0;
@@ -1573,31 +1551,12 @@ dialog {
   background: var(--navy);
   color: white;
 }
-.termBar,
 .verdict,
 .termGoals > div {
   display: flex;
   align-items: center;
   gap: 12px;
   font-weight: 900;
-}
-.termBar {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  justify-content: space-between;
-  background: var(--navy);
-  color: #fff;
-  padding: 10px 22px;
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-}
-.termBar strong {
-  font-size: 21px;
-  color: var(--yellow);
-}
-.urgentClock {
-  color: #ff8776 !important;
 }
 .termGoals {
   border-radius: 17px;
@@ -1685,13 +1644,6 @@ dialog {
   font-size: 14px;
 }
 @media (max-width: 690px) {
-  #termClock {
-    font-size: 14px;
-    padding: 8px 11px;
-  }
-  .termBar {
-    padding: 8px 14px;
-  }
   .termGoals {
     font-size: 14px;
   }
@@ -1710,12 +1662,6 @@ article:has(.serviceStrip) .intro {
 article:has(.serviceStrip) p {
   margin: 7px 0;
   line-height: 1.32;
-}
-.termBar > b {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 20px;
 }
 .serviceStrip,
 .offers {
@@ -1939,13 +1885,6 @@ button.serviceCell:hover,
   background: #087651;
 }
 @media (max-width: 490px) {
-  .termBar > b {
-    font-size: 17px;
-  }
-  .termBar {
-    gap: 5px;
-    font-size: 12px;
-  }
   article:has(.serviceStrip) {
     padding: 10px;
   }
@@ -2080,7 +2019,7 @@ button.serviceCell:hover,
 }
 
 /* Preserve the same target order on the map, on foot and in decision cards. */
-#views #lang,
+#mapToolsPanel #lang,
 .dialogMeta .languages {
   display: inline-flex;
   align-items: center;
@@ -2091,18 +2030,12 @@ button.serviceCell:hover,
   border-radius: 24px;
   white-space: nowrap;
 }
-#views #lang {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 8px);
-  box-shadow: var(--lift);
-}
-#views #lang svg,
+#mapToolsPanel #lang svg,
 .languages svg {
   display: block;
   margin-right: 3px;
 }
-#views #lang button,
+#mapToolsPanel #lang button,
 .dialogMeta .languageSwitch,
 .dialogMeta .soundSwitch {
   display: grid;
@@ -2115,7 +2048,7 @@ button.serviceCell:hover,
   font-weight: 900;
   color: #183c5d;
 }
-#views #lang button[aria-pressed='true'],
+#mapToolsPanel #lang button[aria-pressed='true'],
 .languages button[aria-pressed='true'] {
   background: #183c5d;
   color: white;
@@ -2137,13 +2070,6 @@ button.serviceCell:hover,
 .dialogMeta .languages {
   background: #e7eff8;
 }
-@media (min-width: 1450px) {
-  #views #lang {
-    position: static;
-    box-shadow: none;
-    background: #e9f2fc;
-  }
-}
 @media (max-width: 540px) {
   #views > button {
     padding: 0 8px;
@@ -2156,7 +2082,7 @@ button.serviceCell:hover,
   }
 }
 
-#views #lang .soundSwitch svg,
+#mapToolsPanel #lang .soundSwitch svg,
 .languages .soundSwitch svg {
   margin: 0;
 }
@@ -2171,13 +2097,6 @@ button.serviceCell:hover,
   font-size: 13px;
 }
 
-/* Keep the remaining time away from the street controls. */
-@media (pointer: coarse), (max-width: 690px) {
-  #termClock:has(+ #hud:not([hidden])) {
-    top: 180px;
-    bottom: auto;
-  }
-}
 @media (max-width: 650px) and (min-height: 580px) {
   #atlas:has(#issueDesk:not([hidden])) #mapActions {
     bottom: 115px;
@@ -2336,7 +2255,7 @@ body:has(#pique:not([hidden])) #world {
 #atlas #racePin[hidden] {
   display: none;
 }
-.short > :is(#hud, #mapToolsPanel, #termClock, #toast, #perf, #atlas) {
+.short > :is(#hud, #views, #mapToolsPanel, #toast, #perf, #atlas) {
   display: none !important;
 }
 #turno {
@@ -2711,7 +2630,7 @@ body:has(#pique:not([hidden])) #world {
   border-radius: 12px;
   pointer-events: none;
 }
-.buildingCity :is(#atlas, #mapToolsPanel, #perf, #termClock, #toast) {
+.buildingCity :is(#atlas, #views, #mapToolsPanel, #perf, #toast) {
   display: none !important;
 }
 #mayor {
@@ -3876,57 +3795,6 @@ body:has(#pique:not([hidden])) #world {
 #mayor #council #wAlert[hidden] {
   display: none;
 }
-.rideChat {
-  position: absolute;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  bottom: 145px;
-  right: 18px;
-  max-width: min(275px, 42vw);
-  padding: 10px 12px;
-  background: #fffdf6;
-  color: #132e46;
-  border: 2px solid #122e48;
-  border-radius: 18px;
-  font-size: 14px;
-  font-weight: 750;
-  pointer-events: none;
-  animation: rideMessage 7s both;
-}
-.rideChat .portrait {
-  width: 40px;
-}
-@keyframes rideMessage {
-  0%,
-  85% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    visibility: hidden;
-  }
-}
-@media (max-width: 760px) and (orientation: portrait) {
-  .rideChat {
-    bottom: 24%;
-    right: 12px;
-    max-width: 75vw;
-    font-size: 13px;
-  }
-}
-@media (max-height: 480px) {
-  .rideChat {
-    bottom: 68px;
-    right: 7px;
-    max-width: 205px;
-    font-size: 11px;
-    padding: 4px;
-  }
-  .rideChat .portrait {
-    width: 24px;
-  }
-}
 #mayor #council #wGoal button {
   color: #0e2b41;
   background: #ffda65;
@@ -4354,12 +4222,9 @@ body:has(#pique:not([hidden])) #world {
 #atlas:has(#mapDetail:not([hidden])) :is(#cityActions, #missionActions),
 #atlas:not(:has(#mapOptions[aria-expanded='true'])) #ruler,
 #atlas:not([hidden]):has(#mapOptions[aria-expanded='false']) ~ #mapToolsPanel,
-#atlas[hidden] ~ #mapToolsPanel > :not(#views),
-#atlas[hidden] ~ #mapToolsPanel #lang {
+#atlas[hidden] ~ #mapToolsPanel,
+body:has(#pique:not([hidden])) #views {
   display: none;
-}
-#atlas[hidden] ~ #mapToolsPanel {
-  display: contents;
 }
 #atlas:not([hidden]) ~ #mapToolsPanel {
   position: fixed;
@@ -4380,7 +4245,6 @@ body:has(#pique:not([hidden])) #world {
 }
 #mapToolsPanel #servicesMap,
 #mapToolsPanel #mapActions,
-#atlas:not([hidden]) ~ #mapToolsPanel #views,
 #atlas:not([hidden]) ~ #mapToolsPanel #lang {
   position: static;
   inset: auto;
@@ -4395,19 +4259,10 @@ body:has(#pique:not([hidden])) #world {
   border-radius: 12px;
   background: none;
 }
-#atlas:not([hidden]) ~ #mapToolsPanel #views {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-}
 #atlas:not([hidden]) ~ #mapToolsPanel #lang {
   grid-column: 1/-1;
   grid-row: 3;
   background: #edf1f4;
-}
-#atlas:not([hidden]) ~ #mapToolsPanel #views > button {
-  height: 44px;
-  font-size: 14px;
-  padding: 0 12px;
 }
 #mapToolsPanel #servicesMap {
   height: 44px;
@@ -4798,5 +4653,704 @@ body:has(#pique:not([hidden])) #world {
   }
   .budgetBoard .markCase {
     max-width: 48%;
+  }
+}
+
+/* View switch is independent of map options. */
+#views {
+  background: var(--paper);
+  border: var(--line);
+  border-radius: 29px;
+  box-shadow:
+    0 4px var(--navy),
+    0 7px 12px #0a1c3445;
+  padding: 3px;
+  z-index: 4;
+}
+#views button {
+  min-height: 44px;
+}
+#atlas:not([hidden]) ~ #views {
+  right: max(84px, env(safe-area-inset-right) + 68px);
+  top: max(20px, env(safe-area-inset-top));
+  left: auto;
+  translate: none;
+}
+@media (max-width: 1060px) {
+  #atlas:not([hidden]) ~ #views {
+    right: auto;
+    left: 50%;
+    translate: -50% 0;
+    top: max(90px, env(safe-area-inset-top) + 68px);
+  }
+  #atlas:not([hidden]) ~ #views button {
+    font-size: 14px;
+    padding-inline: 13px;
+  }
+  #atlas:not([hidden]) ~ #views kbd {
+    display: none;
+  }
+}
+@media (max-width: 900px), (max-height: 550px) {
+  #atlas:not([hidden]) ~ #views {
+    top: max(76px, env(safe-area-inset-top) + 62px);
+  }
+}
+@media (max-height: 440px) {
+  #atlas:not([hidden]) ~ #views {
+    left: max(12px, env(safe-area-inset-left));
+    translate: none;
+  }
+}
+#atlas:has(#finder:focus-within) ~ #views {
+  visibility: hidden;
+}
+
+/* Each framed price becomes a check when the passenger gets out. */
+#turno .fareGoal,
+#turno.yummy #runTime,
+#turno .fareTrack,
+#turno .rideCue {
+  display: flex;
+  align-items: center;
+  font-weight: 1000;
+}
+#turno .fareGoal {
+  margin: 16px 0;
+  color: #4f3189;
+  padding: 12px 14px;
+  background: #f1e9ff;
+  border-radius: 14px;
+  justify-content: space-between;
+  font-size: 16px;
+}
+#turno.yummy #runTime {
+  margin-top: 7px;
+  gap: 8px;
+  justify-content: space-between;
+  color: #fff !important;
+  font-size: 15px !important;
+}
+#turno .fareTrack {
+  gap: 5px;
+}
+#turno .fareTrack span {
+  padding: 3px 9px;
+  border-radius: 7px;
+  background: #324861;
+  color: #d6e2f2;
+}
+#turno .fareTrack .current {
+  color: var(--navy);
+  background: #ffcf40;
+}
+#turno .fareTrack .paid {
+  background: #92eccc;
+  color: #083f3a;
+}
+#turno .rideCue {
+  position: absolute;
+  bottom: max(8%, 32px);
+  left: 50%;
+  translate: -50% 0;
+  color: var(--navy);
+  background: var(--paper);
+  padding: 12px 22px;
+  border: var(--line);
+  box-shadow:
+    0 4px var(--navy),
+    0 10px 22px #08172447;
+  border-radius: 30px;
+  gap: 10px;
+  font-size: clamp(17px, 2.2vw, 23px);
+  white-space: nowrap;
+  pointer-events: none;
+}
+#turno .rideCue.success {
+  bottom: auto;
+  top: max(42px, 7%);
+  animation: fareConfirm 2.35s both;
+}
+#turno .rideCue span {
+  display: grid;
+  place-items: center;
+  background: #0b7755;
+  color: white;
+  border-radius: 50%;
+  width: 1.55em;
+  height: 1.55em;
+}
+#turno .rideCue b {
+  color: #096341;
+  font-size: 1.16em;
+}
+@keyframes fareConfirm {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.95);
+  }
+  10%,
+  81% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-7px);
+    visibility: hidden;
+  }
+}
+@media (max-width: 1030px) {
+  #turno .rideCue.success {
+    top: auto;
+    bottom: 24%;
+    font-size: 16px;
+    padding: 8px 15px;
+  }
+  #turno.yummy:has(.success) #tip {
+    display: none;
+  }
+}
+@media (max-width: 550px) {
+  #turno.yummy #runTime {
+    font-size: 13px !important;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  #turno .fareTrack span {
+    padding: 2px 5px;
+  }
+  #turno .fareTrack {
+    gap: 3px;
+  }
+  #turno.yummy aside small {
+    display: block;
+    letter-spacing: 0.45px;
+  }
+  #turno.yummy #meters {
+    font-size: 11px;
+  }
+}
+@media (max-height: 510px) {
+  #turno .rideCue.success {
+    bottom: 78px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #turno .rideCue.success {
+    animation-timing-function: step-end;
+  }
+}
+/* Mayor navigation stays in the same corner in both city simulations. */
+#mayor #council .wBar {
+  gap: 7px;
+  align-items: center;
+  padding: 5px;
+  border-radius: 18px;
+}
+#mayor #council .wBar button,
+#mayor #fairExit,
+#mayor #wSheet .wLegend button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 8px 11px;
+  min-height: 42px;
+  min-width: 42px;
+  font-size: 14px;
+  font-weight: 950;
+  border-radius: 13px;
+  white-space: nowrap;
+}
+#mayor #council .wBar [data-city='govMap'],
+#mayor #fairExit {
+  color: var(--navy);
+  background: var(--paper);
+}
+#mayor #council .wBar [data-city='driveNow'] {
+  color: white;
+  background: #ffffff1c;
+}
+#mayor #council .wBar strong {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  padding-inline: 4px;
+  color: white;
+}
+#mayor #council .wBar strong span {
+  color: #b4c8d7;
+  font-size: 13px;
+}
+#fairExit svg,
+#council [data-city='govMap'] svg,
+#mayor #wSheet .wLegend button svg {
+  transform: rotate(180deg);
+}
+#mayor #wSheet .wLegend {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 12px;
+  margin-top: 0;
+}
+#mayor #wSheet .wLegend button {
+  padding-inline: 8px;
+}
+#mayor #wSheet #sheetHeading {
+  line-height: 1.15;
+  font-size: 18px;
+}
+#mayor #mModal article {
+  max-height: 92dvh;
+  overflow: auto;
+  touch-action: pan-y;
+}
+#mayor #mModal .buildBack {
+  min-height: 40px;
+}
+@media (min-width: 900px) and (min-height: 551px) {
+  #mayor #fairExit {
+    position: absolute;
+    right: calc(50% + 50vw - 128px);
+    top: 6px;
+    border: var(--line);
+    box-shadow: 0 4px var(--navy);
+    min-width: 100px;
+    min-height: 48px;
+  }
+}
+@media (max-width: 1000px) {
+  #mayor #council .wBar strong {
+    display: none;
+  }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  #mayor #council .wBar {
+    align-self: stretch;
+    background: transparent;
+    box-shadow: none;
+    padding: 2px 0;
+    justify-content: flex-end;
+  }
+  #mayor #council .wBar [data-city='govMap'] {
+    margin-right: auto;
+  }
+  #mayor #council .wBar button,
+  #mayor #council .wBar [data-city='driveNow'] {
+    background: var(--paper);
+    color: var(--navy);
+    border: 2px solid var(--navy);
+    box-shadow: 0 3px var(--navy);
+    min-height: 44px;
+  }
+}
+@media (max-width: 650px) {
+  #mayor #council .wBar button,
+  #mayor #fairExit {
+    padding-inline: 6px;
+    font-size: 13px;
+  }
+}
+#mayor :is(button, summary, input):focus-visible,
+#popup :is(button, summary):focus-visible {
+  outline: 3px solid #1884ea;
+  outline-offset: 2px;
+}
+/* A single prominent action advances the monthly budget. */
+#mayor #council .wFinance {
+  padding: 12px 15px;
+}
+#mayor #council .wFinance [data-city='monthGov'] {
+  background: var(--yellow);
+  color: var(--night);
+  min-height: 43px;
+  border-radius: 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 15px;
+  font-weight: 1000;
+  white-space: nowrap;
+}
+#mayor #council .wTabs button {
+  min-height: 39px;
+}
+#council .wControls .wScroll {
+  padding-bottom: 2px;
+}
+#council .wForecast {
+  margin: 5px 12px 0;
+}
+#council .wForecast .wEffect {
+  color: #0b5149;
+  background: #e1f3ee;
+}
+#council .wRow {
+  padding-block: 9px;
+}
+#council .wRow:last-child {
+  border-bottom: 0;
+}
+#council .wRow > strong {
+  text-align: center;
+  border-radius: 10px;
+  padding: 4px 9px;
+  min-width: 50px;
+  font-size: 14px;
+  background: #edf3f1;
+}
+#council .wRow.current > strong {
+  color: white;
+  background: var(--teal);
+}
+#council .wRow input[type='range'] {
+  cursor: grab;
+  height: 31px;
+}
+#council .wRow input[type='range']:active {
+  cursor: grabbing;
+}
+#council .wRow.current input[type='range']::-webkit-slider-thumb {
+  box-shadow: 0 0 0 5px #006f641f;
+}
+#council .wRow.isToggle {
+  min-height: 46px;
+}
+#council .wFoot {
+  padding: 5px 10px;
+}
+@media (max-width: 760px), (max-height: 650px) {
+  #mayor #council .wFinance {
+    padding: 6px 10px;
+  }
+  #mayor #council .wFinance [data-city='monthGov'] {
+    padding: 5px 8px;
+    min-height: 39px;
+    font-size: 13px;
+    gap: 1px;
+  }
+  #council .wRow {
+    padding-block: 4px;
+  }
+  #council .wRow > strong {
+    font-size: 13px;
+    padding: 3px 7px;
+  }
+  #mayor #council .wTabs button {
+    min-height: 35px;
+  }
+  #council .wFoot {
+    padding-block: 2px;
+  }
+}
+@media (max-width: 380px), (max-width: 760px) and (orientation: landscape) {
+  #mayor #council .wFinance {
+    flex-wrap: wrap;
+  }
+  #mayor #council .wFinance > div + div {
+    margin-left: auto;
+  }
+  #mayor #council .wFinance [data-city='monthGov'] svg {
+    display: none;
+  }
+  #council .wForecast > * {
+    font-size: 11px;
+    padding: 4px;
+  }
+  #council .wRow label {
+    font-size: 13px;
+  }
+}
+@media (max-height: 420px) and (orientation: landscape) {
+  #council .wTabs {
+    margin: 4px 6px 0;
+  }
+  #council .wForecast {
+    margin: 2px 7px 0;
+  }
+  #council .wFinance #wCash {
+    font-size: 17px;
+  }
+  #council .wFinance #wCash span {
+    font-size: 11px;
+  }
+  #council .wScroll {
+    padding-inline: 10px;
+  }
+}
+
+/* The four indicators retain their order and scale from the budget. */
+#popup .intro > [data-act='close'] {
+  display: grid;
+  place-items: center;
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: 50%;
+  background: #e7eeef;
+}
+#popup article:has(.budgetBoard) .dialogTitle {
+  display: block;
+}
+#popup article:has(.budgetBoard) .intro,
+#popup article:has(.serviceReport) .intro {
+  align-items: center;
+  margin-bottom: 10px;
+}
+#popup article:has(.budgetBoard) h2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  font-size: clamp(18px, 3.7vw, 24px);
+  gap: 5px;
+}
+.electionFunds {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  color: var(--navy);
+  background: #fff0b9;
+  border-radius: 12px;
+  font-size: 18px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+#popup .budgetBoard .boardActions {
+  padding-top: 8px;
+}
+#popup .budgetBoard .boardActions button {
+  min-height: 40px;
+}
+#popup .budgetBoard .nextArea {
+  width: 100%;
+  min-height: 37px;
+}
+#popup .changePlan summary {
+  cursor: pointer;
+  width: fit-content;
+  color: #155692;
+  padding: 8px 0;
+  font-weight: 900;
+  font-size: 14px;
+}
+#popup .chosen > small {
+  font-size: 13px;
+  text-align: center;
+}
+#popup .chosen > b {
+  white-space: nowrap;
+}
+#popup .serviceCell strong {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#popup .serviceCell strong b {
+  white-space: nowrap;
+}
+#popup .campaignTab {
+  min-height: 40px;
+}
+#popup article:has(.serviceReport) {
+  padding: 20px 22px;
+}
+#popup article:has(.serviceReport) h2 {
+  margin: 0;
+  font-size: 26px;
+}
+.serviceReport {
+  --base-bar: #8099ae;
+  --now-bar: #00866c;
+  color: var(--navy);
+}
+.reportKey,
+.reportKey span,
+.progressTitle,
+.progressTrack,
+.voteLine,
+.reportActions,
+.reportActions button {
+  display: flex;
+  align-items: center;
+}
+.reportKey {
+  justify-content: end;
+  gap: 14px;
+  font-size: 13px;
+  color: #486074;
+  font-weight: 900;
+}
+.reportKey span {
+  gap: 5px;
+}
+.reportKey span:before {
+  content: '';
+  width: 12px;
+  height: 9px;
+  background: var(--base-bar);
+  border-radius: 3px;
+}
+.reportKey span + span:before {
+  background: var(--now-bar);
+}
+.progressRow {
+  padding: 10px 0;
+}
+.progressTitle {
+  gap: 8px;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.progressTitle svg {
+  flex: none;
+}
+.progressTitle strong {
+  flex: 1;
+  font-weight: 950;
+}
+.progressTitle span {
+  color: #526c7c;
+  white-space: nowrap;
+  font-weight: 800;
+}
+.progressTitle span b {
+  color: var(--navy);
+  font-weight: 1000;
+}
+.progressTitle .difference {
+  text-align: center;
+  padding: 3px 5px;
+  border-radius: 8px;
+  min-width: 44px;
+  background: #e7edef;
+  font-weight: 950;
+  font-size: 14px;
+}
+.progressTitle .gain {
+  background: #d0f4e6;
+  color: #016650;
+}
+.progressTitle .loss {
+  color: #9a2815;
+  background: #ffe5dc;
+}
+.progressTrack {
+  height: 11px;
+  margin: 6px 0 0;
+  background: #e5ebec;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.progressTrack i {
+  display: block;
+  height: 100%;
+  background: var(--base-bar);
+}
+.progressTrack .increase {
+  background: var(--now-bar);
+}
+.progressTrack .decrease {
+  background: #b94836;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .progressTrack i + i {
+    transform-origin: left;
+    animation: fillChange 380ms ease-out both;
+  }
+  @keyframes fillChange {
+    from {
+      transform: scaleX(0);
+    }
+  }
+}
+.voteLine {
+  gap: 6px;
+  padding: 11px;
+  background: #edf1f8;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 800;
+  margin: 10px 0 0;
+}
+.voteLine svg {
+  flex-shrink: 0;
+}
+.voteLine span:last-child {
+  margin-left: auto;
+  text-align: right;
+}
+.reportActions {
+  gap: 10px;
+  margin-top: 15px;
+}
+.reportActions button {
+  justify-content: center;
+  gap: 5px;
+  font-weight: 1000;
+  font-size: 16px;
+  min-height: 50px;
+  border-radius: 14px;
+  padding: 8px 12px;
+}
+.reportActions .primary {
+  flex: 1;
+}
+.reportActions button:last-child {
+  background: #e4ecf0;
+}
+#popup .outlook summary {
+  font-size: 14px;
+  color: #155692;
+  text-align: center;
+}
+@media (max-width: 490px) {
+  #popup article:has(.serviceReport) {
+    padding: 14px;
+  }
+  #popup article:has(.serviceReport) h2 {
+    font-size: 22px;
+  }
+  .progressRow {
+    padding: 7px 0;
+  }
+  .progressTitle {
+    gap: 5px;
+    font-size: 14px;
+  }
+  .progressTitle .difference {
+    min-width: 35px;
+    font-size: 13px;
+  }
+  .reportActions button {
+    padding-inline: 6px;
+    font-size: 14px;
+  }
+  .voteLine {
+    font-size: 13px;
+    padding: 8px;
+  }
+  .electionFunds {
+    font-size: 15px;
+    padding: 6px;
+  }
+}
+@media (max-width: 365px) {
+  #popup article:has(.serviceReport) {
+    padding: 11px;
+  }
+  .progressTitle {
+    font-size: 13px;
+  }
+  .progressTitle svg {
+    width: 18px;
+  }
+  .voteLine svg,
+  .electionFunds svg {
+    display: none;
+  }
+  #popup .budgetBoard .campaignTab {
+    flex-wrap: wrap;
   }
 }

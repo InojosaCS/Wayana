@@ -9,9 +9,8 @@ const initial = (stage = 0) => {
     plans: [-1, -1, -1, -1],
     campaign: -1,
     visited: false,
-    deadline: 0,
+    started: false,
     done: false,
-    expired: false,
     log: [],
   }
   return tally(state)
@@ -65,14 +64,23 @@ function restoreMandate(raw) {
     raw.plans.length !== 4 ||
     !raw.plans.every((v) => [-1, 0, 1].includes(v)) ||
     ![-1, 0, 1, 2].includes(raw.campaign) ||
-    !Number.isSafeInteger(raw.deadline) ||
-    raw.deadline < 0 ||
-    ![raw.visited, raw.done, raw.expired].every((v) => typeof v === 'boolean') ||
+    ![raw.visited, raw.done].every((v) => typeof v === 'boolean') ||
     !Array.isArray(raw.log) ||
     raw.log.length > 40 ||
     !raw.log.every(validReceipt)
   )
     return initial()
+  // Reopen automatic time-outs with their original plans. Keep a deliberate
+  // vote final. Old saves used a positive deadline to mean "started".
+  if (raw.started === undefined) {
+    if (!Number.isSafeInteger(raw.deadline) || raw.deadline < 0 || typeof raw.expired !== 'boolean')
+      return initial()
+    raw.started = raw.deadline > 0 || raw.done
+    if (raw.expired) raw.done = false
+    delete raw.deadline
+    delete raw.expired
+  }
+  if (typeof raw.started !== 'boolean' || (raw.done && !raw.started)) return initial()
   const state = tally(raw)
   return state.money < 0 ? initial() : state
 }
@@ -118,8 +126,8 @@ function previewPlan(state, category, index) {
     risk: next.pol.risk - state.pol.risk,
   }
 }
-function commitPlan(state, category, index, now) {
-  if (!state.deadline || !Number.isFinite(now) || now >= state.deadline) return false
+function commitPlan(state, category, index) {
+  if (!state.started || state.done) return false
   const preview = previewPlan(state, category, index)
   if (!preview?.affordable) return false
   const { next, price, change, shift, risk } = preview

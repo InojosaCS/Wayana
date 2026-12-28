@@ -107,8 +107,8 @@ MODES = [
         "cita",
         "Tres carreritas y una cita",
         "Three fares and a date",
-        "Busca a Mari en Villa Colombia. Elige la ruta por Loyola o la de Plaza del Hierro y termina la noche en Costa América.",
-        "Pick up Mari in Villa Colombia. Choose the route via Loyola or Plaza del Hierro and finish at Costa América.",
+        "Recoge a Mari en Plaza del Hierro. Haz tres viajes y lleva a Clara Vegas a Savoye o a Costa América.",
+        "Pick up Mari at Plaza del Hierro. Complete three fares and take Clara Vegas to Savoye or Costa América.",
     ),
     (
         "bachillerato",
@@ -193,7 +193,7 @@ def guide(lang, head, base):
 <img width="600" height="340" src="{base}images/carrera-guri.webp" alt="{tr("Un carro en Carrera Guri, Alta Vista", "A car on Carrera Guri in Alta Vista")}">
 <h2>{tr("Cómo jugar", "How to play")}</h2>
 {modes}
-<p>{tr("Para competir en las elecciones, abre <b>Alcaldía → Elecciones</b>. Tienes cinco minutos para subir cada servicio al 50 % y superar a ambos rivales. El reloj sigue corriendo al cambiar de pestaña.", "For the election, open <b>City Hall → Elections</b>. You have five minutes to get each service to 50% and beat both rivals. Switching tabs does not pause the clock.")}</p>
+<p>{tr("En <b>Alcaldía → Elecciones</b>, lleva cada servicio al 50 % y supera a tus rivales. Revisa el progreso en <b>Resultados</b> y vota cuando quieras.", "In <b>City Hall → Elections</b>, bring each service to 50% and beat both rivals. Review your progress in <b>Results</b> and vote when you’re ready.")}</p>
 </section>
 <section class="keys">
 <h2>{tr("Controles", "Controls")}</h2>

@@ -1,4 +1,4 @@
-// Map navigation. Keep the city's monthly ledger separate from the timed election.
+// Map navigation. Keep the city's monthly ledger separate from the election budget.
 const cityHud = (() => {
   const toggleButton = $('cityToggle')
   const menu = $('cityMenu')
@@ -13,7 +13,7 @@ const cityHud = (() => {
   }
   options.onclick = () => showTools(!toolsOpen())
   tools.addEventListener('click', (e) => {
-    if (e.target.closest('#servicesMap,#toMap,#toStreet')) showTools(false)
+    if (e.target.closest('#servicesMap')) showTools(false)
   })
   const t = (es, en) => (lang === 'es' ? es : en)
   const items = [...menu.querySelectorAll('button')]
@@ -132,11 +132,7 @@ const cityHud = (() => {
     $('nextVote').innerHTML = item(
       'ballot',
       g.done ? t('Resultados', 'Results') : t('Elecciones', 'Election'),
-      g.done
-        ? shares(g)[0] + '%'
-        : g.deadline
-          ? money(g.money, true) + ' · ' + shares(g)[0] + '%'
-          : '5:00'
+      g.done ? shares(g)[0] + '%' : g.started ? money(g.money, true) + ' · ' + shares(g)[0] + '%' : ''
     )
     const { completed, total, paused } = nightShift.status()
     const label = paused

@@ -41,7 +41,7 @@ function tests() {
         for (let visited of [false, true]) {
           const state = initial(stage)
           state.plans = state.plans.map((_, i) => (Math.floor(mask / 3 ** i) % 3) - 1)
-          Object.assign(state, { campaign, visited, deadline: 100 })
+          Object.assign(state, { campaign, visited, started: true })
           tally(state)
           if (state.money < 0) continue
           count++
@@ -59,7 +59,7 @@ function tests() {
             for (let index = -1; index <= 2; index++) {
               const preview = previewPlan(state, category, index)
               const copy = JSON.parse(snapshot)
-              const ok = commitPlan(copy, category, index, 50)
+              const ok = commitPlan(copy, category, index)
               assert.equal(ok, !!preview?.affordable)
               if (!ok) {
                 assert.equal(JSON.stringify(copy), snapshot)
@@ -75,7 +75,7 @@ function tests() {
               assert.equal(shares(copy)[0], shares(state)[0] + preview.shift)
               assert.equal(copy.pol.risk, state.pol.risk + preview.risk)
               assert.equal(copy.log.length, 1)
-              assert(!commitPlan(copy, category, index, 99), 'No repeat charges')
+              assert(!commitPlan(copy, category, index), 'No repeat charges')
               assert.equal(
                 JSON.stringify(restoreMandate(JSON.parse(JSON.stringify(copy)))),
                 JSON.stringify(copy)

@@ -36,6 +36,24 @@ function missionGPS([name, x, z, reach]) {
     }
   }
   function link(a, b, width) {
+    // A pickup can sit halfway down a long block. Insert its projection in
+    // the road graph instead of routing straight through buildings when
+    // neither end of the block is in the pickup circle.
+    if (radius <= 20 && !arrived(a) && !arrived(b)) {
+      const dx = b.x - a.x,
+        dz = b.z - a.z
+      const fraction = ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz)
+      if (fraction > 0 && fraction < 1) {
+        const u = a.x + fraction * dx,
+          v = a.z + fraction * dz
+        if (Math.hypot(x - u, z - v) <= radius) {
+          const point = vertex(u, v)
+          link(a, point, width)
+          link(point, b, width)
+          return
+        }
+      }
+    }
     const cost = distance(a, b) * (width < 7 ? 1.24 : 1)
     if (!cost) return
     a.links.push({ to: b, cost })

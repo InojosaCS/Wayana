@@ -1,7 +1,12 @@
 // The map owns the city state. Each mission temporarily takes over street controls.
 globalThis.shortStory = null
 const nightShift = (() => {
-  let started, previous, listeners, errand, returnFocus
+  let previous,
+    listeners,
+    errand,
+    returnFocus,
+    handoff = 0,
+    waiting = 0
   const t = (es, en) => (lang === 'es' ? es : en)
   let spawn = { x: -14.7, z: -295.7, a: -1.921 }
   let stage = 0,
@@ -18,17 +23,9 @@ const nightShift = (() => {
   }
   const held = new Set()
   const generator = [highlights.find(([name]) => name === 'Ciudad Traki Alta Vista'), sites[1]]
-  const rides = [
-    ['Gran Feria · Villa Colombia', 1816, -1345, 95],
-    ['C.C. Chilemex', 551, -1209, 110],
-    sites[0],
-    sites[16],
-    ['Los Saltos · Calle 04', 1500.2, -198.1, 32],
-    ['C.C. Costa América', 772, -970, 102],
-  ]
-  const quick = [rides[0], ['Monumento de Rotary', 1114, -1296, 95], sites[14], ...rides.slice(3)]
+  const { start: firstFare, quick, coast: rides, clients, fares } = yummyRoute
   const jobs = {
-    date: { spawn: { x: 1931.2, z: -1102, a: 0.013 }, route: quick },
+    date: { spawn: firstFare, route: quick },
     school: { spawn: { x: -1397, z: 336.7, a: 1.357 }, route: [sites[14]] },
     power: { spawn, route: generator },
   }
@@ -36,7 +33,10 @@ const nightShift = (() => {
     destinations = generator,
     stops = generator.map((d) => d[0]),
     exam
-  const wallet = () => [0, 0, 4, 9, 15, 15][stage]
+  const client = () => Math.floor(stage / 2)
+  const pickup = () => stage % 2 === 0
+  const wallet = () => fares.slice(0, client()).reduce((a, b) => a + b, 0)
+  const isRide = () => !errand && jobId === 'date'
   const stamped = () => {
     try {
       return JSON.parse(localStorage.getItem('wayana.trips.1')) || {}
@@ -83,7 +83,7 @@ const nightShift = (() => {
           'date',
           'Approval',
           t('Tres carreritas y una cita', 'Three fares and a date'),
-          t('Gana $15 para salir con Vale', 'Earn $15 for your date')
+          t('3 viajes para ver a Clara Vegas', '3 fares to meet Clara Vegas')
         ) +
         item(
           'school',
@@ -101,73 +101,63 @@ const nightShift = (() => {
       checkpoint ? button(t('Continuar · ', 'Resume · ') + checkpoint.label, 'continue') : ''
     )
   }
-  const rideAction = () =>
-    [
-      t('Recoge a Mari', 'Pick up Mari'),
-      t('Cobra $4 · Sube Leo', 'Collect $4 · Pick up Leo'),
-      t('Cobra $5 · Sube Ana', 'Collect $5 · Pick up Ana'),
-      t('Cobra $6', 'Collect $6'),
-      t('Busca a Vale', 'Pick up Vale'),
-      t('Invita a Vale · $15', 'Take Vale out · $15'),
-    ][stage]
-  function passenger() {
-    const chats = [
-      [
-        'Mari',
-        0,
-        t('Estoy en la feria, con dos bolsas de mango.', 'I’m at the fair with two bags of mangoes.'),
-      ],
-      [
-        'Mari',
-        0,
-        t(
-          'Déjame en Chilemex. ¡Cuidado con los mangos!',
-          'Drop me at Chilemex. Watch those mangoes!'
-        ),
-      ],
-      [
-        'Leo',
-        2,
-        t(
-          '¿Me dejas en la Plaza del Hierro? Voy a ensayar.',
-          'Plaza del Hierro, please. I have rehearsal.'
-        ),
-      ],
-      [
-        'Ana',
-        3,
-        t('A la UCAB, porfa. Hoy defiendo la tesis.', 'UCAB, please. My thesis defense is today.'),
-      ],
-      [
-        'Vale',
-        1,
-        t(
-          '¿Ya vienes? Estoy en el portón de la calle 04.',
-          'Are you close? I’m at the gate on Calle 04.'
-        ),
-      ],
-      [
-        'Vale',
-        1,
-        t(
-          '¿Tres carreras por mí? Hoy el postre va por mi cuenta.',
-          'Three fares for me? Dessert’s on me.'
-        ),
-      ],
-    ]
-    if (destinations === quick) {
-      chats[1][2] = t(
-        'Me bajo en el Monumento de Rotary. ¡Mosca con los mangos!',
-        'Drop me by the Rotary monument. Watch those mangoes!'
-      )
-      chats[2][2] = t(
-        '¿Me dejas en el Loyola? Tengo ensayo en el auditorio.',
-        'Loyola, please. I have rehearsal at the auditorium.'
-      )
-    }
-    const [name, p, text] = chats[stage]
+  function rideAction() {
+    return (pickup() ? t('Recoge a ', 'Pick up ') : t('Deja a ', 'Drop off ')) + clients[client()]
+  }
+  function rideProgress() {
     return (
-      '<div class="rideChat">' + portrait(p) + '<span><b>' + name + '</b> · ' + text + '</span></div>'
+      '<span class="fareTrack" aria-label="' +
+      client() +
+      ' / 3">' +
+      fares
+        .map(
+          (fare, i) =>
+            '<span class="' +
+            (i < client() ? 'paid' : i === client() ? 'current' : '') +
+            '">' +
+            (i < client() ? '✓ ' : '') +
+            '$' +
+            fare +
+            '</span>'
+        )
+        .join('') +
+      '</span><b>$' +
+      wallet() +
+      ' / $15</b>'
+    )
+  }
+  // Preserve the stop ID and the position of the car throughout boarding.
+  // The payout is derived from the completed pair, so replaying an input,
+  // pausing or resuming cannot award a second fare.
+  function board() {
+    halt()
+    mode = 'handoff'
+    handoff = 0
+    root.className = 'handoff'
+    root.innerHTML =
+      '<div class="rideCue" role="status">' +
+      (pickup() ? t('Sube ', 'Boarding · ') : t('Baja ', 'Leaving · ')) +
+      clients[client()] +
+      '</div>'
+  }
+  function completeStop() {
+    const id = client()
+    const boarded = pickup()
+    if (stage === destinations.length - 1) {
+      mode = 'end'
+      chime([392, 494, 587, 784])
+      show()
+      return
+    }
+    stage++
+    chime(boarded ? [523, 659] : [659, 784, 1047])
+    go()
+    const feedback = boarded
+      ? clients[id] + t(' a bordo', ' on board')
+      : t('Carrera ', 'Fare ') + (id + 1) + '/3　<b>+$' + fares[id] + '</b>'
+    root.insertAdjacentHTML(
+      'beforeend',
+      '<div role="status" class="rideCue success"><span>✓</span>' + feedback + '</div>'
     )
   }
   function quiz() {
@@ -219,20 +209,13 @@ const nightShift = (() => {
     if (jobId === 'date')
       return panel(
         t('Tres carreritas y una cita', 'Three fares and a date'),
-        '<div class="call"><div class="portrait p1"></div><p><b>Vale · Los Saltos</b><br>' +
-          t(
-            '«¿Sí vamos a Costa América? Yo ya estoy lista, pues 😏»',
-            '“Are we still going to Costa América? I’m ready 😏”'
-          ) +
-          '</p></div><p>' +
-          t(
-            'Recoge a Mari en la feria. Gana $15 en tres carreras y busca a Vale en Los Saltos.',
-            'Pick up Mari at the fair. Earn $15 in three fares, then meet Vale in Los Saltos.'
-          ) +
-          '</p>' +
-          roadTips(),
-        button(t('Vía Loyola · 5,8 km', 'Via Loyola · 5.8 km'), 'drive') +
-          button(t('Vía Plaza del Hierro · 9,3 km', 'Via Plaza del Hierro · 9.3 km'), 'longTrip') +
+        '<div class="call"><div class="portrait p1"></div><p><b>Clara Vegas · Los Saltos</b><br>' +
+          t('«¿Me buscas para ir por helados?»', '“Pick me up for ice cream?”') +
+          '</p></div><div class="fareGoal">Yummy Rides <b>3 ' +
+          t('viajes', 'rides') +
+          ' → $15</b></div>',
+        button(t('Empezar · 3,7 km', 'Start · 3.7 km'), 'drive') +
+          button(t('Cita en Costa América', 'Date at Costa América'), 'longTrip') +
           other()
       )
     return panel(
@@ -274,6 +257,7 @@ const nightShift = (() => {
     return true
   }
   function finish() {
+    if (mode === 'handoff') completeStop()
     if (!errand && !['menu', 'intro'].includes(mode))
       checkpoint = ['drive', 'pause', 'ignition', 'quiz', 'failed'].includes(mode)
         ? {
@@ -292,19 +276,18 @@ const nightShift = (() => {
     halt()
     listeners.abort()
     gps = null
+    scene3d.clearRiders()
     root.remove()
     document.body.classList.remove('short')
     Object.assign(car, previous.car)
     ;({ driving, hoodView, viewPitch, viewYaw } = previous)
     globalThis.shortStory = null
-    if (g.deadline && !g.done) g.deadline += Date.now() - started
     if (awardPower()) notice(t('Primeros auxilios · Salud +10', 'First aid · Health +10'))
     else save()
     showMap(true)
     if (previous.issues) showIssues()
     render()
     if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true })
-    resumeTerm()
     if (errand) {
       const done = errand
       errand = null
@@ -346,7 +329,7 @@ const nightShift = (() => {
         : mode === 'quiz'
           ? 'LOYOLA · ' + (exam.index + 1) + '/10'
           : mode === 'intro'
-            ? { power: 'ALTA VISTA', school: 'ORINOKIA', date: 'VILLA COLOMBIA' }[jobId]
+            ? { power: 'ALTA VISTA', school: 'ORINOKIA', date: 'YUMMY RIDES' }[jobId]
             : mode === 'end'
               ? timeText()
               : stops[stage]) +
@@ -383,13 +366,15 @@ const nightShift = (() => {
       keep()
       if (jobId === 'date')
         return panel(
-          t('¡Llegamos, Vale!', 'Date night!'),
+          t('¡Cita con Clara Vegas!', 'Date with Clara Vegas!'),
           '<div class="call"><div class="portrait p1"></div><p>' +
             t(
-              '«¡Por fin! Tú pagas las hamburguesas, yo invito los helados.»',
-              '“Finally! Burgers are on you, ice cream is on me.”'
+              '«Tú invitas hoy. ¡La próxima me toca a mí!»',
+              '“Your treat today. Next time’s on me!”'
             ) +
-            '</p></div><p>✓ 3/3 Yummy · $4 + $5 + $6 = $15</p><p>✓ Los Saltos → Costa América · −$15</p>',
+            '</p></div><div class="fareGoal">✓ 3/3 Yummy <b>+$15</b></div><p>♥ ' +
+            stops[stage] +
+            ' · −$15</p>',
           other() + button(t('Repetir', 'Replay'), 'replay')
         )
       if (jobId === 'school')
@@ -464,10 +449,14 @@ const nightShift = (() => {
       )
     }
     root.scrollTop = 0
-    root.className = 'trip'
+    root.className = isRide() ? 'trip yummy' : 'trip'
     root.innerHTML =
       '<aside><small style="font-size:0.9em">' +
-      (errand ? 'Paseo Las Américas' : stage + 1 + ' / ' + stops.length + '　' + stops[stage]) +
+      (errand
+        ? 'Paseo Las Américas'
+        : isRide()
+          ? stops[stage]
+          : stage + 1 + ' / ' + stops.length + '　' + stops[stage]) +
       '</small>' +
       (errand || jobId === 'power'
         ? job
@@ -487,7 +476,7 @@ const nightShift = (() => {
       button('▲', 'gas') +
       button('▶', 'right') +
       '</div><div id="tip"></div><button id="collect" data-turno="collect" hidden></button>'
-    if (!errand && jobId === 'date') root.insertAdjacentHTML('beforeend', passenger())
+    if (isRide()) $('runTime').innerHTML = rideProgress()
     root.querySelector('#routeBox').classList.toggle('wide', wide)
     lastGuide = -Infinity
     updateGuide()
@@ -510,13 +499,11 @@ const nightShift = (() => {
     )
   }
   function updateGuide() {
-    if (!errand)
+    if (!errand && !isRide())
       $('runTime').textContent =
-        jobId === 'date'
-          ? 'Yummy · ' + Math.max(0, Math.min(3, stage - 1)) + '/3　$' + wallet() + ' / $15'
-          : jobId === 'school'
-            ? t('Meta · 7/10', 'Goal · 7/10')
-            : timeText() + (seconds <= par ? '　★ ≤ 1:30' : '　' + t('¡Sigue!', 'Keep going!'))
+        jobId === 'school'
+          ? t('Meta · 7/10', 'Goal · 7/10')
+          : timeText() + (seconds <= par ? '　★ ≤ 1:30' : '　' + t('¡Sigue!', 'Keep going!'))
     const ready = gps.arrived(car)
     const collect = $('collect')
     collect.hidden = !ready
@@ -528,7 +515,7 @@ const nightShift = (() => {
       collect.textContent = errand
         ? t('Presiona T para recoger materiales', 'Press T to pick up supplies')
         : jobId === 'date'
-          ? 'T · ' + rideAction()
+          ? 'T · ' + (pickup() ? t('Subir', 'Pick up') : t('Bajar', 'Drop off'))
           : jobId === 'school'
             ? t('T · Presentar examen', 'T · Start exam')
             : 'T · ' + label
@@ -553,7 +540,10 @@ const nightShift = (() => {
             : turn > 0
               ? t('↱ Gira a la derecha', '↱ Turn right')
               : t('↰ Gira a la izquierda', '↰ Turn left')
-    if (ahead) $('direction').textContent += t(' en ', ' in ') + ahead + ' m'
+    if (isRide() && ready)
+      $('direction').textContent =
+        Math.abs(speed) < 1.2 ? t('✓ Llegaste', '✓ Arrived') : t('Frena para parar', 'Brake to stop')
+    else if (ahead && !ready) $('direction').textContent += t(' en ', ' in ') + ahead + ' m'
     $('tip').textContent =
       speed < 0
         ? t('↓ Reversa', '↓ Reverse')
@@ -562,6 +552,7 @@ const nightShift = (() => {
           : t('↑ Acelera · ← → Gira', '↑ Gas · ← → Steer')
   }
   function setupGPS() {
+    waiting = 0
     gps = missionGPS(errand ? ['Paseo Las Américas', -827, 2] : destinations[stage])
     initialDistance = Math.max(1, gps.route(car).length)
     wide = false
@@ -639,19 +630,12 @@ const nightShift = (() => {
         mode = 'delivered'
         return finish()
       }
+      if (isRide()) return board()
       chime([494, 660])
-      if (jobId !== 'power') {
+      if (jobId === 'school') {
         halt()
-        if (jobId === 'school') {
-          exam = schoolQuiz()
-          mode = 'quiz'
-        } else if (stage === rides.length - 1) {
-          mode = 'end'
-          chime([392, 494, 587, 784])
-        } else {
-          stage++
-          setupGPS()
-        }
+        exam = schoolQuiz()
+        mode = 'quiz'
         return show()
       }
       if (!stage) {
@@ -718,15 +702,13 @@ const nightShift = (() => {
     }
   }
   function start(run = null, direct = 'menu') {
-    if (globalThis.shortStory || popup.open || raceStartedAt !== null || checkDeadline()) return
+    if (globalThis.shortStory || popup.open || raceStartedAt !== null) return
     returnFocus = document.activeElement
     errand = run
     spawn = jobs.power.spawn
     jobId = 'power'
     destinations = generator
     stops = generator.map((d) => d[0])
-    started = Date.now()
-    clearInterval(ticker)
     previous = { car: { ...car }, driving, hoodView, viewPitch, viewYaw, issues: issueView }
     globalThis.shortStory = nightShift
     listeners = new AbortController()
@@ -804,6 +786,10 @@ const nightShift = (() => {
       spin += dt * 2.5
       meter()
     }
+    if (mode === 'handoff') {
+      handoff += dt
+      if (handoff >= 2.6) completeStop()
+    }
     if (mode === 'drive') {
       if (!errand) {
         if (held.has('gas') || held.has('reverse')) running = true
@@ -818,16 +804,34 @@ const nightShift = (() => {
       for (let i = 0; i < sub; i++) {
         driveStep(dt / sub)
       }
+      if (isRide()) {
+        // Stopping in the marked zone is enough. T or a tap works too.
+        waiting = gps.arrived(car) && Math.abs(speed) < 1.2 ? waiting + dt : 0
+        if (waiting > 0.55) board()
+      }
       if (mode === 'drive' && ms - lastGuide > 110) {
         lastGuide = ms
         updateGuide()
       }
     }
+    const atDoor = mode === 'handoff'
+    const rider =
+      isRide() && (mode === 'drive' || atDoor)
+        ? {
+            id: client(),
+            pickup: pickup(),
+            progress: atDoor ? handoff / 2.6 : null,
+            x: destinations[stage][1],
+            z: destinations[stage][2],
+          }
+        : null
     scene3d.draw(
       dt,
       ms,
-      errand || mode === 'menu' ? null : destinations[stage],
-      mode === 'menu' ? 'menu' : jobId === 'power' && (mode === 'end' || mode === 'ignition')
+      errand || mode === 'menu' || atDoor || mode === 'end' ? null : destinations[stage],
+      mode === 'menu' ? 'menu' : jobId === 'power' && (mode === 'end' || mode === 'ignition'),
+      rider,
+      isRide() && mode !== 'menu'
     )
   }
   function status() {
