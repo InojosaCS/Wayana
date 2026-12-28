@@ -1,9 +1,9 @@
 // Scope every key to this project, even on a shared GitHub Pages origin.
 // Populate from the HTTP cache only. Never pay for the first download twice.
 const prefix = 'wayana-' + self.registration.scope + '-'
-const version = prefix + 'ec258ea3ab28'
+const version = prefix + 'ef2779e115f6'
 const local = (path) => new URL(path, self.registration.scope).href
-const files = new Set(["assets/nunito-c7f6e7445922.woff2", "assets/people-2774cbc07211.webp", "assets/style-f029223a4dee.css", "assets/three-170c6789f432.js", "assets/map-7fc3370c1b6b.js", "assets/buildings-f17c8c557a8e.js", "assets/world-646ff3521e79.js", "assets/architecture-660e32666844.js", "assets/game-bd65be418366.js", "assets/sky-8f90465b2620.webp", "assets/asphalt-7741fd48b023.webp", "assets/towers-4f4e04f5590b.webp", "assets/doors-56ed004dfcc9.webp", "assets/brick-25409800eec2.webp", "assets/music-4dd434f2e915.webp", "assets/gallery-4238632964bd.webp", "assets/regional-ead0c0c692c7.webp", "assets/terrain-e0a9d7bc0a84.webp", "assets/crowns-ab5c813ff4a1.webp", "assets/canopy-5670252de622.webp", "assets/facades-ec57993cba7d.webp", "assets/shops-f9afc9773d06.webp", "icon.svg", "assets/chilemex-cc8fb043f433.webp"].map(local))
+const files = new Set(["assets/nunito-c7f6e7445922.woff2", "assets/people-2774cbc07211.webp", "assets/style-c5ec6ac48a8d.css", "assets/three-170c6789f432.js", "assets/map-7fc3370c1b6b.js", "assets/buildings-f17c8c557a8e.js", "assets/world-80c6671819a0.js", "assets/architecture-8f1d5abe3714.js", "assets/game-61110b0f9b0c.js", "assets/sky-8f90465b2620.webp", "assets/asphalt-7741fd48b023.webp", "assets/towers-4f4e04f5590b.webp", "assets/doors-56ed004dfcc9.webp", "assets/brick-25409800eec2.webp", "assets/music-4dd434f2e915.webp", "assets/gallery-4238632964bd.webp", "assets/regional-ead0c0c692c7.webp", "assets/terrain-e0a9d7bc0a84.webp", "assets/crowns-ab5c813ff4a1.webp", "assets/canopy-5670252de622.webp", "assets/facades-ec57993cba7d.webp", "assets/shops-f9afc9773d06.webp", "icon.svg", "assets/chilemex-cc8fb043f433.webp"].map(local))
 const pages = new Set(['./', './en/', './guia/', './en/guide/'].map(local))
 
 self.addEventListener('install', (event) => event.waitUntil(self.skipWaiting()))

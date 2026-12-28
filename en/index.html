@@ -29,9 +29,9 @@
 <meta name="twitter:description" content="Play for free in a 3D map of Puerto Ordaz, Venezuela. Drive across Alta Vista, race on Avenida Loefling and run the city on your phone or computer.">
 <meta name="twitter:image" content="https://inojosacs.github.io/puerto-ordaz-play/puerto-ordaz-wayana.jpg">
 <meta name="twitter:image:alt" content="Aerial view of Chilemex in the Puerto Ordaz game Wayana">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "@id": "https://inojosacs.github.io/puerto-ordaz-play/en/#wayana", "name": "Wayana", "url": "https://inojosacs.github.io/puerto-ordaz-play/en/", "description": "Play for free in a 3D map of Puerto Ordaz, Venezuela. Drive across Alta Vista, race on Avenida Loefling and run the city on your phone or computer.", "image": "https://inojosacs.github.io/puerto-ordaz-play/puerto-ordaz-wayana.jpg", "inLanguage": "en", "isAccessibleForFree": true, "gamePlatform": "Web browser", "applicationCategory": "GameApplication", "operatingSystem": "Web", "playMode": "https://schema.org/SinglePlayer", "softwareVersion": "0.35.0", "genre": ["Simulation", "Driving"], "contentLocation": {"@type": "Place", "name": "Puerto Ordaz, Ciudad Guayana, Bolívar, Venezuela"}, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD", "url": "https://inojosacs.github.io/puerto-ordaz-play/en/"}, "screenshot": "https://inojosacs.github.io/puerto-ordaz-play/puerto-ordaz-wayana.jpg"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "@id": "https://inojosacs.github.io/puerto-ordaz-play/en/#wayana", "name": "Wayana", "url": "https://inojosacs.github.io/puerto-ordaz-play/en/", "description": "Play for free in a 3D map of Puerto Ordaz, Venezuela. Drive across Alta Vista, race on Avenida Loefling and run the city on your phone or computer.", "image": "https://inojosacs.github.io/puerto-ordaz-play/puerto-ordaz-wayana.jpg", "inLanguage": "en", "isAccessibleForFree": true, "gamePlatform": "Web browser", "applicationCategory": "GameApplication", "operatingSystem": "Web", "playMode": "https://schema.org/SinglePlayer", "softwareVersion": "0.36.0", "genre": ["Simulation", "Driving"], "contentLocation": {"@type": "Place", "name": "Puerto Ordaz, Ciudad Guayana, Bolívar, Venezuela"}, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD", "url": "https://inojosacs.github.io/puerto-ordaz-play/en/"}, "screenshot": "https://inojosacs.github.io/puerto-ordaz-play/puerto-ordaz-wayana.jpg"}</script>
 
-<link rel="stylesheet" href="../assets/style-f029223a4dee.css">
+<link rel="stylesheet" href="../assets/style-c5ec6ac48a8d.css">
 <style>#startup {
   position: fixed;
   z-index: 100;
@@ -171,9 +171,9 @@
 <script defer src="../assets/three-170c6789f432.js"></script>
 <script defer src="../assets/map-7fc3370c1b6b.js"></script>
 <script defer src="../assets/buildings-f17c8c557a8e.js"></script>
-<script defer src="../assets/world-646ff3521e79.js"></script>
-<script defer src="../assets/architecture-660e32666844.js"></script>
-<script defer src="../assets/game-bd65be418366.js"></script>
+<script defer src="../assets/world-80c6671819a0.js"></script>
+<script defer src="../assets/architecture-8f1d5abe3714.js"></script>
+<script defer src="../assets/game-61110b0f9b0c.js"></script>
 
 </head>
 <body>
@@ -289,7 +289,6 @@
     <audio class="radioTrack" data-opt-in src="../assets/53-72009a01e137.mp3" preload="none"></audio>
     <canvas id="world" aria-label="Puerto Ordaz 3D"></canvas>
     <div id="unavailable" hidden></div>
-    <button hidden id="termClock" onclick="story()" data-clock></button>
     <div id="hud">
       <header>
         <button class="loc" onclick="showMap(true)">
@@ -372,19 +371,19 @@
       <button id="issueDesk" onclick="story()" hidden></button>
       <span id="ruler"></span>
     </section>
+    <nav id="views" aria-keyshortcuts="M">
+      <button id="toStreet" aria-pressed="true" onclick="showMap(false)">
+        <span data-symbol="walk"></span>
+        Street
+      </button>
+      <button id="toMap" aria-pressed="false" onclick="showMap(true)">
+        <span data-symbol="map"></span>
+        Map
+        <kbd>M</kbd>
+      </button>
+    </nav>
     <div id="mapToolsPanel">
-      <nav id="views">
-        <button id="toStreet" aria-pressed="true" onclick="showMap(false)">
-          <span data-symbol="walk"></span>
-          Street
-        </button>
-        <button id="toMap" aria-pressed="false" onclick="showMap(true)">
-          <span data-symbol="map"></span>
-          Map
-          <kbd>M</kbd>
-        </button>
-        <div id="lang" role="group" aria-keyshortcuts="L"></div>
-      </nav>
+      <div id="lang" role="group" aria-keyshortcuts="L"></div>
       <button id="servicesMap" onclick="showIssues()">
         <span data-symbol="chart"></span>
         <span class="wideService">City services</span>
@@ -468,8 +467,10 @@
 
 
 
+
     <div id="roadBump" hidden role="status"></div>
     <div id="streetCall" hidden role="status"></div>
+
 
 
 
@@ -490,6 +491,7 @@
         <button data-turn="2">NITRO</button>
       </div>
     </section>
+
 
 
 
