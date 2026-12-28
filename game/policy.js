@@ -825,7 +825,7 @@ function cityCouncil(host, t, action, onWin, s, initialTab = 0) {
       out = metrics()
     if (tab === 3)
       return (
-        '<div class="wTable">' +
+        '<div id="wBCV"></div><div class="wTable">' +
         Object.keys(out)
           .map((k) => '<div><span>' + out[k] + '</span><output id="out-' + k + '"></output></div>')
           .join('') +
@@ -942,6 +942,7 @@ function cityCouncil(host, t, action, onWin, s, initialTab = 0) {
     host
       .querySelectorAll('.wTabs button')
       .forEach((button, i) => button.setAttribute('aria-pressed', String(i === tab)))
+    if (tab === 3) cityHud.renderRate()
     if (focused) host.querySelector('[data-city="' + focused + '"]')?.focus({ preventScroll: true })
     function previewRow(input) {
       const effect = $('out-' + input.dataset.budget).parentElement

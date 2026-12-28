@@ -16,6 +16,12 @@ function registerGrounds() {
   }
   // Connect the inferred gate jambs to the ends of the mapped parcel.
   grounds.loyola.runs.push([1866, -377.5, 1871, -379.4], [1862.8, -359.2, 1871, -360.18])
+  // End the rail at each guard booth. A straight rail on the parcel line
+  // would otherwise cover the west window and leave the east side open.
+  for (const run of grounds.italo.runs) {
+    if (run[0] === 2232.6 && run[1] === 1502.2) run.splice(0, 2, 2229.8, 1506.3, 2228.6, 1504.8)
+    if (run.at(-2) === 2251.1 && run.at(-1) === 1490.4) run.push(2249.5, 1495.3)
+  }
   for (const site of Object.values(grounds)) {
     for (const p of site.runs) add(['', 0.3, 0, p], p, 'rails')
     for (const feature of site.features) {
@@ -31,6 +37,7 @@ function groundsBlock(x, z, r) {
   const cell = groundsAt(x, z)
   if (!cell) return false
   return (
+    italoBarrier(x, z, r) ||
     cell.water.some((p) => inside(x, z, p)) ||
     (cell.rails.length > 0 && roadAt(x, z, cell.rails).d < r + 0.14)
   )
