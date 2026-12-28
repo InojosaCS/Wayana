@@ -28,6 +28,16 @@ The font subset retains the original license. To regenerate with FontTools and B
 python3 -m fontTools.subset game/nunito.woff2 --flavor=woff2 --unicodes=U+0000-00FF,U+0100-017F,U+2000-206F,U+20AC,U+2212,U+2190-2199 --output-file=tools/web/nunito-latin.woff2
 ```
 
+## Approximate player count
+
+[Read the estimated player count](https://countapi.mileshilliard.com/api/v1/get/wayana_1509459566_players_v1/shield?text=Wayana%20players) or [see the total as JSON](https://countapi.mileshilliard.com/api/v1/get/wayana_1509459566_players_v1). Both links use the read-only endpoint. Checking the result adds no visits. The total begins with the rollout of this feature and spans all subsequent versions, in Spanish and English. It counts browsers that interact with the game. A page view alone adds nothing.
+
+[CountAPI](https://countapi.mileshilliard.com/) is a public service. Anyone with the key can see or alter the total. Treat it as an estimate. The [player counter](../tools/web/players.js) runs only on the production game pages. The guides, previews and automated browsers are excluded.
+
+After startup, the first real tap, click or keypress makes a single request with the same counter name for everyone. The provider sees the network address and ordinary browser headers. Wayana omits credentials and the referrer, sends no player ID or game state, and saves one local flag shared by both languages. It skips browsers with Global Privacy Control, Do Not Track or unavailable storage. A failed request can be retried on a later visit.
+
+Separate devices, profiles and cleared storage can count again. Shared browsers count once. Blocking requests and privacy settings can reduce the estimate. Test with `node tests/players.cjs` to exercise both languages and concurrent tabs without contacting the counter.
+
 ## Search visibility
 
 Check the four live pages after publishing. The guide is available with JavaScript disabled. A verified owner can add the URL-prefix property `https://inojosacs.github.io/wayana/` in [Search Console](https://search.google.com/search-console/), submit `sitemap.xml`, and use URL Inspection on the game and guide. Keep any Google verification file in subsequent deployments. The shared host controls the origin's robots.txt. [Google explains crawling and indexing](https://developers.google.com/search/docs/crawling-indexing/ask-google-to-recrawl) and the limits of a crawl request.

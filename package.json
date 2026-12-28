@@ -9,7 +9,7 @@
     "build": "python3 tools/web_build.py",
     "build:web": "python3 tools/web_build.py",
     "test:web": "node tests/web.cjs",
-    "test": "node tests/policy.cjs && node tests/simulation.cjs && node tests/pique.cjs && node tests/term.cjs && node tests/language.cjs && node tests/atlas.cjs && node tests/flight.cjs && node tests/villa-latina.cjs && node tests/residential-roads.cjs && node tests/soundtrack.cjs && node tests/preview.cjs",
+    "test": "node tests/policy.cjs && node tests/simulation.cjs && node tests/pique.cjs && node tests/term.cjs && node tests/language.cjs && node tests/atlas.cjs && node tests/flight.cjs && node tests/villa-latina.cjs && node tests/residential-roads.cjs && node tests/soundtrack.cjs && node tests/preview.cjs && node tests/players.cjs",
     "check": "prettier --check game tests && npm test && python3 tests/review.py && npm run build && node tests/release.cjs && npm run test:web -- dist",
     "format": "prettier --write game tests"
   },

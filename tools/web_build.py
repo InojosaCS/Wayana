@@ -305,6 +305,7 @@ def build(output):
         head = metadata(lang, False, rel)
         start = (WEB / "start.css").read_text().replace("CITYSCAPE", rel + splash)
         boot = (WEB / "boot.js").read_text()
+        boot += "\n;" + (WEB / "players.js").read_text()
         scripts = "".join(
             f'<script defer src="{rel}{file}"></script>\n' for file in chunks
         )

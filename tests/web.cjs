@@ -56,6 +56,8 @@ for (const url of urls) {
       guideLinks.add(target.hash)
     }
   }
+  assert.equal(html.includes('function countWayanaPlayers'), !guide)
+  assert.equal(html.includes('countapi.mileshilliard.com/api/v1/hit/'), !guide)
   if (guide) {
     assert(!html.includes('<script defer'))
     continue

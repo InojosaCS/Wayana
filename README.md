@@ -183,6 +183,8 @@ The [v0.19 driving comparison](docs/landmarks.md#driving-comparison) covers 114 
 
 ## Development
 
+[Check the approximate player count](https://countapi.mileshilliard.com/api/v1/get/wayana_1509459566_players_v1/shield?text=Wayana%20players) · [How the browser count works](docs/web.md#approximate-player-count)
+
 The [source](https://github.com/InojosaCS/wayana/tree/main) and [published website](https://github.com/InojosaCS/wayana/tree/gh-pages) share this repository. Edit `main` and publish the tested web build to `gh-pages`. See [web publishing](docs/web.md).
 
 Use Node.js 18+ and Python 3.10+. The repository contains the processed city, textures, Three.js and font. The web build uses cwebp, Terser and Prettier.
