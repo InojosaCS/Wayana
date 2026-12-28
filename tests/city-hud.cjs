@@ -28,7 +28,7 @@ async function run() {
     }
     const setSize = (width, height) => page.setViewportSize({ width, height })
     const wide = () => setSize(1366, 768)
-    await page.goto(pathToFileURL('Puerto-Ordaz.html').href)
+    await page.goto(pathToFileURL('dist/index.html').href)
     await page.waitForSelector('#cityToggle')
     await page.evaluate(() => document.fonts.ready)
     const sizes = [

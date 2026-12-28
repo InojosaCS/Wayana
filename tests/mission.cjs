@@ -14,7 +14,7 @@ async function verifyTrip() {
     const errors = []
     page.on('pageerror', (e) => errors.push(e.message))
     await page.goto(
-      (process.env.TRIP_URL || pathToFileURL('Puerto-Ordaz.html').href).split('#')[0] + '#turno'
+      (process.env.TRIP_URL || pathToFileURL('dist/index.html').href).split('#')[0] + '#turno'
     )
     const tap = (id) =>
       page

@@ -426,6 +426,7 @@ function obstructed(x, z, radius) {
     loyolaBarrier(x, z, radius) ||
     navidadBarrier(x, z, radius) ||
     villaBarrier(x, z, radius) ||
+    plazaArtBarrier(x, z, radius) ||
     recreationBarrier(x, z, radius) ||
     facilitiesBarrier(x, z, radius) ||
     campusBarrier(x, z, radius) ||

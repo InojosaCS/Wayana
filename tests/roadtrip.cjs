@@ -10,7 +10,7 @@ const { chromium } = require('playwright')
       page.on('console', (m) => {
         if (m.type() === 'log') console.log(m.text())
       })
-      await page.goto(require('url').pathToFileURL('Puerto-Ordaz.html').href + '#' + mission)
+      await page.goto(require('url').pathToFileURL('dist/index.html').href + '#' + mission)
       await page.waitForSelector('[data-turno=drive]')
       await page.evaluate(() => {
         const frame = nightShift.frame

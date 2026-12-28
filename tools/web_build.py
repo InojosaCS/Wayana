@@ -1,4 +1,4 @@
-"""Build the small static Pages edition alongside the standalone offline file."""
+"""Build the online game and both static guides for GitHub Pages."""
 
 from hashlib import sha256
 from html import escape
@@ -16,7 +16,7 @@ from web_guide import guide
 ROOT = Path(__file__).resolve().parents[1]
 GAME = ROOT / "game"
 WEB = ROOT / "tools/web"
-BASE = "https://inojosacs.github.io/puerto-ordaz-play/"
+BASE = "https://inojosacs.github.io/wayana/"
 PATHS = {"es": ("", "guia/"), "en": ("en/", "en/guide/")}
 VERSION = json.loads((ROOT / "package.json").read_text())["version"]
 
@@ -37,8 +37,8 @@ WIDTHS = {
 COPY = {
     "es": (
         "Wayana | Juego online de Puerto Ordaz, Ciudad Guayana",
-        "Juega gratis en el mapa 3D de Puerto Ordaz, Venezuela. Maneja por Alta Vista, corre en la avenida Loefling y gobierna la ciudad desde tu celular o PC.",
-        "Cómo jugar Wayana | Mapa de Puerto Ordaz y misiones",
+        "Juega Wayana gratis en Puerto Ordaz, Ciudad Guayana. Maneja por Alta Vista, corre en la avenida Loefling y gobierna la ciudad desde tu celular o PC.",
+        "Guía de Wayana | Puerto Ordaz y Ciudad Guayana en 3D",
         "Explora Ciudad Guayana en Wayana. Encuentra rutas por Villa Latina, Unare y Castillito, aprende a manejar y descubre cómo ganar las elecciones en Puerto Ordaz.",
         "Juego online de Puerto Ordaz, Ciudad Guayana",
         "Guía de juego y recorridos",
@@ -49,8 +49,8 @@ COPY = {
     ),
     "en": (
         "Wayana | Puerto Ordaz online game in Ciudad Guayana",
-        "Play for free in a 3D map of Puerto Ordaz, Venezuela. Drive across Alta Vista, race on Avenida Loefling and run the city on your phone or computer.",
-        "How to play Wayana | Puerto Ordaz map and missions",
+        "Play Wayana free in Puerto Ordaz, Ciudad Guayana. Drive across Alta Vista, race on Avenida Loefling and run the city on your phone or computer.",
+        "Wayana guide | Puerto Ordaz and Ciudad Guayana in 3D",
         "Tour Ciudad Guayana in Wayana. Find routes through Villa Latina, Unare and Castillito, learn the driving controls and win the Puerto Ordaz election.",
         "Puerto Ordaz online game in Ciudad Guayana",
         "Game guide and routes",
@@ -98,7 +98,7 @@ def metadata(lang, is_guide, rel):
     page = PATHS[lang][is_guide]
     canonical = BASE + page
     title, desc = COPY[lang][2 * is_guide : 2 * is_guide + 2]
-    image = BASE + "puerto-ordaz-wayana.jpg"
+    image = BASE + "wayana.jpg"
     game = BASE + PATHS[lang][0]
     entity = {
         "@context": "https://schema.org",
@@ -175,7 +175,7 @@ def metadata(lang, is_guide, rel):
 
 def build(output):
     output.mkdir(parents=True, exist_ok=True)
-    if any(output.iterdir()):
+    if any(output.iterdir()) and output != ROOT / "dist":
         raise ValueError("Build into an empty staging directory")
     static = []
 
@@ -230,7 +230,15 @@ def build(output):
         elif name == "infill.js":
             text = pack_infill(text)
         groups[-1][1].append(text)
-    chunks = [asset(name + ".js", "\n;\n".join(parts)) for name, parts in groups]
+    chunks = []
+    for name, parts in groups:
+        source_text = "\n;\n".join(parts)
+        # Keep the map decoder and packing boundary byte-testable.
+        if name in {"architecture", "world", "game"}:
+            source_text = subprocess.check_output(
+                ["node", str(ROOT / "tools/web_minify.cjs")], input=source_text, text=True
+            )
+        chunks.append(asset(name + ".js", source_text))
     body = re.sub(
         r'<script src="[^"]+"></script>',
         "",
@@ -250,7 +258,7 @@ def build(output):
     for name, path in media.items():
         body = body.replace('src="' + name + '"', 'src="@ROOT@' + path + '"')
     body = re.sub(r'<div id="startup">.*?</div>', "", body, count=1, flags=re.S)
-    body = body.replace('id="world"', 'id="world" aria-label="Puerto Ordaz 3D"')
+    body = body.replace('id="world"', 'id="world" aria-label="Wayana · Puerto Ordaz, Ciudad Guayana"')
     body = body.replace(
         '    </div>\n    <a id="credit"', '    @TOUR@</div>\n    <a id="credit"'
     )
@@ -261,7 +269,7 @@ def build(output):
     static.append("icon.svg")
     # One game screenshot for social previews. It is never fetched by the game.
     preview = ROOT / "docs/images/chilemex.jpg"
-    write("puerto-ordaz-wayana.jpg", preview.read_bytes())
+    write("wayana.jpg", preview.read_bytes())
     splash = asset("chilemex.webp", webp(preview, 560, 37))
     write(
         "licenses.txt",
@@ -274,7 +282,7 @@ def build(output):
                 "radio/LICENSE.txt",
             ]
         )
-        + "\n\nhttps://github.com/InojosaCS/Wayana/blob/main/MAP-LICENSE.md\n",
+        + "\n\nhttps://github.com/InojosaCS/Wayana-source/blob/main/MAP-LICENSE.md\n",
     )
     for photo in ["chilemex", "carrera-guri", "cachamay", "campo-b"]:
         write(
@@ -296,7 +304,7 @@ def build(output):
         tour = f'<div id="gameInfo"><details><summary>{about}</summary></details><a id="tourLink" href="{rel}{route}" data-root="{rel}" target="_blank" rel="noopener">{link} ↗</a></div>'
         head = metadata(lang, False, rel)
         start = (WEB / "start.css").read_text().replace("CITYSCAPE", rel + splash)
-        boot = (WEB / "boot.js").read_text().replace("ROOTsw.js", rel + "sw.js")
+        boot = (WEB / "boot.js").read_text()
         scripts = "".join(
             f'<script defer src="{rel}{file}"></script>\n' for file in chunks
         )
@@ -334,16 +342,9 @@ def build(output):
     for pair in PATHS.values():
         sitemap += [f"<url><loc>{BASE}{p}</loc></url>" for p in pair]
     write("sitemap.xml", "\n".join(sitemap + ["</urlset>"]))
-    worker = (WEB / "sw.js").read_text().replace("/* STATIC */ []", json.dumps(static))
-    version = digest(
-        worker.encode()
-        + b"".join(
-            (output / p / "index.html").read_bytes()
-            for pair in PATHS.values()
-            for p in pair
-        )
-    )
-    write("sw.js", worker.replace("VERSION", version))
+    # Existing installations need a final update to retire the old worker.
+    # New visitors use HTTP caching and never register a service worker.
+    write("sw.js", (WEB / "sw.js").read_bytes())
     total = 0
     for name in ["index.html", "sw.js", *static]:
         raw = (output / name).read_bytes()
@@ -363,4 +364,4 @@ def build(output):
 
 
 if __name__ == "__main__":
-    build(Path(sys.argv[1]))
+    build(Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "dist")

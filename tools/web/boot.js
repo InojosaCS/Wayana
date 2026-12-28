@@ -48,13 +48,6 @@
         info.append(start.querySelector('h1'), start.querySelector('p'), alternate)
         start.remove()
       }
-      if (!failed && 'serviceWorker' in navigator) {
-        navigator.serviceWorker
-          .register('ROOTsw.js')
-          .then(() => navigator.serviceWorker.ready)
-          .then((worker) => worker.active?.postMessage('warm'))
-          .catch(() => {})
-      }
     },
     { once: true }
   )

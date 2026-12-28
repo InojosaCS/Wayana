@@ -1,22 +1,23 @@
 {
   "name": "wayana",
-  "version": "0.38.0",
+  "version": "0.39.0",
   "private": true,
   "description": "A browser city simulation with a shared street and aerial model of Ciudad Guayana.",
   "scripts": {
     "serve": "npm run build && node tools/server.cjs",
     "start": "python3 -m http.server 7325 --bind 127.0.0.1 --directory game",
-    "build": "python3 tools/bundle.py Puerto-Ordaz.html",
+    "build": "python3 tools/web_build.py",
     "build:web": "python3 tools/web_build.py",
     "test:web": "node tests/web.cjs",
-    "test": "node tests/policy.cjs && node tests/simulation.cjs && node tests/pique.cjs && node tests/term.cjs && node tests/language.cjs && node tests/atlas.cjs && node tests/flight.cjs && node tests/villa-latina.cjs && node tests/soundtrack.cjs && node tests/preview.cjs",
-    "check": "prettier --check game tests && npm test && python3 tests/review.py && npm run build && node tests/release.cjs",
+    "test": "node tests/policy.cjs && node tests/simulation.cjs && node tests/pique.cjs && node tests/term.cjs && node tests/language.cjs && node tests/atlas.cjs && node tests/flight.cjs && node tests/villa-latina.cjs && node tests/residential-roads.cjs && node tests/soundtrack.cjs && node tests/preview.cjs",
+    "check": "prettier --check game tests && npm test && python3 tests/review.py && npm run build && node tests/release.cjs && npm run test:web -- dist",
     "format": "prettier --write game tests"
   },
   "engines": {
     "node": ">=18"
   },
   "devDependencies": {
-    "prettier": "3.5.3"
+    "prettier": "3.5.3",
+    "terser": "5.44.1"
   }
 }

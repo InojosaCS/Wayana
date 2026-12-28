@@ -14,10 +14,13 @@ const scripts = [
   'neighbourhoods',
   'villa-roads',
   'villa-latina',
+  'residential-roads',
   'streets',
   'turno-route',
   'rides',
   'streetscape-data',
+  'streetside-data',
+  'streetside',
   'streetscape',
   'grounds-data',
   'grounds',
@@ -25,6 +28,7 @@ const scripts = [
   'italo',
   'navidad',
   'villa-plaza',
+  'plaza-art',
   'recreation',
   'parking',
   'facilities',
@@ -45,6 +49,7 @@ const scripts = [
   'north-avenues',
   'east-avenues',
   'west-avenues',
+  'more-avenues',
   'paseo-avenues',
   'architecture',
   'education-data',
@@ -53,6 +58,7 @@ const scripts = [
   'height-data',
   'height-corrections',
   'facade-data',
+  'residential-facades',
   'housing',
   'saltos',
   'issues',
@@ -497,7 +503,13 @@ function verify() {
   // Keep existing block IDs, including the four previously appended classrooms.
   assert.equal(city.blocks.length, 77859)
   const avenueIds = new Set()
-  for (const match of [eastAvenueModels, westAvenueModels, northAvenueModels, paseoAvenueModels]) {
+  for (const match of [
+    eastAvenueModels,
+    westAvenueModels,
+    northAvenueModels,
+    paseoAvenueModels,
+    moreAvenueModels,
+  ]) {
     for (const [id, model] of match) {
       const block = city.blocks[id]
       assert(!avenueIds.has(id), model.name)
@@ -511,7 +523,11 @@ function verify() {
       assert(model.edge >= 0 && model.edge * 2 + 3 < block[2].length, model.name)
     }
   }
-  assert.equal(avenueIds.size, 26)
+  assert.equal(moreAvenueModels.size, 13)
+  assert.equal(avenueIds.size, 39)
+  assert.equal(surveyedRoots.length, 1631)
+  assert.equal(surveyedGates.length, 355)
+  assert.equal(surveyedSeats.length, 5)
   assert.equal(city.blocks.filter((b) => b.roofTint).length, 18489)
   for (const [i, wing] of proceresWings.entries()) {
     assert.equal(wing, city.blocks[76013 + i])

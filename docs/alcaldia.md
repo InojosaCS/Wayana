@@ -1,6 +1,6 @@
 # Cómo gobernar Wayana
 
-[Abre Alcaldía](https://inojosacs.github.io/puerto-ordaz-play/#alcaldia) sobre Alta Vista. Ajusta el presupuesto y mira **Hoy → Próximo mes**. Pulsa **+1 mes** para avanzar. Los meses automáticos se activan en **•••**. Para ganar, mantén cinco estrellas vecinales activas, 70% de apoyo o más, caja sin deuda e ingresos que cubran los gastos durante tres cierres seguidos. La racha cuenta al cerrar el mes. Después puedes seguir jugando. La partida se guarda en este navegador.
+[Abre Alcaldía](https://inojosacs.github.io/wayana/#alcaldia) sobre Alta Vista. Ajusta el presupuesto y mira **Hoy → Próximo mes**. Pulsa **+1 mes** para avanzar. Los meses automáticos se activan en **•••**. Para ganar, mantén cinco estrellas vecinales activas, 70% de apoyo o más, caja sin deuda e ingresos que cubran los gastos durante tres cierres seguidos. La racha cuenta al cerrar el mes. Después puedes seguir jugando. La partida se guarda en este navegador.
 
 ## Peticiones y noticias
 

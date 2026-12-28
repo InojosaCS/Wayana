@@ -17,6 +17,8 @@ En las otras 67 huellas se conserva el tratamiento de paredes y techos. La puert
 
 ## Referencias
 
+La segunda revisión abarcó cuatro galerías de Villa Latina. Las [imágenes del porche](https://inmuebleoferta.com.ve/inmueble/casa-en-venta-en-villa-latina-puerto-ordaz/) y la [vista lateral](https://anggelljhonn.blogspot.com/2014/09/bienes-raices-rascacielos-vende-casa-en_26.html) orientaron el diseño de las sillas de hierro, las rejas y los equipos de aire acondicionado. La [galería MR-431](https://inmuebleoferta.com.ve/inmueble/casa-en-venta-en-villa-latina-puerto-ordaz-mr-431/) solo mostraba interiores y no se usó para reconstruir la fachada.
+
 - La [galería de Inmueble Oferta](https://inmuebleoferta.com.ve/inmueble/casa-en-venta-en-villa-latina-puerto-ordaz/) muestra un porche con paredes blancas, teja y plantas en macetas. La [publicación en Inmobiliaria](https://venezuela.inmobiliaria.com/casa-en-ciudad-guayana-3-dormitorios-333m2-3-banos-F2602416) describe una distribución coincidente. Se consideraron una sola referencia.
 - La [ficha de Atlantis en Inmuebles con Lupa, MLV-982836264](https://www.inmueblesconlupa.com/inmuebles/casa/venta/bolivar/atlantis-brsca-ofrece-en-venta-casa-en-villa-latina-MLV-982836264) describe tres puestos, dos de ellos cubiertos, y un portón eléctrico. El diseño adapta el ancho del portón y la cubierta a cada frente.
 - Una [publicación de Bienes Raíces Rascacielos](https://anggelljhonn.blogspot.com/2014/09/bienes-raices-rascacielos-vende-casa-en_26.html) describe el control de acceso al conjunto y un estacionamiento de cuatro puestos.

@@ -188,6 +188,7 @@ for (const [models, render] of [
   [eastAvenueModels, eastAvenueFace],
   [westAvenueModels, westAvenueFace],
   [paseoAvenueModels, paseoAvenueFace],
+  [moreAvenueModels, moreAvenueFace],
 ]) {
   for (const [id, model] of models) {
     const block = city.blocks[id]
@@ -987,7 +988,15 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
       : [0xf3e5d6, 0xe1ebee, 0xf8f5e8, 0xf5e1bf, 0xe1d8cb][seed % 5]
   const retail = retailByBlock.get(block)
   const plainHome =
-    !outer && !campus && !district && !site && !unare && !front && !retail && !commercial
+    !block.plinth &&
+    !outer &&
+    !campus &&
+    !district &&
+    !site &&
+    !unare &&
+    !front &&
+    !retail &&
+    !commercial
   const apartments = plainHome && guayanaApartments.get(block)
   const home =
     plainHome &&
@@ -1120,6 +1129,11 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
     const at = (d, y, f = 0) => [a.x + ux * d - uz * f * side, y, a.y + uz * d + ux * f * side]
     const panel = (from, to, y1, y2, f, col) =>
       solid.quad(at(from, y1, f), at(to, y1, f), at(to, y2, f), at(from, y2, f), col)
+    if (block.plinth) {
+      panel(0, len, 0, h - 0.09, 0, 0xc6bdb0)
+      panel(0, len, h - 0.09, h, 0.018, 0xe6ded1)
+      continue
+    }
     if (campus) {
       // District meshes already supply their own eaves and roof planes.
       if (!district) teachingFace(campus, solid, at, len, 0, h, street)

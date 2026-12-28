@@ -41,7 +41,7 @@ Se mantuvieron los mismos 40 encuadres y criterios en las versiones 0.14.1 a 0.1
 | 40 en conjunto · 0.13 | 70,700 | 61,250 | 65,975 |
 | 40 en conjunto · 0.14.1 a 0.19.0 | 81,500 | 79,000 | 80,250 |
 
-En 28 de los 40 encuadres se alcanzaron al menos 80 puntos. Las calles aún presentan diferencias de relieve, sombras, retiros y fachadas vecinas. Las notas evalúan lo visible en el encuadre. Los resultados iniciales se conservan en [el informe de la 0.13](https://github.com/InojosaCS/puerto-ordaz/blob/v0.13.0/docs/city-sample.md).
+En 28 de los 40 encuadres se alcanzaron al menos 80 puntos. Las calles aún presentan diferencias de relieve, sombras, retiros y fachadas vecinas. Las notas evalúan lo visible en el encuadre. Los resultados iniciales se conservan en [el informe de la 0.13](https://github.com/InojosaCS/Wayana-source/blob/v0.13.0/docs/city-sample.md).
 
 | Sector | Vistas | 0.13 | 0.14.1 a 0.19.0 |
 | --- | ---: | ---: | ---: |

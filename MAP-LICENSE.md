@@ -30,7 +30,7 @@ The seasonal shoreline details use the same 2024 Copernicus Sentinel image alrea
 
 [Street details](game/streetscape-data.js) belong to the same ODbL database. © OpenStreetMap contributors. The importer estimates the orientation of 15 ball fields, retains 58 railway traces, infers 1,010 industrial frontage segments and reads building part colours and heights for 34 apartment blocks in Unare. The inferred segments and placements are approximate.
 
-The [supplementary layer](game/infill.js) uses [Microsoft Global ML Building Footprints](https://github.com/microsoft/GlobalMLBuildingFootprints), [CDLA Permissive 2.0](game/CDLA.txt). The agreement is embedded in the offline file. The source is [Venezuela quadkey 032320310](https://bfppub.z5.web.core.windows.net/2026-11-12/global-buildings.geojsonl/RegionName=Venezuela/quadkey=032320310/part-00096-4b4e6876-7466-49a9-940f-834dab87ccde.c000.csv.gz) from the 2026-11-12 export. Its compressed SHA-256 digest is `d159b070e3ea7cec93b5d9a838d1094e3d0a81b74080ebe147201bc688ef90ff`.
+The [supplementary layer](game/infill.js) uses [Microsoft Global ML Building Footprints](https://github.com/microsoft/GlobalMLBuildingFootprints), [CDLA Permissive 2.0](game/CDLA.txt). The [web notices](https://inojosacs.github.io/wayana/licenses.txt) include the agreement. The source is [Venezuela quadkey 032320310](https://bfppub.z5.web.core.windows.net/2026-11-12/global-buildings.geojsonl/RegionName=Venezuela/quadkey=032320310/part-00096-4b4e6876-7466-49a9-940f-834dab87ccde.c000.csv.gz) from the 2026-11-12 export. Its compressed SHA-256 digest is `d159b070e3ea7cec93b5d9a838d1094e3d0a81b74080ebe147201bc688ef90ff`.
 
 [The import](tools/infill.py) limits the new geometry to 7.25 × 5.04 km around the central districts, reprojects and simplifies the polygons, and excludes overlaps with existing outlines, roads, water, parks, lots and selected campus grounds. Larger detections take precedence over intersecting smaller ones. It encodes closed rings using decimetre offsets. The 7,804 retained polygons bring the total to 33,676. The detections can include garages, sheds or false positives. Heights in this layer are area-based estimates of 4, 6 or 8 metres. The game uses the same polygons for collisions, street geometry and aerial selection.
 
@@ -92,3 +92,9 @@ python3 tools/catalogue.py docs/scenes.csv
 ## Villa Latina and avenue façades
 
 The [Villa Latina geometry](docs/villa-latina-geometry.md) uses the same sources listed above. The [five street sections](game/villa-roads.js) and [plaza positions](game/villa-plaza.js) come from © OpenStreetMap contributors under ODbL 1.0. Positions were projected using the same origin and rounded to 0.1 m. The [street comparisons](docs/avenidas.md) link to the photographs and credit their authors. The game draws its own meshes and uses its own gameplay captures for the public guide. No source photography is embedded in the game.
+
+## Residential streets and street furniture
+
+The [residential roads](game/residential-roads.js) and [street fixtures](game/streetside-data.js) use the Geofabrik extract above, © OpenStreetMap contributors, ODbL 1.0. The [street survey](docs/residential-roads.md) documents the 1,127 mapped ways and 808 adjustments to generated footprints from Microsoft and Google. The data licenses above apply to the respective layers.
+
+Run `python3 tools/streetside.py ../venezuela.osm.pbf --write` after generating the street network. The importer keeps 1,631 tree locations, 355 gates and five benches. It aligns entrances to the road and skips obstacles. Gate widths, open leaves, raised barriers and plant heights are visual estimates. The game does not establish public access.

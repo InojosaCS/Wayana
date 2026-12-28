@@ -1,6 +1,6 @@
 # Street façades · v0.22.0
 
-[Campo B](https://inojosacs.github.io/puerto-ordaz-play/#campo-b) · [Chilemex](https://inojosacs.github.io/puerto-ordaz-play/#chilemex) · [Villa Alianza](https://inojosacs.github.io/puerto-ordaz-play/#villa-alianza) · [Los Olivos](https://inojosacs.github.io/puerto-ordaz-play/#los-olivos)
+[Campo B](https://inojosacs.github.io/wayana/#campo-b) · [Chilemex](https://inojosacs.github.io/wayana/#chilemex) · [Villa Alianza](https://inojosacs.github.io/wayana/#villa-alianza) · [Los Olivos](https://inojosacs.github.io/wayana/#los-olivos)
 
 Select **A pie** on the map. Each shared view starts on a public street. The map pin identifies a street or a named site. A portal listing is never attached to an inferred private address.
 
@@ -11,7 +11,7 @@ Select **A pie** on the map. Each shared view starts on a public street. The map
 | ![Brick and concrete frame](images/campo-b.jpg) | ![White portal with tall glass](images/chilemex-house.jpg) |
 | **Villa Alianza · Calle Filadelfia** | **Los Olivos · Carrera España** |
 | ![Dark metal fence, lower garden and shutter](images/villa-alianza.jpg) | ![Short green awnings over the garage](images/los-olivos.jpg) |
-| **[C.C. Suata](https://inojosacs.github.io/puerto-ordaz-play/#suata)** | **[Los Samanes Plaza](https://inojosacs.github.io/puerto-ordaz-play/#samanes-plaza)** |
+| **[C.C. Suata](https://inojosacs.github.io/wayana/#suata)** | **[Los Samanes Plaza](https://inojosacs.github.io/wayana/#samanes-plaza)** |
 | ![Suata on Calle Neverí](images/suata.jpg) | ![Salmon high-rise and brick entrance](images/samanes-plaza.jpg) |
 
 All six pictures are in-game captures. No listing photographs ship in the renderer. The source pages below may expire or change.

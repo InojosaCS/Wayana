@@ -19,7 +19,7 @@ const caches = {
   }),
 }
 function packed(text) {
-  return new Response(text, { headers: { 'X-Puerto-Ordaz': 'packed' } })
+  return new Response(text, { headers: { 'X-Wayana': 'packed' } })
 }
 let network = () => packed('one')
 vm.runInNewContext(fs.readFileSync('tools/preview-worker.js', 'utf8'), {

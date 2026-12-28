@@ -60,7 +60,7 @@ z = (8.296 − latitude) × 110595
 | Aerial redraw | Input, resize, image readiness or pending tiles | An idle map has no continuous WebGL draw loop |
 | Street raster | At most 2.05 million pixels, pixel ratio capped at 1.5 | Adapt resolution every four seconds under load |
 | Movement | Cap elapsed time at 60 ms and split into steps of at most 14 ms | Reduce tunneling after stalls |
-| Release | 17 MiB maximum | Keep a portable download with all runtime assets embedded |
+| Release | 2.7 MB maximum at gzip level 6 | Cap the first transfer before on-demand audio |
 
 [Street rendering](../game/city.js) merges rigid geometry and shares material atlases. Aerial and street landmarks reuse mesh resources. Returning to the street releases aerial detail tiles and their textures. The regional overview remains reusable. The map stops ongoing vehicle motion. Explicit input can move the player on the map. The campaign changes only on decisions, visits and quarter transitions.
 
@@ -78,13 +78,13 @@ Vehicle glass reuses the existing Alta Vista texture. The glass profile and the 
 
 [The clock](../game/term.js) uses one absolute deadline in local storage. Every action checks expiry, including the first action after a suspended tab resumes. The current choices stand at zero. Winning requires at least 50% in each area and a strict plurality. The browser owns the clock and save, so this model is intended for a single player. The `pzo.budget.1` key leaves previous quarterly saves intact.
 
-[The model](../game/scenario.js) returns a baseline and three independent projections from the same service scores, project counts, campaign reach, corruption and rival modifiers. On GitHub Pages and in the offline file a short-lived worker runs those calculations. A blocked or unresponsive worker falls back to the same pure function. With `npm run serve`, [the loopback server](../tools/server.cjs) accepts `POST /api/scenarios` and validates numeric ranges and body size. The browser sends aggregates and falls back to the worker after two seconds. No account, remote database or networked gameplay is required.
+[The model](../game/scenario.js) returns a baseline and three independent projections from the same service scores, project counts, campaign reach, corruption and rival modifiers. On GitHub Pages a short-lived worker runs those calculations. A blocked or unresponsive worker falls back to the same pure function. With `npm run serve`, [the loopback server](../tools/server.cjs) accepts `POST /api/scenarios` and validates numeric ranges and body size. The browser sends aggregates and falls back to the worker after two seconds. No account, remote database or networked gameplay is required.
 
 ## Street response and audio
 
 [Traffic](../game/avenues.js) reserves at most four of the existing 48 nearby car slots for patrols. Moving units share the lane sampler. One car uses a fixed bay while the terminal protest is active. That bay blocks movement only while occupied. The light bar reuses the vehicle material with one response uniform. A one-second speeding threshold and two-second recovery interval use active street time. A warning only changes the driving display.
 
-[Wayana Radio](../game/radio/README.md) embeds four stereo recordings by Abstraction. Only one plays at a time. A shuffled queue avoids consecutive repeats. The [audio test](../tests/soundtrack.cjs) checks track transitions, muting and tab suspension.
+[Wayana Radio](../game/radio/README.md) streams four stereo recordings by Abstraction. Only one plays at a time. A shuffled queue avoids consecutive repeats. The [audio test](../tests/soundtrack.cjs) checks track transitions, muting and tab suspension.
 
 ## Landmark rendering in v0.10
 
@@ -108,10 +108,9 @@ The following are individual F3 readings at 1280 × 720 in the in-app browser. S
 
 The second pass switches walking meshes at 32 m and cars at 65 m. It trades up to two additional draws for fewer triangles. The counter stayed near the 60 FPS cap in these views. These observations do not measure sustained frame time on slower devices.
 
-## Offline launch
+## Online release
 
-The portable HTML embeds the runtime and assets. It opens directly in Chrome. The optional [loopback launcher](../tools/Play-Puerto-Ordaz.command) serves only the packed page and [worker](../tools/preview-worker.js) on 127.0.0.1:7325. The worker caches responses tagged by that launcher. Navigation uses the current server response whenever possible and falls back to the cached page only on connection failure. Development builds stay live. Browser site data contains the save and the cached build. Both can be cleared independently of files on disk.
-
+The [web build](web.md) writes the game and both guides to `dist/`. Browsers reuse fingerprinted assets on subsequent visits. The [Mac preview launcher](../tools/Play-Wayana.command) serves this same build on 127.0.0.1:7325 after `npm run build`. The public game uses browser storage for saves and loads sound on demand.
 
 ## Parking experiment
 
@@ -121,8 +120,8 @@ The original parking implementation drew every parked car in a visible tile at f
 
 | Same pedestrian approach | Cached street tiles | Draws | Triangles |
 | --- | ---: | ---: | ---: |
-| Before, [ff58fde](https://github.com/InojosaCS/puerto-ordaz/commit/ff58fde) | 20 | 99 | ~215,000 |
-| After, [4a6e240](https://github.com/InojosaCS/puerto-ordaz/commit/4a6e240) | 20 | 94 | ~50,000 |
+| Before, [ff58fde](https://github.com/InojosaCS/Wayana-source/commit/ff58fde) | 20 | 99 | ~215,000 |
+| After, [4a6e240](https://github.com/InojosaCS/Wayana-source/commit/4a6e240) | 20 | 94 | ~50,000 |
 
 To reproduce, use a 1280 × 720 CSS viewport, search for **Plaza del Hierro**, choose **On foot**, and leave the camera at its arrival heading. Toggle **F3** after the street tiles settle. The table records individual frames from the in-app browser with the initial protest active. The export control used for captures sat outside the WebGL scene. Moving actors affect the counters. This measures submitted geometry for one view and does not establish a frame-rate guarantee.
 

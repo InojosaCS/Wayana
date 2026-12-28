@@ -14,9 +14,10 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - run: sudo apt-get install -y webp
       - run: npm ci --ignore-scripts
       - run: npm run check
-      - name: Verify repeatable offline build
+      - name: Verify repeatable web build
         run: |
-          python3 tools/bundle.py /tmp/second-build.html
-          cmp Puerto-Ordaz.html /tmp/second-build.html
+          npm run build:web -- /tmp/second-build
+          diff -qr dist /tmp/second-build

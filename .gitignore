@@ -1,5 +1,7 @@
 .DS_Store
 Puerto-Ordaz.html
+Wayana.html
 __pycache__/
 *.aux.xml
 node_modules/
+dist/

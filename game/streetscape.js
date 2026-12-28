@@ -9,9 +9,6 @@ for (const [name, , , p] of city.roads) {
   if (name === 'Calle 01' && p[0] < -8500 && p[1] > 3800 && p[1] < 5200) unmarkedWays.add(p)
 }
 const streetPlans = new Map()
-function streetKey(x, z) {
-  return Math.floor(x / tile) * 10000 + Math.floor(z / tile)
-}
 function registerPlan(p, kind, part, pad) {
   const [x, z, u, v] = bounds(p)
   for (let i = Math.floor((x - pad) / tile); i <= Math.floor((u + pad) / tile); i++)
@@ -245,6 +242,7 @@ function streetClearance(x, z, tree = true) {
 }
 
 function streetBarrier(x, z, r = 0) {
+  if (streetFixtureNear(x, z, r)) return true
   if (bahiaAccess(x, z) && bahiaBarrier(x, z, r)) return true
   const walls = vergeWalls.get(streetKey(x, z))
   if (walls)
@@ -488,6 +486,7 @@ function diamondStructure(batch, f, ox, oz, street) {
 
 function paintStreetscape(c, data, ox, oz, span, solid, signs, leaves) {
   const street = span === tile
+  renderFixtures(solid, ox, oz, span, street)
   if (street) roadsideHardware(solid, data[0], ox, oz)
   const tracks = new Set(),
     infrastructure = new Set(),

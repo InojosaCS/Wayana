@@ -2283,7 +2283,7 @@ const frontageTrees = new Map([
       [-396, 614, 10],
       [-380, 609, -8],
       [-372, 628, -9],
-      [-399.1, 666, 11.6],
+      [-399, 662.5, 11.6],
       [-365.7, 652.7, -10],
     ],
   ],
@@ -2335,7 +2335,7 @@ const frontageTrees = new Map([
 // stays visible when the footprint tile streams out. Include neighbouring
 // cells for shadows, but only the cell containing the trunk emits geometry.
 const treeCells = new Map()
-for (const grove of frontageTrees.values())
+for (const grove of [...frontageTrees.values(), mappedTrees])
   for (const tree of grove) {
     const [x, z] = tree,
       key = Math.floor(x / tile) * 10000 + Math.floor(z / tile)

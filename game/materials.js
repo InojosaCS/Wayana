@@ -111,6 +111,7 @@ function clearApproach(x, z) {
     hyp(x + 52, z - 53) < 14 ||
     navidadGround(x, z) ||
     villaGround(x, z) ||
+    streetFixtureNear(x, z, 3, true) ||
     recreationGround(x, z) ||
     nearEntrance(x, z, 11) ||
     acrossEntrance(x, z)

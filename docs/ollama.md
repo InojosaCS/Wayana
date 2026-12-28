@@ -4,7 +4,7 @@ Vas a comparar dos cosas. La simulación calcula el próximo mes con reglas fija
 
 ## 1. Prueba sin instalar nada
 
-Abre [Alcaldía](https://inojosacs.github.io/puerto-ordaz-play/#alcaldia). Pausa con Ⅱ. Cambia el impuesto del 10% al 15% y observa el saldo y el pronóstico de apoyo. Pulsa **¿Cómo funciona?** para consultar los aportes al apoyo. Esta explicación funciona sin IA y sin conexión en el archivo descargado.
+Abre [Alcaldía](https://inojosacs.github.io/wayana/#alcaldia). Pausa con Ⅱ. Cambia el impuesto del 10% al 15% y observa el saldo y el pronóstico de apoyo. Pulsa **¿Cómo funciona?** para consultar los aportes al apoyo. Esta explicación funciona directamente en el navegador y no requiere IA.
 
 ## 2. Instala el modelo en tu Mac
 
@@ -18,13 +18,14 @@ ollama run qwen2.5:1.5b "Explica en una frase qué es un presupuesto."
 La descarga usa internet. Después el modelo se ejecuta en tu computadora. Si ya tienes el proyecto, abre Terminal en la carpeta que contiene package.json y salta la clonación. Para una copia nueva necesitas Git, [Node.js](https://nodejs.org/) 18 o superior y Python 3.
 
 ```sh
-git clone https://github.com/InojosaCS/Wayana.git
-cd Wayana
+git clone https://github.com/InojosaCS/Wayana-source.git
+cd Wayana-source
 ```
 
 ## 3. Conecta la ciudad
 
 ```sh
+npm ci --ignore-scripts
 npm run serve
 ```
 

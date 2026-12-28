@@ -4,7 +4,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const vm = require('node:vm')
 const root = process.argv[2]
-const base = 'https://inojosacs.github.io/puerto-ordaz-play/'
+const base = 'https://inojosacs.github.io/wayana/'
 const get = (name) => fs.readFileSync(path.join(root, name), 'utf8')
 const local = (url) => {
   assert(url.startsWith(base), url)
@@ -26,7 +26,11 @@ for (const url of urls) {
   titles.add(title)
   assert(html.includes('<html lang="' + lang + '">'))
   assert(html.includes('<link rel="canonical" href="' + url + '">'))
+  assert.match(title, /Wayana/)
   assert.match(title, /Puerto Ordaz/)
+  assert.match(title, /Ciudad Guayana/)
+  assert(html.includes('<meta property="og:site_name" content="Wayana">'))
+  assert(html.includes('<meta property="og:url" content="' + url + '">'))
   assert.equal((html.match(/<h1[ >]/g) || []).length, 1)
   const schema = JSON.parse(html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1])
   assert.equal(schema.url, url)
@@ -69,7 +73,7 @@ for (const url of urls) {
   else assert.deepEqual(js, chunks)
 }
 assert.equal(titles.size, 4)
-assert(guideLinks.size >= 77)
+assert(guideLinks.size >= 102)
 for (const stop of [
   '#villa-latina',
   '#plaza-villa-latina',
@@ -78,6 +82,12 @@ for (const stop of [
   '#suprema',
   '#saba',
   '#macagua-iii',
+  '#camcaroni',
+  '#piedra-fundacional',
+  '#cisne-negro',
+  '#san-antonio',
+  '#la-rubiera',
+  '#el-guamo-03',
 ])
   assert(guideLinks.has(stop), stop)
 const context = vm.createContext({ atob })

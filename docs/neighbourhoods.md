@@ -1,32 +1,34 @@
 # Puerto Ordaz beyond Alta Vista
 
-The playable boundary follows the Puerto Ordaz side of the Caroní. Travel, saved positions, search and the radar use the same perimeter. The industrial strip between the airport and Unare used to be an interior exclusion. The streets now connect [Unare I](https://inojosacs.github.io/puerto-ordaz-play/#unare-1), [II](https://inojosacs.github.io/puerto-ordaz-play/#unare-2) and [III](https://inojosacs.github.io/puerto-ordaz-play/#unare-3). San Félix remains visible in the background.
+The playable boundary follows the Puerto Ordaz side of the Caroní. Travel, saved positions, search and the radar use the same perimeter. The industrial strip between the airport and Unare used to be an interior exclusion. The streets now connect [Unare I](https://inojosacs.github.io/wayana/#unare-1), [II](https://inojosacs.github.io/wayana/#unare-2) and [III](https://inojosacs.github.io/wayana/#unare-3). San Félix remains visible in the background.
 
 ## What the map represents
 
-The [importer](../tools/city_coverage.py) preserves all 76,017 previous block IDs and adds **1,842 roof plans** across the playable city, outside the Alta Vista survey. The complete database now contains 77,859 blocks, including scenery beyond the playable boundary. The street and aerial views use the same geometry. The new plans occupy about 147,719 m². A block may represent part of a row, an outbuilding or a small shop.
+The [importer](../tools/city_coverage.py) preserves all 76,017 previous block IDs and adds **1,842 roof plans** across the playable city, outside the Alta Vista survey. The complete database now contains 77,859 blocks, including scenery beyond the playable boundary. The street and aerial views use the same geometry. The new plans occupy about 147,534 m². A block may represent part of a row, an outbuilding or a small shop.
 
 The first pass retains 8,717 sections from the previous release. The four hand-built Los Próceres wings keep their positions immediately afterward. The new pass restores seven small OpenStreetMap buildings and 1,835 Microsoft outlines or sections. It clips around previous footprints and protected features, including streets, railways, water, parks, parking, school grounds, arrival views and driving routes. It removes narrow remnants before quantizing to 0.25 m. The decoded plans all clear the protected masks, other buildings and each other by over 0.35 m. The road masks already include the mapped half-width plus a verge.
 
 Google Open Buildings Temporal provides a second check on the Microsoft detections wherever the local 2023 height grid covers them. At least a quarter of the two-metre samples must indicate a building. For small structures up to 100 m², the importer also checks a one-cell margin to allow for alignment error. Beyond the northern edge of the grid, it retains only compact footprints of at least 30 m². For 130 new structures with strong, consistent height evidence, it uses the median rounded to half a metre. Remaining heights are estimates from size or mapped attributes.
 
-See the [Villa Latina survey](villa-latina-geometry.md) for the subsequent 50 local ring corrections, including one relocated infill fragment. The table below includes these changes.
+See the [Villa Latina survey](villa-latina-geometry.md) for the subsequent 50 local ring corrections, including one relocated infill fragment. The [residential street survey](residential-roads.md) adjusted 808 generated outlines to clear 102.93 km of roads. This affected 23 of the 1,842 additions. The table below includes both corrections.
 
 ## Roof colours and street details
 
-The offline build samples 36 Sentinel-2 scenes from 2017–2026. For each roof it chooses the ten-metre pixel with the greatest overlap, requiring at least 50 m² and six usable dates. The median RGB values are adjusted for the warm cast seen on mapped grey roofs. A green-dominant sample keeps the existing finish. **18,489 blocks** carry a three-bit palette cue. Explicit roof colours and special models take precedence. Coarse pixels can mix walls, trees and paving with the roof.
+The roof importer samples 36 Sentinel-2 scenes from 2017–2026. For each roof it chooses the ten-metre pixel with the greatest overlap, requiring at least 50 m² and six usable dates. The median RGB values are adjusted for the warm cast seen on mapped grey roofs. A green-dominant sample keeps the existing finish. **18,489 blocks** carry a three-bit palette cue. Explicit roof colours and special models take precedence. Coarse pixels can mix walls, trees and paving with the roof.
 
 The [neighbourhood file](../game/neighbourhoods.js) grew from 164,330 to 240,855 bytes. Compressing this file alone with gzip level 9 increased the payload by 38,405 bytes. None of the source scenes or height grids load during play.
 
-The [façade survey](../tools/facade_survey.py) now matches 1,659 blocks, including 181 compound memberships. The [street renderer](../game/architecture.js) chooses a road-facing edge for 20,394 of the 33,170 evaluated blocks outside Alta Vista, up from 19,445 of 31,328. This denominator includes shops, institutions and industrial buildings. The counts require a bounding-box centre inside the playable perimeter and a representative point outside Alta Vista. The survey excludes open-plaza objects. The [earlier street comparison](facades.md) describes the 14 test routes.
+The [façade survey](../tools/facade_survey.py) now matches 1,659 blocks, including 181 compound memberships. The [street renderer](../game/architecture.js) chooses a road-facing edge for 26,421 of the 33,169 evaluated blocks outside Alta Vista, up from 19,445 of 31,328. This denominator includes shops, institutions and industrial buildings. The counts require a bounding-box centre inside the playable perimeter and a representative point outside Alta Vista. The survey excludes open-plaza objects. The [earlier street comparison](facades.md) describes the 14 test routes.
+
+[Residential façades](residential-facades.md) use photo references by sector and street. The [avenue models](more-avenues.md) and [public art](plaza-art.md) have individual references. An assigned street front does not imply a photograph of that particular address.
 
 ## Roof coverage
 
-The [collector](../tools/measure-buildings.cjs) reads the compiled game and checks that both levels of detail generate the same roof plans for ordinary buildings. The audit uses the playable perimeter minus the [Alta Vista districts](alta-vista-boundary.json). A reference belongs to this region when its representative point falls inside. A hit requires the union of projected roof triangles to cover at least half the reference area. The final column divides total intersection area by total reference area.
+The [collector](../tools/measure-buildings.cjs) runs the relevant game scripts in release order and checks that both levels of detail generate the same roof plans for ordinary buildings. The audit uses the playable perimeter minus the [Alta Vista districts](alta-vista-boundary.json). A reference belongs to this region when its representative point falls inside. A hit requires the union of projected roof triangles to cover at least half the reference area. The final column divides total intersection area by total reference area.
 
 | Reference | Previous hits | Current hits | Previous area | Current area |
 | --- | ---: | ---: | ---: | ---: |
-| Microsoft building detections | 19,188 / 22,434 (85.53%) | 20,272 / 22,434 (90.36%) | 83.76% | 85.84% |
+| Microsoft building detections | 19,188 / 22,434 (85.53%) | 20,272 / 22,434 (90.36%) | 83.76% | 85.70% |
 | OpenStreetMap closed building ways | 1,470 / 1,503 (97.80%) | 1,477 / 1,503 (98.27%) | 95.35% | 95.36% |
 
 The same audit found 1,084 additional Microsoft matches and seven additional OpenStreetMap matches. No previous match was lost. Some custom landmarks outside Alta Vista, including the stadium, use bespoke meshes that this collector does not count.

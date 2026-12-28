@@ -1,6 +1,6 @@
 # Colegio Loyola Gumilla
 
-[Visit the school](https://inojosacs.github.io/puerto-ordaz-play/#loyola). Select **A pie** for the chapel or **En carro** for the Vía Colombia approach. Select **A pie** at the [courtyard](https://inojosacs.github.io/puerto-ordaz-play/#loyola-patio) or the [gate](https://inojosacs.github.io/puerto-ordaz-play/#loyola-entrada) for the two other street views.
+[Visit the school](https://inojosacs.github.io/wayana/#loyola). Select **A pie** for the chapel or **En carro** for the Vía Colombia approach. Select **A pie** at the [courtyard](https://inojosacs.github.io/wayana/#loyola-patio) or the [gate](https://inojosacs.github.io/wayana/#loyola-entrada) for the two other street views.
 
 ![The chapel, bell wall and shaded drive in the game](images/chapel.jpg)
 

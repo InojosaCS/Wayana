@@ -31,6 +31,30 @@ ROUTES = [
         ],
     ),
     (
+        "La Rubiera, Río Aro y El Guamo",
+        "Busca los muros blancos con divisiones azules en La Rubiera. Sigue por la calle 16 de Río Aro para comparar los arcos de los porches con las casas de El Guamo.",
+        "Look for white walls with blue dividers in La Rubiera. Visit Calle 16 in Río Aro and compare the porch arches with the homes of El Guamo.",
+        [("la-rubiera","La Rubiera"),("rio-aro-16","Río Aro · Calle 16"),("el-guamo-03","El Guamo · Avenida 03")],
+    ),
+    (
+        "Villa Antillana, La Arboleda y Villa Africana",
+        "Fíjate en los marcos de piedra de las entradas. Cambia a la vista aérea para seguir las calles cortas de las urbanizaciones de Puerto Ordaz.",
+        "Find the stone-framed entrances. Switch to the aerial view to follow the short residential streets of Puerto Ordaz.",
+        [("villa-antillana","Las Antillas"),("la-arboleda","La Arboleda"),("arq-argelia","Calle Argelia"),("alto-aponwao","Alto Aponwao"),("orinoco-mariguitar","Marigüitar")],
+    ),
+    (
+        "Las Américas y La Urbana",
+        "Desde la torre Camcaroní, sigue las bandas de vidrio hasta la esquina. Compara los balcones de San Antonio y los locales de la planta baja en La Urbana.",
+        "Start at Camcaroní and follow the glass bands around the corner. Compare the balconies of San Antonio and the ground-floor shops on La Urbana.",
+        [("camcaroni","Camcaroní"),("san-antonio","San Antonio"),("eliana-marina","Eliana Marina"),("don-andres","Don Andrés"),("bancaribe-urbana","Bancaribe"),("la-meseta","La Meseta"),("dimeca","Dimeca"),("residencias-cachamay","Residencias Cachamay"),("la-mansion","La Mansión")],
+    ),
+    (
+        "Parque Caroní y el río",
+        "Mira las torres de Parque Caroní desde la avenida, acércate a los comercios y busca las dos obras de arte en Puerto Ordaz.",
+        "Take in the Parque Caroní towers from the avenue, walk to the storefronts and find two works of public art in Puerto Ordaz.",
+        [("parque-caroni-ii","Parque Caroní II"),("parque-caroni-iii","Parque Caroní III"),("cc-parque-caroni-iii","C.C. Parque Caroní III"),("vista-al-rio","Vista al Río"),("cisne-negro","Cisne Negro · UCAB"),("piedra-fundacional","Piedra Fundacional")],
+    ),
+    (
         "Centro y Castillito",
         "Lee los letreros de la Carrera Upata y sigue las santamarías de la avenida Principal.",
         "Read the shop signs on Carrera Upata and follow the rows of steel shutters along Avenida Principal.",
@@ -263,7 +287,7 @@ def guide(lang, head, base):
 </div></section>
 <div class="wrap content">
 <section id="rutas"><span class="label">{tr("Mapa de Puerto Ordaz", "Puerto Ordaz map")}</span>
-<h2>{tr("Diez recorridos por la ciudad", "Ten city tours")}</h2>
+<h2>{len(ROUTES)} {tr("recorridos por la ciudad", "city tours")}</h2>
 <p>{tr("Elige una parada para abrir el mapa en ese punto. Toca <b>A pie</b> para mirar de frente o <b>En carro</b> para salir desde una calle cercana. También puedes buscar un lugar con la lupa.", "Choose a stop to open it on the map. Select <b>On foot</b> to face the landmark or <b>Drive</b> to start on a nearby street. Use the magnifying glass to find another place.")}</p>
 <ol>{"".join(routes)}</ol>
 <p class="note">{tr("La zona jugable cubre el lado de Puerto Ordaz del río Caroní. San Félix aparece al fondo. Las fachadas y algunas alturas son aproximadas.", "The playable area covers the Puerto Ordaz side of the Caroní. San Félix is visible in the background. Façades and some heights are approximate.")}</p>
@@ -296,9 +320,9 @@ def guide(lang, head, base):
 <a class="play" href="{play}">{tr("Jugar online gratis", "Play free online")} <span>▶</span></a></section>
 </main>
 <footer><div class="wrap"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
-<a href="https://github.com/InojosaCS/Wayana/blob/main/MAP-LICENSE.md">{tr("Datos del mapa", "Map data")}</a>
+<a href="https://github.com/InojosaCS/Wayana-source/blob/main/MAP-LICENSE.md">{tr("Datos del mapa", "Map data")}</a>
 <a href="{base}licenses.txt">{tr("Licencias", "Licenses")}</a>
-<a href="https://github.com/InojosaCS/Wayana">GitHub</a>
+<a href="https://github.com/InojosaCS/Wayana-source">GitHub</a>
 <a href="{base}sitemap.xml">Sitemap</a>
 <small>Contains modified Copernicus Sentinel data 2024 · Google Open Buildings v1 &amp; v3 · Sentinel-2 2017–26</small></div></footer>
 </body></html>"""

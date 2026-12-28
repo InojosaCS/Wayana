@@ -1,9 +1,9 @@
 // The loopback launcher tags complete, self-contained builds. Never substitute
 // cached content for an HTTP response from a running development server.
-const key = 'puerto-ordaz-preview-v1'
+const key = 'wayana-preview-v1'
 const home = new URL('/', self.location.origin).href
 async function update(response) {
-  if (response.ok && response.headers.get('X-Puerto-Ordaz') === 'packed') {
+  if (response.ok && response.headers.get('X-Wayana') === 'packed') {
     const copy = response.clone()
     const cache = await caches.open(key)
     await cache.put(home, copy)

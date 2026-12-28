@@ -1607,7 +1607,7 @@ function cityCouncil(host, t, action, onWin, s, initialTab = 0) {
         '</small><p id="wAdvice"></p>' +
         (document.documentElement.dataset.scenarios === 'local'
           ? action('tutorGov', t('Consultar a Ollama', 'Ask Ollama'))
-          : '<a href="https://github.com/InojosaCS/Wayana/blob/main/docs/alcaldia.md" target="_blank" rel="noopener">' +
+          : '<a href="https://github.com/InojosaCS/Wayana-source/blob/main/docs/alcaldia.md" target="_blank" rel="noopener">' +
             t('Ver las fórmulas ↗', 'See formulas ↗') +
             '</a>')
     }

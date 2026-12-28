@@ -29,7 +29,7 @@ async function test() {
       await button('build')
       assert.equal((await state()).zones[i], z)
     }
-    await page.goto(pathToFileURL('Puerto-Ordaz.html').href + '#alcaldia')
+    await page.goto(pathToFileURL('dist/index.html').href + '#alcaldia')
     await page.waitForSelector('#mayor')
     await button('moreGov')
     await button('buildMode')

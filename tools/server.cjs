@@ -1,4 +1,4 @@
-// Optional single-origin server for the same simulation used by the offline game.
+// Optional single-origin server for the same simulation used by the public game.
 // It accepts only numeric aggregates. Player names, locations and saves stay local.
 const { createServer } = require('node:http')
 const fs = require('node:fs')
@@ -19,17 +19,43 @@ function valid(input) {
   )
 }
 const { validSnapshot, advise } = require('./advisor.cjs')
-function gameServer(source, tutor = advise) {
-  const page = source.replace('<html lang="es">', '<html lang="es" data-scenarios="local">')
+function gameServer(source, tutor = advise, directory = null) {
+  const localPage = (html) =>
+    html.replace(/<html lang="(es|en)">/, '<html lang="$1" data-scenarios="local">')
+  const page = localPage(source)
   return createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'no-store')
     const end = (code, body = '') => {
       res.writeHead(code)
       res.end(body)
     }
-    if (req.method === 'GET' && req.url === '/') {
+    const file = req.url.split('?')[0]
+    if (req.method === 'GET' && (file === '/' || file === '/index.html')) {
       res.setHeader('Content-Type', 'text/html; charset=utf-8')
       return end(200, page)
+    }
+    if (directory && req.method === 'GET') {
+      const ext = path.extname(file)
+      const mime = {
+        '.js': 'text/javascript',
+        '.css': 'text/css',
+        '.svg': 'image/svg+xml',
+        '.jpg': 'image/jpeg',
+        '.txt': 'text/plain; charset=utf-8',
+        '.xml': 'application/xml',
+        '.webp': 'image/webp',
+        '.woff2': 'font/woff2',
+        '.mp3': 'audio/mpeg',
+        '.html': 'text/html',
+      }
+      if (!/^\/(?:(?:assets|images|en|guia|guide)\/)*[a-zA-Z0-9_-]*[.]?[a-zA-Z0-9]*$/.test(file))
+        return end(404)
+      const full = path.join(directory, file.endsWith('/') ? file + 'index.html' : file)
+      if (!fs.existsSync(full) || !fs.statSync(full).isFile()) return end(404)
+      res.setHeader('Content-Type', mime[ext || '.html'] || 'application/octet-stream')
+      if (file === '/en/' || file === '/en/index.html')
+        return end(200, localPage(fs.readFileSync(full, 'utf8')))
+      return end(200, fs.readFileSync(full))
     }
     const advisor = req.url === '/api/advisor'
     if (
@@ -67,7 +93,9 @@ function gameServer(source, tutor = advise) {
 }
 if (require.main === module) {
   const port = Number(process.env.PORT || 7330)
-  const page = fs.readFileSync(path.resolve(__dirname, '../Puerto-Ordaz.html'), 'utf8')
-  gameServer(page).listen(port, '127.0.0.1', () => console.log('http://127.0.0.1:' + port + '/'))
+  const page = fs.readFileSync(path.resolve(__dirname, '../dist/index.html'), 'utf8')
+  gameServer(page, advise, path.resolve(__dirname, '../dist')).listen(port, '127.0.0.1', () =>
+    console.log('http://127.0.0.1:' + port + '/')
+  )
 }
 module.exports = { gameServer }

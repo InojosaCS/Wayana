@@ -1,6 +1,6 @@
 # Casas y bloques de Puerto Ordaz
 
-Entra en [la avenida 04 de Unare](https://inojosacs.github.io/puerto-ordaz-play/#calle-unare) o en [la avenida principal de Curagua](https://inojosacs.github.io/puerto-ordaz-play/#curagua) y selecciona **A pie**. En Unare se ven galerías con barandas, franjas de ventilación y portones de dos hojas. En Curagua aparecen porches con columnas y aleros de teja.
+Entra en [la avenida 04 de Unare](https://inojosacs.github.io/wayana/#calle-unare) o en [la avenida principal de Curagua](https://inojosacs.github.io/wayana/#curagua) y selecciona **A pie**. En Unare se ven galerías con barandas, franjas de ventilación y portones de dos hojas. En Curagua aparecen porches con columnas y aleros de teja.
 
 Las huellas de las construcciones y las calles proceden de las [capas cartográficas del juego](../MAP-LICENSE.md). Las referencias fotográficas y las descripciones de inmuebles orientan el diseño de cada sector. No identifican la casa que ocupa cada parcela. Las posiciones de las puertas, el número de ventanas y los acabados sin registro son aproximaciones. El juego dibuja los detalles con los materiales existentes. No descarga fotos ni consulta portales inmobiliarios al jugar.
 

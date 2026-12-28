@@ -11,7 +11,7 @@ async function run() {
     page.on('console', (msg) => {
       if (msg.type() === 'error' && /shader|WebGL/i.test(msg.text())) errors.push(msg.text())
     })
-    await page.goto(require('url').pathToFileURL('Puerto-Ordaz.html').href + '#alcaldia')
+    await page.goto(require('url').pathToFileURL('dist/index.html').href + '#alcaldia')
     const click = (id) => page.click('[data-city="' + id + '"]')
     const state = () => page.evaluate(() => JSON.parse(localStorage.getItem('wayana.government.2')))
     const save = async (n) => {

@@ -296,6 +296,38 @@ function villaLatinaHouse(solid, at, panel, len, h, style, street, ox, oz, leave
         weedClump(leaves, x, z, 1.06, 0.47)
       }
     }
+    // Paired iron patio chairs under a deep eave and terracotta pots.
+    // Based on the porch photographs in docs/villa-latina-homes.md.
+    if (!economicalHomes && depth > 1.25 && v - u > 1.94 && !court && eaves) {
+      const d = depth * 0.51
+      const dir = left ? 1 : -1
+      for (const i of [0, 1]) {
+        const x = (left ? u : v) + dir * (0.35 + i * 0.67)
+        for (const sign of [-1, 1]) {
+          const t = x + sign * 0.236
+          for (const z of [d - 0.22, d + 0.22]) {
+            span(t - 0.019, t + 0.019, 0.07, z < d ? 0.88 : 0.55, z, z, trim)
+          }
+          span(t - 0.025, t + 0.025, 0.545, 0.545, d - 0.23, d + 0.23, trim)
+        }
+        span(x - 0.246, x + 0.246, 0.391, 0.391, d - 0.235, d + 0.235, 0xced4c6)
+        span(x - 0.25, x + 0.25, 0.38, 0.445, d + 0.235, d + 0.235, trim)
+        for (let j = -2; j <= 2; j++)
+          span(x + j * 0.076 - 0.013, x + j * 0.076 + 0.013, 0.49, 0.84, d - 0.226, d - 0.25, trim)
+        span(x - 0.25, x + 0.25, 0.81, 0.89, d - 0.242, d - 0.242, trim)
+      }
+    }
+    if (!economicalHomes && depth > 1.15 && !narrow) {
+      const bars = Math.min(10, Math.ceil((v - u) * 4))
+      const low = court ? 1.21 : 0.89
+      for (let i = 0; i <= bars; i++) {
+        const x = u + ((v - u) * i) / bars
+        panel(x - 0.015, x + 0.015, low, cap - 0.2, 0.104, trim)
+      }
+      for (const y of [low, low + 0.51, cap - 0.21]) panel(u, v, y, y + 0.036, 0.115, trim)
+      if (!court && v - u > 1.2)
+        cladding(solid, at, u, v, 0.145, 0.71, 0.064, 0xb86e51, 13, Math.round(v - u), 1)
+    }
     if (upper) {
       const y = floor + 0.75
       span(l, r, floor, floor, 0, 0.4, 0xbeac96)
@@ -430,6 +462,22 @@ function housingFinish(block, x, z, seed) {
     family,
     variant,
   }
+  if (block[0] >= 3 && block[0] <= 9.5 && survey?.use !== 'apartments' && !estate) {
+    const profile = residentialType(block, x, z, style)
+    if (profile) {
+      style.profile = profile
+      // Recorded finishes and brickwork take priority. The tall houses
+      // keep their existing height even when the local reference has a terrace.
+      if (survey?.wall == null && !brick)
+        style.paint = residentialTypes[profile][3 + ((variant >>> 9) % 3)]
+      style.modern = ['antillana', 'alianza', 'caroni', 'arboleda'].includes(profile)
+      style.tiled =
+        !style.modern &&
+        (['mangos', 'rubiera', 'africana', 'granada', 'jardines', 'terrazas'].includes(profile) ||
+          (profile === 'olivos' ? variant % 3 !== 0 : tiled))
+      if (east - west < 44 && south - north < 44) secondaryHouseFront(block, x, z)
+    }
+  }
   localFinishes.set(block, style)
   return style
 }
@@ -482,6 +530,25 @@ function houseWall(solid, at, len, h, style, edge, street) {
   if (street && style.local === 'latina' && len > 3.2) {
     cladding(solid, at, 0, len, 0, 0.32, 0.028, 0xcda886, 9, len / 3)
     cladding(solid, at, 0, len, h - 0.14, h, 0.047, style.tile, 5, len * 4, 1)
+    // Side-yard reference from the 2014 Villa Latina gallery. Keep the
+    // grilles shallow so the narrow returns keep their original clearance.
+    if (!economicalHomes && len > 5 && h > 2.85 && !blank) {
+      const center = len * 0.5
+      const face = (a, b, y, k, f, col) =>
+        solid.quad(at(a, y, f), at(b, y, f), at(b, k, f), at(a, k, f), col)
+      face(center - 0.91, center + 0.91, 0.95, 2.18, 0.035, 0x3c535a)
+      for (let j = -5; j <= 5; j++)
+        face(center + j * 0.18 - 0.014, center + j * 0.18 + 0.014, 0.9, 2.22, 0.083, 0x202e2e)
+      for (const y of [0.9, 1.46, 2.17])
+        face(center - 0.94, center + 0.94, y, y + 0.052, 0.093, 0x263638)
+      if ((edge + variant) % 3 === 0) {
+        face(center + 1.18, center + 2.05, 1.96, 2.55, 0.18, 0xc8c8b6)
+        for (let k = 0; k < 5; k++)
+          face(center + 1.25, center + 1.97, 2 + k * 0.096, 2.044 + k * 0.096, 0.188, 0x636d6b)
+        for (const x of [center + 1.18, center + 2.05])
+          solid.quad(at(x, 1.96, 0), at(x, 1.96, 0.18), at(x, 2.55, 0.18), at(x, 2.55, 0), 0x737873)
+      }
+    }
   }
   if (street && style.saltos && blank && len > 4 && h <= 9.5) {
     // Return the trim around blank side walls visible from the street.
@@ -493,6 +560,7 @@ function houseWall(solid, at, len, h, style, edge, street) {
 function neighbourhoodFront(solid, at, panel, len, h, style, street, ox, oz, leaves) {
   if (style.local === 'latina')
     return villaLatinaHouse(solid, at, panel, len, h, style, street, ox, oz, leaves)
+  if (style.profile) return localHouseFront(solid, at, panel, len, h, style, street, ox, oz, leaves)
   if (style.saltos && len >= 7.6 && h >= 3)
     return saltosFront(solid, at, len, h, style, street, ox, oz, leaves)
   const { paint, brick, modern, arch, tiled, metal, tile, family, variant, saltos, colombia } = style

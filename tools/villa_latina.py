@@ -329,6 +329,6 @@ if __name__ == "__main__":
     parser.add_argument(
         "--rendered",
         action="store_true",
-        help="Compare the built Puerto-Ordaz.html roofs",
+        help="Compare both levels of the game's rendered roofs",
     )
     run(parser.parse_args())

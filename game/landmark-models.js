@@ -593,6 +593,7 @@ function createLandmarkModels(T, parent, batch, solid, texture, board, shops, fo
   buildPublicSpaces(builders)
   buildNavidad(builders)
   buildVillaPlaza(builders)
+  buildPlazaArt(builders)
   buildRecreation(builders)
   buildFrontages(builders)
   buildFacilities(builders)
