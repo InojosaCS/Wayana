@@ -120,8 +120,8 @@ The original parking implementation drew every parked car in a visible tile at f
 
 | Same pedestrian approach | Cached street tiles | Draws | Triangles |
 | --- | ---: | ---: | ---: |
-| Before, [ff58fde](https://github.com/InojosaCS/Wayana-source/commit/ff58fde) | 20 | 99 | ~215,000 |
-| After, [4a6e240](https://github.com/InojosaCS/Wayana-source/commit/4a6e240) | 20 | 94 | ~50,000 |
+| Before, [ff58fde](https://github.com/InojosaCS/wayana/commit/ff58fde) | 20 | 99 | ~215,000 |
+| After, [4a6e240](https://github.com/InojosaCS/wayana/commit/4a6e240) | 20 | 94 | ~50,000 |
 
 To reproduce, use a 1280 × 720 CSS viewport, search for **Plaza del Hierro**, choose **On foot**, and leave the camera at its arrival heading. Toggle **F3** after the street tiles settle. The table records individual frames from the in-app browser with the initial protest active. The export control used for captures sat outside the WebGL scene. Moving actors affect the counters. This measures submitted geometry for one view and does not establish a frame-rate guarantee.
 

@@ -320,9 +320,9 @@ def guide(lang, head, base):
 <a class="play" href="{play}">{tr("Jugar online gratis", "Play free online")} <span>▶</span></a></section>
 </main>
 <footer><div class="wrap"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
-<a href="https://github.com/InojosaCS/Wayana-source/blob/main/MAP-LICENSE.md">{tr("Datos del mapa", "Map data")}</a>
+<a href="https://github.com/InojosaCS/wayana/blob/main/MAP-LICENSE.md">{tr("Datos del mapa", "Map data")}</a>
 <a href="{base}licenses.txt">{tr("Licencias", "Licenses")}</a>
-<a href="https://github.com/InojosaCS/Wayana-source">GitHub</a>
+<a href="https://github.com/InojosaCS/wayana">GitHub</a>
 <a href="{base}sitemap.xml">Sitemap</a>
 <small>Contains modified Copernicus Sentinel data 2024 · Google Open Buildings v1 &amp; v3 · Sentinel-2 2017–26</small></div></footer>
 </body></html>"""

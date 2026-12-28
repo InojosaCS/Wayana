@@ -44,7 +44,7 @@ The green banknote on the map shows bolívares per USD. Tap the top bar to see t
 
 [Wayana Radio](game/radio/README.md) plays four CC0 recordings by Abstraction. Press N to skip or J to mute. On mobile, pause and tap ⏭ or the speaker.
 
-[Play the mission beta](https://inojosacs.github.io/wayana/#turno) · [Give public feedback](https://github.com/InojosaCS/Wayana-source/issues/new)
+[Play the mission beta](https://inojosacs.github.io/wayana/#turno) · [Give public feedback](https://github.com/InojosaCS/wayana/issues/new)
 
 On macOS, launch browser tests from a session that allows application registration. Each suite uses a fresh browser profile. After building, run `node tests/city-hud.cjs` with Chrome and Playwright installed to check map navigation, touch and keyboard controls, and 150 combinations of screen size, language and mission progress. Run `node tests/council.cjs` to play a term and verify the save. Run `node tests/mayor.cjs` to test zoning, the fair, save recovery and the supply run. Run `node tests/mission.cjs` with Chrome and Playwright installed to test manual driving and check arrival boundaries. Run `node tests/roadtrip.cjs` for a test-only driver that presses the steering and throttle keys along all eight ride stops and the trip to Loyola. It advances simulated time with rendering suspended and never sets the position of the car.
 
@@ -54,7 +54,7 @@ The new street styles use existing mapped footprints and neighborhood estimates.
 
 The Campo B townhouses are an interpretation of the [Espacio Sideral exterior](https://espaciosideral.net/wp-content/uploads/2022/11/IMG-20221103-WA0123.jpg) on facing lots near Avenida Estados Unidos. [Look across the street](https://inojosacs.github.io/wayana/#montevideo-sur). The exact lots and southern façade are approximate.
 
-**[Play in your browser](https://inojosacs.github.io/wayana/)** · [Source](https://github.com/InojosaCS/Wayana-source) · [Rendering and performance](docs/architecture.md) · [Map sources](MAP-LICENSE.md) · [Visual references](docs/art-direction.md)
+**[Play in your browser](https://inojosacs.github.io/wayana/)** · [Source](https://github.com/InojosaCS/wayana) · [Rendering and performance](docs/architecture.md) · [Map sources](MAP-LICENSE.md) · [Visual references](docs/art-direction.md)
 
 ![The 3D map above Chilemex, including Costa América and its palm-lined avenues](docs/images/chilemex.jpg)
 
@@ -182,6 +182,8 @@ The [v0.19 driving comparison](docs/landmarks.md#driving-comparison) covers 114 
 ![The approach from the driver's seat](docs/images/hood.jpg)
 
 ## Development
+
+The [source](https://github.com/InojosaCS/wayana/tree/main) and [published website](https://github.com/InojosaCS/wayana/tree/gh-pages) share this repository. Edit `main` and publish the tested web build to `gh-pages`. See [web publishing](docs/web.md).
 
 Use Node.js 18+ and Python 3.10+. The repository contains the processed city, textures, Three.js and font. The web build uses cwebp, Terser and Prettier.
 

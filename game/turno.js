@@ -332,7 +332,7 @@ const nightShift = (() => {
       'Where did you get stuck? What did you expect to happen?'
     )
     return (
-      '<a class="tripFeedback" target="_blank" rel="noopener noreferrer" href="https://github.com/InojosaCS/Wayana-source/issues/new?title=' +
+      '<a class="tripFeedback" target="_blank" rel="noopener noreferrer" href="https://github.com/InojosaCS/wayana/issues/new?title=' +
       encodeURIComponent(title) +
       '&amp;body=' +
       encodeURIComponent(body) +

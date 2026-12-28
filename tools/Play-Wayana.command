@@ -31,7 +31,7 @@ class Preview(SimpleHTTPRequestHandler):
 
 if __name__ == "__main__":
     if not (SITE / "index.html").is_file():
-        sys.exit("Run npm run build in Wayana-source to preview the web release.")
+        sys.exit("Run npm run build in wayana to preview the web release.")
     try:
         server = ThreadingHTTPServer(ADDRESS, Preview)
     except OSError as error:

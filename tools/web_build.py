@@ -282,7 +282,7 @@ def build(output):
                 "radio/LICENSE.txt",
             ]
         )
-        + "\n\nhttps://github.com/InojosaCS/Wayana-source/blob/main/MAP-LICENSE.md\n",
+        + "\n\nhttps://github.com/InojosaCS/wayana/blob/main/MAP-LICENSE.md\n",
     )
     for photo in ["chilemex", "carrera-guri", "cachamay", "campo-b"]:
         write(

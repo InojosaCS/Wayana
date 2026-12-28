@@ -1,6 +1,6 @@
 # Puerto Ordaz location notebook
 
-Open `References/index.html` after extracting `Puerto-Ordaz-References.zip` from the [private release](https://github.com/InojosaCS/Wayana-source/releases/tag/v0.7.0). Select a location and click a thumbnail to enlarge it. The captions open the source records. The game runs independently of this notebook.
+Open `References/index.html` after extracting `Puerto-Ordaz-References.zip` from the [archived release](https://github.com/InojosaCS/Wayana-source/releases/tag/v0.7.0). Select a location and click a thumbnail to enlarge it. The captions open the source records. The game runs independently of this notebook.
 
 ## Selection
 

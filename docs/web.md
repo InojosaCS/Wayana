@@ -14,7 +14,9 @@ npm run build:web -- "$stage"
 npm run test:web -- "$stage"
 ```
 
-The `main` branch of `InojosaCS/wayana` serves the web build. Its source lives in `InojosaCS/Wayana-source`. Use the lowercase path `/wayana/`. The [builder](../tools/web_build.py) defines the public URL, localized titles, canonical links, language alternates and structured data. The [guide](../tools/web_guide.py) defines routes. Each fragment opens a game state. Only the four actual pages belong in [sitemap.xml](https://inojosacs.github.io/wayana/sitemap.xml).
+[InojosaCS/wayana](https://github.com/InojosaCS/wayana) holds both histories. Develop and review the source on `main`. GitHub Pages serves the generated site from the root of `gh-pages`. Use the lowercase path `/wayana/`. The [builder](../tools/web_build.py) defines the public URL, localized titles, canonical links, language alternates and structured data. The [guide](../tools/web_guide.py) defines routes. Each fragment opens a game state. Only the four actual pages belong in [sitemap.xml](https://inojosacs.github.io/wayana/sitemap.xml).
+
+To publish after testing, check out `gh-pages` in a separate worktree, copy the contents of the tested staging directory (including `.nojekyll`) into that worktree and commit there. Keep the previous fingerprinted assets available to players with an older page open. Push the source to `main` and the web files to `gh-pages`. Neither branch needs a force push.
 
 The build checks a 2.7 MB transfer budget at gzip level 6 for the game without audio. Classic scripts stay in their original order and each file must be under 2 MB before compression. The [map encoder](../tools/web_map.py) packs coordinate differences into short integers. The [web test](../tests/web.cjs) decodes and compares the original rows, checks all four URLs and validates local links and radio loading. Real transfer sizes depend on content encoding and browser cache state.
 

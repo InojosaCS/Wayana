@@ -18,8 +18,8 @@ ollama run qwen2.5:1.5b "Explica en una frase qué es un presupuesto."
 La descarga usa internet. Después el modelo se ejecuta en tu computadora. Si ya tienes el proyecto, abre Terminal en la carpeta que contiene package.json y salta la clonación. Para una copia nueva necesitas Git, [Node.js](https://nodejs.org/) 18 o superior y Python 3.
 
 ```sh
-git clone https://github.com/InojosaCS/Wayana-source.git
-cd Wayana-source
+git clone https://github.com/InojosaCS/wayana.git
+cd wayana
 ```
 
 ## 3. Conecta la ciudad
