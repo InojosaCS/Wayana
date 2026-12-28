@@ -123,11 +123,25 @@ function verify() {
           if (obstructed(x, z, 1)) issues.push([Math.round(x), Math.round(z), roadAt(x, z)?.name])
         }
       }
-      assert(length > 100 && length < 4200)
+      if (destination === yummyRoute.quick[5]) {
+        // The third ride crosses the city. Reach the gate via its driveway,
+        // without triggering the handoff on the parallel avenue.
+        const end = points.at(-1)
+        assert(length > 4800 && length < 6100, destination[0])
+        assert(Math.hypot(end.x - 2236, end.z - 1504) < 6, 'El Ítalo gate')
+      } else assert(length > 100 && length < 4200)
       if (initial === yummyRoute.start) {
         const [, x, z] = destination
         assert(!obstructed(x, z, 1), destination[0])
         assert(roadAt(x, z).d < 1, destination[0])
+        if (destination === stops[4]) {
+          const r = roadAt(x, z)
+          const verge = r.w / 2 + 0.7
+          const u = r.x + verge * cos(r.a),
+            v = r.z + verge * sin(r.a)
+          assert(!obstructed(u, v, 0.34) && !inLane(u, v), 'Andrés waits off the access lane')
+          assert(Math.hypot(u - 3513, v + 1839) < 25, 'Cachamay west entrance')
+        }
         if (destination === stops[0]) {
           assert(length < 250 && Math.abs(turn) < 0.35, 'Open facing Torre Movistar')
         } else if (stops.indexOf(destination) % 2 === 1) {
@@ -613,6 +627,13 @@ function verify() {
   plates.flush()
   assert(!mesh.visible)
   assert.equal(italoWings.size, 7)
+  assert(italoBarrier(2241.05, 1503.23, 1), 'Card reader island')
+  assert(italoBarrier(2231.2, 1508.6, 1), 'West booth')
+  for (let step = 0; step <= 20; step++) {
+    const t = step / 20
+    assert(!obstructed(2235.6 + 1.8 * t, 1494.1 + 12 * t, 1.3), 'Calle de Los Clubes vehicle lane')
+    assert(!obstructed(2237.4 - 0.4 * t, 1506.1 + 7.1 * t, 1.3), 'El Ítalo motor court')
+  }
   for (const wing of italoWings) assert(signatureBuilding(wing))
   for (const name of ['Centro Ítalo Venezolano', 'Plaza de la Navidad'])
     assert(

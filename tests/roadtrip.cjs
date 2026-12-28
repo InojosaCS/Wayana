@@ -31,7 +31,9 @@ const { chromium } = require('playwright')
           stalled = 0
         const change = (code, down) =>
           window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code }))
-        for (let i = 0; i < 20000; i++) {
+        // Allow for the stadium-to-club drive across town in Tres carreritas.
+        const maxFrames = location.hash === '#cita' ? 32000 : 20000
+        for (let i = 0; i < maxFrames; i++) {
           if (document.querySelector('#turno.handoff')) {
             frame(0.05, (now += 50))
             continue

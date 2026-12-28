@@ -79,6 +79,120 @@ const cityHud = (() => {
     return true
   }
 
+  // Real-world quote, kept out of the game's cash, budgets and simulated calendar.
+  const rateKey = 'wayana.bcv.usd'
+  const dayVE = (now = Date.now()) => new Date(now - 4 * 3600000).toISOString().slice(0, 10)
+  let quote = null,
+    pending = false,
+    lastCheck = 0
+  const validQuote = (q) =>
+    q?.day === dayVE() &&
+    Number.isFinite(q.rate) &&
+    q.rate > 0 &&
+    q.rate < 1e7 &&
+    /^\d{4}-\d\d-\d\d$/.test(q.date) &&
+    q.date <= q.day &&
+    Date.parse(q.day) - Date.parse(q.date) < 7 * 86400000 &&
+    new Date(q.date).toISOString().slice(0, 10) === q.date
+
+  function renderRate() {
+    const row = $('mapStats').querySelector('.bcvStat')
+    const info = $('wBCV')
+    if (!row) return
+    const locale = t('es-VE', 'en-US')
+    const amount = (digits) =>
+      quote
+        ? quote.rate.toLocaleString(locale, {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: digits,
+          })
+        : '—'
+    const date = quote
+      ? new Date(quote.date).toLocaleDateString(locale, {
+          day: 'numeric',
+          month: 'short',
+          timeZone: 'UTC',
+        })
+      : ''
+    const detail = quote
+      ? t('Fecha valor', 'Effective') + ' · ' + date
+      : pending
+        ? '…'
+        : t('No disponible', 'Unavailable')
+    const text = 'BCV · 1 USD = Bs. ' + amount(4) + ' · ' + detail
+    row.querySelector('b').textContent = amount(2)
+    row.title = text
+    $('mapStats').ariaLabel = $('mapStats').dataset.summary + ' · ' + text
+    if (info) {
+      info.innerHTML =
+        icon('banknote', 24) +
+        '<span>BCV · USD<small>' +
+        detail +
+        '</small></span><strong>Bs. ' +
+        amount(4) +
+        '</strong>'
+      info.title = text + ' · DolarAPI'
+    }
+  }
+  async function refreshRate() {
+    if (pending || document.hidden) return
+    const day = dayVE()
+    if (!validQuote(quote)) quote = null
+    if (day === dayVE(lastCheck) && Date.now() - lastCheck < (quote ? 3600000 : 60000)) return
+    lastCheck = Date.now()
+    pending = true
+    renderRate()
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), 5000)
+    try {
+      // "oficial" reports the rate in force, even if the next one was published early.
+      const res = await fetch('https://ve.dolarapi.com/v1/dolares/oficial', {
+        signal: controller.signal,
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+        cache: 'no-store',
+      })
+      if (!res.ok) return
+      const data = await res.json()
+      const q = { day, date: data.fechaActualizacion?.split('T')[0], rate: data.promedio }
+      if (data.fuente !== 'oficial' || data.moneda !== 'USD' || !validQuote(q)) return
+      quote = q
+      localStorage.setItem(rateKey, JSON.stringify(q))
+    } catch {
+      // The map also works offline. Never substitute a simulated rate.
+    } finally {
+      clearTimeout(timeout)
+      pending = false
+      renderRate()
+    }
+  }
+  try {
+    const cached = JSON.parse(localStorage.getItem(rateKey))
+    if (validQuote(cached)) quote = cached
+  } catch {}
+  document.addEventListener('visibilitychange', refreshRate)
+  window.addEventListener('online', () => {
+    lastCheck = 0
+    refreshRate()
+  })
+  setInterval(refreshRate, 60000)
+
+  // Invite the first tap once on the starting map. Never replay on HUD redraw.
+  let firstMap = !location.hash
+  const dismissCue = () => {
+    $('nightShift').classList.remove('missionCue')
+    document.removeEventListener('pointerdown', dismissCue)
+    document.removeEventListener('keydown', dismissCue)
+    document.removeEventListener('wheel', dismissCue)
+  }
+  function invite() {
+    $('nightShift').classList.add('missionCue')
+    document.addEventListener('pointerdown', dismissCue)
+    document.addEventListener('keydown', dismissCue)
+    document.addEventListener('wheel', dismissCue, { passive: true })
+    setTimeout(dismissCue, 5150)
+  }
+
   function render() {
     const state = mayor.governmentState()
     options.title = options.ariaLabel = t('Opciones del mapa', 'Map options')
@@ -96,7 +210,7 @@ const cityHud = (() => {
     ]
     const report = t('Ver datos de la ciudad', 'View city stats')
     $('mapStats').title = report
-    $('mapStats').ariaLabel =
+    $('mapStats').dataset.summary =
       report + ' · ' + stats.map(([, name, value]) => name + ' ' + value).join(' · ')
     $('mapStats').innerHTML =
       stats
@@ -110,7 +224,13 @@ const cityHud = (() => {
             value +
             '</b></span></span>'
         )
-        .join('') + icon('chevron', 16)
+        .join('') +
+      '<span class="bcvStat">' +
+      icon('banknote', 25) +
+      '<span><small>BCV <em>· USD</em></small><b></b></span></span>' +
+      icon('chevron', 16)
+    renderRate()
+    refreshRate()
     $('mapStats').classList.toggle('inDebt', state.cash < 0)
 
     toggleButton.innerHTML = icon('hall', 28) + t('Alcaldía', 'City hall') + icon('down', 20)
@@ -135,6 +255,8 @@ const cityHud = (() => {
       g.done ? shares(g)[0] + '%' : g.started ? money(g.money, true) + ' · ' + shares(g)[0] + '%' : ''
     )
     const { completed, total, paused } = nightShift.status()
+    if (firstMap && !completed && !paused) invite()
+    firstMap = false
     const label = paused
       ? t('Continuar misión', 'Resume mission')
       : completed === total
@@ -153,5 +275,5 @@ const cityHud = (() => {
     )
     $('allMissions').innerHTML = icon('list', 22)
   }
-  return { render, handleKey }
+  return { render, handleKey, renderRate }
 })()

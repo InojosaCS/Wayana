@@ -18,6 +18,23 @@ function italoPaving(x, z) {
   return x > 2143 && x < 2323 && z > 1480 && z < 1796
 }
 
+// Use the same local frame for the booths, island and drive-through.
+const italoGate = { x: 2241.05, z: 1503.23, yaw: -2.641 }
+function italoBarrier(x, z, r) {
+  const dx = x - italoGate.x,
+    dz = z - italoGate.z
+  if (Math.abs(dx) > 16 || Math.abs(dz) > 14) return false
+  const c = cos(italoGate.yaw),
+    s = sin(italoGate.yaw)
+  const u = dx * c - dz * s,
+    v = dx * s + dz * c
+  return (
+    (Math.abs(Math.abs(u) - 11.24) < 1.48 + r && v > -2.93 - r && v < 4.02 + r) ||
+    (Math.abs(u) < 0.635 + r && Math.abs(v - 1.08) < 2.23 + r) ||
+    (Math.abs(u + 8.29) < 0.48 + r && Math.abs(v - 1.9) < 0.6 + r)
+  )
+}
+
 function buildItalo({ site }) {
   const cream = 0xf7ebcd,
     steel = 0x425455,
@@ -40,16 +57,36 @@ function buildItalo({ site }) {
     flat(0, 1.5, 42, 5, 0.098, 0x793226)
     // The cantilever shelters the lobby and casts a deep band of shade
     // across the inner edge of the red plaza.
-    surface.floor('concrete', 3, 19.8, 74, 22, 0.105, 11, 4, 0xd3513b)
-    surface.floor('concrete', 0, 4.3, 48, 8.6, 0.107, 8, 2, 0x843429)
+    surface.floor('concrete', 3, 19.8, 74, 22, 0.105, 11, 4, 0xb83e2d)
+    surface.floor('concrete', 0, 4.3, 48, 8.6, 0.107, 8, 2, 0x72291f)
     surface.floor('concrete', -15, 19.8, 3.2, 22, 0.125, 1, 4, 0x9d3b30)
     for (const sign of [-1, 1]) {
       const x = sign * 10
       box(x, 7.79, 6.3, 1.18, 0.1, 0.46, 0x845d44, 0xb09778)
       for (let i = -2; i <= 2; i++) scrub(x + 1.1 * i, 7.74, 1 + 0.16 * cos(i))
     }
+    // Fine expansion joints in the red paving. The narrow strip of shadow
+    // under the front rail leaves the broad central walk free of planting.
+    for (let j = -8; j <= 9; j++) flat(j * 4, 19.8, 0.021, 22, 0.116, 0x902b21)
+    for (let j = 0; j < 6; j++) flat(3, 10 + 4 * j, 74, 0.024, 0.118, 0x902b21)
+    flat(1, 11.42, 42, 0.48, 0.127, 0x711e18)
+    for (const side of [-1, 1]) {
+      const anchor = side * 12.6
+      box(anchor, 9.6, 13.9, 1.43, 0.12, 0.47, 0x774530, 0xc9886c)
+      for (let i = -5; i <= 5; i++) {
+        const h = 1.18 + sin(i * 4 + side) * 0.23
+        scrub(anchor + i * 1.28, 9.61, h, i % 2 ? 0x79944b : 0x698653)
+      }
+      for (let j = 0; j < 2; j++)
+        bar(
+          [side * 5.43, 0.48 + j * 0.27, 11.28],
+          [side * 19.5, 0.48 + j * 0.27, 11.28],
+          0.035,
+          steel
+        )
+    }
     // Recessed lobby, side terraces and three strips of dark glass.
-    box(0.6, -30, 38.7, 54, 0, 8.4, 0x83634c)
+    box(0.6, -30, 38.7, 54, 0, 8.4, 0x72513b)
     box(-29, -9, 20.8, 16, 0, 4.2, 0xb9906d, cream)
     windows(-29, -0.97, 19, 0.7, 3.5, 0x473a2f, 14, 1)
     box(27.7, -30, 15, 40, 0, 1.09, 0xb3957a, 0xd2b498)
@@ -70,6 +107,26 @@ function buildItalo({ site }) {
     box(-11, 0.5, 15.5, 6.8, 2.7, 7.35, 0xc79d72)
     surface.wall('concrete', -11, 3.94, 15.5, 2.7, 7.35, 5, 2, 0xd8b38d)
     for (const x of [-15, -14.3, -11, -7, -6.3]) face(x, 3.99, 0.11, 2.72, 7.33, 0x856948)
+    // Deep overhang and street-facing corner of the Gran Salón.
+    // The long smoked-glass bands wrap around towards the access road.
+    for (let i = 0; i < 3; i++) {
+      const y = 0.61 + i * 2.8
+      d.quad(
+        [-18.8, y, -57.04],
+        [19.92, y, -57.04],
+        [19.92, y + 1.93, -57.04],
+        [-18.8, y + 1.93, -57.04],
+        0x25333b
+      )
+      box(0.55, -57.08, 38.93, 0.23, y + 1.94, y + 2.57, 0xd7c29e)
+    }
+    for (let x = -18.7; x < 20; x += 2.38) box(x, -57.07, 0.059, 0.12, 0.55, 8.13, 0x988365)
+    for (let i = 0; i < 5; i++) {
+      const z = -8.2 - i * 9.1
+      box(-20.32, z, 2.58, 7.31, 0, 0.44, 0x87664b, 0x9b8057)
+      tree(-20.65, z, 6.7 + sin(i * 3.4) * 1.9, true)
+      for (let j = -2; j <= 2; j++) scrub(-20.73, z + j * 1.28, 1.28 + 0.32 * cos(j + i))
+    }
     // Deep reveals, tinted sidelights and the paired entrance portals.
     face(0.4, 1.08, 4.96, 0.21, 4.08, 0x402d21)
     for (const x of [5.1, 8.1, 11.1]) {
@@ -213,36 +270,183 @@ function buildItalo({ site }) {
     for (const x of [-23, -9, 15, 17]) tree(x, 4.1, x === 17 ? 7.3 : 5.5, true)
     for (let i = -6; i <= 6; i++) scrub(-18 + i * 2.1, 9.4, 1.45 + 0.36 * cos(i))
     for (let i = -5; i <= 5; i++) tree(-32, 8 + i * 3, 5.5 + sin(i) * 2)
-    box(-45, 30, 24, 14, 0, 3.7, 0xc18e62, terracotta)
-    windows(-45, 37.02, 22, 0.7, 3.4, 0x263336, 12, 1)
-  }
-
-  // Calle de Los Clubes. Keep the mapped drive-through clear.
-  {
-    const { box, face, windows, label, tree, flat, surface, scrub } = site(29, 2236, 1504, -2.63, 37)
-    box(0, 0, 22, 5.5, 4.52, 5.76, 0xd2bb94, cream)
-    flat(0, 0, 22, 5.5, 4.52, 0x8b674b)
-    for (const x of [-9.6, 9.6]) {
-      box(x, 0, 2.4, 4, 0, 4.52, cream)
-      windows(x, 2.03, 2.2, 1.13, 2.72, 0x284252, 3, 1)
-      box(x, 2.08, 2.52, 0.32, 0.99, 1.13, 0x80624a)
-      box(x, 2.29, 2.88, 0.67, 2.72, 2.88, 0x765034)
-      for (const s of [-1, 1]) face(x + s * 0.48, 2.07, 0.056, 1.11, 2.71, 0xd4d1c3)
-      const side = Math.sign(x),
-        u = x + side * 6.32
-      box(u, 1.86, 10.25, 0.45, 0, 0.38, 0x866b54)
-      surface.wall('grill', u, 1.88, 10.25, 0.37, 2.82, 4, 1)
-      for (let j = -2; j <= 2; j++) {
-        box(u + j * 2.5, 1.87, 0.18, 0.32, 0.36, 2.94, 0x665e53)
-        scrub(u + j * 2.45, 2.86, 0.98 + 0.12 * sin(j))
-      }
-      for (let i = 0; i < 4; i++) tree(x * 1.6 + 3.5 * i * Math.sign(x), -0.1, 8 + sin(i) * 2, true)
+    // Shaded food terrace at the far side of the red plaza.
+    for (const [x, z, h] of [
+      [16.3, 5.87, 8.4],
+      [19.5, 4.9, 6.3],
+      [21.6, 6.24, 8.15],
+    ]) {
+      tree(x, z, h, true)
+      scrub(x, z, 1.31)
     }
-    for (let j = -1; j <= 1; j++)
-      face(j * 7.3, 2.79, 7.3, 4.53, 4.71, [0x1e7250, chalk, 0xb33330][j + 1])
-    label('CENTRO ÍTALO VENEZOLANO DE GUAYANA', 0, 5.15, 2.81, 17, 0.98, null, '#362f25')
+    box(32.3, -1, 20.7, 6.7, 0.07, 3.27, 0x603b2b, 0xb4623e)
+    windows(32.3, 2.38, 19.89, 0.69, 2.93, 0x25333c, 12, 1)
+    box(32.45, 3.57, 21.18, 3.59, 3.04, 3.39, 0x523f35, 0xbf6843)
+    for (let i = -3; i <= 3; i++) {
+      const x = 32.5 + i * 3.28
+      d.pole(x, 0.1, 5.06, 0.074, 3, 0x564434)
+      flat(x, 4.9, 0.2, 0.2, 3.014, 0xfaf1c0)
+    }
+    for (let i = 0; i < 4; i++) {
+      const x = 25.3 + i * 4.69
+      box(x, 4.41, 1.65, 0.81, 0.87, 0.96, 0x5c3b28, 0xe4c088)
+      for (const side of [-1, 1]) {
+        d.pole(x + side * 0.58, 0.12, 4.41, 0.04, 0.76, steel)
+        box(x + side * 0.48, 5.37, 0.48, 0.49, 0.49, 0.54, 0x904a32)
+        box(x + side * 0.48, 5.59, 0.48, 0.064, 0.46, 1.04, 0x674431)
+      }
+    }
+    box(-45, 30, 24, 14, 0, 3.7, 0xc18e62, terracotta)
+    for (const side of [-1, 1]) {
+      windows(-45, 30 + side * 7.03, 22, 0.6, 3.42, 0x263336, 14, 1)
+      box(-45, 30 + side * 7.08, 24.4, 2.94, 3.52, 3.81, 0x654c39, terracotta)
+      for (let i = -6; i < 6; i++) {
+        const x = -44 + i * 2
+        box(
+          x,
+          30 + side * 7.68,
+          1.99,
+          1.78,
+          3.29,
+          3.44,
+          i % 2 ? 0xf5dec0 : side === 1 ? 0x256647 : 0xa33626
+        )
+        if (i % 2 === 0) d.pole(x - 1, 0.08, 30 + side * 8.36, 0.07, 3.23, steel)
+      }
+    }
   }
 
+  // Offset the gate toward the lane as it bends inside the property.
+  // Set the canopy just inside the parcel. The driveway cuts obliquely
+  // under the west bay, with a clear approach from Calle de Los Clubes.
+  {
+    const { d, box, face, windows, label, tree, flat, surface, scrub, bar } = site(
+      29,
+      italoGate.x,
+      italoGate.z,
+      italoGate.yaw,
+      63
+    )
+    const bronze = 0x554b41,
+      stone = 0xd6bd95,
+      green = 0x087345,
+      red = 0xb92b2f,
+      light = 0xe8decc
+    const stripe = [green, chalk, red]
+    // An offset apron follows the mapped lane back into the club.
+    const edge = (s, h) => [s * 9.07, h, 5.45]
+    const end = (s, h) => [s * 3.35 + 8.9, h, -9.6]
+    d.quad(edge(-1, 0.028), edge(1, 0.028), end(1, 0.028), end(-1, 0.028), 0x4b4b4b)
+    for (const s of [-1, 1]) {
+      const a = edge(s, 0.06),
+        b = end(s, 0.06)
+      bar(a, b, 0.095, 0xe5c883)
+      for (let i = 0; i < 4; i++) {
+        const x = s * (s === 1 ? 11.5 + i : 7.98 - 0.74 * i)
+        scrub(x + s * 1.16, -1 - i * 2, 1.08 + sin(i) * 0.16)
+      }
+    }
+    for (let i = 0; i < 6; i++) flat(-0.1, 4 - i * 2.36, 0.095, 1.15, 0.054, 0xe0cda2)
+    // Paired guard booths with recessed wraparound glass, deep sills,
+    // plaster bands and a projecting cap.
+    box(0, 0, 26, 6.56, 4.58, 5.81, stone, light)
+    surface.wall('concrete', 0, 3.3, 26, 4.58, 5.81, 9, 1, 0xfffbe8)
+    box(0, 0, 26.25, 6.86, 5.8, 5.97, 0x806e58, 0xefe2c7)
+    box(0, 0, 26.11, 6.68, 4.45, 4.6, bronze)
+    flat(0, 0, 25.88, 6.55, 4.44, 0x665244)
+    for (let x = -12; x <= 12; x += 2) flat(x, 0, 0.052, 6.38, 4.43, 0x322f28)
+    for (let i = 0; i < 3; i++) face((i - 1) * 8.66, 3.34, 8.67, 4.61, 4.76, stripe[i])
+    label('CENTRO ÍTALO VENEZOLANO DE GUAYANA', 0, 5.27, 3.365, 21.5, 1.04, null, '#292b28')
+    // Pennant in relief at each end. The short tricolour also reads
+    // at the shallow angle of the turn off the avenue.
+    for (const side of [-1, 1]) {
+      const x = 11.24 * side
+      const u = side * 11.4
+      face(u, 3.38, 1.09, 5.06, 5.78, bronze)
+      d.tri([u - 0.545, 5.06, 3.38], [u + 0.545, 5.06, 3.38], [u, 4.79, 3.38], bronze)
+      for (let i = -1; i <= 1; i++) {
+        const a = u + i * 0.295
+        face(a, 3.41, 0.296, 5.11, 5.71, stripe[i + 1])
+        d.tri([a - 0.148, 5.11, 3.41], [a + 0.148, 5.11, 3.41], [u, 4.88, 3.41], stripe[i + 1])
+      }
+      box(x, 0, 2.9, 5.86, 0, 1.04, stone)
+      surface.wall('brick', x, 2.948, 2.9, 0.04, 1.035, 2, 1, 0xecdcc2)
+      box(x, 0, 3.14, 6.08, 1.04, 1.18, bronze, cream)
+      box(x, 0, 2.52, 5.64, 1.18, 2.78, 0x244558)
+      windows(x, 2.84, 2.5, 1.19, 2.75, 0x274e5a, 3, 1)
+      box(x, 0, 3.2, 6.46, 2.76, 2.93, bronze, cream)
+      box(x, 0, 2.9, 5.9, 2.94, 4.46, cream)
+      for (let i = 0; i < 4; i++) {
+        box(x + (i - 1.5) * 0.84, 2.875, 0.06, 0.12, 1.18, 2.77, 0xdad6be)
+        box(x - 1.29 * side, 2.78 - i * 1.84, 0.08, 0.07, 1.18, 2.77, 0xb1b9af)
+      }
+      box(x - 1.5 * side, -1.79, 0.11, 1.35, 0.04, 2.78, 0x384948)
+      for (const y of [1.7, 2.35]) box(x, 0.0, 2.62, 5.69, y, y + 0.045, 0x99b2b0)
+      for (let i = 0; i < 8; i++) face(x + (i - 3.5) * 0.36, 2.965, 0.029, 2.95, 4.43, 0xb5926f)
+      // Club-coloured pennants and planted ends frame the vehicle opening.
+      const post = side * 9.31
+      d.pole(post, 0, 2.92, 0.059, 4.42, 0xb5b4a3)
+      for (let i = 0; i < 3; i++) {
+        const u = post - 0.23 * side * (i + 0.5)
+        face(u, 2.96, 0.235, 2.21, 4.1, stripe[side === -1 ? i : 2 - i])
+        d.tri(
+          [u - 0.118, 2.21, 2.96],
+          [u + 0.118, 2.21, 2.96],
+          [post - side * 0.35, 1.89, 2.98],
+          stripe[side === -1 ? i : 2 - i]
+        )
+      }
+      // Lights and small cameras below the canopy.
+      for (const z of [-2.22, 2.22])
+        for (const u of [2.8, 6.7]) {
+          flat(side * u, z, 0.81, 0.35, 4.395, steel)
+          flat(side * u, z, 0.65, 0.23, 4.383, 0xfff6c3)
+        }
+      const camera = side * 7.92
+      d.pole(camera, 4.08, 2.33, 0.038, 0.34, steel)
+      box(camera, 2.46, 0.22, 0.55, 3.97, 4.17, 0xede8dc)
+      face(camera, 2.755, 0.174, 3.99, 4.14, 0x15252c)
+      // Water-table and low hedge return to the existing fence line.
+      box(x, 3.61, 3.28, 0.81, 0.01, 0.36, 0x91654a, 0xc69e79)
+      for (let i = -2; i <= 2; i++) scrub(x + i * 0.65, 3.68, 0.7 + 0.14 * cos(i))
+      for (let i = 0; i < 6; i++) {
+        const u = side * (14.3 + i * 3.04)
+        tree(u, i % 2 ? -0.85 : 2.6, 8.27 + sin(i * 4) * 2.32, true)
+        scrub(u, 4, 1.52 + cos(i * 5) * 0.22)
+        scrub(u + side * 1.4, 3.9, 1.8 + 0.2 * sin(i))
+      }
+    }
+    // Central card reader, raised arms and a pedestrian turnstile.
+    box(0, 1.08, 1.27, 4.45, 0.03, 0.21, 0xd7a034, 0xb9b9af)
+    for (const side of [-1, 1]) {
+      const x = side * 0.46
+      box(x, 0.12, 0.32, 0.4, 0.21, 1.16, 0xc35724, steel)
+      for (let i = 0; i < 9; i++) {
+        const x0 = x + i * side * 0.038
+        bar(
+          [x0, 1.08 + i * 0.34, 0.12],
+          [x0 + side * 0.038, 1.42 + i * 0.34, 0.12],
+          0.054,
+          i % 2 ? red : chalk
+        )
+      }
+      box(x, 2.3, 0.17, 0.14, 0.2, 1.33, steel)
+      box(x, 2.36, 0.25, 0.16, 1.14, 1.46, 0x242e35)
+      face(x, 2.46, 0.17, 1.29, 1.38, 0x87eb9d)
+    }
+    box(-8.42, 1.9, 0.43, 1.05, 0, 1.11, 0x848b89, light)
+    for (let i = 0; i < 3; i++) {
+      const a = 2.094 * i
+      bar([-8.2, 0.82, 1.9], [-7.61, 0.82 + 0.54 * sin(a), 1.9 + 0.54 * cos(a)], 0.033, 0xc4c9c7)
+    }
+    // Keep the path into the motor court clear through the planting beds.
+    for (const side of [-1, 1])
+      for (let i = 0; i < 5; i++) {
+        const x = side * (side === 1 ? 14.8 + i * 2.82 : 10.12 + i * 2.1)
+        tree(x, -6.82 - i * 1.47, 7.5 + cos(i) * 1.51, i !== 3)
+        scrub(x, -5.82 - i * 1.47, 1.53 + 0.2 * cos(i))
+      }
+  }
   function parasol({ d, flat, bar, box }, x, z, striped = false) {
     d.pole(x, 0.08, z, 0.038, 2.63, steel)
     const segments = striped ? 24 : 12
@@ -317,6 +521,14 @@ function buildItalo({ site }) {
       for (const s of [-1, 1]) {
         flat(x, 23.46 * s, 1.4, 0.18, 0.153, 0x3282a1)
         box(x, s * 25.67, 0.55, 0.7, 0.1, 0.69, blue, chalk)
+      }
+    }
+    for (let j = -4; j < 4; j++) {
+      const x = j * 2.4 + 1.2
+      for (let i = -12; i <= 12; i++) {
+        const z = i * 2
+        const shade = Math.abs(i) > 9 ? 0xc53e35 : i % 2 ? 0xf3eacf : 0x1979ae
+        bar([x, 0.213, z - 0.98], [x, 0.213, z + 0.98], 0.044, shade)
       }
     }
     // Eight stepped rows and three radial aisles along the west touchline.

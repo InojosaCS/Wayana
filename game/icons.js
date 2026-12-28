@@ -1,4 +1,6 @@
 const icons = {
+  banknote:
+    '<rect x="1.5" y="5" width="21" height="14" rx="3" fill="#6de2b0"/><circle cx="12" cy="12" r="3.6" fill="#e8ffcf"/><path d="M5 12h.2M19 12h-.2"/>',
   menu: '<path d="M4 6h16M4 12h16M4 18h16" stroke-width="2.6"/>',
   hall: '<path fill="#79c8fa" d="M3 9h18L12 3Z"/><path d="M5 9v10m5-10v10m4-10v10m5-10v10"/><path fill="#fff" d="M2 19h20v3H2z"/><path d="M12 3V1h4"/>',
   star: '<path fill="#ffcc32" d="m12 1 3.3 6.9L23 9l-5.6 5.4 1.4 7.6-6.8-3.6L5.2 22l1.4-7.6L1 9l7.7-1.1Z"/>',

@@ -136,6 +136,9 @@ async function verifyTrip() {
     assert.match(route[1][0], /Orinokia/)
     assert.match(route[2][0], /Alta Vista II/)
     assert.match(route[3][0], /Loyola/)
+    assert.equal(route[4][0], 'CTE Cachamay')
+    assert.equal(route[5][0], 'El Ítalo')
+    assert.match(route[6][0], /Los Saltos/)
     assert.match(route.at(-1)[0], /Costa América/)
     const awards = [0, 4, 4, 9, 9, 15, 15, 15]
     let i = 0
