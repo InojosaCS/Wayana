@@ -1,6 +1,6 @@
 # Puerto Ordaz location notebook
 
-Open `References/index.html` after extracting `Puerto-Ordaz-References.zip` from the [archived release](https://github.com/InojosaCS/Wayana-source/releases/tag/v0.7.0). Select a location and click a thumbnail to enlarge it. The captions open the source records. The game runs independently of this notebook.
+Open `References/index.html` after extracting `Puerto-Ordaz-References.zip` from the [v0.7.0 release](https://github.com/InojosaCS/wayana/releases/tag/v0.7.0). Select a location and click a thumbnail to enlarge it. The captions open the source records. The game runs independently of this notebook.
 
 ## Selection
 
@@ -30,7 +30,7 @@ Contains modified Copernicus Sentinel data 2017–2026. See the [Sentinel-2 arch
 
 ## Additional street references in v0.8
 
-The [street index](streets.csv) adds 888 CC0 photos from Wikimedia Commons. The two manifests have 1,268 distinct page IDs and thumbnail digests. The archive for the additional images is [Puerto-Ordaz-Street-References.zip](https://github.com/InojosaCS/Wayana-source/releases/tag/v0.8.0). Its images are grouped by source series in the CSV. The HTML game has no dependency on this archive.
+The [street index](streets.csv) adds 888 CC0 photos from Wikimedia Commons. The two manifests have 1,268 distinct page IDs and thumbnail digests. The archive for the additional images is [Puerto-Ordaz-Street-References.zip](https://github.com/InojosaCS/wayana/releases/tag/v0.8.0). Its images are grouped by source series in the CSV. The HTML game has no dependency on this archive.
 
 The photo audit checks file digests and licensing metadata, tests for a 2:1 frame or GPano marker and measures colour proportions and luminance percentiles. It scanned all 1,268 files. No panorama candidates were detected. KartaView queries near the city centre and the Panoramax search over the playable bounds returned no photos. There is no defensible percentage for Google Maps photo spheres. The fallback was a larger conventional photo sample and visual review of selected frames. It includes interiors, older views and overlapping angles. The programmatic scan does not identify businesses or reconstruct facades.
 
