@@ -4772,20 +4772,22 @@ body:has(#pique:not([hidden])) #views {
 #turno .rideCue.success {
   bottom: auto;
   top: max(42px, 7%);
-  animation: fareConfirm 2.35s both;
+  animation: fareConfirm 3s both;
 }
-#turno .rideCue span {
-  display: grid;
-  place-items: center;
-  background: #0b7755;
-  color: white;
-  border-radius: 50%;
-  width: 1.55em;
-  height: 1.55em;
+#turno .rideCue.success svg {
+  color: #59369a;
+  flex: none;
+}
+#turno .rideCue strong {
+  font-weight: 1000;
 }
 #turno .rideCue b {
-  color: #096341;
-  font-size: 1.16em;
+  padding: 0.24em 0.55em;
+  border-radius: 1em;
+  background: #d4f6e7;
+  color: #07573e;
+  font-size: 0.85em;
+  line-height: 1.2;
 }
 @keyframes fareConfirm {
   0% {
@@ -5954,37 +5956,17 @@ body:has(#pique:not([hidden])) #views {
 #turno #routeBox .ridePair svg {
   color: var(--yellow);
 }
-#turno .newFare.success {
-  flex-direction: column;
-  gap: 9px;
-  width: min(430px, calc(100vw - 32px));
-  border-radius: 21px;
-  padding: 12px 15px 15px;
-  animation-duration: 4.6s;
-  font-size: 15px;
-}
-#turno .newFare > div:first-child {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  border-radius: 14px;
-  padding: 4px 12px;
-  color: #53358d;
-  background: #ede5ff;
-  font-variant-numeric: tabular-nums;
-}
-#turno .newFare > div > b {
-  color: #006448;
-  line-height: 1;
-}
-#turno .newFare .ridePair {
-  width: 100%;
-}
-#turno .newFare .ridePair strong:first-child {
-  color: #54309a;
-}
 #turno .rideCue.success {
   z-index: 2;
+  max-width: calc(100vw - 20px);
+  gap: 8px;
+}
+@media (max-width: 370px), (max-height: 420px) {
+  #turno .rideCue.success {
+    padding: 7px 11px;
+    font-size: 15px;
+    gap: 6px;
+  }
 }
 #turno #collect {
   z-index: 3;
@@ -6004,12 +5986,6 @@ body:has(#pique:not([hidden])) #views {
   #turno .rideCue.success {
     bottom: 100px;
     top: auto;
-  }
-  #turno .newFare.success {
-    width: min(395px, calc(100vw - 22px));
-    padding: 9px 12px 12px;
-    gap: 6px;
-    font-size: 14px;
   }
 }
 @media (max-width: 840px) {
@@ -6086,12 +6062,6 @@ body:has(#pique:not([hidden])) #views {
   }
   #turno .rideCue.success {
     bottom: 67px;
-  }
-  #turno .newFare.success {
-    max-width: 325px;
-    font-size: 12px;
-    gap: 5px;
-    padding: 6px 9px;
   }
 }
 @media (max-height: 580px) and (orientation: portrait) {

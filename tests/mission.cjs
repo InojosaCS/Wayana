@@ -140,16 +140,30 @@ async function verifyTrip() {
     assert.equal(route[5][0], 'El Ítalo')
     assert.match(route[6][0], /Los Saltos/)
     assert.match(route.at(-1)[0], /Costa América/)
+    const prompts = [
+      'Busca a Mari',
+      'Deja a Mari',
+      'Busca a Leo',
+      'Deja a Leo',
+      'Busca a Andrés',
+      'Deja a Andrés',
+      '¡Ahora a la cita!',
+      'A Costa América',
+    ]
     const awards = [0, 4, 4, 9, 9, 15, 15, 15]
     let i = 0
     for (const [label, x, z] of route) {
       await page.waitForSelector('#turno.trip')
       assert((await page.innerText('#turno aside')).includes(label.toUpperCase()))
       if (i >= 6) assert.match(await page.innerText('#turno aside'), /Clara/)
+      assert.equal(await page.textContent('.rideCue.success strong'), prompts[i])
+      assert.equal(await page.locator('.rideCue .ridePair').count(), 0)
       if (i % 2 === 0) {
-        assert.equal(await page.locator('.newFare .ridePair strong').count(), 2)
-        const pair = await page.locator('.newFare .ridePair strong').allTextContents()
+        const pair = await page.locator('#routeBox .ridePair strong').allTextContents()
         assert.deepEqual(pair, [route[i][0], route[i + 1][0]])
+      }
+      if (i === 0) {
+        await page.waitForFunction(() => scene3d.scene.getObjectByName('Ride route')?.count > 0)
       }
       await reach([x, z])
       await page.waitForSelector('#turno.handoff')
@@ -174,6 +188,8 @@ async function verifyTrip() {
           await checkDecals(true)
           await page.waitForSelector('#turno.trip')
           assert.match(await page.innerText('#runTime'), /\$4 \/ \$15/)
+          assert.equal(await page.textContent('.rideCue.success strong'), 'Busca a Leo')
+          assert.equal(await page.locator('.rideCue b').count(), 0)
         }
       }
       i++

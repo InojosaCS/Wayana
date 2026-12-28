@@ -103,7 +103,9 @@ const nightShift = (() => {
     )
   }
   function rideAction() {
-    return (pickup() ? t('Recoge a ', 'Pick up ') : t('Deja a ', 'Drop off ')) + clients[client()]
+    const name = clients[client()]
+    if (pickup()) return t('Busca a ', 'Pick up ') + name
+    return (client() === fares.length ? t('Lleva a ', 'Take ') : t('Deja a ', 'Drop off ')) + name
   }
   function rideProgress() {
     return (
@@ -154,16 +156,7 @@ const nightShift = (() => {
     stage++
     chime(boarded ? [523, 659] : [659, 784, 1047])
 
-    go(false)
-    if (boarded) {
-      root.insertAdjacentHTML(
-        'beforeend',
-        '<div role="status" class="rideCue success"><span>✓</span>' +
-          clients[id] +
-          t(' a bordo', ' on board') +
-          '</div>'
-      )
-    } else routeCue(fares[id])
+    go(boarded ? 0 : fares[id])
   }
   function farePair() {
     const i = client() * 2
@@ -177,20 +170,26 @@ const nightShift = (() => {
       '</strong></div>'
     )
   }
+  // Announce just the next action. The GPS and pause screen keep both stops.
   function routeCue(payment = 0) {
-    if (!isRide() || !pickup()) return
-    const i = client()
-    const title = fares[i] ? t('Carrera ', 'Fare ') + (i + 1) + '/3' : t('♥ Cita', '♥ Date')
+    if (!isRide() || gps.arrived(car)) return
+    const date = client() === fares.length
+    const prompt =
+      date && payment
+        ? t('¡Ahora a la cita!', 'Time for your date!')
+        : date && !pickup()
+          ? t('A Costa América', 'To Costa América')
+          : rideAction()
+    const symbol = date ? 'Approval' : pickup() ? 'search' : 'location'
     const earned = payment ? '<b>✓ +$' + payment + '</b>' : ''
     root.insertAdjacentHTML(
       'beforeend',
-      '<div role="status" class="rideCue success newFare"><div>' +
+      '<div role="status" class="rideCue success">' +
+        icon(symbol, 23) +
+        '<strong>' +
+        prompt +
+        '</strong>' +
         earned +
-        title +
-        ' · ' +
-        clients[i] +
-        '</div>' +
-        farePair() +
         '</div>'
     )
   }
@@ -610,12 +609,12 @@ const nightShift = (() => {
     initialDistance = Math.max(1, gps.route(car).length)
     wide = false
   }
-  function go(announce = true) {
+  function go(payment = 0) {
     mode = 'drive'
     halt()
     setupGPS()
     show()
-    if (announce) routeCue()
+    routeCue(payment)
   }
   function pause() {
     mode = 'pause'
