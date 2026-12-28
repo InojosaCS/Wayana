@@ -6,4 +6,4 @@ Recorre Puerto Ordaz a pie o en carro desde el navegador. Puedes correr un [piqu
 
 La [guía de Wayana](https://inojosacs.github.io/wayana/guia/) incluye 14 recorridos por la ciudad y enlaces a las misiones. [Read the English guide](https://inojosacs.github.io/wayana/en/guide/).
 
-El [repositorio de desarrollo](https://github.com/InojosaCS/Wayana-source) contiene el código, las pruebas y las [fuentes del mapa](https://github.com/InojosaCS/Wayana-source/blob/main/MAP-LICENSE.md).
+El [repositorio de desarrollo](https://github.com/InojosaCS/wayana) contiene el código, las pruebas y las [fuentes del mapa](https://github.com/InojosaCS/wayana/blob/main/MAP-LICENSE.md).
