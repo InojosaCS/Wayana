@@ -1,9 +1,5 @@
-# Wayana · Juego online de Puerto Ordaz, Ciudad Guayana
+# Wayana
 
-[**Jugar Wayana en español**](https://inojosacs.github.io/puerto-ordaz-play/) · [Play the Puerto Ordaz game in English](https://inojosacs.github.io/puerto-ordaz-play/en/)
+[**Jugar en Puerto Ordaz, Ciudad Guayana**](https://inojosacs.github.io/Wayana/) · [Guía de la ciudad](https://inojosacs.github.io/Wayana/guia/) · [Play Wayana in English](https://inojosacs.github.io/Wayana/en/)
 
-Recorre Puerto Ordaz a pie o en carro desde el navegador. Puedes correr un [pique en la avenida Loefling](https://inojosacs.github.io/puerto-ordaz-play/#pique), recoger pasajeros en [Villa Colombia](https://inojosacs.github.io/puerto-ordaz-play/#gran-feria) o dirigir la [Alcaldía](https://inojosacs.github.io/puerto-ordaz-play/#alcaldia). El juego es gratuito y funciona en celulares y computadoras con WebGL.
-
-La [guía de Wayana](https://inojosacs.github.io/puerto-ordaz-play/guia/) incluye diez recorridos por la ciudad y enlaces a las misiones. [Read the English guide](https://inojosacs.github.io/puerto-ordaz-play/en/guide/).
-
-El [repositorio de desarrollo](https://github.com/InojosaCS/Wayana) contiene el código, las pruebas y las [fuentes del mapa](https://github.com/InojosaCS/Wayana/blob/main/MAP-LICENSE.md).
+Este sitio conserva los enlaces anteriores de Wayana. El juego y la guía se publican en [InojosaCS/Wayana](https://github.com/InojosaCS/Wayana).
