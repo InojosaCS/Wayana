@@ -130,10 +130,10 @@ function verify() {
         }
       }
       if (destination === yummyRoute.quick[5]) {
-        // The third ride crosses the city. Reach the gate via its driveway,
+        // Keep the UCAB ride short and reach the gate via its driveway,
         // without triggering the handoff on the parallel avenue.
         const end = points.at(-1)
-        assert(length > 4800 && length < 6100, destination[0])
+        assert(length > 2200 && length < 2800, destination[0])
         assert(Math.hypot(end.x - 2236, end.z - 1504) < 6, 'El Ítalo gate')
       } else assert(length > 100 && length < 4200)
       if (initial === yummyRoute.start) {
@@ -146,7 +146,7 @@ function verify() {
           const u = r.x + verge * cos(r.a),
             v = r.z + verge * sin(r.a)
           assert(!obstructed(u, v, 0.34) && !inLane(u, v), 'Andrés waits off the access lane')
-          assert(Math.hypot(u - 3513, v + 1839) < 25, 'Cachamay west entrance')
+          assert(Math.hypot(u - 1799, v + 63) < 15, 'UCAB entrance on Vía Colombia')
         }
         if (destination === stops[0]) {
           assert(length < 250 && Math.abs(turn) < 0.35, 'Open facing Torre Movistar')

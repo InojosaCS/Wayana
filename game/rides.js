@@ -7,7 +7,7 @@ const yummyRoute = {
     ['Orinokia Mall', -1129, 207, 16], // Las Américas entrance facing Daka and Traki
     ['C.C. Alta Vista II', -597, 339, 16],
     ['Colegio Loyola', 1855, -373, 16],
-    ['CTE Cachamay', 3514.7, -1819.9, 14], // West entrance, on the stadium side of the access lane
+    ['UCAB Guayana', 1783, -67, 16], // Vía Colombia, beside the campus entrance
     ['El Ítalo', 2236.7, 1517, 16], // Enter the drop-off zone at the Calle de Los Clubes gate
     ['Los Saltos · Calle 04', 1500.2, -198.1, 16],
     ['C.C. Costa América', 800, -928, 16],

@@ -136,34 +136,36 @@ async function verifyTrip() {
     assert.match(route[1][0], /Orinokia/)
     assert.match(route[2][0], /Alta Vista II/)
     assert.match(route[3][0], /Loyola/)
-    assert.equal(route[4][0], 'CTE Cachamay')
+    assert.equal(route[4][0], 'UCAB Guayana')
     assert.equal(route[5][0], 'El Ítalo')
     assert.match(route[6][0], /Los Saltos/)
     assert.match(route.at(-1)[0], /Costa América/)
-    const prompts = [
-      'Busca a Mari',
-      'Deja a Mari',
-      'Busca a Leo',
-      'Deja a Leo',
-      'Busca a Andrés',
-      'Deja a Andrés',
-      '¡Ahora a la cita!',
-      'A Costa América',
-    ]
+    const prompts = ['Busca a Mari', 'Busca a Leo', 'Busca a Andrés', '¡Ahora a la cita!']
+    const roadClear = async () => {
+      assert.equal(await page.locator('.rideCue.success').count(), 0)
+      await page.waitForFunction(() => !scene3d.scene.getObjectByName('Ride route')?.visible)
+    }
     const awards = [0, 4, 4, 9, 9, 15, 15, 15]
     let i = 0
     for (const [label, x, z] of route) {
       await page.waitForSelector('#turno.trip')
       assert((await page.innerText('#turno aside')).includes(label.toUpperCase()))
       if (i >= 6) assert.match(await page.innerText('#turno aside'), /Clara/)
-      assert.equal(await page.textContent('.rideCue.success strong'), prompts[i])
-      assert.equal(await page.locator('.rideCue .ridePair').count(), 0)
+      assert(await page.isHidden('#direction'))
       if (i % 2 === 0) {
         const pair = await page.locator('#routeBox .ridePair strong').allTextContents()
         assert.deepEqual(pair, [route[i][0], route[i + 1][0]])
-      }
+      } else await roadClear()
       if (i === 0) {
-        await page.waitForFunction(() => scene3d.scene.getObjectByName('Ride route')?.count > 0)
+        assert.equal(await page.textContent('.rideCue.success strong'), prompts[0])
+        await page.waitForFunction(() => scene3d.scene.getObjectByName('Ride route')?.visible)
+        await page.waitForSelector('.rideCue.success', { state: 'detached', timeout: 5000 })
+        await roadClear()
+        await tap('zoom')
+        assert(await page.isVisible('#routeBox.wide #direction'))
+        await tap('zoom')
+        assert(await page.isHidden('#direction'))
+        await roadClear()
       }
       await reach([x, z])
       await page.waitForSelector('#turno.handoff')
@@ -176,7 +178,10 @@ async function verifyTrip() {
         await page.waitForSelector('#turno.trip')
         assert((await page.innerText('#runTime')).includes('$' + awards[i] + ' / $15'))
         assert.equal(await page.locator('.fareTrack .paid').count(), Math.floor((i + 1) / 2))
-        if (i % 2 === 1) assert.match(await page.innerText('.rideCue'), /\+\$/)
+        if (i % 2 === 1) {
+          assert.match(await page.innerText('.rideCue'), /\+\$/)
+          assert.equal(await page.textContent('.rideCue.success strong'), prompts[(i + 1) / 2])
+        }
         if (i === 1) {
           await shot('paid')
           await page.keyboard.press('m')
@@ -188,8 +193,8 @@ async function verifyTrip() {
           await checkDecals(true)
           await page.waitForSelector('#turno.trip')
           assert.match(await page.innerText('#runTime'), /\$4 \/ \$15/)
-          assert.equal(await page.textContent('.rideCue.success strong'), 'Busca a Leo')
-          assert.equal(await page.locator('.rideCue b').count(), 0)
+          assert.match(await page.innerText('#turno aside'), /Busca a Leo/)
+          await roadClear()
         }
       }
       i++

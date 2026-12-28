@@ -5956,6 +5956,25 @@ body:has(#pique:not([hidden])) #views {
 #turno #routeBox .ridePair svg {
   color: var(--yellow);
 }
+#turno #routeBox.wide #direction {
+  margin: 5px 8px 3px;
+  white-space: normal;
+}
+@media (max-width: 1200px), (max-height: 580px) {
+  #turno.yummy:has(#routeBox.wide) :is(aside, #tip) {
+    visibility: hidden;
+  }
+}
+@media (max-height: 490px) and (orientation: landscape) {
+  #turno.yummy #routeBox.wide {
+    top: calc(50% - 30px);
+    width: min(52vw, 80vh);
+  }
+  #turno.yummy #routeBox.wide canvas {
+    height: calc(100vh - 190px);
+    object-fit: contain;
+  }
+}
 #turno .rideCue.success {
   z-index: 2;
   max-width: calc(100vw - 20px);

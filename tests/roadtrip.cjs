@@ -31,8 +31,8 @@ const { chromium } = require('playwright')
           stalled = 0
         const change = (code, down) =>
           window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code }))
-        // Allow for the stadium-to-club drive across town in Tres carreritas.
-        const maxFrames = location.hash === '#cita' ? 32000 : 20000
+        // Allow time for all eight stops, including the UCAB to El Ítalo ride.
+        const maxFrames = location.hash === '#cita' ? 26000 : 20000
         for (let i = 0; i < maxFrames; i++) {
           if (document.querySelector('#turno.handoff')) {
             frame(0.05, (now += 50))

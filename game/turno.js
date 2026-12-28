@@ -17,7 +17,7 @@ const nightShift = (() => {
     wide,
     lastGuide,
     initialDistance,
-    routePoints
+    launchPath
   function halt() {
     held.clear()
     stop()
@@ -170,17 +170,13 @@ const nightShift = (() => {
       '</strong></div>'
     )
   }
-  // Announce just the next action. The GPS and pause screen keep both stops.
+  // Point down the first stretch once per fare. Only the GPS follows later turns.
   function routeCue(payment = 0) {
-    if (!isRide() || gps.arrived(car)) return
+    if (!isRide() || !pickup() || gps.arrived(car)) return
+    launchPath = gps.route(car).points
     const date = client() === fares.length
-    const prompt =
-      date && payment
-        ? t('¡Ahora a la cita!', 'Time for your date!')
-        : date && !pickup()
-          ? t('A Costa América', 'To Costa América')
-          : rideAction()
-    const symbol = date ? 'Approval' : pickup() ? 'search' : 'location'
+    const prompt = date ? t('¡Ahora a la cita!', 'Time for your date!') : rideAction()
+    const symbol = date ? 'Approval' : 'search'
     const earned = payment ? '<b>✓ +$' + payment + '</b>' : ''
     root.insertAdjacentHTML(
       'beforeend',
@@ -192,6 +188,10 @@ const nightShift = (() => {
         earned +
         '</div>'
     )
+  }
+  function dismissCue() {
+    launchPath = null
+    root.querySelector('.rideCue.success')?.remove()
   }
   function quiz() {
     const q = exam.questions[exam.index]
@@ -390,6 +390,7 @@ const nightShift = (() => {
       '</article>'
   }
   function show() {
+    launchPath = null
     const job = errand
       ? t('Busca materiales', 'Pick up supplies')
       : stage
@@ -526,9 +527,16 @@ const nightShift = (() => {
       $('runTime').innerHTML = rideProgress()
       root.querySelector('#routeBox').insertAdjacentHTML('afterbegin', farePair())
     }
-    root.querySelector('#routeBox').classList.toggle('wide', wide)
+    sizeGPS()
     lastGuide = -Infinity
     updateGuide()
+  }
+  function sizeGPS() {
+    const box = $('routeBox')
+    box.classList.toggle('wide', wide)
+    if (!isRide()) return
+    if (wide) box.querySelector('canvas').after($('direction'))
+    else root.querySelector('aside').append($('direction'))
   }
   function guide() {
     if (isRide()) return farePair() + '<p class="how">' + rideAction() + ' · ' + stops[stage] + '</p>'
@@ -557,7 +565,7 @@ const nightShift = (() => {
     const ready = gps.arrived(car)
     const collect = $('collect')
     collect.hidden = !ready
-    if (ready) root.querySelector('.rideCue.success')?.remove()
+    if (ready && launchPath) dismissCue()
     if (ready) {
       const label = [
         t('recoger la planta', 'pick up the generator'),
@@ -571,9 +579,12 @@ const nightShift = (() => {
             ? t('T · Presentar examen', 'T · Start exam')
             : 'T · ' + label
       $('tip').hidden = true
-    } else $('tip').hidden = running && speed >= 0 && !(speed === 0 && held.has('gas'))
+    } else
+      $('tip').hidden = isRide()
+        ? running || stage > 0
+        : running && speed >= 0 && !(speed === 0 && held.has('gas'))
     const { length, turn, points, ahead } = gps.route(car)
-    routePoints = ready ? null : points
+    $('direction').hidden = isRide() && !wide && !ready
     gps.draw(root.querySelector('canvas'), car, points, wide)
     root.querySelector('#routeBox span').textContent = wide
       ? t('− Volver al GPS', '− Back to GPS')
@@ -711,9 +722,9 @@ const nightShift = (() => {
       return
     }
     if (id === 'zoom') {
-      root.querySelector('.rideCue.success')?.remove()
+      dismissCue()
       wide = !wide
-      root.querySelector('#routeBox').classList.toggle('wide', wide)
+      sizeGPS()
       updateGuide()
       return
     }
@@ -726,7 +737,6 @@ const nightShift = (() => {
       checkpoint = null
       if (mode === 'drive') setupGPS()
       show()
-      if (mode === 'drive') routeCue()
       return
     }
     if (id === 'again' || id === 'replay') {
@@ -777,7 +787,7 @@ const nightShift = (() => {
     root.id = 'turno'
     document.body.append(root)
     root.onanimationend = (e) => {
-      if (e.target.matches('.rideCue.success')) e.target.remove()
+      if (e.target.matches('.rideCue.success')) dismissCue()
     }
     root.onclick = (e) => action(e.target.closest('[data-turno]')?.dataset.turno)
     root.onpointerdown = (e) => {
@@ -873,7 +883,7 @@ const nightShift = (() => {
       isRide() && (mode === 'drive' || atDoor)
         ? {
             id: client(),
-            points: atDoor ? null : routePoints,
+            points: atDoor ? null : launchPath,
             pickup: pickup(),
             progress: atDoor ? handoff / 2.6 : null,
             x: destinations[stage][1],
