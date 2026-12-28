@@ -56,8 +56,8 @@ for (const nitro of [false, true]) {
       events.keydown({ code: 'Space', stopImmediatePropagation() {}, preventDefault() {} })
     raf(now)
   }
-  console.log(length, node('h1').textContent, node('p').textContent)
-  assert.equal(node('h1').textContent, nitro ? '¡GANASTE!' : 'SEGUNDO')
+  console.log(length, node('h2').textContent, node('p').textContent)
+  assert.equal(node('h2').textContent, nitro ? '¡GANASTE!' : 'SEGUNDO')
   node('leaveRace').onclick()
   assert.equal(state.deadline - deadline, now - before)
 }

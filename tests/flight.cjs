@@ -496,11 +496,21 @@ function verify() {
   assert.equal(probeBlocks[33][0], 7)
   assert.throws(() => applyHeightCorrections('A', probeBlocks))
   assert.throws(() => applyHeightCorrections('gC-', probeBlocks))
-  for (const wing of proceresWings) {
+  // Keep existing block IDs, including the four previously appended classrooms.
+  assert.equal(city.blocks.length, 77859)
+  assert.equal(city.blocks.filter((b) => b.roofTint).length, 18489)
+  for (const [i, wing] of proceresWings.entries()) {
+    assert.equal(wing, city.blocks[76013 + i])
     assert.equal(campusDestinations.get(wing), secondaryViews.get('#los-proceres'))
     assert(campusWalls.has(wing))
     const [l, t, r, b] = wing.b
     assert(blocked((l + r) / 2, (t + b) / 2, 0.3))
+  }
+  for (const block of city.blocks.slice(76017)) {
+    const [x, z, u, v] = block.b
+    assert(inPlayArea((x + u) / 2, (z + v) / 2))
+    assert(cell((x + u) / 2, (z + v) / 2)[1].includes(block))
+    assert(!signatureBuilding(block))
   }
   assert(campusBarrier(722, 412, 0.42))
   assert(campusBarrier(1822.5, -72.4, 0.42))
@@ -762,8 +772,8 @@ function verify() {
     }
   }
   const survey = city.blocks.filter((b) => surveyedFacades.has(b))
-  assert.equal(survey.length, 1641)
-  assert.equal(survey.filter((b) => surveyedFacades.get(b).compound).length, 168)
+  assert.equal(survey.length, 1659)
+  assert.equal(survey.filter((b) => surveyedFacades.get(b).compound).length, 181)
   const finishes = city.blocks.filter((b) => localFinishes.has(b))
   const gates = finishes.filter((b) => residentialEdges.get(b) >= 0)
   assert(gates.every((b) => surveyedFacades.get(b)?.use !== 'apartments' && b[0] <= 9.5))

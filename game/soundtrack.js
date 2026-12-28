@@ -23,10 +23,13 @@ const soundtrack = (() => {
     track.currentTime = 0
     start()
   }
-  let enabled = true,
+  // The first online play should not transfer a full radio track on a
+  // map tap. The portable edition already includes all four tracks.
+  let enabled = !track?.hasAttribute?.('data-opt-in'),
     fault = false
   try {
-    enabled = localStorage.getItem('pzo.music') !== 'off'
+    const saved = localStorage.getItem('pzo.music')
+    if (saved) enabled = saved === 'on'
   } catch {}
   function refresh() {
     for (const button of document.querySelectorAll('[data-soundtrack]')) {

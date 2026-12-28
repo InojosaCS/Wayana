@@ -419,3 +419,85 @@ function drawElevation(id, mesh, at, width, base, top, levels, street, nextWidth
       field(concrete, 1)
   }
 }
+
+// Two older commercial corridors east of Alta Vista. Work in the outward
+// edge frame of the mapped shell. Preserve the existing tenant assignment
+// and keep all the geometry in the tile's shared batches.
+function cascoShops(x, z, surfaces, at, panel, side, len, h, base, tenants, seed) {
+  if (x < 1090 || x > 3010 || z < -2510 || z > -1770 || h > 15.5) return false
+  const taller = x >= 2050
+  if (taller && z < -2320) return false
+  const { solid, signs, shops } = surfaces
+  const count = tenants?.length ?? Math.min(12, Math.max(1, Math.round(len / (taller ? 8 : 10))))
+  const width = len / count
+  const soffit = base * 0.72
+  const stucco = [0xf4e9ce, 0xe4e0ca, 0xe5dbcb, 0xffefc7][seed % 4]
+  const rail = taller ? 0x374643 : 0x7a5040
+  const depth = taller ? 0.63 : 1.08
+  const ledge = (y, d, col) => solid.quad(at(0, y), at(len, y), at(len, y, d), at(0, y, d), col)
+  panel(0, len, 0, base, 0, stucco)
+  panel(0, len, 0, 0.76, 0.035, taller ? 0x389592 : 0xa57e66)
+  ledge(soffit, depth, 0x776e64)
+  ledge(base, depth, stucco)
+  panel(0, len, soffit, base, depth, stucco)
+  for (let j = 0; j < count; j++) {
+    const id = tenants?.[j]
+    const a = j * width,
+      b = a + width
+    const [u, v] = side > 0 ? [a, b] : [b, a]
+    const face = (y, top, d, pad) => [
+      at(u + side * pad, y, d),
+      at(v - side * pad, y, d),
+      at(v - side * pad, top, d),
+      at(u + side * pad, top, d),
+    ]
+    // Paired roller doors on workshops. Occupied storefronts retain their
+    // glass and signs. Unassigned bays never get an invented business.
+    const closed = id == null && (taller || (j + seed) % 3 !== 0)
+    if (closed) {
+      const shutter = taller ? 0x34383c : [0x596467, 0x8e9187, 0x6e6963][(seed + j) % 3]
+      panel(a + 0.24, b - 0.24, 0.12, soffit - 0.07, 0.05, shutter)
+      for (let k = 1; k < 8; k++)
+        panel(
+          a + 0.24,
+          b - 0.24,
+          (k * soffit) / 8,
+          (k * soffit) / 8 + 0.042,
+          0.083,
+          shadedRoof(shutter)
+        )
+      if (width > 6) panel(a + width / 2 - 0.12, a + width / 2 + 0.12, 0, soffit, 0.12, stucco)
+    } else {
+      uvQuad(
+        shops,
+        ...face(0.16, soffit, 0.07, 0.23),
+        0xe8e6df,
+        0.503,
+        0.754 - ((seed + j) % 4) * 0.25,
+        0.494,
+        0.241
+      )
+      for (let k = 1; k < 4; k++)
+        panel(a + (k * width) / 4, a + (k * width) / 4 + 0.075, 0.12, soffit, 0.12, 0x313b42)
+    }
+    if (id != null)
+      signFace(
+        signs,
+        id,
+        ...face(soffit + 0.03, base - 0.04, depth + 0.025, Math.max(0.08, (width - 6.8) / 2))
+      )
+    panel(a, a + 0.21, 0, soffit, 0.16, stucco)
+  }
+  panel(0, len, soffit - 0.12, soffit, depth, taller ? 0x278b88 : rail)
+  if (!taller && h - base > 2.25) {
+    // Continuous walkway, handrail and thin steel uprights above shops.
+    panel(0, len, base, base + 0.18, depth, 0xb79d80)
+    for (const y of [0.43, 0.94]) panel(0, len, base + y, base + y + 0.067, depth, rail)
+    const uprights = Math.min(38, Math.ceil(len / 1.3))
+    for (let i = 0; i <= uprights; i++) {
+      const a = ((len - 0.075) * i) / uprights
+      panel(a, a + 0.075, base + 0.18, base + 0.96, depth, rail)
+    }
+  }
+  return true
+}

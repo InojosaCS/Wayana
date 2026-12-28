@@ -1,4 +1,10 @@
-# Wayana
+# Wayana · Juego online de Puerto Ordaz, Ciudad Guayana
+
+[**Jugar gratis**](https://inojosacs.github.io/puerto-ordaz-play/) · [Siete recorridos por Puerto Ordaz](https://inojosacs.github.io/puerto-ordaz-play/guia/) · [Play in English](https://inojosacs.github.io/puerto-ordaz-play/en/) · [Game guide](https://inojosacs.github.io/puerto-ordaz-play/en/guide/)
+
+Recorre el mapa 3D de Puerto Ordaz, Venezuela, a pie o en carro. Pasa por [Castillito](https://inojosacs.github.io/puerto-ordaz-play/#castillito), visita los [bloques de Ventuari](https://inojosacs.github.io/puerto-ordaz-play/#ventuari) o recoge a Mari en la [Gran Feria](https://inojosacs.github.io/puerto-ordaz-play/#gran-feria). La radio viene apagada en tu primera visita para ahorrar datos. Actívala con **J** o desde el menú.
+
+[City coverage](docs/neighbourhoods.md) · [Casas y apartamentos](docs/housing-survey.md) · [Shops and hotels](docs/landmark-survey.md) · [Web build and search](docs/web.md)
 
 [Play Wayana](https://inojosacs.github.io/puerto-ordaz-play/) opens on the city map. Select the top strip to see funds, approval and district stars in **Datos**. Open **Alcaldía** at the lower left for **Presupuesto**, **Barrios**, **Construir** or **Elecciones**. Use the yellow **Elegir misión** button at the lower right to start a drive. After returning to the map mid-drive, choose **Continuar misión** to resume in the same page session. The list button opens the other missions.
 
@@ -117,7 +123,7 @@ The [v0.20 campus study](docs/campuses.md) covers 20 repeatable views, the class
 
 ## Explore the city
 
-Open `Puerto-Ordaz-3D.html` in Chrome with WebGL enabled, or use the public game link. Search for a landmark or street. Choose **A pie** to walk, **En carro** to drive, or **Mover aquí** to move on the map. You can also drag your portrait. Press **M** to switch views without changing your position.
+Open `Puerto-Ordaz.html` in Chrome with WebGL enabled, or use the public game link. Search for a landmark or street. Choose **A pie** to walk, **En carro** to drive, or **Mover aquí** to move on the map. You can also drag your portrait. Press **M** to switch views without changing your position.
 
 Try **Carrera Guri** by car, **Costa América** on foot between Lagar’s and Civeta, or **Piscinas del Ítalo** for the pool terraces. See [six landmark sites and the evidence behind their models](docs/grounds.md).
 
@@ -155,7 +161,7 @@ On macOS the optional preview ZIP includes a launcher for the original address. 
 
 ## Engineering
 
-The client renders two views of a shared metric grid containing **9,451 road paths, 76,017 building footprints and 2,842 named places**. The current boundary leaves 2,101 of those records accessible and retains the full 100-stop tour. Three.js draws the street and aerial scenes on one WebGL context. Canvas draws labels, ground textures and the street GPS. Python prepares the geographic data and builds a single portable HTML file. The simulation runs locally without an account or API key.
+The client renders two views of a shared metric grid containing **9,451 road paths, 77,859 building footprints and 2,842 named places**. The current boundary leaves 2,101 of those records accessible and retains the full 100-stop tour. Three.js draws the street and aerial scenes on one WebGL context. Canvas draws labels, ground textures and the street GPS. Python prepares the geographic data and builds a single portable HTML file. The simulation runs locally without an account or API key.
 
 [Moving traffic](game/avenues.js) uses shared geometry and distance-based detail. At Plaza Monumental CVG the second level of detail cut a sampled frame from 118,000 to 75,000 triangles at the cost of two draw calls. [See the measurements, limits and test setup](docs/architecture.md#street-rendering-in-v06).
 

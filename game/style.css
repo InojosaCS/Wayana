@@ -2285,7 +2285,7 @@ body:has(#pique:not([hidden])) #world {
   color: #faff52;
   font-weight: 900;
 }
-#gridRace h1 {
+#gridRace h2 {
   display: block;
   font:
     italic 1000 min(13vw, 13vh) / 1 Nunito,

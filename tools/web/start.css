@@ -1,0 +1,135 @@
+#startup {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  overflow: auto;
+  display: grid;
+  align-content: safe center;
+  gap: 12px;
+  padding: 24px;
+  background:
+    linear-gradient(to bottom, #10294060 0%, #102940db 36%, #102940 66%),
+    url('CITYSCAPE') center 22% / cover #102940;
+  color: #fffdf4;
+  text-align: center;
+  justify-items: center;
+  font:
+    700 16px/1.4 system-ui,
+    sans-serif;
+}
+#startup h1 {
+  display: block;
+  margin: 0;
+  font:
+    800 clamp(22px, 4vw, 30px) / 1.1 Nunito,
+    system-ui,
+    sans-serif;
+  max-width: 23em;
+  text-shadow: 0 2px 8px #102940;
+  text-wrap: balance;
+}
+#startup h1 b {
+  display: block;
+  font-size: clamp(48px, 10vw, 92px);
+  font-weight: 1000;
+  letter-spacing: -0.04em;
+  text-shadow:
+    0 4px 0 #112538,
+    0 10px 32px #081c3299;
+  color: #ffcf48;
+  margin-bottom: 18px;
+}
+#startup p {
+  margin: 0;
+  max-width: 31em;
+  font-weight: 500;
+  text-shadow: 0 1px 4px #0e2031;
+  font-size: clamp(14px, 2vw, 18px);
+  color: #dae6ee;
+  text-wrap: balance;
+}
+#startup progress {
+  width: min(75vw, 300px);
+  margin-top: 12px;
+  height: 10px;
+  border: 0;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #385266;
+  accent-color: #70ffdd;
+}
+#startup progress::-webkit-progress-bar {
+  background: #385266;
+}
+#startup progress::-webkit-progress-value {
+  background: #70ffdd;
+  border-radius: 20px;
+}
+#startup [role='status'] {
+  font-size: 14px;
+}
+#startup a {
+  color: #ffda71;
+  padding: 0.5em;
+  text-underline-offset: 4px;
+}
+#startup button {
+  font: inherit;
+  animation-duration: 22s;
+  cursor: pointer;
+}
+#startup[data-failed] button {
+  animation: none;
+}
+#startup[data-failed] progress {
+  display: none;
+}
+#tourLink {
+  text-align: center;
+  color: var(--navy);
+  background: #ffedb3;
+  border-radius: 11px;
+  padding: 9px 4px;
+  text-decoration: none;
+  font-weight: 900;
+  font-size: 13px;
+}
+#tourLink:hover {
+  background: var(--gold);
+}
+#gameInfo {
+  width: 208px;
+  display: grid;
+  gap: 4px;
+}
+#gameInfo summary {
+  text-align: center;
+  font-size: 14px;
+  cursor: pointer;
+  padding: 5px;
+}
+#gameInfo details {
+  padding: 0 7px;
+}
+#gameInfo h1 {
+  font-size: 15px;
+  display: block;
+  line-height: 1.2;
+  margin: 8px 0;
+}
+#gameInfo h1 b {
+  display: block;
+  color: #006760;
+}
+#gameInfo p {
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 600;
+  margin: 0 0 9px;
+}
+#gameInfo a[hreflang] {
+  display: inline-block;
+  color: #006760;
+  padding: 3px 0 9px;
+  font-size: 14px;
+}

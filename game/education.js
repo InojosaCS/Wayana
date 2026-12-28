@@ -48,33 +48,16 @@ for (const [finish, ids, height] of [
   }
 }
 
-// Split the broad Los Próceres detection around an open, paved courtyard.
-// Append after all imported layers to preserve the stable indices above.
-function classroomWing(height, ring, finish) {
-  const b = [height, 0, [...ring, ring[0], ring[1]]]
-  city.blocks.push(b)
-  index(b, b[2], 1, 1)
-  campusWalls.set(b, finish)
-  return b
+// The four wings now enter the grid with all other footprints. Keep their
+// original block order so authored finishes and saved links remain stable.
+for (const [i, finish] of [
+  proceres,
+  schoolPalette(0xe8e7d6, 0x788962, 0xacac96, 1),
+  schoolPalette(0xe6dfc7, 0xa84d3b, 0x974a3c, 2),
+  schoolPalette(0xefece3, 0x879a69, 0xbf6850, 2),
+].entries()) {
+  campusWalls.set(proceresWings[i], finish)
 }
-const proceresWings = [
-  classroomWing(10.5, [1257, 1078, 1294, 1097, 1287, 1111, 1250, 1092], proceres),
-  classroomWing(
-    4.3,
-    [1250, 1093, 1262, 1099, 1241, 1139, 1229, 1133],
-    schoolPalette(0xe8e7d6, 0x788962, 0xacac96, 1)
-  ),
-  classroomWing(
-    7.3,
-    [1268, 1054, 1288, 1064, 1280, 1079, 1260, 1069],
-    schoolPalette(0xe6dfc7, 0xa84d3b, 0x974a3c, 2)
-  ),
-  classroomWing(
-    6.6,
-    [1211, 1159, 1223, 1142, 1252, 1157, 1243, 1177],
-    schoolPalette(0xefece3, 0x879a69, 0xbf6850, 2)
-  ),
-]
 
 function teachingFace(profile, solid, at, len, bottom, top, street) {
   const { wall, trim, fins } = profile

@@ -25,3 +25,6 @@ function applyHeightCorrections(data, blocks) {
   return count
 }
 const adjustedHeightCount = applyHeightCorrections(heightCorrections, city.blocks)
+// Doral Inn on Calle Neverí has a lobby and two upper levels. Use a
+// 3.9 m lobby and two 3.3 m floors in both cameras. See docs/landmark-survey.md.
+city.blocks[24779][0] = 10.5

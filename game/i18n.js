@@ -1,6 +1,7 @@
-let lang = 'es'
+let lang = globalThis.document?.documentElement?.lang === 'en' ? 'en' : 'es'
 try {
-  if (localStorage.getItem('pzo.language') === 'en') lang = 'en'
+  const saved = localStorage.getItem('pzo.language')
+  if (saved === 'en' || saved === 'es') lang = saved
 } catch {}
 const spanish = new Map()
 function pair(a, b) {
@@ -377,10 +378,16 @@ const fixedLabels = []
 for (let id of ['radar', 'touch', 'atlas', 'mapToolsPanel']) {
   const nodes = document.createTreeWalker($(id), NodeFilter.SHOW_TEXT)
   for (let node = nodes.nextNode(); node; node = nodes.nextNode())
-    if (node.nodeValue.trim()) fixedLabels.push([node, node.nodeValue])
+    if (node.nodeValue.trim() && node.parentElement.id !== 'tourLink')
+      fixedLabels.push([node, node.nodeValue])
 }
 function applyLanguage() {
   document.documentElement.lang = lang
+  const tour = $('tourLink')
+  if (tour) {
+    tour.textContent = lang === 'es' ? 'Guía de Puerto Ordaz ↗' : 'Puerto Ordaz guide ↗'
+    tour.href = tour.dataset.root + (lang === 'es' ? 'guia/' : 'en/guide/')
+  }
   $('lang').innerHTML = languageLabel() + (typeof musicButton === 'function' ? musicButton() : '')
   $('lang').ariaLabel = lang === 'es' ? 'Idioma' : 'Language'
   $('lang').title = lang === 'es' ? 'Cambiar a inglés (L)' : 'Switch to Spanish (L)'

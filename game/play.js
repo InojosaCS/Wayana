@@ -296,7 +296,7 @@ if (typeof createWorld === 'function')
   }
 resize()
 render()
-$('startup').remove()
+if (!$('startup').hasAttribute('data-web')) $('startup').remove()
 requestAnimationFrame(frame)
 if (scene3d?.aerial) {
   if (!location.hash || location.hash === '#turno') {

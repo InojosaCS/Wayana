@@ -291,12 +291,14 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
       }
       // Keep built-up areas visible beyond the close-detail tile budget.
       c.lineWidth = 5.5
-      for (const [h, commercial, ring] of city.blocks) {
+      for (const block of city.blocks) {
+        const [h, commercial, ring] = block
         const shade = Math.abs(Math.round(ring[0] * 113 + ring[1] * 73))
-        c.fillStyle =
-          h <= 7 && !commercial
-            ? '#' + localRoof(shade, coverAt(ring[0], ring[1])).toString(16)
-            : '#fce4c8'
+        const roof =
+          surveyedFacades.get(block)?.roof ??
+          block.roofTint ??
+          (h <= 7 && !commercial ? localRoof(shade, coverAt(ring[0], ring[1])) : 0xfce4c8)
+        c.fillStyle = '#' + roof.toString(16).padStart(6, '0')
         c.strokeStyle = c.fillStyle
         c.beginPath()
         path(c, ring)

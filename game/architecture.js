@@ -72,7 +72,14 @@ function streetMaterials(T, texture) {
       c.save()
       c.translate(x, y)
       c.scale(size, size)
-      paintFascia(c, 0, 0, name, kind)
+      const finish = signColours.get(name)
+      if (finish) {
+        c.fillStyle = finish[0]
+        c.fillRect(0, 0, 256, 64)
+        c.fillStyle = finish[1]
+        c.font = '900 38px Arial'
+        c.fillText(name.toLocaleUpperCase('es'), 128, 32, 227)
+      } else paintFascia(c, 0, 0, name, kind)
       c.restore()
     })
   })
@@ -144,6 +151,322 @@ for (const [block, model] of districtModels) {
 }
 const bahiaSign = shopNames.push(['Ferretería', 0]) - 1
 const palmarSign = shopNames.push(['La Perla', 0]) - 1
+// Purpose-built fronts outside Alta Vista. Keep the same footprint, tenant
+// labels and sign sheet as the map. Angles and entrances use individual
+// edges of the ring, not the axis-aligned bounds. See docs/landmark-survey.md.
+const signColours = new Map([
+  ['Gran Feria', ['#176143', '#ffed96']],
+  ['Hotel 286', ['#faf9ee', '#222d38']],
+  ['Farmatodo', ['#f6fbff', '#175596']],
+  ['Toyo Gil', ['#f8f8fa', '#c53139']],
+])
+const outerFronts = new Map()
+for (const [id, edge, type, name, colour, other] of [
+  [24306, 3, 'fruit', 'Gran Feria', 0x176143, 1],
+  [376, 7, 'pharmacy', 'Farmatodo', 0x19559b, 0],
+  [24263, 0, 'pharmacy', 'Farmatodo', 0x19559b, 1],
+  [24265, 0, 'pharmacy', 'Farmatodo', 0x19559b, 1],
+  [88, 7, 'mara', 'Hotel Mara Inn', 0xae6643],
+  [24779, 5, 'doral', 'Hotel Doral Inn', 0xe5c293],
+  [24941, 0, 'saltos', 'Hotel 286', 0xae593d],
+  [24199, 2, 'lift', 'Roraima Inn Express', 0xedece7],
+  [296, 0, 'motor', 'Toyo Gil', 0xc53139],
+  [290, 2, 'motor', 'Automotriz Yocoima', 0x234675, 0],
+  [307, 0, 'motor', 'Roraima Motors', 0xb81e2a],
+  [24330, 14, 'motor', 'Super Autos Puerto Ordaz', 0x2064a7, 16],
+  [24479, 0, 'motor', 'Souki de Guayana', 0x2064a7],
+]) {
+  const existing = shopNames.findIndex(([label]) => label === name)
+  const sign = existing < 0 ? shopNames.push([name, 3]) - 1 : existing
+  outerFronts.set(city.blocks[id], { edge, type, colour, sign, other })
+}
+
+// The loading fronts of small industrial sheds face the road. Avoid
+// repeating roller doors along party walls, backs and narrow alleys.
+const loadingEdges = new WeakMap()
+function loadingEdge(block) {
+  if (loadingEdges.has(block)) return loadingEdges.get(block)
+  const p = block[2]
+  let edge = -1,
+    best = Infinity
+  for (let i = 0; i < p.length - 2; i += 2) {
+    const dx = p[i + 2] - p[i],
+      dz = p[i + 3] - p[i + 1],
+      len = hyp(dx, dz)
+    if (len < 7.7) continue
+    const x = p[i] + dx / 2,
+      z = p[i + 1] + dz / 2
+    const rd = roadAt(x, z, undefined, 4)
+    if (rd.d > 52 || rd.d <= rd.w * 0.45) continue
+    const u = rd.x - x,
+      v = rd.z - z
+    if (inside(x + u * 0.03, z + v * 0.03, p) || blocked(x + u * 0.4, z + v * 0.4)) continue
+    const skew = Math.abs(u * dx + v * dz) / len
+    const rank = rd.d + skew - 0.2 * Math.min(len, 24)
+    if (skew < rd.d * 0.65 && rank < best) {
+      best = rank
+      edge = i / 2
+    }
+  }
+  loadingEdges.set(block, edge)
+  return edge
+}
+
+// A low metal ridge joins midpoints of opposing short ends. Retain
+// irregular outlines and documented finishes on their original flat mesh.
+function shedRoof(ring, h, colour, emitRoof, solid) {
+  const offset = ring[0].distanceTo(ring[1]) < ring[1].distanceTo(ring[2]) ? 1 : 0
+  const [a, b, c, d] = ring.map((_, i) => ring[(i + offset) % 4])
+  const span = a.distanceTo(d),
+    run = a.distanceTo(b)
+  if (
+    span < 8 ||
+    run < 16 ||
+    span > 52 ||
+    Math.abs(b.distanceTo(c) - span) > span * 0.08 ||
+    Math.abs(c.distanceTo(d) - run) > run * 0.08
+  )
+    return false
+  if (Math.abs((b.x - a.x) * (d.y - a.y) - (d.x - a.x) * (b.y - a.y)) < 0.97 * span * run)
+    return false
+  const at = (p, q, t, y) => [p.x + (q.x - p.x) * t, y, p.y + (q.y - p.y) * t]
+  const lanes = Math.ceil(span / 26),
+    rise = Math.min(1.83, (0.083 * span) / lanes)
+  for (let j = 0; j < lanes; j++) {
+    const mid = (j + 0.5) / lanes
+    const u = at(a, d, mid, h + rise),
+      v = at(b, c, mid, h + rise)
+    const left = at(a, d, j / lanes, h),
+      right = at(a, d, (j + 1) / lanes, h)
+    const farLeft = at(b, c, j / lanes, h),
+      farRight = at(b, c, (j + 1) / lanes, h)
+    emitRoof(left, farLeft, v, colour)
+    emitRoof(left, v, u, colour)
+    const dark = shadedRoof(colour)
+    emitRoof(u, v, farRight, dark)
+    emitRoof(u, farRight, right, dark)
+    solid.tri(left, u, right, 0xabb4af)
+    solid.tri(farRight, v, farLeft, 0xa3a7a2)
+  }
+  return true
+}
+function outerFace(model, surfaces, at, panel, side, len, h, i, street, tenants) {
+  const { solid, signs } = surfaces
+  const { type, colour, edge, other, sign } = model
+  const main = i === edge,
+    front = main || i === other,
+    mid = len * 0.5
+  const cream = 0xfff7df,
+    steel = 0x36414b,
+    glass = 0x21495a
+  const slab = (l, r, y, depth, tint, thickness = 0.22) => {
+    solid.quad(at(l, y), at(r, y), at(r, y, depth), at(l, y, depth), shadedRoof(tint))
+    solid.quad(
+      at(l, y + thickness),
+      at(r, y + thickness),
+      at(r, y + thickness, depth),
+      at(l, y + thickness, depth),
+      tint
+    )
+    panel(l, r, y, y + thickness, depth, tint)
+    for (const x of [l, r])
+      solid.quad(at(x, y), at(x, y, depth), at(x, y + thickness, depth), at(x, y + thickness), tint)
+  }
+  const plate = (id, x, y, w, d, mount) => {
+    if (!street) return
+    const l = x - (side * w) / 2,
+      r = x + (side * w) / 2,
+      dh = w * 0.104
+    for (const a of [l, r])
+      solid.quad(
+        at(a, y - dh, mount),
+        at(a, y - dh, d),
+        at(a, y + dh, d),
+        at(a, y + dh, mount),
+        steel
+      )
+    solid.quad(at(l, y - dh, mount), at(r, y - dh, mount), at(r, y - dh, d), at(l, y - dh, d), steel)
+    signFace(signs, id, at(l, y - dh, d), at(r, y - dh, d), at(r, y + dh, d), at(l, y + dh, d))
+  }
+  const panes = (l, r, base, cap, n, depth = 0.08) => {
+    panel(l, r, base, cap, depth, glass)
+    if (!street) return
+    const w = (r - l) / n
+    for (let k = 0; k < n; k++) {
+      const x = l + k * w
+      panel(
+        x + 0.05,
+        x + w - 0.05,
+        base + (cap - base) * 0.51,
+        cap - 0.07,
+        depth + 0.02,
+        [0x406675, 0x57818b, 0x396078][(k + i) % 3]
+      )
+      panel(x, x + 0.066, base, cap, depth + 0.05, steel)
+    }
+    panel(l, r, base + (cap - base) * 0.51, base + (cap - base) * 0.51 + 0.07, depth + 0.05, steel)
+  }
+  if (type === 'motor' || type === 'pharmacy' || type === 'fruit') {
+    const motor = type === 'motor',
+      fruit = type === 'fruit'
+    if (motor && !front) {
+      warehouseEdge(solid, at, panel, len, h, 41, false)
+      if (street && len >= 9) panel(0.4, len - 0.4, h * 0.67, h * 0.82, 0.035, 0x576275)
+      return
+    }
+    panel(0, len, 0, h, 0, fruit ? 0xffe5b4 : 0xf4f4eb)
+    panel(0, len, 0, 0.48, 0.03, steel)
+    const top = motor ? h * 0.69 : 4.42
+    panel(0, len, top, h - 0.26, 0.09, colour)
+    if (!front) return
+    const width = Math.min(len - 1.2, 44),
+      a = mid - width * 0.5,
+      b = mid + width * 0.5
+    panes(a, b, 0.25, top - 0.5, Math.ceil(width / 2.4))
+    slab(a, b, top - 0.46, motor ? 1.35 : 1.68, cream, 0.34)
+    if (fruit) {
+      // Small pitched awnings and two sloping produce counters flank
+      // the entry. The driving mission uses the actual mapped stop.
+      for (let j = 0; j < 14; j++) {
+        const l = a + (width * j) / 14,
+          r = a + (width * (j + 1)) / 14
+        const stripe = j % 2 ? 0xffd561 : colour
+        solid.quad(
+          at(l, top - 0.52, 0.12),
+          at(r, top - 0.52, 0.12),
+          at(r, top - 1.05, 1.36),
+          at(l, top - 1.05, 1.36),
+          stripe
+        )
+        panel(l, r, top - 1.23, top - 1.05, 1.36, stripe)
+      }
+      if (street)
+        for (const start of [a + 0.32, b - 5.92]) {
+          panel(start, start + 5.6, 0.1, 0.72, 0.46, 0x995630)
+          for (let k = 0; k < 6; k++) {
+            const l = start + k * 0.93,
+              r = l + 0.87
+            solid.quad(
+              at(l, 0.74, 0.48),
+              at(r, 0.74, 0.48),
+              at(r, 1.18, 0.12),
+              at(l, 1.18, 0.12),
+              [0x83a935, 0xffbd34, 0xdd492d][k % 3]
+            )
+          }
+        }
+    } else if (!motor) {
+      solid.quad(at(0, h - 0.12), at(len, h - 0.12), at(len, top, 0.69), at(0, top, 0.69), colour)
+      panel(0, len, top - 0.11, top + 0.1, 0.7, cream)
+    }
+    if (street) {
+      for (const x of [a, mid - 1.65, mid + 1.45, b - 0.2]) panel(x, x + 0.2, 0, top, 0.23, cream)
+      panel(mid - 1.37, mid + 1.37, 0.04, 2.9, 0.22, 0x172e32)
+      panel(mid - 0.033, mid + 0.033, 0.04, 2.9, 0.24, cream)
+    }
+    plate(
+      sign,
+      mid,
+      (h + top - 0.26) / 2,
+      Math.min(10.5, width * 0.69, (h - top - 0.4) * 4.5),
+      motor || fruit ? 0.17 : 0.69,
+      0.09
+    )
+    return
+  }
+  const mara = type === 'mara',
+    lift = type === 'lift',
+    saltos = type === 'saltos'
+  if (mara && street) cladding(solid, at, 0, len, 0, h, 0, 0xf3c5a7, 13, len / 3, h / 3)
+  else panel(0, len, 0, h, 0, colour)
+  panel(0, len, h - 0.27, h + 0.16, 0.08, cream)
+  const floors = mara || lift ? 4 : saltos ? 3 : 2
+  const step = (h - 3.8) / floors
+  const count = Math.max(1, Math.round(len / (mara ? 4.8 : 4.25))),
+    w = len / count
+  for (let j = 0; j < floors; j++) {
+    const y = 3.74 + j * step
+    if (!street) {
+      panel(0.25, len - 0.25, y + 0.34, y + step * 0.77, 0.052, glass)
+      continue
+    }
+    if (lift) slab(0.1, len - 0.1, y, 0.6, cream)
+    for (let k = 0; k < count; k++) {
+      const x = (k + 0.5) * w,
+        r = Math.min(1.38, w * 0.32)
+      if (main && j === 0 && !saltos && !lift && Math.abs(x - mid) < 5.08) continue
+      if (main && (saltos || lift) && Math.abs(x - mid) < (saltos ? 6.4 : 2.8)) continue
+      panel(x - r, x + r, y + 0.41, y + step * 0.77, 0.044, glass)
+      panel(x - r, x + r, y + step * 0.63, y + step * 0.77, 0.064, 0x587d88)
+      panel(x - 0.042, x + 0.042, y + 0.41, y + step * 0.77, 0.08, steel)
+      if (mara) {
+        // Four triangles describe the head of each round-arched light.
+        const arch = (q) => at(x + Math.cos(q) * r, y + step * 0.77 + Math.sin(q) * 0.53, 0.05)
+        for (let m = 0; m < 4; m++)
+          solid.tri(
+            at(x, y + step * 0.77, 0.05),
+            arch((m * Math.PI) / 4),
+            arch(((m + 1) * Math.PI) / 4),
+            glass
+          )
+      }
+      if (lift) {
+        panel(x - r - 0.2, x + r + 0.2, y + 0.77, y + 0.89, 0.57, steel)
+        for (const u of [x - r - 0.18, x + r + 0.12]) panel(u, u + 0.06, y, y + 0.86, 0.57, steel)
+      } else panel(x - r - 0.09, x + r + 0.09, y + 0.31, y + 0.42, 0.12, mara ? 0xf4c594 : cream)
+    }
+  }
+  panes(0.42, len - 0.42, 0.27, 3.31, Math.ceil(len / 2.7))
+  if (street && tenants?.some((t) => t != null))
+    arcadeFront({ surfaces, at, panel, side, len, bays: tenants, base: 3.32, seed: i })
+  if (!main) return
+  const half = Math.min(6.4, len * 0.37)
+  if (lift) {
+    panes(mid - 2.55, mid + 2.55, 3.4, h + 0.5, 4, 1.19)
+    for (const x of [mid - 2.83, mid + 2.55]) {
+      panel(x, x + 0.28, 0, h + 0.66, 1.32, cream)
+      solid.quad(at(x, 0), at(x, h + 0.66), at(x, h + 0.66, 1.32), at(x, 0, 1.32), 0xa9a8a2)
+    }
+    slab(mid - 2.83, mid + 2.83, h + 0.5, 1.36, cream)
+  }
+  if (saltos) {
+    panel(mid - half, mid + half, 3.44, h + 0.36, 0.37, 0xfaf9ee)
+    for (const f of [-1, 1])
+      for (let j = 0; j < 7; j++) {
+        const x = mid + f * (half + 0.2 + j * 0.32)
+        panel(x, x + 0.18, 0.2, h + 0.2, 0.49, 0x654433)
+      }
+  }
+  panes(mid - 2.82, mid + 2.82, 0.025, 3.41, 4, 0.26)
+  slab(mid - half, mid + half, 3.36, lift ? 2.84 : 2.22, cream, 0.49)
+  if (street) {
+    for (const u of [mid - half + 0.16, mid + half - 0.41]) {
+      panel(u, u + 0.25, 0.02, 3.37, 0.33, cream)
+      solid.quad(at(u, 0), at(u, 3.37), at(u, 3.37, 0.33), at(u, 0, 0.33), 0xa7957b)
+    }
+    panel(mid - 1.72, mid + 1.72, 0.05, 2.66, 0.39, 0x182d34)
+    for (const u of [mid - 1.76, mid, mid + 1.72]) panel(u, u + 0.05, 0.03, 2.68, 0.44, cream)
+    for (const u of [mid - 0.22, mid + 0.2]) panel(u, u + 0.044, 0.85, 1.43, 0.46, 0xe5c576)
+    panel(mid - 1.76, mid + 1.76, 2.66, 2.75, 0.44, cream)
+    panel(mid - 2.92, mid + 2.92, 0.04, 0.16, 0.48, 0xc4bdac)
+    solid.quad(
+      at(mid - 2.92, 0.16),
+      at(mid + 2.92, 0.16),
+      at(mid + 2.92, 0.16, 0.48),
+      at(mid - 2.92, 0.16, 0.48),
+      cream
+    )
+  }
+  plate(
+    sign,
+    mid,
+    saltos ? 7.64 : 5.02,
+    lift ? 8.1 : Math.min(half * 1.45, 8.5),
+    lift ? 1.41 : saltos ? 0.43 : 0.14,
+    lift ? 1.19 : saltos ? 0.37 : 0
+  )
+}
+
 // Preserve the resolution of the original large signs. Additional
 // businesses share four smaller rectangles in each remaining atlas cell.
 const largeSigns = 128
@@ -594,7 +917,9 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
   const site = facadeSites.get(block)
   const unare = unareColours.get(block)
   const survey = surveyedFacades.get(block)
+  const outer = outerFronts.get(block)
   const warehouse =
+    !outer &&
     (mx < -2140 || survey?.use === 'industrial') &&
     !front &&
     !site &&
@@ -643,7 +968,8 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
       ? [0xece7e2, 0xb5d0d4, 0xe2ede7, 0xe7d2bb, 0xd5dcce, 0xeac4ae, 0xfffbf7][seed % 7]
       : [0xf3e5d6, 0xe1ebee, 0xf8f5e8, 0xf5e1bf, 0xe1d8cb][seed % 5]
   const retail = retailByBlock.get(block)
-  const plainHome = !campus && !district && !site && !unare && !front && !retail && !commercial
+  const plainHome =
+    !outer && !campus && !district && !site && !unare && !front && !retail && !commercial
   const apartments = plainHome && guayanaApartments.get(block)
   const home =
     plainHome &&
@@ -660,6 +986,7 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
     : unare
       ? 0x969696
       : (survey?.roof ??
+        block.roofTint ??
         (home?.tiled && !walkUp
           ? home.tile
           : h <= 7 && !commercial && !warehouse
@@ -683,6 +1010,16 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
     r - l < 29 &&
     b - t < 29
   const emitRoof = solid.roofTriangle ?? solid.tri
+  const gable =
+    warehouse &&
+    mx < -2140 &&
+    !campus &&
+    !unare &&
+    !survey?.roof &&
+    ring.length === 4 &&
+    height >= 4 &&
+    height <= 14 &&
+    shedRoof(ring, h, roof, emitRoof, solid)
   if (!district && pitched) {
     // A short ridge follows the long axis. Keep a single peak on skew
     // parcels where a ridge might extend outside the surveyed outline.
@@ -738,7 +1075,7 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
   ) {
     prism(solid, mx - ox, mz - oz, 3.18, 2.64, h, h + 0.56, 0x978f80, shadedRoof(roof))
   }
-  if (!district && !pitched)
+  if (!district && !pitched && !gable)
     for (const face of roofCache.get(block)) {
       const [a, b, c] = face.map((k) => [ring[k].x, h, ring[k].y])
       emitRoof(a, b, c, roof)
@@ -748,6 +1085,7 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
       ? residentialEdge(block, mx, mz)
       : -1
   const baysByEdge = tenantBays.get(block)
+  const loading = warehouse && street && mx < -2140 && height >= 4 ? loadingEdge(block) : null
   const localMall = front?.name === mallI || front?.name === mallII
   const central = street && commercialDistrict(mx, mz)
   const widthOfFront = front?.name === 'C.C. Mamy' ? 3.65 : 4.4
@@ -767,6 +1105,10 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
     if (campus) {
       // District meshes already supply their own eaves and roof planes.
       if (!district) teachingFace(campus, solid, at, len, 0, h, street)
+      continue
+    }
+    if (outer) {
+      outerFace(outer, surfaces, at, panel, side, len, h, i, street, baysByEdge?.get(i))
       continue
     }
     if (loeflingTowers.has(block)) {
@@ -826,7 +1168,14 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
       continue
     }
     if (warehouse) {
-      warehouseEdge(solid, at, panel, len, h, seed, street, survey)
+      const blind = loading !== null && loading >= 0 && loading !== i
+      warehouseEdge(solid, at, panel, len, h, seed, street && !blind, survey)
+      if (blind && len > 4) {
+        panel(0, len, 0, h * 0.26, 0.02, 0x94816b)
+        panel(0.29, len - 0.29, h * 0.72, h * 0.86, 0.035, 0x535e61)
+        panel(0, len, h - 0.18, h, 0.08, 0x374f69)
+        for (let x = 0.35; x < len - 0.17; x += 5.8) panel(x, x + 0.14, 0, h, 0.065, 0x617684)
+      }
       continue
     }
     const tenants = baysByEdge?.get(i)
@@ -884,6 +1233,16 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
         style === 6 ? (h - base) / 5 : floors / (style >= 4 ? 5 : 3) - 0.01
       )
     }
+    if (
+      storefront &&
+      !district &&
+      !central &&
+      !costa &&
+      !mall &&
+      typeof cascoShops === 'function' &&
+      cascoShops(mx, mz, surfaces, at, panel, side, len, h, base, tenants, seed + i)
+    )
+      continue
     if (storefront && (central || (!costa && tenants))) {
       const bays = baysByEdge?.get(i) ?? new Array(Math.max(1, Math.round(len / 12))).fill(null)
       arcadeFront({ surfaces, at, panel, side, len, bays, base, name: front?.name, seed: seed + i })
@@ -1051,7 +1410,7 @@ function buildBlock(block, ox, oz, surfaces, street = false) {
       }
     }
   }
-  if (district || site) return
+  if (district || site || gable || outer) return
   if (apartments) {
     if (inside(mx, mz, p)) apartmentRoof(apartments, solid, mx - ox, mz - oz, h, street)
     return

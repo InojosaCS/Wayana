@@ -10,11 +10,93 @@ for (const [use, wall, roof, material, compound, gaps] of facadeSurvey) {
   }
 }
 
+// Named parcels intersected offline with the OSM apartment footprints.
+// Only the synthetic heights in tools/export.py are eligible for replacement.
+// Keep measured heights and prior raster estimates. See docs/housing-survey.md.
+const estateFaces = new WeakMap()
+for (const [first, last, scheme, floors, preserve] of [
+  [89, 112, 'aro', 4, [89, 101, 104, 105, 109, 110]],
+  [
+    114,
+    145,
+    'aro',
+    4,
+    [117, 118, 119, 120, 124, 125, 127, 128, 130, 131, 132, 136, 137, 139, 140, 144],
+  ],
+  [227, 235, 'caura', 4, [229, 233]],
+  [249, 271, 'ventuari', 4, [257, 258]],
+  [404, 447, 'curagua', 3, [416, 423]],
+  [478, 486, 'sabana', 3, []],
+  [498, 507, 'sabana', 3, []],
+  [24341, 24348, 'brasil', 3, [24342, 24343]],
+  [24351, 24351, 'brasil', 3, []],
+  [25515, 25516, 'tumeremo', 0, []],
+]) {
+  for (let id = first; id <= last; id++) {
+    const block = city.blocks[id]
+    const observed = surveyedFacades.get(block)
+    if (observed?.use !== 'apartments' || observed.material || observed.wall != null) continue
+    estateFaces.set(block, scheme)
+    if (floors && !preserve.includes(id) && block[0] >= 6 && block[0] <= 27 && block[0] % 3 === 0)
+      block[0] = 3 * floors
+  }
+}
+
+// Two housing complexes cross or sit inside larger neighbourhoods. Test
+// against their own boundaries before assigning the nearest place’s finish.
+// OSM ways 900411405 and 922165690, rounded to local metres.
+const countryClubLot = [
+  918, 2414, 881, 2377, 861, 2358, 836, 2338, 796, 2309, 759, 2287, 720, 2269, 647, 2241, 611, 2230,
+  558, 2216, 532, 2206, 512, 2196, 490, 2182, 470, 2165, 450, 2143, 438, 2129, 410, 2089, 369, 2031,
+  343, 1991, 320, 1955, 233, 2007, 131, 2065, 81, 2101, 68, 2129, 58, 2146, 23, 2173, 6, 2187, 6,
+  2266, 104, 2310, 189, 2342, 234, 2361, 326, 2426, 406, 2497, 441, 2540, 448, 2538, 480, 2572, 511,
+  2583, 528, 2590, 590, 2616, 642, 2653, 750, 2554, 764, 2549, 777, 2556, 828, 2500,
+]
+const villaLatinaLot = [
+  2221, 994, 2314, 1141, 2359, 1228, 2368, 1283, 2370, 1289, 2383, 1333, 2390, 1355, 2455, 1281, 2507,
+  1203, 2524, 1168, 2533, 1125, 2532, 1083, 2518, 1007, 2504, 979, 2489, 958, 2469, 940, 2355, 866,
+  2343, 862, 2270, 954, 2258, 969,
+]
+const countryClubBounds = bounds(countryClubLot)
+const villaLatinaBounds = bounds(villaLatinaLot)
+const localHomes = {
+  'Unare I': 'unare',
+  'Unare II': 'unare',
+  'Unare III': 'unare',
+  'Sector A de Sur Aeropuerto': 'sur',
+  'Sector B de Sur Aeropuerto': 'sur',
+  'Sector C de Sur Aeropuerto': 'sur',
+  'Río Caura': 'caura',
+  'Río Aro': 'aro',
+  'Río Negro': 'negro',
+  Ventuari: 'ventuari',
+  Curagua: 'curagua',
+  'Sector 1 de Caujaro': 'caujaro',
+  'Sector 2 de Caujaro': 'caujaro',
+  'Villa Africana': 'africana',
+  'Villa Granada': 'granada',
+  'Villa Brasil': 'brasil',
+  'Campo A-1 de Ferrominera': 'campoA',
+  'Campo A-2 de Ferrominera': 'campoA',
+}
+function homeDistrict(block, survey, x, z, place) {
+  if (survey?.use === 'apartments' || block[0] > 9.5) return null
+  if (survey?.compound) return survey.compound === 'nautica' ? 'nautica' : null
+  if (touches(x, z, countryClubBounds) && inside(x, z, countryClubLot)) return 'country'
+  if (touches(x, z, villaLatinaBounds) && inside(x, z, villaLatinaLot)) return 'latina'
+  return localHomes[place] ?? null
+}
+
 // Place points choose a family of finishes, never an individual address.
 // Cache by footprint so streaming either camera uses exactly the same family.
 const housingDistricts = landmarks.filter((p) => p[3] === 'district')
 const localFinishes = new WeakMap()
 const wallPaint = {
+  granada: [0xf0ddbd, 0xe6c98c, 0xf4e5ce, 0xe6d49d, 0xe8bf74, 0xf1e3d6],
+  latina: [0xf8f5ed, 0xeae4da, 0xf6edda, 0xeee5d2, 0xe9dece, 0xf7f0e9],
+  unare: [0xe3cba8, 0xebb799, 0xb3cebe, 0xe3d7a8, 0xa8c4ce, 0xc2bbab],
+  ventuari: [0xe8dece, 0xf6ebda, 0xc9ab8b, 0xe6d4aa, 0xe6ccb4, 0xefe5d9],
+  country: [0xfffaef, 0xf7f1df, 0xf9f8f4, 0xf4f2e6, 0xf7f3e9, 0xf6eed7],
   saltos: [0xffedbd, 0xf6e3b6, 0xfff4d9, 0xeecf99, 0xf6e9d0, 0xffedc9],
   colombia: [0xebba89, 0xdb917e, 0x9ec6b4, 0xf3d5a1, 0x91bdc9, 0xe7e1ce],
   campo: [0xb45c3f, 0xbd6a4f, 0xd07d61, 0xf2e8d6, 0xf0dbbe, 0xe9e2d6],
@@ -38,6 +120,8 @@ function housingFinish(block, x, z, seed) {
       place = name
     }
   }
+  const local = homeDistrict(block, survey, x, z, place)
+  const estate = estateFaces.get(block)
   const compound = survey?.compound
   let family = 'coastal'
   if (compound === 'guayana') family = 'row'
@@ -58,32 +142,41 @@ function housingFinish(block, x, z, seed) {
   // Keep compound finishes and measured colours ahead of neighbourhood defaults.
   const saltos = !compound && place === 'Los Saltos'
   const colombia = !compound && place === 'Villa Colombia'
-  const colours = wallPaint[saltos ? 'saltos' : colombia ? 'colombia' : family]
+  const colours = wallPaint[local] ?? wallPaint[saltos ? 'saltos' : colombia ? 'colombia' : family]
   const paint =
     survey?.wall ?? colours[terrace ? palette % 3 : family === 'campo' ? 3 + (palette % 3) : palette]
   const brick = survey?.material
     ? survey.material === 'brick'
     : terrace || (family === 'clay' && palette < 4)
-  const modern = saltos
-    ? variant % 5 === 4
-    : family === 'garden' ||
-      family === 'campo' ||
-      (!colombia && family === 'coastal' && variant % 5 === 1)
+  const porchTile =
+    local === 'latina' ||
+    local === 'granada' ||
+    local === 'country' ||
+    local === 'ventuari' ||
+    (local === 'aro' && !brick)
+  let modern =
+    family === 'garden' ||
+    family === 'campo' ||
+    (!colombia && family === 'coastal' && variant % 5 === 1)
+  if (local) modern = local === 'africana' && variant % 3 === 1
+  else if (saltos) modern = variant % 5 === 4
   const arch = family === 'arc' && compound !== 'nautica' && (variant >>> 6) % 3 !== 1
-  const tiled = saltos
-    ? !modern
-    : colombia
-      ? variant % 5 === 0
-      : compound === 'nautica' ||
-        (!modern && family !== 'clay' && (family === 'arc' || variant % 5 < 2))
-  const metal = saltos
-    ? [0x373b38, 0x5c4131, 0x353d42, 0x674a39][(variant >>> 17) % 4]
-    : family === 'arc' || family === 'row'
-      ? 0xe2dfd2
-      : [0x484c49, 0x55473d, 0xdbd6c8, 0x384045, 0x77635a, 0x58726c][(variant >>> 17) % 6]
-  const tile = [0xac543c, 0xa85a3f, 0xbb7051, 0xc18064][(variant >>> 8) % 4]
+  let tiled = !modern && family !== 'clay' && (family === 'arc' || variant % 5 < 2)
+  if (porchTile || compound === 'nautica') tiled = true
+  else if (local === 'unare') tiled = variant % 7 === 0
+  else if (saltos) tiled = !modern
+  else if (colombia) tiled = variant % 5 === 0
+  let metal = [0x484c49, 0x55473d, 0xdbd6c8, 0x384045, 0x77635a, 0x58726c][(variant >>> 17) % 6]
+  if (local === 'ventuari' || (local === 'granada' && variant % 2 === 0)) metal = 0xece5d9
+  else if (saltos) metal = [0x373b38, 0x5c4131, 0x353d42, 0x674a39][(variant >>> 17) % 4]
+  else if (family === 'arc' || family === 'row') metal = 0xe2dfd2
+  const tile =
+    local === 'country' ? 0xe4b23f : [0xac543c, 0xa85a3f, 0xbb7051, 0xc18064][(variant >>> 8) % 4]
   style = {
     place,
+    estate,
+    entry: estate ? estateEntry(block, estate) : null,
+    local,
     saltos,
     colombia,
     terrace,
@@ -154,14 +247,34 @@ function neighbourhoodFront(solid, at, panel, len, h, style, street, ox, oz, lea
   const height = upper ? Math.min(3.35, h / 2) : h
   const lintel = Math.min(height - 0.25, 2.51)
   const left = (variant & 2) === 0
-  const gated = family !== 'row'
-  const garageWidth = saltos ? 5.85 : colombia ? 3.05 : modern ? 5.05 : variant % 3 ? 3.42 : 4.5
+  const { local } = style
+  const lowWall = local === 'campoA' || local === 'ventuari' || local === 'country'
+  const porch =
+    local === 'africana' ||
+    local === 'brasil' ||
+    local === 'caujaro' ||
+    local === 'curagua' ||
+    local === 'latina' ||
+    local === 'granada'
+  const gated = family !== 'row' && local !== 'country'
+  const wide =
+    local === 'campoA' ||
+    local === 'negro' ||
+    local === 'caura' ||
+    local === 'africana' ||
+    local === 'caujaro'
+  let garageWidth = variant % 3 ? 3.42 : 4.5
+  if (saltos) garageWidth = 5.85
+  else if (wide) garageWidth = 5.52
+  else if (porch || local === 'sur') garageWidth = 4.64
+  else if (colombia) garageWidth = 3.05
+  else if (modern) garageWidth = 5.05
   const opening = gated ? Math.min(len * (saltos ? 0.61 : 0.53), garageWidth) : 1.24
   const l = left ? 0.3 : len - opening - 0.3,
     r = l + opening
   const a = left ? r + 0.26 : 0.23,
     b = left ? len - 0.23 : l - 0.26
-  const olivos = style.place === 'Los Olivos' && len >= 8 && variant % 4 !== 2
+  const olivos = !local && style.place === 'Los Olivos' && len >= 8 && variant % 4 !== 2
   const chilemex = style.place === 'Chilemex' && len >= 8 && variant % 5 !== 1
   const alianza = style.place === 'Villa Alianza'
   const privateWall =
@@ -170,32 +283,22 @@ function neighbourhoodFront(solid, at, panel, len, h, style, street, ox, oz, lea
     chilemex ||
     (modern && !style.terrace && (variant >>> 7) % 3 !== 1)
   const row = family === 'row'
-  const base =
-    colombia && !brick
-      ? [0x826354, 0x994e3f, 0x426861, 0xae7945, 0x47687b, 0x767762][(variant >>> 9) % 6]
-      : brick
-        ? 0x965c43
-        : modern
-          ? 0xc6bcaf
-          : family === 'mixed' && variant % 3 === 0
-            ? 0xac674d
-            : 0xaaa08d
+  let base = family === 'mixed' && variant % 3 === 0 ? 0xac674d : 0xaaa08d
+  if (local === 'country') base = 0xe4b23f
+  else if (local === 'ventuari') base = 0xa28668
+  else if (colombia && !brick)
+    base = [0x826354, 0x994e3f, 0x426861, 0xae7945, 0x47687b, 0x767762][(variant >>> 9) % 6]
+  else if (brick) base = 0x965c43
+  else if (modern) base = 0xc6bcaf
   const accent = tiled ? tile : modern ? 0xf4f0e8 : paint
   const glass = family === 'arc' || row ? 0xe9e4d8 : metal
   cladding(solid, at, 0, len, 0, height, 0, paint, courses, len / 3)
-  const gateSlot = saltos
-    ? 18
-    : colombia
-      ? 20
-      : alianza && variant % 3
-        ? 20
-        : row || modern
-          ? 18
-          : variant % 3 === 0
-            ? 4
-            : 20
+  let gateSlot = variant % 3 === 0 ? 4 : 20
+  if (local === 'caura' || saltos) gateSlot = 18
+  else if (local === 'unare' || lowWall || colombia || (alianza && variant % 3)) gateSlot = 20
+  else if (row || modern) gateSlot = 18
   cladding(solid, at, l, r, 0.02, lintel, 0.052, row ? 0xe8e2d6 : metal, gateSlot, gated ? 2 : 1)
-  const entry = !row && b - a > 4.65
+  const entry = gated && b - a > 4.65
   const door = left ? a : b - 1.07
   const u = entry && left ? a + 1.3 : a,
     v = entry && !left ? b - 1.3 : b
@@ -206,6 +309,9 @@ function neighbourhoodFront(solid, at, panel, len, h, style, street, ox, oz, lea
     const near = left ? u : v - (v - u) * 0.45
     cladding(solid, at, near, near + (v - u) * 0.45, 0.38, height, 0.032, 0x426377, 3, 3, 2)
     if (entry) cladding(solid, at, door, door + 1.07, 0.06, lintel, 0.075, 0x834e34, 4)
+  } else if (local === 'nautica') {
+    // A short lattice of fired clay blocks beside the tiled entrance.
+    cladding(solid, at, u, v, 0.63, lintel - 0.16, 0.049, 0xb65f43, 19, Math.ceil((v - u) * 2.3), 5)
   } else if (!privateWall) {
     cladding(solid, at, u, v, 0.87, lintel - 0.13, 0.04, glass, 15, lights)
   } else if (!saltos && !olivos && (variant & 4) !== 0) {
@@ -260,7 +366,7 @@ function neighbourhoodFront(solid, at, panel, len, h, style, street, ox, oz, lea
   const [cx, , cz] = at((l + r) * 0.5, 0)
   const road = roadAt(cx + ox, cz + oz)
   let pad = Math.min(8.8, road.d - road.w * 0.5 - 0.29)
-  if (saltos) {
+  if (saltos || porch || local === 'negro') {
     for (const t of [l - 0.21, r + 0.21, left ? a + 1.07 : b - 1.07]) {
       const [x, , z] = at(t, 0)
       const near = roadAt(x + ox, z + oz)
@@ -268,7 +374,11 @@ function neighbourhoodFront(solid, at, panel, len, h, style, street, ox, oz, lea
     }
   }
   if (pad > 0.5) {
-    const sand = saltos ? 0xd1bda3 : family === 'arc' || brick ? 0xb68069 : 0xbcb4a7
+    const sand = saltos
+      ? 0xd1bda3
+      : family === 'arc' || brick || local === 'granada' || local === 'caura' || local === 'latina'
+        ? 0xb68069
+        : 0xbcb4a7
     line(l - 0.21, r + 0.21, 0.086, 0.078, 0, pad, sand)
     if (saltos) {
       // Contrasting paver borders end with the driveway at the kerb.
@@ -314,6 +424,23 @@ function neighbourhoodFront(solid, at, panel, len, h, style, street, ox, oz, lea
         2
       )
   }
+  if (local === 'unare' && height > 3.12) {
+    // A ventilated band under the eaves and a two-leaf steel gate.
+    cladding(
+      solid,
+      at,
+      0.14,
+      len - 0.14,
+      height - 0.45,
+      height - 0.14,
+      0.03,
+      paint,
+      19,
+      Math.ceil(len * 2.7),
+      2
+    )
+    panel((l + r) * 0.5 - 0.033, (l + r) * 0.5 + 0.033, 0, lintel, 0.09, metal)
+  }
   if (olivos) {
     line(a, b, height + 0.07, height - 0.08, 0, 0.31, tile)
     panel(a, b, height - 0.16, height - 0.08, 0.31, tile)
@@ -341,8 +468,22 @@ function neighbourhoodFront(solid, at, panel, len, h, style, street, ox, oz, lea
       const t = u + ((v - u) * k) / lights
       panel(t - 0.088, t + 0.088, 0.62, lintel, 0.108, paint)
     }
-  const gallery = upper && family === 'mixed' && variant % 3 !== 0
-  const d = saltos ? 1.04 : gallery ? 0.87 : modern ? 0.41 : tiled ? 0.76 : 0.49
+  const gallery =
+    upper &&
+    (local === 'granada' ||
+      local === 'sur' ||
+      (family === 'mixed' && local !== 'ventuari' && variant % 3 !== 0))
+  const d = porch
+    ? Math.max(0.35, Math.min(pad - 0.15, 1.45))
+    : saltos
+      ? 1.04
+      : gallery
+        ? 0.87
+        : modern
+          ? 0.41
+          : tiled
+            ? 0.76
+            : 0.49
   const y = gallery ? height : lintel + 0.14
   const from = modern && !saltos ? l - 0.24 : 0,
     to = modern && !saltos ? r + 0.24 : len
@@ -362,6 +503,22 @@ function neighbourhoodFront(solid, at, panel, len, h, style, street, ox, oz, lea
   } else line(from, to, y, y, 0, d, accent)
   panel(from, to, y - 0.12, y, d, accent)
   line(from, to, y - 0.12, y - 0.12, 0, d, 0x8d7f6a)
+  if (porch && d > 0.8 && len >= 6.45) {
+    // Porch posts at the edges of the opening, set back from the road.
+    const trim = local === 'granada' ? 0xffeace : local === 'africana' ? 0xe1d6c6 : paint
+    for (const t of [l, r]) {
+      panel(t - 0.097, t + 0.097, 0, y - 0.12, d - 0.07, trim)
+      solid.quad(
+        at(t + 0.097, 0, d - 0.27),
+        at(t + 0.097, 0, d - 0.07),
+        at(t + 0.097, y - 0.12, d - 0.07),
+        at(t + 0.097, y - 0.12, d - 0.27),
+        base
+      )
+      if (local === 'granada' || local === 'curagua')
+        panel(t - 0.14, t + 0.14, 0, 0.4, d - 0.03, base)
+    }
+  }
   if (modern || upper) {
     const rim = tiled ? tile : 0xf7f5ed
     panel(0, len, h - 0.16, h + 0.09, 0.29, rim)
@@ -387,19 +544,31 @@ function neighbourhoodFront(solid, at, panel, len, h, style, street, ox, oz, lea
       depth = Math.min(depth, nearest.d - nearest.w * 0.5 - 0.46)
     }
     if (depth > 1.1) {
-      const fence = brick || arch || chilemex || alianza || (!privateWall && variant % 4 === 0)
+      const fence =
+        lowWall || brick || arch || chilemex || alianza || (!privateWall && variant % 4 === 0)
       if (fence) {
-        const y = brick ? 0.86 : 0.45
-        const railTop = y + (chilemex ? 1.29 : alianza ? 0.93 : 0.48)
+        const y = brick ? 0.86 : lowWall ? 0.63 : 0.45
+        const railTop = y + (lowWall ? 0.94 : chilemex ? 1.29 : alianza ? 0.93 : 0.48)
         const iron = chilemex ? 0xeeeae2 : alianza ? 0x394e59 : metal
-        cladding(solid, at, u, v, 0, y, depth, brick ? 0x995c40 : paint, courses, (v - u) / 2)
+        cladding(
+          solid,
+          at,
+          u,
+          v,
+          0,
+          y,
+          depth,
+          lowWall ? base : brick ? 0x995c40 : paint,
+          courses,
+          (v - u) / 2
+        )
         line(u, v, y, y, depth - 0.18, depth, 0xd9cab1)
         panel(u, v, railTop, railTop + 0.06, depth, iron)
         for (const t of [u, v]) {
           solid.quad(at(t, 0), at(t, 0, depth), at(t, y, depth), at(t, y), base)
           panel(t - 0.075, t + 0.075, 0, railTop + 0.13, depth + 0.02, paint)
         }
-        const rails = Math.min(20, Math.ceil((v - u) / 0.23))
+        const rails = Math.min(lowWall ? 9 : 20, Math.ceil((v - u) / 0.23))
         for (let j = 1; j < rails; j++) {
           const x = u + ((v - u) * j) / rails
           panel(x - 0.026, x + 0.026, y, railTop + 0.01, depth, iron)
@@ -487,9 +656,139 @@ function residentialTower(id, solid, at, len, low, top, levels, street) {
   face(0, len, top - 0.23, top, 0.13, cream)
 }
 
+// Compare edge directions because tile origins differ between cameras.
+// Keep one eligible entrance on the long face nearest a mapped road.
+function estateWidth(estate) {
+  if (estate === 'sabana' || estate === 'aro') return 14
+  return estate === 'tumeremo' ? 9 : 18
+}
+function estateEntry(block, estate) {
+  const p = block[2],
+    width = estateWidth(estate)
+  let best = Infinity,
+    vector = null
+  for (let i = 0; i < p.length - 2; i += 2) {
+    const dx = p[i + 2] - p[i],
+      dz = p[i + 3] - p[i + 1]
+    if (hyp(dx, dz) < width) continue
+    const road = roadAt(p[i] + dx * 0.5, p[i + 1] + dz * 0.5)
+    if (road.d < best) {
+      best = road.d
+      vector = [dx, dz]
+    }
+  }
+  return vector
+}
+
+// Long, narrow galleries in Ventuari, the paired projecting windows of Río Aro,
+// and the rusty central bay of Gran Sabana. Each vertical strip reuses one UV
+// stack for every floor. Parapets and balconies stay in the same opaque batch.
+function estateFace(solid, at, panel, len, h, levels, style, street) {
+  const { estate, variant } = style
+  const sabana = estate === 'sabana'
+  const ventuari = estate === 'ventuari'
+  const aro = estate === 'aro'
+  const tower = estate === 'tumeremo'
+  const walls = sabana
+    ? 0xe1d7c5
+    : ventuari
+      ? 0xab5048
+      : aro
+        ? [0xb6c5ce, 0xe2d3c0, 0xccc9b4][variant % 3]
+        : tower
+          ? 0xc3bcb2
+          : style.paint
+  const trim = sabana
+    ? variant % 2
+      ? 0xb45d4c
+      : 0xb36d4f
+    : ventuari
+      ? 0xe6bc81
+      : aro
+        ? 0xe8dec2
+        : tower
+          ? 0xb6aba2
+          : 0xe6dbc5
+  const dark = 0x77695c
+  const gallery = ventuari || estate === 'curagua' || estate === 'caura' || estate === 'brasil'
+  const width = estateWidth(estate)
+  const skin = (a, b, d, colour, slot, panes) =>
+    cladding(solid, at, a, b, 0, h, d, colour, slot, panes, levels, (variant >>> 6) % 37)
+  if (len < width) {
+    skin(0, len, 0, walls, 12, Math.max(1, len / 4))
+    if (len >= 5.6 && !ventuari && !tower) skin(len * 0.35, len * 0.65, 0.031, walls, 16, 1)
+    return
+  }
+  const start = at(0, 0),
+    end = at(len, 0)
+  const entrance =
+    street &&
+    style.entry &&
+    Math.abs(end[0] - start[0] - style.entry[0]) < 0.01 &&
+    Math.abs(end[2] - start[2] - style.entry[1]) < 0.01
+  const repeat = Math.max(1, Math.round(len / (tower ? 12 : aro || sabana ? 21 : 34)))
+  const unit = len / repeat
+  const shelf = (l, r, y, d, tint) => {
+    panel(l, r, y - 0.13, y + 0.05, d, tint)
+    solid.quad(at(l, y), at(r, y), at(r, y, d), at(l, y, d), dark)
+  }
+  for (let j = 0; j < repeat; j++) {
+    const a = j * unit,
+      b = a + unit
+    const l = a + unit * (ventuari ? 0.24 : 0.34),
+      r = b - unit * (ventuari ? 0.24 : 0.34)
+    const bays = Math.max(1, Math.round((l - a) / 3.5))
+    skin(a, l, 0, walls, 16, bays)
+    skin(r, b, 0, walls, 16, bays)
+    const depth = street ? (aro ? 0.38 : sabana ? 0.26 : 0.12) : 0.04
+    skin(l, r, depth, trim, 14, Math.max(2, Math.round((r - l) / 3.6)))
+    for (const x of [l, r]) solid.quad(at(x, 0), at(x, 0, depth), at(x, h, depth), at(x, h), dark)
+    if (aro || tower) {
+      const middle = (l + r) / 2
+      cladding(
+        solid,
+        at,
+        middle - 0.53,
+        middle + 0.53,
+        0,
+        h,
+        depth + 0.035,
+        0xd9d4bc,
+        19,
+        3,
+        levels * 8
+      )
+    }
+    if (!street) continue
+    shelf(l - 0.13, r + 0.13, h - 0.08, depth + 0.29, trim)
+    if (entrance) {
+      const mid = (l + r) / 2,
+        cap = Math.min(2.38, h / levels - 0.24)
+      const x = gallery ? mid - (r - l) / 8 : mid
+      cladding(solid, at, x - 0.94, x + 0.94, 0, cap, depth + 0.07, 0x656561, 15, 2)
+      panel(x - 0.04, x + 0.04, 0, cap, depth + 0.1, trim)
+      shelf(x - 1.27, x + 1.27, cap + 0.1, 0.84, sabana ? 0x8d4d32 : trim)
+    }
+    if (gallery) {
+      // Continuous walkways with metal guards. The posts are shared by all levels.
+      for (let t = l; t <= r + 0.01; t += (r - l) / 4)
+        panel(t - 0.065, t + 0.065, 0, h, 0.53, 0xefe6d2)
+      for (let k = 1; k < levels; k++) {
+        const y = (h * k) / levels
+        shelf(l, r, y, 0.52, trim)
+        panel(l, r, y + 0.83, y + 0.91, 0.55, 0xece4d7)
+      }
+    } else if (sabana) {
+      for (let k = 1; k < levels; k++) shelf(l, r, (h * k) / levels - 0.05, depth + 0.34, 0x894632)
+    }
+  }
+  panel(0, len, h - 0.17, h + 0.04, 0.075, sabana ? 0x625954 : walls)
+}
+
 // Barred four-storey walk-ups and the taller slab blocks have different
 // rhythms even where the source inventory only records an apartment use.
 function walkUpFace(solid, at, panel, len, h, levels, style, compound, street) {
+  if (style.estate) return estateFace(solid, at, panel, len, h, levels, style, street)
   const brick = compound === 'rio' || style.brick
   const slab = compound === 'ventuari' || levels >= 6
   const walls = brick ? 0xad6e51 : slab ? 0xe0dac6 : style.paint

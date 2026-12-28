@@ -184,7 +184,7 @@ function positionRacePin() {
   function menu(title, detail) {
     keysPanel.hidden = true
     grid.hidden = false
-    grid.querySelector('h1').textContent = title
+    grid.querySelector('h2').textContent = title
     grid.querySelector('p').textContent =
       detail + (best ? ' · ' + text('Récord ', 'Best ') + best.toFixed(2) + ' s' : '')
     $('goRace').textContent =
