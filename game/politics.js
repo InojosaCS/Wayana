@@ -1,7 +1,7 @@
 // Public pressure stays at the bus terminal until the restored schedule
 // serves shift workers. A field visit is always optional and can happen once.
 const campaignSite = () => issueSites[1]
-const protest = (state) => !state.done && !!state.deadline && state.s[1] < safetyLine
+const protest = (state) => !state.done && state.started && state.s[1] < safetyLine
 function shares(state) {
   const { s, pol } = ballot(state)
   return electionVotes(s, pol)
@@ -19,7 +19,7 @@ function distanceToStop() {
   return hyp(target().x - x, target().z - z)
 }
 function tour() {
-  if (checkDeadline() || !g.deadline || g.done || g.visited) return
+  if (!g.started || g.done || g.visited) return
   if (distanceToStop() > 135) return visitIssue(1)
   if (driving) {
     popup.close()
@@ -29,8 +29,7 @@ function tour() {
   purchase(5, 0)
 }
 function politics() {
-  if (checkDeadline()) return
   if (g.done) return results()
-  if (!g.deadline) return mandateIntro()
+  if (!g.started) return mandateIntro()
   showDecision(4)
 }

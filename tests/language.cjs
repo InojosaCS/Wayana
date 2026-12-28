@@ -42,7 +42,6 @@ function verify() {
     waypoint: () => 61,
     renderPoint: (point, name) => updates.push([point, name]),
     showMatches: () => updates.push('results'),
-    checkDeadline: () => false,
     refreshDialog: () => {
       updates.push('card')
       popup.scrollTop = 0
@@ -69,13 +68,11 @@ function verify() {
   change('es')
   assert.deepEqual(updates.splice(0), ['labels', 'scene', 'card'])
   assert.equal(popup.scrollTop, 37)
-  // An expired vote cannot be reopened by the language switch.
-  view.checkDeadline = () => true
   view.localStorage.setItem = () => {
     throw Error('storage unavailable')
   }
   change('en')
-  assert.deepEqual(updates, ['labels', 'scene'])
+  assert.deepEqual(updates, ['labels', 'scene', 'card'])
   assert.equal(view.lang, 'en')
   let count = 0
   function check(text) {
@@ -112,11 +109,11 @@ function verify() {
     'Vote share',
     'Remove plan',
     'Campaign to win more votes',
-    'Five minutes to fix the city',
-    'Start · 5:00',
+    'You choose when to vote.',
+    'Choose plans',
     'Get more votes than both rivals. A tie loses.',
     'Keep every bar at 50% or more.',
-    'Time’s up',
+    'View results',
     'You earned another term',
     'The city holds. You lost the vote.',
     'Reelected in a city in crisis',

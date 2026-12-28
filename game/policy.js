@@ -376,7 +376,7 @@ function loadGovernment() {
 function cityCouncil(host, t, action, onWin, s, initialTab = 0) {
   const opening = policyStart().metrics
   let tab = initialTab,
-    pace = 1,
+    pace = 0,
     seconds = 0,
     motion = 0,
     language,
@@ -513,8 +513,9 @@ function cityCouncil(host, t, action, onWin, s, initialTab = 0) {
         const [min, max] = citySettings[k],
           toggle = max === 1
         return (
-          (k === 'power' ? '<h4>' + t('Subsidios de servicios', 'Utility subsidies') + '</h4>' : '') +
-          '<div class="wRow"><label for="p-' +
+          '<div class="wRow' +
+          (toggle ? ' isToggle' : '') +
+          '"><label for="p-' +
           k +
           '"><i>' +
           svg(art[k]) +
@@ -559,19 +560,23 @@ function cityCouncil(host, t, action, onWin, s, initialTab = 0) {
     const focused = host.contains(document.activeElement) ? document.activeElement.dataset.city : null
     language = lang
     host.innerHTML =
-      '<div class="wBar"><strong>WAYANA <span> / ' +
+      '<div class="wBar">' +
+      action('govMap', icon('chevron', 18) + t('Mapa', 'Map')) +
+      '<strong>' +
+      t('Presupuesto', 'Budget') +
+      '<span> / ' +
       (visiting === null ? 'Alta Vista' : petitions[visiting][0]) +
       '</span></strong>' +
       action('driveNow', icon('race', 17) + t('Misiones', 'Missions')) +
-      action('govMap', t('Mapa ↗', 'Map ↗')) +
       action('moreGov', '•••') +
       '</div>' +
       '<div class="wPanel"><div class="wLedger"><div class="wFinance"><div><small id="wMonth"></small><strong id="wCash"></strong></div><div>' +
-      action('pauseGov', pace ? 'Ⅱ' : '▶') +
-      action('fastGov', (pace || 1) + '×') +
-      action('monthGov', t('+1 mes', '+1 mo')) +
+      (pace ? action('pauseGov', 'Ⅱ ' + pace + '×') : '') +
+      action('monthGov', t('+1 mes', '+1 mo') + icon('chevron', 14)) +
       '</div></div>' +
-      '<div id="wBalance"></div><progress max="15" id="wClock"></progress></div><div class="wControls">' +
+      '<div id="wBalance"></div><progress max="15" id="wClock" ' +
+      (pace ? '' : 'hidden') +
+      '></progress></div><div class="wControls">' +
       '<div class="wTabs">' +
       [
         t('Servicios', 'Services'),
@@ -585,12 +590,14 @@ function cityCouncil(host, t, action, onWin, s, initialTab = 0) {
       '<div class="wForecast"><div class="wLegend"><b>' +
       [
         t('Gasto mensual', 'Monthly budget'),
-        t('Transporte y servicios', 'Transit & utilities'),
+        t('Servicios', 'Utilities'),
         t('Políticas', 'Policies'),
         t('Indicadores', 'Indicators'),
       ][tab] +
       '</b>' +
-      t('Hoy → Próximo mes', 'Today → Next month') +
+      (tab === 3
+        ? t('Hoy → Próximo mes', 'Today → Next month')
+        : t('Toca para ver el efecto', 'Tap to preview')) +
       '</div>' +
       forecasts() +
       '</div><div class="wScroll">' +
@@ -607,13 +614,18 @@ function cityCouncil(host, t, action, onWin, s, initialTab = 0) {
     host
       .querySelector('[data-city=moreGov]')
       .setAttribute('aria-label', t('Más opciones', 'More options'))
+    host.querySelector('[data-city=govMap]').ariaLabel = t('Volver al mapa', 'Back to map')
+    host.querySelector('[data-city=monthGov]').ariaLabel = t('Avanzar un mes', 'Advance one month')
+    host.querySelector('[data-city=pauseGov]')?.setAttribute('aria-label', t('Pausar', 'Pause'))
     host
-      .querySelector('[data-city=pauseGov]')
-      .setAttribute('aria-label', t('Pausa o continuar', 'Pause or resume'))
+      .querySelectorAll('.wTabs button')
+      .forEach((button, i) => button.setAttribute('aria-pressed', String(i === tab)))
     if (focused) host.querySelector('[data-city="' + focused + '"]')?.focus({ preventScroll: true })
     function previewRow(input) {
       const effect = $('out-' + input.dataset.budget).parentElement
       if (effect.classList.contains('preview')) return
+      host.querySelector('.wRow.current')?.classList.remove('current')
+      input.closest('.wRow').classList.add('current')
       host.querySelector('.wEffect.preview')?.classList.remove('preview')
       effect.classList.add('preview')
     }
@@ -956,6 +968,7 @@ function cityCouncil(host, t, action, onWin, s, initialTab = 0) {
             : misses === 2
               ? t('Pierdes ★ al cerrar', 'Lose ★ at close')
               : t('★ en pausa', '★ paused')
+      hint.hidden = misses === 0 && !(s.suspended & (1 << index))
       hint.textContent =
         district + ' · ' + status + ' · ' + (dir > 0 ? '≥' : '≤') + value(petitions[index][1], limit)
     }
@@ -967,7 +980,10 @@ function cityCouncil(host, t, action, onWin, s, initialTab = 0) {
     drawer = mode
     const panel = $('wSheet')
     panel.hidden = !mode
-    if (!mode) return
+    if (!mode) {
+      panel.replaceChildren()
+      return
+    }
     const f = policyForecast(s)
     let title = '',
       body = ''
@@ -1183,6 +1199,13 @@ function cityCouncil(host, t, action, onWin, s, initialTab = 0) {
     } else if (mode === 'more') {
       title = t('Alcaldía', 'City hall')
       body =
+        action(
+          'autoGov',
+          pace
+            ? t('Pausar meses automáticos', 'Pause automatic months')
+            : t('Meses automáticos · 15 s', 'Automatic months · 15 s')
+        ) +
+        action('fastGov', t('Meses rápidos · 5 s', 'Fast months · 5 s')) +
         action('langGov', lang === 'es' ? 'English' : 'Español') +
         action('buildMode', t('Modo aparte · Construir', 'Separate mode · Build')) +
         action('resetGov', t('Reiniciar gobierno', 'Restart term'))
@@ -1217,8 +1240,8 @@ function cityCouncil(host, t, action, onWin, s, initialTab = 0) {
         '</p>' +
         '<p>' +
         t(
-          'Prueba un ajuste y compara las dos cifras. Cada 15 segundos se aplica el pronóstico. El reloj se detiene al abrir esta ayuda.',
-          'Adjust a slider and compare the two numbers. Each forecast takes effect after 15 seconds. Opening this guide pauses the clock.'
+          'Ajusta el gasto. Toca +1 mes para aplicar la proyección. En ••• puedes activar meses automáticos.',
+          'Adjust spending and tap +1 mo to apply the forecast. Use ••• to enable automatic months.'
         ) +
         '</p><b>' +
         t('Apoyo a largo plazo', 'Long-term approval') +
@@ -1261,11 +1284,13 @@ function cityCouncil(host, t, action, onWin, s, initialTab = 0) {
             '</a>')
     }
     panel.innerHTML =
-      '<div role="dialog" aria-modal="true"><div class="wLegend"><b>' +
+      '<div role="dialog" aria-modal="true" aria-labelledby="sheetHeading"><div class="wLegend">' +
+      (mode === 'news'
+        ? action('newsMap', icon('chevron', 17) + t('Mapa', 'Map'))
+        : action('closeGov', icon('chevron', 17) + t('Volver', 'Back'))) +
+      '<b id="sheetHeading">' +
       title +
-      '</b>' +
-      (mode === 'news' ? '' : action('closeGov', t('Cerrar', 'Close'))) +
-      '</div>' +
+      '</b></div>' +
       body +
       '</div>'
   }
@@ -1473,11 +1498,10 @@ function cityCouncil(host, t, action, onWin, s, initialTab = 0) {
       tab = +id.slice(7)
       drag = ''
       build()
-    } else if (id === 'pauseGov') {
-      pace = pace ? 0 : 1
-      build()
-    } else if (id === 'fastGov') {
-      pace = pace === 3 ? 1 : 3
+    } else if (id === 'pauseGov' || id === 'autoGov' || id === 'fastGov') {
+      pace = id === 'fastGov' ? 3 : id === 'autoGov' && !pace ? 1 : 0
+      seconds = 0
+      drawer = ''
       build()
     } else if (id === 'monthGov') closeMonth()
     else if (id === 'undoGov' && previous) {
@@ -1498,7 +1522,7 @@ function cityCouncil(host, t, action, onWin, s, initialTab = 0) {
       refreshMap()
       s = policyStart()
       tab = 0
-      pace = 1
+      pace = 0
       seconds = 0
       previous = null
       drag = ''
@@ -1514,8 +1538,8 @@ function cityCouncil(host, t, action, onWin, s, initialTab = 0) {
   }
   function tick(dt) {
     if (language !== lang) {
-      drawer = ''
       build()
+      if (drawer) show(drawer)
     }
     if (visiting != null) marker()
     if (drawer || !pace) return

@@ -200,7 +200,7 @@ function positionRacePin() {
   }
   function openRace() {
     if (!scene3d?.sprint) return
-    if (!root.hidden || popup.open || checkDeadline()) return
+    if (!root.hidden || popup.open) return
     stop()
     raceStartedAt = Date.now()
     root.hidden = false
@@ -240,16 +240,11 @@ function positionRacePin() {
     held.clear()
     root.hidden = true
     phase = ''
-    if (g.deadline && !g.done) {
-      g.deadline += Math.max(0, Date.now() - raceStartedAt)
-      save()
-    }
     raceStartedAt = null
     canvas.width = 1
     scene3d.endSprint()
     if (location.hash === '#pique')
       history.replaceState(null, '', location.pathname + location.search)
-    resumeTerm()
     refreshMap()
   }
   $('racePin').onclick = openRace

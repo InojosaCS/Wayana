@@ -43,20 +43,21 @@ let refreshDialog
 function modal(rebuild, kicker, title, body, avatar = -1) {
   refreshDialog = rebuild || (() => modal(null, kicker, title, body, avatar))
   stop()
-  popup.innerHTML =
-    clockBar() +
-    `<article><div class="intro">${avatar < 0 ? '' : portrait(avatar)}<div class="dialogTitle"><div class="dialogMeta"><small>${kicker}</small><div class="languages" role="group" aria-label="${lang === 'es' ? 'Idioma' : 'Language'}" aria-keyshortcuts="L">${languageLabel()}${typeof musicButton === 'function' ? musicButton() : ''}</div></div><h2 id="heading">${title}</h2></div><button data-act="close" aria-label="Close">${icon('close')}</button></div>${body}</article>`
+  const tools =
+    rebuild === settings
+      ? `<div class="languages" role="group" aria-label="${lang === 'es' ? 'Idioma' : 'Language'}" aria-keyshortcuts="L">${languageLabel()}${typeof musicButton === 'function' ? musicButton() : ''}</div>`
+      : ''
+  const meta = kicker || tools ? `<div class="dialogMeta"><small>${kicker}</small>${tools}</div>` : ''
+  popup.innerHTML = `<article><div class="intro">${avatar < 0 ? '' : portrait(avatar)}<div class="dialogTitle">${meta}<h2 id="heading">${title}</h2></div><button data-act="close" aria-label="Close">${icon('close')}</button></div>${body}</article>`
   translate(popup)
   if (!popup.open) popup.showModal()
   popup.scrollTop = 0
-  refreshDeadline()
 }
 const money = (cost, absolute = false) =>
   !absolute && cost === 0 ? tr('Free') : (cost < 0 ? '+' : '') + '$' + Math.abs(cost) + 'M'
 function story() {
-  if (checkDeadline()) return
   if (g.done) return results()
-  if (!g.deadline) return mandateIntro()
+  if (!g.started) return mandateIntro()
   showDecision(budgetTab)
 }
 const office = story,
@@ -68,8 +69,7 @@ function goals() {
     'How to play',
     `<p>Keep every bar at 50% or more.</p><p>Water and electricity share one public services bar.</p>
     <p>Get more votes than both rivals. A tie loses.</p><p>Soto campaigns on health and transport. León promises jobs and reliable power.</p>
-    <p>The clock keeps running when you leave. Call the election early or wait for time to run out.</p>` +
-      primary(g.done ? 'See results' : 'City budget', 'story')
+    <p>You choose when to vote.</p>` + primary(g.done ? 'See results' : 'City budget', 'story')
   )
 }
 function settings() {
@@ -91,7 +91,6 @@ function newTerm(next = false) {
   budgetTab = weakest(g)
   save()
   render()
-  resumeTerm()
   mandateIntro()
 }
 function decisionLog() {
@@ -109,14 +108,12 @@ function decisionLog() {
   )
 }
 function act(action) {
-  if (checkDeadline()) return
   switch (action) {
     case 'begin':
-      if (g.done || g.deadline) return story()
-      beginMandate(g, Date.now())
+      if (g.done || g.started) return story()
+      beginMandate(g)
       save()
       render()
-      resumeTerm()
       return story()
     case 'close':
       return popup.close()
@@ -130,11 +127,12 @@ function act(action) {
       return help()
     case 'log':
       return decisionLog()
+    case 'progress':
+      return results()
     case 'election':
       return electionPrompt()
     case 'count':
-      if (!g.deadline || g.done) return
-      g.done = true
+      if (!finishMandate(g)) return
       save()
       render()
       return results()

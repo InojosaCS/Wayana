@@ -20,7 +20,7 @@ function render() {
   const votes = shares(g)[0]
   $('stat').innerHTML =
     `<button onclick="story()">${icon('Budget', 22)} ${money(g.money, true)}</button><button onclick="politics()">${icon('Approval', 21)} ${votes}%</button>`
-  const active = g.deadline && !g.done
+  const active = g.started && !g.done
   $('stat').hidden = $('mission').hidden = !active
   $('mission').innerHTML = active
     ? `<button onclick="story()">${portrait(1)}<span><small>${safeCount(g)}/4 ${tr('stable')} · F</small>${tr('City budget')}</span></button>`
@@ -72,7 +72,7 @@ function updateHud() {
   let close = hyp(player.x - car.x, player.z - car.z) < 6,
     txt = driving ? 'Exit car' : close ? 'Drive car' : 'Call car'
   let html = `${driving ? '<b>' + Math.round(Math.abs(speed) * 3.6) + ' km/h' + (typeof patrolPrompt === 'function' ? patrolPrompt() : '') + '</b>' : ''}<button onclick="${driving || close ? 'drive()' : 'relocate(player.x,player.z)'}"><kbd>${driving || close ? 'E' : 'R'}</kbd>${tr(txt)}</button>`
-  if (!driving && g.deadline && !g.done && !g.visited && distanceToStop() <= 135)
+  if (!driving && g.started && !g.done && !g.visited && distanceToStop() <= 135)
     html += `<button class="meet" onclick="politics()"><kbd>P</kbd>${tr('Meet residents')}</button>`
   if (lastPrompt !== html) {
     $('context').innerHTML = html
@@ -186,7 +186,7 @@ addEventListener('keydown', (e) => {
     return
   }
   if (full && cityHud.handleKey(e)) return
-  if (full && k === 'Space' && e.target instanceof HTMLButtonElement) return
+  if (full && k === 'Space' && e.target instanceof HTMLButtonElement && !(driving && moving)) return
   if (k === 'Space' || k.startsWith('Arrow')) e.preventDefault()
   if (e.repeat) return
   if (k === 'KeyG') {
@@ -210,7 +210,8 @@ addEventListener('keydown', (e) => {
       moveSim()
       return
     }
-    if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'ShiftRight'].includes(k)) keys[k] = true
+    if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'ShiftRight', 'Space'].includes(k))
+      keys[k] = true
     if (inFlight() && (k === 'KeyQ' || k === 'KeyE')) setHeading(k === 'KeyQ' ? -0.3 : 0.3)
     if (k === 'Equal' || k === 'NumpadAdd') mapZoom(1.5)
     if (k === 'Minus' || k === 'NumpadSubtract') mapZoom(1 / 1.5)
@@ -325,7 +326,6 @@ if (scene3d?.aerial) {
   $('unavailable').hidden = false
   $('unavailable').textContent = tr('Enable WebGL and reload to explore the city.')
 }
-if (!globalThis.shortStory && !mayor.active) resumeTerm()
 
 // Only the packaged loopback preview has an offline worker. Opening the HTML
 // directly needs neither an HTTP server nor service-worker support.

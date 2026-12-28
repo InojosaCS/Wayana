@@ -27,9 +27,9 @@ function effects({ change, shift, risk, next, votes }) {
   )
 }
 function purchase(category, index) {
-  if (checkDeadline() || !g.deadline || g.done) return
+  if (!g.started || g.done) return
   if (category === 5 && (driving || distanceToStop() > 135)) return
-  if (!commitPlan(g, category, index, Date.now())) return
+  if (!commitPlan(g, category, index)) return
   save()
   render()
   chime(wins(g) ? [490, 650, 780] : [430, 590])
@@ -44,7 +44,7 @@ function planButton(category, index, label) {
   return `<button class="offer ${index === -1 ? 'refund' : ''}" onclick="${click}" ${affordable ? '' : 'disabled'}>
     <strong>${tr(label)} <b>${cost}</b></strong>
     <span class="effects">${effects(preview)}</span>
-    <small class="after ${affordable ? '' : 'short'}">${tr(affordable ? 'Remaining' : 'Over budget')} ${money(Math.abs(next.money), true)}</small>
+    ${affordable ? '' : `<small class="after short">${tr('Over budget')} ${money(Math.abs(next.money), true)}</small>`}
   </button>`
 }
 function casePlans(category) {
@@ -65,14 +65,20 @@ function casePlans(category) {
       '</p>'
   if (current >= 0) {
     const chosen = plans[current]
-    html += `<div class="chosen">${icon('check', 18)}<span>${tr(chosen.name)}</span><b>${money(chosen.cost)}</b></div>
-      <small>${tr('Net price after refund')}</small>`
+    const recent = g.log[0]
+    const shift = recent?.category === category && recent.index === current ? recent.shift : 0
+    const votes = shift
+      ? `<small class="${shift > 0 ? 'gain' : 'loss'}">${tr('Votes')} ${shift > 0 ? '+' : ''}${shift}</small>`
+      : ''
+    html += `<div class="chosen" role="status">${icon('check', 18)}<span>${tr(chosen.name)}</span>${votes}<b>${money(chosen.cost)}</b></div>
+      <details class="changePlan"><summary>${lang === 'es' ? 'Cambiar plan' : 'Change plan'}</summary><small>${tr('Net price after refund')}</small>`
   }
   html +=
     '<div class="offers">' +
     plans.map((plan, i) => planButton(category, i, plan.name)).join('') +
     (current >= 0 ? planButton(category, -1, 'Remove plan') : '') +
     '</div>'
+  if (current >= 0) html += '</details>'
   if (political) {
     html += `<div class="fieldVisit"><strong>${tr(protest(g) ? 'Protest at the terminal' : 'Campaign stop')}</strong>`
     if (g.visited) html += `<small>${tr('Visit complete')}</small>`
@@ -91,12 +97,11 @@ function budgetFeedback() {
     ? `<button class="nextArea" onclick="issue(${next})">${tr('At risk')} · ${tr(sectors[next])} ${g.s[next]}% →</button>`
     : !elected(g)
       ? `<button class="nextArea" onclick="politics()">${tr('Campaign to win more votes')} →</button>`
-      : `<button class="nextArea" data-act="election">${tr('Both goals reached')} · ${tr('Call election')} →</button>`
+      : `<button class="nextArea" data-act="progress">${tr('Both goals reached')} →</button>`
   return `<div role="status" class="receipt">${hint}</div>`
 }
 function showDecision(index = weakest(g)) {
-  if (checkDeadline()) return
-  if (!g.deadline) return mandateIntro()
+  if (!g.started) return mandateIntro()
   if (g.done) return results()
   budgetTab = index
   const votes = shares(g)
@@ -104,20 +109,20 @@ function showDecision(index = weakest(g)) {
   const ready = wins(g)
   modal(
     () => showDecision(index),
-    `${tr('Challenge')} ${g.stage + 1}/${challenges.length} · ${tr(challenges[g.stage].title)}`,
-    'City budget',
+    '',
+    `${tr('City budget')}<span class="electionFunds">${icon('Budget', 21)} ${money(g.money, true)}</span>`,
     `<div class="budgetBoard">
        <div class="goalLine"><span>${tr('At least 50% in every area')}</span><b class="${stableCity(g) ? 'gain' : 'loss'}">${safeCount(g)} / 4</b></div>
-       ${serviceStrip(true)}
+       ${serviceStrip()}
        <button class="campaignTab" aria-pressed="${index === 4}" onclick="politics()">
          <span>${icon('Approval', 18)} ${tr('Campaign')}</span>
          <span class="${lead ? 'gain' : 'loss'}">${tr('You')} ${votes[0]}%</span><span>Soto ${votes[1]}%</span><span>León ${votes[2]}%</span>
        </button>
-       ${budgetFeedback()}
        ${casePlans(index)}
+       ${budgetFeedback()}
        <div class="boardActions"><button data-act="goals">${tr('How to play')}</button>
        <button data-act="log">${tr('Decision log')}</button>
-       <button class="${ready ? 'ready' : ''}" data-act="election">${ready ? icon('check', 16) : ''}${tr('Call election')}</button></div>
+       <button class="${ready ? 'ready' : ''}" data-act="progress">${ready ? icon('check', 16) : ''}${tr('Results')}</button></div>
      </div>`
   )
 }

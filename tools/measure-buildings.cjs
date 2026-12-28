@@ -57,6 +57,7 @@ const scripts = source.filter((_, i) =>
     'height-data',
     'height-corrections',
     'facade-data',
+    'saltos',
     'housing',
   ].includes(names[i])
 )

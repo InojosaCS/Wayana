@@ -14,37 +14,50 @@ const browser = vm.createContext({
   assert,
   console,
 })
-vm.runInContext(script + '\n;(' + testClock.toString() + ')()', browser)
+vm.runInContext(script + '\n;(' + testTerm.toString() + ')()', browser)
 
-function testClock() {
-  const now = 987654321
+function testTerm() {
   const s = initial()
-  assert.equal(settleDeadline(s, now), false)
-  assert(!commitPlan(s, 0, 0, now))
-  beginMandate(s, now)
-  beginMandate(s, now + 20000)
-  assert.equal(clockText(secondsLeft(s, now)), '5:00')
-  assert.equal(secondsLeft(s, now + 299999), 1)
-  assert.equal(settleDeadline(s, now + 299999), false)
-  assert(commitPlan(s, 0, 1, now + 100))
-  assert(commitPlan(s, 0, 0, now + 200))
+  assert(!finishMandate(s))
+  assert(!commitPlan(s, 0, 0))
+  beginMandate(s)
+  assert(commitPlan(s, 0, 1))
+  beginMandate(s)
+  assert(commitPlan(s, 0, 0))
   assert.equal(s.money, 10)
-  assert(commitPlan(s, 0, -1, now + 300))
+  assert(commitPlan(s, 0, -1))
   assert.equal(s.money, 12)
-  assert(commitPlan(s, 3, 0, now + 299999))
+  assert(commitPlan(s, 3, 0))
   const resumed = restoreMandate(JSON.parse(JSON.stringify(s)))
+  assert(resumed.started && !resumed.done)
+  assert(!('deadline' in resumed))
   const broken = JSON.parse(JSON.stringify(s))
   broken.log[0].change[0] = 'invalid'
   assert.deepEqual(restoreMandate(broken), initial())
+  // v0.34 stored real-time deadlines. Return automatic losses to play and
+  // retain plans, awards, votes and cash, including after an offline break.
+  const legacy = ({ deadline, done, expired }) => {
+    const raw = JSON.parse(JSON.stringify(s))
+    delete raw.started
+    return restoreMandate({ ...raw, deadline, done, expired })
+  }
+  const past = legacy({ deadline: 1, done: false, expired: false })
+  assert.deepEqual(past, resumed)
+  const timedOut = legacy({ deadline: 1, done: true, expired: true })
+  assert.deepEqual(timedOut, resumed)
+  assert(commitPlan(timedOut, 1, 1))
+  assert.equal(timedOut.money, 6)
   const final = ballot(resumed)
-  assert(!commitPlan(resumed, 1, 1, now + 300000))
-  assert(settleDeadline(resumed, now + 300000))
-  assert(resumed.expired && resumed.done && !wins(resumed))
+  assert(finishMandate(resumed))
+  assert(resumed.done && !wins(resumed))
   assert.equal(resumed.log.length, 4)
   assert.equal(resumed.money, 10)
   assert.deepEqual(ballot(resumed), final)
-  assert(!settleDeadline(resumed, now + 400000))
-  assert(!commitPlan(resumed, 1, 1, now + 400000))
+  assert(!finishMandate(resumed))
+  assert(!commitPlan(resumed, 1, 1))
+  const voted = legacy({ deadline: 1, done: true, expired: false })
+  assert.deepEqual(voted, resumed)
+  assert(!commitPlan(voted, 1, 1))
   for (const healthy of [false, true])
     for (const success of [false, true]) {
       const state = initial()
@@ -65,7 +78,7 @@ function testClock() {
         )
     }
   console.log(
-    'Five-minute deadline, changes and refunds, restored budgets and four distinct outcomes verified.'
+    'Untimed plans, legacy timeout recovery, explicit votes, refunds and four outcomes verified.'
   )
 }
 

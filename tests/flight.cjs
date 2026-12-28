@@ -16,6 +16,7 @@ const scripts = [
   'villa-latina',
   'streets',
   'turno-route',
+  'rides',
   'streetscape-data',
   'streetscape',
   'grounds-data',
@@ -53,6 +54,7 @@ const scripts = [
   'height-corrections',
   'facade-data',
   'housing',
+  'saltos',
   'issues',
   'aerial',
   'fleet',
@@ -104,28 +106,8 @@ function verify() {
     assert(nav.arrived(position))
   }
   for (const [initial, stops] of [
-    [
-      { x: 1931.2, z: -1102, a: 0.013 },
-      [
-        ['Feria', 1816, -1345, 95],
-        ['Chilemex', 551, -1209, 110],
-        sites[0],
-        sites[16],
-        ['Los Saltos', 1500.2, -198.1, 32],
-        ['Costa América', 772, -970, 102],
-      ],
-    ],
-    [
-      { x: 1931.2, z: -1102, a: 0.013 },
-      [
-        ['Feria', 1816, -1345, 95],
-        ['Rotary', 1114, -1296, 95],
-        sites[14],
-        sites[16],
-        ['Los Saltos', 1500.2, -198.1, 32],
-        ['Costa América', 772, -970, 102],
-      ],
-    ],
+    [yummyRoute.start, yummyRoute.quick],
+    [yummyRoute.start, yummyRoute.coast],
     [{ x: -1397, z: 336.7, a: 1.357 }, [sites[14]]],
   ]) {
     let pos = initial
@@ -143,6 +125,8 @@ function verify() {
         }
       }
       assert(length > 100 && length < 4200)
+      if (initial === yummyRoute.start && stops.indexOf(destination) < 7)
+        assert(length < 750, destination[0])
       assert.equal(issues.length, 0, destination[0])
       assert(nav.arrived(points.at(-1)))
       pos = { ...points.at(-1), a: 0 }

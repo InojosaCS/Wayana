@@ -4,14 +4,14 @@ function hotIssue(i) {
   return !g.done && g.s[i] < safetyLine
 }
 function updateIssues() {
-  const ready = g.deadline && !g.done
-  const heading = g.done ? 'Your results' : ready ? 'City budget' : 'Five minutes to fix the city'
+  const ready = g.started && !g.done
+  const heading = g.done ? 'Your results' : ready ? 'City budget' : 'Elections'
   const action = g.done ? 'Review' : ready ? 'Open' : 'Play'
   const summary = ready
     ? safeCount(g) + '/4 ' + tr('stable') + ' · ' + shares(g)[0] + '% ' + tr('of votes')
     : g.done
       ? tr('Election night')
-      : 'Puerto Ordaz · 5:00'
+      : 'Puerto Ordaz'
   const html = `${portrait(ready ? 1 : 0)}<span><small>${summary}</small>${tr(heading)}</span><b>${tr(action)}</b>`
   $('issueDesk').innerHTML = html
   $('mapPins').innerHTML = cityCases
@@ -23,10 +23,9 @@ function updateIssues() {
     .join('')
 }
 function issue(i) {
-  if (checkDeadline()) return
   if (g.done) return results()
   budgetTab = i
-  if (!g.deadline) return mandateIntro()
+  if (!g.started) return mandateIntro()
   showDecision(i)
 }
 function visitIssue(i) {

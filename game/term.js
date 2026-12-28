@@ -1,107 +1,60 @@
-// A single wall-clock deadline survives suspended tabs, reload and free roam.
-const TERM_SECONDS = 300
-function beginMandate(state, now) {
-  if (!state.done && !state.deadline) state.deadline = now + TERM_SECONDS * 1000
+// Only counting the votes ends a term. Racing, missions and city management
+// can take as long as the player wants.
+let raceStartedAt = null
+function beginMandate(state) {
+  if (!state.done) state.started = true
 }
-function secondsLeft(state, now) {
-  return state.done
-    ? 0
-    : state.deadline
-      ? clamp(Math.ceil((state.deadline - now) / 1000), 0, TERM_SECONDS)
-      : TERM_SECONDS
-}
-function clockText(seconds) {
-  return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
-}
-function settleDeadline(state, now) {
-  if (state.done || !state.deadline || now < state.deadline) return false
-  // The forecast already reflects unfunded services. Never apply a hidden
-  // missed-decision penalty, or buy an unconfirmed plan at time-out.
-  state.expired = true
+function finishMandate(state) {
+  if (!state.started || state.done) return false
   state.done = true
   return true
 }
-function serviceStrip(interactive = false) {
-  const tag = interactive ? 'button' : 'div'
+function serviceStrip() {
   return `<div class="serviceStrip">${sectors
     .map((name, i) => {
       const n = g.s[i],
         ok = n >= safetyLine
-      const attrs = interactive ? `aria-pressed="${budgetTab === i}" onclick="issue(${i})"` : ''
-      const chosen = cityCases[i].plans[g.plans[i]]
-      return `<${tag} class="serviceCell ${ok ? 'safe' : 'urgent'}" ${attrs}>
+      return `<button class="serviceCell ${ok ? 'safe' : 'urgent'}" aria-pressed="${budgetTab === i}" onclick="issue(${i})">
       <strong>${icon(sectorIcons[i], 18)}<span>${tr(name)}</span><b>${ok ? '✓ ' : ''}${n}%</b></strong>
       <span class="budgetMeter"><i style="width:${n}%"></i></span>
-      ${!interactive && chosen ? `<small>${money(chosen.cost)}</small>` : ''}
-    </${tag}>`
+    </button>`
     })
     .join('')}</div>`
 }
-function clockBar() {
-  return `<div class="termBar">
-      <b>${icon('Budget', 20)} ${money(g.money, true)}</b>
-      <span>${tr('Vote share')} ${shares(g)[0]}%</span>
-      ${g.done ? `<span>${tr('Results')}</span>` : `<strong data-clock>${clockText(secondsLeft(g, Date.now()))}</strong>`}
-    </div>`
-}
-function refreshDeadline() {
-  const remaining = secondsLeft(g, Date.now())
-  $('termClock').hidden = !g.deadline || g.done || popup.open
-  for (const node of document.querySelectorAll('[data-clock]')) {
-    const label = clockText(remaining)
-    if (node.textContent !== label) node.textContent = label
-    node.classList.toggle('urgentClock', remaining <= 45)
-  }
-}
-popup.addEventListener('close', refreshDeadline)
-document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && !globalThis.shortStory) checkDeadline()
-})
-let ticker
-let raceStartedAt = null
-function checkDeadline() {
-  if (raceStartedAt !== null || globalThis.mayorOpenNow) return false
-  if (!settleDeadline(g, Date.now())) return false
-  save()
-  render()
-  results()
-  return true
-}
-function resumeTerm() {
-  clearInterval(ticker)
-  if (checkDeadline()) return
-  refreshDeadline()
-  if (g.deadline && !g.done)
-    ticker = setInterval(() => {
-      if (!checkDeadline()) refreshDeadline()
-    }, 250)
-}
 function mandateIntro() {
-  if (g.done || g.deadline) return story()
+  if (g.done || g.started) return story()
   modal(
     mandateIntro,
     `Puerto Ordaz · ${tr('Challenge')} ${g.stage + 1}/${challenges.length}`,
-    lang === 'es' ? 'Elecciones' : 'Election',
+    'Elections',
     `<div class="termGoals"><div>${icon('chart', 21)} <span>Keep every bar at 50% or more.</span></div>
      <div>${icon('goal', 21)} <span>Get more votes than both rivals. A tie loses.</span></div></div>
-     <p class="hint">The clock keeps running on the map.</p>` +
-      primary('Start · 5:00', 'begin') +
+     <p class="hint">You choose when to vote.</p>` +
+      primary('Choose plans', 'begin') +
       '<button class="explore" data-act="close">Explore first</button>'
   )
 }
 function electionPrompt() {
-  if (g.done || !g.deadline) return story()
+  if (g.done || !g.started) return story()
   modal(
     electionPrompt,
     'Election forecast',
     'Call the election now?',
-    verdictCard(stableCity(g), elected(g)) +
-      serviceStrip() +
+    `<p class="forecastSummary">${tr('Stable areas')} ${safeCount(g)}/${sectors.length} · ${voteMargin(g)}</p>` +
       poll(g) +
       '<p>The vote is final. Your budget and the polls will be locked.</p>' +
       primary('Count the votes', 'count') +
       primary('Keep planning', 'story')
   )
+}
+function voteMargin(state) {
+  const [you, ...rivals] = shares(state)
+  const lead = you - Math.max(...rivals)
+  if (!lead) return lang === 'es' ? 'Empate' : 'Tied'
+  const amount = Math.abs(lead)
+  const unit = amount === 1 ? ' pt' : ' pts'
+  if (lang === 'es') return amount + unit + (lead > 0 ? ' de ventaja' : ' detrás')
+  return amount + unit + (lead > 0 ? ' ahead' : ' behind')
 }
 
 // Offload the alternate outcomes. The HTTP service is enabled only in the
@@ -142,56 +95,72 @@ async function scenarioRun(input) {
   }
 }
 
-function verdictCard(stable, reelected) {
-  return `<div class="verdict"><div class="${stable ? 'pass' : 'fail'}"><small>${tr('Stable areas')}</small><b>${safeCount(g)}/${sectors.length}</b></div><div class="${reelected ? 'pass' : 'fail'}"><small>${tr('Election')}</small><b>${tr(reelected ? 'Reelected' : 'Lost')}</b></div></div>`
+// Compare like-for-like service levels with this challenge's opening state.
+// The muted part of the bar is the opening level. The extension is the gain.
+function serviceReport(state) {
+  const opening = challenges[state.stage].start
+  const rows = sectors.map((name, i) => {
+    const before = opening[i],
+      now = state.s[i],
+      diff = now - before
+    const delta = diff > 0 ? '+' + diff : diff === 0 ? '—' : String(diff)
+    const change =
+      diff === 0
+        ? tr('No change')
+        : delta + (lang === 'es' ? ' puntos porcentuales' : ' percentage points')
+    return `<div class="progressRow">
+      <div class="progressTitle">${icon(sectorIcons[i], 22)}<strong>${tr(name)}</strong>
+      <span>${before}% <span aria-hidden="true">→</span> <b>${now}%</b></span>
+      <span class="difference ${diff > 0 ? 'gain' : diff < 0 ? 'loss' : ''}" aria-label="${change}" title="${change}">${delta}</span></div>
+      <span class="progressTrack" aria-hidden="true"><i style="width:${Math.min(before, now)}%"></i><i class="${diff < 0 ? 'decrease' : 'increase'}" style="width:${Math.abs(diff)}%"></i></span>
+    </div>`
+  })
+  return `<section class="serviceReport" aria-label="${tr('City services')}">
+    <div class="reportKey"><span>${tr('Before')}</span><span>${tr('Now')}</span></div>
+    ${rows.join('')}</section>`
 }
 function results() {
-  clearInterval(ticker)
-  const healthy = stableCity(g),
-    won = elected(g)
-  const title = healthy
-    ? won
-      ? 'You earned another term'
-      : 'The city holds. You lost the vote.'
-    : won
-      ? 'Reelected in a city in crisis'
-      : 'A new mayor inherits a crisis'
   const last = g.stage === challenges.length - 1
-  const success = healthy && won
-  const next = success && !last ? challenges[g.stage + 1] : null
-  const planned = g.plans.filter((index) => index >= 0).length
-  const low = weakest(g)
-  const tip = !healthy
-    ? tr(sectors[low]) + ' ' + g.s[low] + '% → ' + safetyLine + '%'
-    : !won
-      ? tr('You need more votes than either rival.')
-      : ''
+  const success = wins(g)
+  const completed = g.done && success && last
+  const summary = g.done ? tr(elected(g) ? 'Reelected' : 'Lost') : tr('Estimated vote')
+  const label = lang === 'es' ? 'Votar' : 'Vote'
+  const actions = g.done
+    ? primary(
+        !success ? 'Try again' : last ? 'Play again' : 'Next challenge',
+        success ? 'next' : 'retry'
+      ) +
+      '<button class="explore" data-act="log">Review decisions</button>' +
+      '<details class="outlook"><summary>What could change the result?</summary><div id="branches">…</div></details>'
+    : `<div class="reportActions"><button data-act="story" class="primary">Back to budget</button><button data-act="election">${icon('ballot', 20)} ${label}</button></div>`
   modal(
     results,
-    g.expired ? 'Time’s up' : 'Election night',
-    title,
-    verdictCard(healthy, won) +
-      poll(g) +
-      `<details class="resultServices"><summary>${tr('City services')} · ${planned}/${sectors.length} ${lang === 'es' ? 'con plan' : 'planned'}</summary>${serviceStrip()}</details>` +
-      (tip ? '<p class="hint">' + tip + '</p>' : '') +
-      (success && last ? '<p class="gain">All challenges complete</p>' : '') +
-      (next
-        ? primary(tr('Next challenge') + ' · ' + money(next.funds), 'next')
-        : primary(success ? 'Play again' : 'Try again', success ? 'next' : 'retry')) +
-      '<button class="explore" data-act="log">Review decisions</button>' +
-      '<details class="outlook"><summary>What could change the result?</summary><p class="hint">Three alternate endings use your actual budget decisions and campaign record. They do not change your result.</p><div id="branches">…</div></details>'
+    '',
+    'Results',
+    serviceReport(g) +
+      `<div class="voteLine">${icon('ballot', 20)}<span>${summary} <b>${shares(g)[0]}%</b></span><span>${voteMargin(g)}</span></div>` +
+      (completed ? '<p class="gain">All challenges complete</p>' : '') +
+      actions
   )
+  const outlook = popup.querySelector('.outlook')
+  if (!outlook) return
   const box = $('branches')
-  scenarioRun(ballot(g)).then((rows) => {
-    if (!box.isConnected) return
-    box.innerHTML = rows
-      .slice(1)
-      .map(
-        ({ stable, reelected, weak, floor, votes }, j) =>
-          `<section><b>${tr(['Another blackout', 'A transit strike', 'A public audit'][j])}</b>
+  const input = ballot(g)
+  outlook.addEventListener(
+    'toggle',
+    async () => {
+      const rows = await scenarioRun(input)
+      if (!box.isConnected) return
+      box.innerHTML = rows
+        .slice(1)
+        .map(
+          ({ stable, reelected, weak, floor, votes }, j) =>
+            `<section><b>${tr(['Another blackout', 'A transit strike', 'A public audit'][j])}</b>
         <p>${tr(sectors[[3, 3, 0, 1, 2][weak]])} ${floor}% · ${tr(stable ? 'Stable' : 'In crisis')}<br>
         ${tr('Vote share')} ${votes[0]}% · ${tr(reelected ? 'Reelected' : 'Lost')}</p></section>`
-      )
-      .join('')
-  })
+        )
+        .join('')
+    },
+    { once: true }
+  )
 }

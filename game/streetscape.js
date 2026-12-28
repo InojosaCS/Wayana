@@ -219,6 +219,8 @@ function palmarParking() {
 
 function streetClearance(x, z, tree = true) {
   if (tree) {
+    // Keep the Calle 04 pickup and its car camera clear of generated trees.
+    if (x > 1496 && x < 1527 && z > -210 && z < -180) return true
     for (const p of olderAprons)
       if (Math.abs(x - p[0]) < 118 && Math.abs(z - p[1]) < 118 && inside(x, z, p)) return true
   }
@@ -515,6 +517,7 @@ function paintStreetscape(c, data, ox, oz, span, solid, signs, leaves) {
     streetBalconies(solid, ox, oz)
     roadDrainage(c, ox, oz)
   }
+  paintBoulevards(c, data[0], ox, oz, span, leaves, signs)
   for (const parcel of infrastructure) {
     if (parcel.kind !== 'reeds') serviceGround(c, parcel)
     else {

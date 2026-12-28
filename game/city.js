@@ -200,7 +200,7 @@ function createWorld() {
   }
   const oval = new T.SphereGeometry(1, 14, 10),
     smallOval = new T.SphereGeometry(1, 8, 6)
-  function person(color = 0x1976bc, skin = 0xb6734c, detail = true) {
+  function person(color = 0x1976bc, skin = 0xb6734c, detail = true, outfit) {
     let rig = group(scene),
       body = group(rig),
       limbs = [],
@@ -249,30 +249,31 @@ function createWorld() {
       soft(body, skin, 0, 1.637, -0.164, 0.029, 0.036, 0.033)
       soft(body, 0x60332c, 0, 1.584, -0.161, 0.041, 0.009, 0.01)
       // The sash follows the shirt instead of floating in front of the torso.
-      for (let f of [1, -1])
-        for (let j = 0; j < 3; j++) {
-          let q = []
-          for (let n = 0; n < 12; n++) {
-            let t = n / 11,
-              y = 0.955 + 0.465 * t
-            for (let k of [0, 1]) {
-              let x = (0.148 - 0.316 * t + (j + k - 1.5) * 0.035) * f
-              let z =
-                f *
-                (0.012 +
-                  (0.147 - 0.013 * Math.sin(t * 5.9)) *
-                    Math.sqrt(Math.max(0.05, 1 - (x / (0.195 + 0.045 * t)) ** 2)))
-              q.push(x, y, z)
+      if (!outfit)
+        for (let f of [1, -1])
+          for (let j = 0; j < 3; j++) {
+            let q = []
+            for (let n = 0; n < 12; n++) {
+              let t = n / 11,
+                y = 0.955 + 0.465 * t
+              for (let k of [0, 1]) {
+                let x = (0.148 - 0.316 * t + (j + k - 1.5) * 0.035) * f
+                let z =
+                  f *
+                  (0.012 +
+                    (0.147 - 0.013 * Math.sin(t * 5.9)) *
+                      Math.sqrt(Math.max(0.05, 1 - (x / (0.195 + 0.045 * t)) ** 2)))
+                q.push(x, y, z)
+              }
             }
+            let mesh = new T.BufferGeometry(),
+              tri = []
+            for (let n = 0; n < 22; n += 2) tri.push(n, n + 1, n + 2, n + 2, n + 1, n + 3)
+            mesh.setAttribute('position', new T.Float32BufferAttribute(q, 3))
+            mesh.setIndex(tri)
+            mesh.computeVertexNormals()
+            body.add(new T.Mesh(mesh, mat([0xffcc24, 0x124b9b, 0xe73537][j])))
           }
-          let mesh = new T.BufferGeometry(),
-            tri = []
-          for (let n = 0; n < 22; n += 2) tri.push(n, n + 1, n + 2, n + 2, n + 1, n + 3)
-          mesh.setAttribute('position', new T.Float32BufferAttribute(q, 3))
-          mesh.setIndex(tri)
-          mesh.computeVertexNormals()
-          body.add(new T.Mesh(mesh, mat([0xffcc24, 0x124b9b, 0xe73537][j])))
-        }
     }
     for (let s of [-1, 1]) {
       let arm = group(body, s * 0.223, 1.362),
@@ -327,6 +328,7 @@ function createWorld() {
           ])
       }
     }
+    outfit?.(body, limbs)
     rig.animate = (t, amount) => {
       let stride = amount * 0.59
       body.position.y = 0.012 + 0.034 * amount * Math.abs(sin(t)) - 0.018 * amount
@@ -1206,6 +1208,20 @@ function createWorld() {
   }
   ;[...fleet, patrolCar, distantCar, march, auto, avatar, flag, feria, gardens].forEach(mergeRigid)
   sedan.children[0].material = paintFinish
+  const riders = createRiders({
+    T,
+    scene,
+    cam,
+    auto,
+    sedan,
+    person,
+    group,
+    piece,
+    oval,
+    box,
+    texture,
+    mergeRigid,
+  })
   drawSimPortrait(T, renderer, avatar)
   function pool(model, capacity) {
     const mesh = new T.InstancedMesh(
@@ -1299,9 +1315,9 @@ function createWorld() {
     shadeMat,
   })
   const ambient = scene.children.slice(ambientStart)
-  function citizens(p, yaw) {
+  function citizens(p, yaw, boarding) {
     march.visible = trafficPost.active
-    avenues(p, yaw, cam.aspect, elapsed, march.visible)
+    avenues(p, yaw, cam.aspect, elapsed, march.visible, boarding)
   }
   let extraCalls = 0,
     extraFaces = 0
@@ -1345,7 +1361,7 @@ function createWorld() {
     missionSign.quaternion.copy(cam.quaternion)
     missionSign.scale.setScalar(d * Math.min(0.066, cam.aspect * 0.1))
   }
-  function draw(dt, ms, stop, finale) {
+  function draw(dt, ms, stop, finale, ride, yummy = false) {
     let p = target(),
       a = p.a + viewYaw,
       rad = driving ? 7.43 : 5.12
@@ -1358,7 +1374,6 @@ function createWorld() {
       m.visible = (p.x - m.position.x) ** 2 + (p.z - m.position.z) ** 2 < reach * reach
     }
     for (const m of cascades) if (m.parent.visible) m.material.map.offset.y = -ms * 0.00055
-    citizens(p, a)
     let cx = Math.round(p.x + sin(a) * 13),
       cz = Math.round(p.z - cos(a) * 13)
     sun.target.position.set(cx, 0, cz)
@@ -1419,7 +1434,6 @@ function createWorld() {
       cam.lookAt(p.x + sx, cam.position.y + Math.tan(viewPitch + 0.035), p.z + sz)
     }
     auto.visible = !(driving && hoodView && Math.abs(viewYaw) > 0.95)
-    updateParking(a)
     cam.position.y += driving ? autoHeight + bump * 0.47 : walkingHeight(p.x, p.z)
     if (finale === 'menu') {
       cam.position.set(p.x + 65, 79, p.z + 93)
@@ -1430,6 +1444,10 @@ function createWorld() {
       cam.position.set(-1310, 48, 286)
       cam.lookAt(-1310, 5, 437)
     }
+    const cutaway = riders(ride, ms, yummy)
+    if (cutaway != null) auto.visible = true
+    citizens(p, cutaway ?? a, cutaway != null)
+    updateParking(cutaway ?? a)
     highlightStop(stop)
     sky.position.copy(cam.position)
     base.position.set(p.x, -0.18, p.z)
@@ -1486,6 +1504,7 @@ function createWorld() {
     if (!race) race = prepareSprint(route, padLane)
     const { root, driver, opponent, camera } = race
     root.visible = driver.visible = true
+    riders(null)
     avatar.visible = auto.visible = march.visible = false
     for (const obj of ambient) obj.visible = false
     const p = route.pose(distance, offset)
@@ -1528,6 +1547,7 @@ function createWorld() {
   }
   return {
     draw,
+    clearRiders: () => riders(null),
     scene,
     sprint,
     endSprint,

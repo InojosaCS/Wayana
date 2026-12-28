@@ -165,7 +165,26 @@ simPin.onclick = (e) => {
 // Keyboard walking is screen-relative even after orbiting. Only redraw when
 // moving, and allow the map to follow once the player approaches an edge.
 function walkOnMap(dt) {
-  if (driving || issueView || !matches.hidden) return
+  if (issueView || !matches.hidden || simDrag) return
+  if (driving) {
+    if (!moving && !keys.KeyW && !keys.KeyS) return
+    // Travel faster at map scale, preserving the street collision step size.
+    const duration = dt * 1.65
+    const count = Math.ceil(duration / 0.014)
+    for (let i = 0; i < count; i++) tick(duration / count)
+    const [u, v] = projectMap(car.x, car.z)
+    if (
+      u < innerWidth * 0.22 ||
+      u > innerWidth * 0.78 ||
+      v < innerHeight * 0.3 ||
+      v > innerHeight * 0.7
+    ) {
+      centerX = car.x
+      centerZ = car.z
+    }
+    refreshMap()
+    return
+  }
   const dx = Number(!!keys.KeyD) - Number(!!keys.KeyA),
     dz = Number(!!keys.KeyS) - Number(!!keys.KeyW)
   if (!dx && !dz) return

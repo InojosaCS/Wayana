@@ -414,7 +414,7 @@ function createAvenues({
     lastX = Infinity,
     lastZ = Infinity
   const groups = [...cars, distantCars, buses, people, distantPeople, team, patrols, shadows]
-  return (p, yaw, aspect, time, gathering = false) => {
+  return (p, yaw, aspect, time, gathering = false, boarding = false) => {
     const post = gathering ? trafficPost : null
     response.value =
       patrol.active || (post && hyp(p.x - post.x, p.z - post.z) < 100) ? 0.5 * sin(time * 8) : 0
@@ -447,14 +447,24 @@ function createAvenues({
         along = dx * sx + dz * sz
       if (along < -14 || Math.abs(dx * sz - dz * sx) > 16 + (along + 12) * aspect * 0.71) return
       const range = dx * dx + dz * dz
+      // Keep moving traffic out of the door swing and passenger close-up.
+      if (boarding && !stationed && range < (bus ? 121 : 49)) return
       if (range > (walking ? 95 * 95 : 157 * 157)) return
       if (walking && (blocked(x, z) || groundsBlock(x, z, 0.25))) return
       // Yield at close range instead of removing actors as they touch the car.
       if (!stationed && driving && range < 100) {
         const side = dx * cos(car.a) + dz * sin(car.a)
         const along = dx * sin(car.a) - dz * cos(car.a)
-        const gap = walking ? 1.34 : bus ? 2.32 : 2
-        const blend = clamp(((bus ? 8 : walking ? 3.3 : 5.2) - Math.abs(along)) / 1.8, 0, 1)
+        // Account for the length of crossing traffic, especially on narrow
+        // streets where one car can be at right angles to the other.
+        const relative = a + car.a
+        const across = Math.abs(sin(relative)),
+          aligned = Math.abs(cos(relative))
+        const halfWidth = bus ? 1.32 : 1.02,
+          halfLength = bus ? 5.8 : 2.3
+        const gap = walking ? 1.34 : 1.04 + halfWidth * aligned + halfLength * across
+        const clearance = walking ? 1.5 : 2.16 + halfLength * aligned + halfWidth * across
+        const blend = clamp((clearance + 1.8 - Math.abs(along)) / 1.8, 0, 1)
         const offset = Math.sign(side || 1) * Math.max(0, gap - Math.abs(side)) * blend
         x += offset * cos(car.a)
         z += offset * sin(car.a)

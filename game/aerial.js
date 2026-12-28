@@ -820,7 +820,6 @@ function aerialOverlay() {
     'cityMenu',
     'missionActions',
     'issueDesk',
-    'termClock',
   ]) {
     const el = $(id)
     if (el.hidden) continue

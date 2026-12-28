@@ -28,6 +28,10 @@ async function run() {
       assert.equal(Number(await slider.inputValue()), n)
       assert.equal((await state()).settings[k], n)
     }
+    assert.equal(await page.locator('#wClock:visible').count(), 0)
+    await click('moreGov')
+    await click('autoGov')
+    await page.waitForSelector('#wClock:visible')
     await click('pauseGov')
     await save('start')
     await click('section1')
@@ -71,7 +75,7 @@ async function run() {
     await click('moreGov')
     await click('resetGov')
     await click('confirmGov')
-    await click('pauseGov')
+    assert.equal(await page.locator('#wClock:visible').count(), 0)
     await click('districtGov')
     await click('neighbour1')
     assert.equal((await state()).priority, 1)
@@ -157,7 +161,7 @@ async function run() {
           await page.reload()
           await page.waitForSelector('[data-city=vote1]')
           await click('vote1')
-          await click('pauseGov')
+          assert.equal(await page.locator('#wClock:visible').count(), 0)
         } else await click(button)
         await compareTiming(0)
       }
