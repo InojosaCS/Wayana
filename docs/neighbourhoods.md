@@ -18,7 +18,7 @@ The offline build samples 36 Sentinel-2 scenes from 2017–2026. For each roof i
 
 The [neighbourhood file](../game/neighbourhoods.js) grew from 164,330 to 240,855 bytes. Compressing this file alone with gzip level 9 increased the payload by 38,405 bytes. None of the source scenes or height grids load during play.
 
-The [façade survey](../tools/facade_survey.py) now matches 1,659 blocks, including 181 compound memberships. The [street renderer](../game/architecture.js) chooses a road-facing edge for 20,393 of the 33,170 evaluated blocks outside Alta Vista, up from 19,445 of 31,328. This denominator includes shops, institutions and industrial buildings. The counts require a bounding-box centre inside the playable perimeter and a representative point outside Alta Vista. The survey excludes open-plaza objects. The [earlier street comparison](facades.md) describes the 14 test routes.
+The [façade survey](../tools/facade_survey.py) now matches 1,659 blocks, including 181 compound memberships. The [street renderer](../game/architecture.js) chooses a road-facing edge for 20,394 of the 33,170 evaluated blocks outside Alta Vista, up from 19,445 of 31,328. This denominator includes shops, institutions and industrial buildings. The counts require a bounding-box centre inside the playable perimeter and a representative point outside Alta Vista. The survey excludes open-plaza objects. The [earlier street comparison](facades.md) describes the 14 test routes.
 
 ## Roof coverage
 
