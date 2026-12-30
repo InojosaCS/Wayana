@@ -47,10 +47,13 @@ function streetMaterials(T, texture) {
   })
   // Sway increases towards the crown so the trunks stay planted.
   const breeze = { value: 0 }
+  // Leaves between the camera and its subject thin out below this distance.
+  const veil = { value: 1 }
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches
   // Cull low-saturation highlights left on the outer edges of the canopy cards.
   foliage.onBeforeCompile = (shader) => {
     shader.uniforms.breeze = breeze
+    shader.uniforms.veil = veil
     if (!still)
       shader.vertexShader =
         'uniform float breeze;\n' +
@@ -62,9 +65,13 @@ function streetMaterials(T, texture) {
           transformed.xz+=uv.y*uv.y*gust*.13*
             vec2(sin(breeze*1.35+rooted.x*.11+rooted.y*.07),cos(breeze*1.07+rooted.y*.13));`
         )
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <map_fragment>',
-      `
+    shader.fragmentShader =
+      'uniform float veil;\n' +
+      shader.fragmentShader.replace(
+        '#include <map_fragment>',
+        `
+   float nearby=1./gl_FragCoord.w;
+   if(nearby<veil && fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))>smoothstep(.45*veil,veil,nearby))discard;
    vec4 leaf=texture2D(map,vMapUv);
    if(min(leaf.r,min(leaf.g,leaf.b))>.29)discard;
    // Darken the interior of each canopy and keep highlights at the tips.
@@ -73,7 +80,7 @@ function streetMaterials(T, texture) {
    float green=dot(leaf.rgb,vec3(.26,.59,.15));
    diffuseColor*=vec4(mix(leaf.rgb,vec3(green),.15)*crown,leaf.a);
   `
-    )
+      )
   }
   const shops = new T.MeshBasicMaterial({
     map: surfaceAtlas(texture, 'shops', shopSamples),
@@ -99,7 +106,7 @@ function streetMaterials(T, texture) {
     })
   })
   const letters = new T.MeshBasicMaterial({ map: signs, side: T.DoubleSide })
-  return { wall, foliage, shops, letters, breeze }
+  return { wall, foliage, shops, letters, breeze, veil }
 }
 const shopNames = [
   ['Panadería', 0],
@@ -516,6 +523,7 @@ function uvQuad(batch, a, b, c, d, color, u, v, w, h) {
   batch.tri(a, c, d, color, [u, v], [u + w, v + h], [u, v + h])
 }
 function plant(batch, x, z, h, palm = false, angle = 0, tint = 0xd6dfca) {
+  batch.trunks?.push([x, z, h])
   const width = h * (palm ? 0.398 : 0.54 + sin(angle * 19) * 0.105)
   if (palm) tint = 0xdce1cc
   else if (tint === 0xd6dfca)

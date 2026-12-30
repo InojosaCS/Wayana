@@ -437,6 +437,7 @@ function createWorld() {
     let pos = [],
       colors = [],
       uv = [],
+      trunks = [],
       color = new T.Color()
     function tri(a, b, c, col, u = [0, 0], v = [0, 0], w = [0, 0]) {
       pos.push(...a, ...b, ...c)
@@ -461,6 +462,8 @@ function createWorld() {
     }
     function finish() {
       if (!pos.length) return
+      // The owner may still be moved into place, so read its position later.
+      if (trunks.length) planted.push([par, trunks])
       let geo = new T.BufferGeometry()
       for (let [k, v, l] of [
         ['position', pos, 3],
@@ -479,7 +482,18 @@ function createWorld() {
       par.add(mesh)
       return mesh
     }
-    return { tri, quad, pole, finish }
+    return { tri, quad, pole, finish, trunks }
+  }
+  const planted = [],
+    rootPoint = new T.Vector3()
+  function rootTrees() {
+    for (const [owner, list] of planted.splice(0)) {
+      owner.updateWorldMatrix(true, false)
+      for (const [x, z, h] of list) {
+        rootPoint.set(x, 0, z).applyMatrix4(owner.matrixWorld)
+        addTrunk(rootPoint.x, rootPoint.z, h)
+      }
+    }
   }
 
   // Sky variation on glazed panels without another render target.
@@ -695,8 +709,20 @@ function createWorld() {
     function palm(x, z, h) {
       plant(leaves, x, z, h, true, rand() * 3)
     }
-    function tree(x, z) {
-      plant(leaves, x, z, 7.5 + rand() * 5, false, rand() * 3)
+    const crowns = []
+    function crownRoom(x, z, roads) {
+      let room = 6.6
+      for (const o of crowns) room = Math.min(room, hyp(o.x - x, o.z - z) - o.r * 0.7)
+      for (const road of roads) {
+        if (road[1] < 4) continue
+        const { d, w } = roadAt(x, z, [road])
+        // Branches may reach over the kerb but not into the lanes. Keep the
+        // trunk itself off the line people walk along.
+        if (d < w / 2 + 2.3) return 0
+        room = Math.min(room, d - w / 2 + 0.9)
+      }
+      while (room > 1.4 && blocked(x, z, room * 0.86)) room -= 0.5
+      return room
     }
     const bays = parkedCars(data[2], x0, z0, tile)
     const nearMall = x0 >= -960 && x0 < 480 && z0 >= -480 && z0 < 640
@@ -776,8 +802,15 @@ function createWorld() {
         const boulevard = nearMall && commercialDistrict(x, z)
         if (close && !boulevard && coverAt(x, z) !== 1 && rand() < 0.42) continue
         let tall = close && rand() > (boulevard ? 0.36 : 0.89)
-        if (tall) palm(x - x0, z - z0, 6 + rand() * 5)
-        else tree(x - x0, z - z0)
+        let height = tall ? 6 + rand() * 5 : 7.5 + rand() * 5
+        // Fit the crown between the walls, the kerb and its neighbours.
+        // Where a broad tree would cut into one of them, use a slim palm.
+        const room = crownRoom(x, z, data[0])
+        if (!tall && room / 0.5 < 5.5) tall = true
+        height = Math.min(height, room / (tall ? 0.34 : 0.5))
+        if (height < 4.4) continue
+        crowns.push({ x, z, r: height * (tall ? 0.34 : 0.5) })
+        plant(leaves, x - x0, z - z0, height, tall, rand() * 3)
         const roots = c.createRadialGradient(x, z, 0.12, x, z, tall ? 1.65 : 3.64)
         roots.addColorStop(0, '#0b1b24ae')
         roots.addColorStop(1, '#0b1b2400')
@@ -1453,6 +1486,7 @@ function createWorld() {
       a = p.a + viewYaw,
       rad = driving ? 7.43 : 5.12
     stream(p, a)
+    if (planted.length) rootTrees()
     // The campus fits inside a 205 m sphere. Skip its batches beyond opaque fog.
     if (schoolModel)
       schoolModel.visible = (p.x - 1971) ** 2 + (p.z + 446) ** 2 < (scene.fog.far + 205) ** 2
@@ -1482,7 +1516,8 @@ function createWorld() {
     const autoHeight = roadHeight(car.x, car.z)
     const bump = driving ? streetLife.bump(elapsed) : 0
     auto.position.set(car.x, autoHeight + Math.abs(bump), car.z)
-    auto.rotation.z = bump * 0.39
+    // The body leans away from the bend.
+    auto.rotation.z = bump * 0.39 + (driving ? wheel * Math.min(Math.abs(speed), 20) * 0.0021 : 0)
     const pitch = autoHeight && car.x > 4204 ? bridgePitch(car.x, car.z, -car.a) : 0
     auto.rotation.order = 'YXZ'
     auto.rotation.x = pitch
@@ -1538,6 +1573,7 @@ function createWorld() {
     highlightStop(stop)
     guideRide(driving && yummy && !finale && cutaway == null ? ride?.points : null, stop)
     surfaces.breeze.value = ms * 0.001
+    surfaces.veil.value = driving ? (hoodView ? 1.2 : 7) : eyeLevel ? 0.9 : Math.max(1, rad - 0.4)
     sky.position.copy(cam.position)
     base.position.set(p.x, -0.18, p.z)
     if (ms > stamp + 4000) {

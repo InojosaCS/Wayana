@@ -451,6 +451,41 @@ kbd {
 #touch {
   display: none;
 }
+.roundPad {
+  --x: 0;
+  --y: 0;
+  --size: 128px;
+  position: relative;
+  flex: none;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  border: 2px solid #ffffffb5;
+  background: radial-gradient(circle, #1b3550d9 0 34%, #102030bc 70%);
+  box-shadow: 0 4px 14px #071d3559;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+  pointer-events: auto;
+}
+.roundPad.held {
+  cursor: grabbing;
+}
+.roundPad i {
+  position: absolute;
+  inset: 29%;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 3px 8px #071d3580;
+  pointer-events: none;
+  transform: translate(calc(var(--x) * var(--size) * 0.27), calc(var(--y) * var(--size) * 0.27));
+  transition: transform 0.09s ease-out;
+}
+.roundPad.held i {
+  background: var(--yellow, #ffd447);
+  transition: none;
+}
 dialog {
   user-select: text;
 }
@@ -495,14 +530,15 @@ dialog {
     position: absolute;
     bottom: 35px;
     right: 14px;
-    display: grid;
-    grid-template-columns: repeat(3, 46px);
-    gap: 4px;
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
   }
   #touch button {
     background: #102030bc;
-    height: 44px;
-    border-radius: 12px;
+    width: 62px;
+    height: 62px;
+    border-radius: 50%;
     color: white;
     touch-action: none;
   }
@@ -511,7 +547,7 @@ dialog {
     padding: 0;
   }
   #controls {
-    bottom: 146px;
+    bottom: 178px;
     right: 12px;
   }
   #controls kbd,
@@ -2240,17 +2276,18 @@ body:has(#pique:not([hidden])) #world {
   left: 4%;
   right: 4%;
   display: flex;
-  gap: 12px;
+  align-items: flex-end;
+  justify-content: space-between;
+  pointer-events: none;
 }
 #raceKeys button {
-  padding: 18px;
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
   background: #111326c9;
-  color: white;
-  border: 1px solid #fff6;
-}
-#raceKeys button:last-child {
-  margin-left: auto;
   color: #5dffff;
+  border: 1px solid #fff6;
+  pointer-events: auto;
 }
 #raceKeys button:active {
   background: #ad2478;
@@ -2341,7 +2378,6 @@ body:has(#pique:not([hidden])) #world {
   flex: 1;
 }
 #turno footer button:first-child,
-#pedals button:nth-child(2),
 #turno button:active {
   background: var(--yellow);
 }
@@ -2376,22 +2412,19 @@ body:has(#pique:not([hidden])) #world {
   accent-color: var(--yellow);
   margin: 6px 0;
 }
-#tip,
-#pedals {
-  bottom: 30px;
+#tip {
   left: 50%;
   transform: translateX(-50%);
   text-align: center;
 }
 #pedals {
   position: absolute;
-}
-#pedals button {
-  min-width: 64px;
-  font-size: 18px;
+  right: 20px;
+  bottom: 24px;
+  align-items: flex-end;
 }
 #tip {
-  bottom: 100px;
+  bottom: 30px;
   width: max-content;
   max-width: 90vw;
   padding: 8px 16px;
@@ -2481,14 +2514,12 @@ body:has(#pique:not([hidden])) #world {
   width: 100%;
 }
 #turno #pedals button {
-  font-size: 16px;
-  padding: 12px;
-}
-#turno #pedals button:nth-child(2) {
+  width: 68px;
+  height: 68px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 15px;
   background: white;
-}
-#turno #pedals button:nth-child(4) {
-  background: var(--yellow);
 }
 #turno #pedals button:active {
   background: #87eeca;
@@ -2527,17 +2558,11 @@ body:has(#pique:not([hidden])) #world {
     white-space: normal;
   }
   #turno #pedals {
-    gap: 5px;
-    width: max-content;
-  }
-  #turno #pedals button {
-    font-size: 14px;
-    min-width: 45px;
-    padding: 12px 9px;
+    right: 14px;
   }
   #tip {
     font-size: 13px;
-    bottom: 80px;
+    bottom: 172px;
   }
 }
 @media (max-height: 490px) {
@@ -6292,5 +6317,11 @@ body:has(#pique:not([hidden])) #views {
   }
   #atlas #mapStats {
     font-size: 11px;
+  }
+}
+/* Keep hints and prompts above the round pad where the two would share the width. */
+@media (max-width: 700px) {
+  #turno.trip :is(#tip, #collect, .rideCue, .rideCue.success) {
+    bottom: 172px;
   }
 }

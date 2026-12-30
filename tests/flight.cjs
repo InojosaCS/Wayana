@@ -65,6 +65,7 @@ const scripts = [
   'aerial',
   'fleet',
   'avenues',
+  'traffic',
   'street-life',
   'materials',
   'skylight',

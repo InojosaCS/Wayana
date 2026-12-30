@@ -223,8 +223,8 @@ function positionRacePin() {
       (route.length / 1000).toFixed(2) +
         ' km · ' +
         text(
-          'Aceleras automáticamente. Gira con A/D o ◀ ▶. Recoge flechas celestes y usa espacio para el nitro.',
-          'Auto throttle. Steer with A/D or ◀ ▶. Collect cyan arrows and press Space for nitro.'
+          'Aceleras automáticamente. Gira con A/D, las flechas o el control circular. Recoge flechas celestes y usa espacio para el nitro.',
+          'Auto throttle. Steer with A/D, the arrow keys or the round pad. Collect cyan arrows and press Space for nitro.'
         )
     )
   }
@@ -253,7 +253,20 @@ function positionRacePin() {
   $('racePin').onclick = openRace
   $('goRace').onclick = start
   $('leaveRace').onclick = leave
-  for (const b of keysPanel.children) {
+  // The pad steers the same three-position wheel as the keys.
+  roundPad($('racePad'), {
+    steerOnly: true,
+    input: {
+      set x(v) {
+        for (const side of [-1, 1]) {
+          if (v * side > 0.18) held.add(side)
+          else held.delete(side)
+        }
+      },
+      set y(_) {},
+    },
+  })
+  for (const b of keysPanel.querySelectorAll('button')) {
     b.onpointerdown = (e) => {
       b.setPointerCapture(e.pointerId)
       held.add(+b.dataset.turn)
@@ -272,9 +285,14 @@ function positionRacePin() {
         else if (e.code === 'Escape') leave()
         else if (e.code === 'Enter' && !e.repeat) start()
         else if (code) held.add(code)
+        if (phase === 'run') racePadKeys()
       },
       true
     )
+  function racePadKeys() {
+    for (const pad of roundPads)
+      if (pad.el.id === 'racePad') pad.mirror(Number(held.has(1)) - Number(held.has(-1)), 0)
+  }
   addEventListener('blur', () => held.clear())
   addEventListener('resize', () => {
     if (!root.hidden) {

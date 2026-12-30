@@ -96,7 +96,7 @@ function touchKey(button) {
 }
 function resetStreet() {
   Object.assign(player, { x: -65, z: -24, a: 1.23 })
-  Object.assign(car, { x: -61, z: -27.95, a: 1.23 })
+  Object.assign(car, { x: -61, z: -27.95, a: -1.915 })
   destination = 0
   customPoint = null
   driving = false
@@ -245,6 +245,7 @@ addEventListener('keydown', (e) => {
 })
 addEventListener('keyup', (e) => (keys[e.code] = false))
 addEventListener('blur', stop)
+roundPad($('movePad'))
 document.querySelectorAll('[data-move]').forEach((b) => {
   b.onpointerdown = (e) => {
     b.setPointerCapture(e.pointerId)
@@ -266,6 +267,7 @@ addEventListener('resize', resize)
 function driveStep(dt) {
   elapsed += dt
   tick(dt)
+  traffic.step(dt)
   if (driving) streetLife.step(elapsed)
 }
 function frame(ms) {
@@ -279,6 +281,7 @@ function frame(ms) {
   if (mayor.active) return mayor.frame(Math.min(raw, 0.25), ms)
   if (full) return walkOnMap(dt)
   fps += 0.04 * (1 / Math.max(0.001, raw) - fps)
+  mirrorPads()
   let sub = Math.ceil(dt / 0.014)
   for (let i = 0; i < sub; i++) driveStep(dt / sub)
   if (typeof updatePatrol === 'function') updatePatrol(dt)

@@ -111,31 +111,22 @@ const streetLife = (() => {
     lastCall = -10,
     lastHole = -10,
     intensity = 0
-  function impact(time, scale) {
+  function impact(time, scale, keep = 0.78) {
     lastHit = time
     intensity = scale * Math.min(1, Math.abs(speed) / 12)
-    speed *= 0.78
+    speed *= keep
   }
   function bump(time) {
     const age = time - lastHit
     return age >= 0 && age < 0.44 ? intensity * sin(age * 32) * Math.exp(-age * 7) : 0
   }
-  // Distance to the car's longitudinal axis, with rounded ends. Sample the
-  // length of longer vehicles so a side scrape counts without a broad radius.
-  function contact(x, z, a, bus, walking) {
+  // Distance to the car's longitudinal axis, with rounded ends.
+  function contact(x, z) {
     const dx = x - car.x,
       dz = z - car.z
-    if (Math.abs(dx) > 9 || Math.abs(dz) > 9) return false
     const across = dx * cos(car.a) + dz * sin(car.a),
       along = dx * sin(car.a) - dz * cos(car.a)
-    const n = walking ? 0 : bus ? 4 : 1
-    const r = walking ? 1.24 : bus ? 2.14 : 1.84
-    for (let i = -n; i <= n; i++) {
-      const u = across + i * 1.15 * sin(a + car.a),
-        v = along - i * 1.15 * cos(a + car.a)
-      if (u * u + Math.max(0, Math.abs(v) - 1.22) ** 2 < r * r) return true
-    }
-    return false
+    return across * across + Math.max(0, Math.abs(along) - 1.22) ** 2 < 1.24 ** 2
   }
   let ways = [],
     cx = Infinity,
@@ -164,23 +155,14 @@ const streetLife = (() => {
       cz = car.z
       ways = localWays(car, near(cx, cz, 30)[0], 23)
     }
-    const vehicle = (x, z, a, id, bus) => {
-      if (time - lastHit > 0.85 && contact(x, z, a, bus, false)) impact(time, 0.21)
-    }
-    const pedestrian = (x, z, a) => {
-      if (
-        time - lastCall > 2.4 &&
-        contact(x, z, a, false, true) &&
-        !blocked(x, z) &&
-        !groundsBlock(x, z, 0.25)
-      ) {
+    const pedestrian = (x, z) => {
+      if (time - lastCall > 2.4 && contact(x, z) && !blocked(x, z) && !groundsBlock(x, z, 0.25)) {
         lastCall = time
         shout(x, z)
       }
     }
     for (const way of ways)
       for (const sign of [-1, 1]) {
-        if (time - lastHit > 0.85) sampleFlow(way, time, false, sign, vehicle)
         if (time - lastCall > 2.4) sampleFlow(way, time, true, sign, pedestrian)
       }
   }

@@ -7,7 +7,13 @@ const ctx = new Proxy(
 )
 const nodes = {}
 const node = (id) =>
-  (nodes[id] ??= { hidden: true, children: [], querySelector: node, getContext: () => ctx })
+  (nodes[id] ??= {
+    hidden: true,
+    children: [],
+    querySelector: node,
+    querySelectorAll: () => [],
+    getContext: () => ctx,
+  })
 let raf,
   now = 10
 const events = {}
@@ -24,6 +30,8 @@ const globals = {
   popup: { open: false },
   raceStartedAt: null,
   scene3d: { aerial: { release() {} }, sprint() {}, endSprint() {} },
+  roundPad() {},
+  roundPads: new Set(),
   stop() {},
   save() {},
   refreshMap() {},

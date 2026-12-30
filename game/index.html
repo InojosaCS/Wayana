@@ -79,11 +79,8 @@
       <div id="context"></div>
       <div id="controls"></div>
       <div id="touch">
-        <button data-move="KeyA">◀</button>
-        <button data-move="KeyW">▲</button>
-        <button data-move="KeyD">▶</button>
-        <button data-move="KeyS">▼</button>
         <button data-move="ShiftLeft">Run</button>
+        <div id="movePad"></div>
       </div>
     </div>
     <section id="atlas" hidden>
@@ -246,6 +243,7 @@
     <script src="cartography.js"></script>
     <script src="fleet.js"></script>
     <script src="avenues.js"></script>
+    <script src="traffic.js"></script>
     <script src="street-life.js"></script>
     <div id="roadBump" hidden role="status"></div>
     <div id="streetCall" hidden role="status"></div>
@@ -255,6 +253,7 @@
     <script src="mobility.js"></script>
     <script src="feed.js"></script>
     <script src="term.js"></script>
+    <script src="pad.js"></script>
     <section id="pique" hidden>
       <canvas></canvas>
       <button id="leaveRace">✕</button>
@@ -265,9 +264,8 @@
         <button id="goRace"></button>
       </div>
       <div id="raceKeys" hidden>
-        <button data-turn="-1">◀</button>
-        <button data-turn="1">▶</button>
         <button data-turn="2">NITRO</button>
+        <div id="racePad"></div>
       </div>
     </section>
     <script src="pique.js"></script>

@@ -451,21 +451,12 @@ function createAvenues({
       if (boarding && !stationed && range < (bus ? 121 : 49)) return
       if (range > (walking ? 95 * 95 : 157 * 157)) return
       if (walking && (blocked(x, z) || groundsBlock(x, z, 0.25))) return
-      // Yield at close range instead of removing actors as they touch the car.
-      if (!stationed && driving && range < 100) {
+      // Walkers step aside for the player's car. Vehicles steer for themselves.
+      if (walking && driving && range < 36) {
         const side = dx * cos(car.a) + dz * sin(car.a)
         const along = dx * sin(car.a) - dz * cos(car.a)
-        // Account for the length of crossing traffic, especially on narrow
-        // streets where one car can be at right angles to the other.
-        const relative = a + car.a
-        const across = Math.abs(sin(relative)),
-          aligned = Math.abs(cos(relative))
-        const halfWidth = bus ? 1.32 : 1.02,
-          halfLength = bus ? 5.8 : 2.3
-        const gap = walking ? 1.34 : 1.04 + halfWidth * aligned + halfLength * across
-        const clearance = walking ? 1.5 : 2.16 + halfLength * aligned + halfWidth * across
-        const blend = clamp((clearance + 1.8 - Math.abs(along)) / 1.8, 0, 1)
-        const offset = Math.sign(side || 1) * Math.max(0, gap - Math.abs(side)) * blend
+        const blend = clamp((3.3 - Math.abs(along)) / 1.8, 0, 1)
+        const offset = Math.sign(side || 1) * Math.max(0, 1.34 - Math.abs(side)) * blend
         x += offset * cos(car.a)
         z += offset * sin(car.a)
       }
@@ -514,16 +505,13 @@ function createAvenues({
     if (post) place(post.x, post.z, -post.angle, 15340, false, true)
     if (Math.abs(p.x + 1872) < 160 && Math.abs(p.z - 876) < 160)
       terminalBuses.forEach((b, i) => place(b.x, b.z, -b.angle, 120 + i, true))
+    traffic.settle(p, yaw)
+    for (const o of traffic.agents) place(o.x, o.z, -o.h, o.id, o.bus)
+    walking = true
     for (const way of ways) {
-      for (const sign of [-1, 1]) {
-        walking = false
-        sampleFlow(way, time, false, sign, place)
-        if (way.dist < 110) {
-          walking = true
-          baseball = way.baseball
-          sampleFlow(way, time, true, sign, place)
-        }
-      }
+      if (way.dist >= 110) continue
+      baseball = way.baseball
+      for (const sign of [-1, 1]) sampleFlow(way, time, true, sign, place)
     }
     plates?.flush()
     for (const m of groups)

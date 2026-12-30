@@ -280,7 +280,7 @@ function walkingRadius(p, sx, sz) {
   return radius
 }
 const player = { x: -65, z: -24, a: 1.23 },
-  car = { x: -61, z: -27.95, a: 1.23 },
+  car = { x: -61, z: -27.95, a: -1.915 },
   keys = {}
 let hoodView = false
 let eyeLevel = false,
@@ -300,6 +300,30 @@ let driving = false,
   centerX = -900,
   centerZ = -900
 let customPoint = null
+// Trunks are registered as the street scene plants them. Crowns stay passable.
+const trunks = new Map(),
+  trunkKey = (i, j) => i * 100000 + j
+function addTrunk(x, z, h) {
+  // Hedges and saplings give way, and nothing may close a mapped lane.
+  if (h < 3 || inLane(x, z, 0.2)) return
+  const key = trunkKey(Math.floor(x / 8), Math.floor(z / 8))
+  if (!trunks.has(key)) trunks.set(key, [])
+  const list = trunks.get(key)
+  if (!list.some((t) => hyp(t.x - x, t.z - z) < 0.1))
+    list.push({ x, z, r: clamp(h * 0.024, 0.16, 0.36) })
+}
+// Contact counts only on the way in, so nobody is trapped beside a tree.
+function trunkHit(x, z, r, fromX, fromZ) {
+  const i = Math.floor(x / 8),
+    j = Math.floor(z / 8)
+  for (let u = i - 1; u <= i + 1; u++)
+    for (let v = j - 1; v <= j + 1; v++)
+      for (const t of trunks.get(trunkKey(u, v)) || []) {
+        const d = hyp(x - t.x, z - t.z)
+        if (d < r + t.r && d < hyp(fromX - t.x, fromZ - t.z)) return t
+      }
+  return null
+}
 function waypoint() {
   if (destination === -3) return [null, target().x, target().z]
   if (destination === -2 && customPoint) return customPoint
@@ -319,7 +343,7 @@ function nearest(x, z) {
   return id
 }
 function stop() {
-  speed = 0
+  speed = wheel = stick.x = stick.y = 0
   moving = false
   for (let k in keys) delete keys[k]
 }
@@ -435,49 +459,138 @@ function obstructed(x, z, radius) {
     parkedAt(x, z, radius)
   )
 }
+// Analogue input from the round pad: x steers and y is throttle or reverse.
+const stick = { x: 0, y: 0 }
+let wheel = 0,
+  lastScrape = -10
+// Three circles cover the body, so the bonnet stops at a wall and not only the
+// middle of the car. An end that is already touching something may leave it.
+function carBlocked(x, z, a) {
+  if (stepBlocked(x, z, 0.99)) return true
+  for (const k of [-1.32, 0, 1.32]) {
+    const u = x + sin(a) * k,
+      v = z - cos(a) * k
+    if (trunkHit(u, v, 0.86, car.x + sin(car.a) * k, car.z - cos(car.a) * k)) return true
+  }
+  for (const k of [-1.32, 1.32])
+    if (
+      obstructed(x + sin(a) * k, z - cos(a) * k, 0.78) &&
+      !obstructed(car.x + sin(car.a) * k, car.z - cos(car.a) * k, 0.78)
+    )
+      return true
+  return !!carHit(x, z, a)
+}
+function carHit(x, z, a) {
+  if (typeof traffic === 'undefined') return null
+  for (const k of [-1.32, 0, 1.32]) {
+    const other = traffic.hit(
+      x + sin(a) * k,
+      z - cos(a) * k,
+      0.94,
+      car.x + sin(car.a) * k,
+      car.z - cos(car.a) * k
+    )
+    if (other) return other
+  }
+  return null
+}
+function scrape(strength, keep) {
+  if (typeof elapsed === 'undefined' || elapsed - lastScrape < 0.5) return
+  lastScrape = elapsed
+  streetLife.impact(elapsed, strength, keep)
+}
+function moveCar(dt, heading) {
+  const gone = speed * dt
+  const at = (h, d) => [car.x + sin(h) * d, car.z - cos(h) * d]
+  const accept = (x, z, a) => {
+    if (carBlocked(x, z, a)) return false
+    Object.assign(car, { x, z, a })
+    walkTime += Math.abs(gone)
+    return true
+  }
+  if (accept(...at(heading, gone), heading)) return
+  // The tail or nose may be what touches. Straighten up and carry on.
+  if (heading !== car.a && accept(...at(car.a, gone), car.a)) return
+  // The player's car is the heavy one: it shoulders traffic out of the way
+  // and keeps most of its speed. A bus costs more.
+  const ahead = at(heading, gone)
+  for (let i = 0; i < 4; i++) {
+    const other = carHit(...ahead, heading)
+    if (!other) break
+    if (Math.abs(speed) > 4) scrape(0.2, other.bus ? 0.8 : 0.93)
+    if (!traffic.ram(other, ...ahead, heading, speed)) break
+    speed *= Math.exp(-dt * (other.bus ? 1.6 : 0.5))
+  }
+  if (accept(...ahead, heading)) return
+  // Slide along a wall or a car, losing speed with the angle of the hit.
+  for (const bend of [0.25, 0.5, 0.8, 1.1])
+    for (const side of [-1, 1]) {
+      const turn = side * bend
+      const [x, z] = at(car.a + turn, gone * cos(bend))
+      const eased = car.a + side * Math.sign(speed) * Math.min(bend, dt * 1.7)
+      if (accept(x, z, eased) || accept(x, z, car.a)) {
+        if (Math.abs(speed) > 5) scrape(0.12)
+        speed *= Math.exp(-dt * (0.8 + 5 * bend))
+        return
+      }
+    }
+  if (Math.abs(speed) > 3) scrape(0.24)
+  speed = Math.abs(speed) > 3 ? -Math.sign(speed) * clamp(Math.abs(speed) * 0.16, 0.6, 2.4) : 0
+}
 function tick(dt) {
   const p = target(),
     k = keys,
-    forward = Number(!!(k.KeyW || k.ArrowUp)) - Number(!!(k.KeyS || k.ArrowDown)),
-    steer = Number(!!(k.KeyD || k.ArrowRight)) - Number(!!(k.KeyA || k.ArrowLeft))
-  let dirt = false
+    forward = clamp(
+      Number(!!(k.KeyW || k.ArrowUp)) - Number(!!(k.KeyS || k.ArrowDown)) + stick.y,
+      -1,
+      1
+    ),
+    steer = clamp(
+      Number(!!(k.KeyD || k.ArrowRight)) - Number(!!(k.KeyA || k.ArrowLeft)) + stick.x,
+      -1,
+      1
+    )
   if (driving) {
-    let r = roadAt(p.x, p.z)
-    dirt = r.d > r.w * 0.6 || r.w < 4
-    speed += dt * forward * (forward * speed < 0 ? 22 : 10)
+    const r = roadAt(p.x, p.z)
+    const dirt = r.d > r.w * 0.6 || r.w < 4
+    const v = Math.abs(speed)
+    // Strong at low speed and gentler near the top. The pedal brakes first
+    // when it points against the direction of travel.
+    speed += dt * forward * (forward * speed < 0 ? 22 : 13 - v * 0.09)
     speed =
       Math.sign(speed) *
-      Math.max(
-        0,
-        Math.abs(speed) -
-          dt * (k.Space ? 32 : dirt && Math.abs(speed) > 21 ? 14 : forward ? 0.35 : 3.6)
-      )
+      Math.max(0, Math.abs(speed) - dt * (k.Space ? 32 : dirt && v > 21 ? 14 : forward ? 0.35 : 3.6))
     speed = clamp(speed, -9, 39)
-    p.a +=
-      (steer * dt * Math.sign(speed) * Math.min(Math.abs(speed) * 0.38, 1.95)) /
-      (1 + Math.abs(speed) * 0.038)
+    // The front wheels take a moment to turn and return faster than they lock.
+    // Grip then limits how tightly the car can turn at speed.
+    const rate = Math.abs(steer) < Math.abs(wheel) || steer * wheel < 0 ? 11 : 6.5
+    wheel += clamp(steer - wheel, -dt * rate, dt * rate)
+    const pace = Math.abs(speed)
+    const tight = pace * 0.38,
+      grip = 18 / Math.max(1, pace)
+    const heading =
+      p.a + (wheel * dt * Math.sign(speed) * tight * grip) / Math.max(0.01, hyp(tight, grip))
+    moving = !!speed
+    if (moving) moveCar(dt, heading)
   } else {
     p.a += steer * dt * 2.45
     speed = forward * (k.ShiftLeft || k.ShiftRight ? 7.6 : 3.6)
-  }
-  moving = !!speed
-  if (moving) {
-    let dx = sin(p.a) * speed * dt,
-      dz = -cos(p.a) * speed * dt,
-      r = driving ? 0.99 : 0.27
-    if (!stepBlocked(p.x + dx, p.z + dz, r)) {
-      p.x += dx
-      p.z += dz
-      walkTime += Math.abs(speed) * dt
-    } else if (!driving && !stepBlocked(p.x + dx, p.z, r)) p.x += dx
-    else if (!driving && !stepBlocked(p.x, p.z + dz, r)) p.z += dz
-    else if (driving && parkedAt(p.x + dx, p.z + dz, r)) {
-      // Glance along parked cars, or rebound gently on a square hit.
-      if (typeof elapsed !== 'undefined') streetLife.impact(elapsed, 0.18)
-      if (Math.abs(dx) > Math.abs(dz) * 0.25 && !stepBlocked(p.x + dx, p.z, r)) p.x += dx
-      else if (Math.abs(dz) > Math.abs(dx) * 0.25 && !stepBlocked(p.x, p.z + dz, r)) p.z += dz
-      else speed = -Math.sign(speed) * clamp(Math.abs(speed) * 0.3, 1.7, 4)
-    } else speed = 0
+    moving = !!speed
+    if (moving) {
+      const dx = sin(p.a) * speed * dt,
+        dz = -cos(p.a) * speed * dt
+      const stopped = (x, z) =>
+        stepBlocked(x, z, 0.27) ||
+        trunkHit(x, z, 0.27, p.x, p.z) ||
+        (typeof traffic !== 'undefined' && traffic.hit(x, z, 0.27, p.x, p.z))
+      if (!stopped(p.x + dx, p.z + dz)) {
+        p.x += dx
+        p.z += dz
+        walkTime += Math.abs(speed) * dt
+      } else if (!stopped(p.x + dx, p.z)) p.x += dx
+      else if (!stopped(p.x, p.z + dz)) p.z += dz
+      else speed = 0
+    }
   }
   if ((forward || steer) && !drag) viewYaw *= Math.exp(-dt * 6)
 }

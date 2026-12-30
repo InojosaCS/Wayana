@@ -517,12 +517,9 @@ const nightShift = (() => {
       '<progress max="1"></progress><div id="meters"></div><div id="direction"></div></aside><div class="tools">' +
       button(t('Pausa', 'Pause'), 'pause') +
       '</div><button id="routeBox" data-turno="zoom"><canvas width="420" height="320"></canvas><span></span></button><div id="pedals">' +
-      button('◀', 'left') +
-      button('▼', 'reverse') +
       button(t('Freno', 'Brake'), 'brake') +
-      button('▲', 'gas') +
-      button('▶', 'right') +
-      '</div><div id="tip"></div><button id="collect" data-turno="collect" hidden></button>'
+      '<div id="drivePad"></div></div><div id="tip"></div><button id="collect" data-turno="collect" hidden></button>'
+    roundPad($('drivePad'))
     if (isRide()) {
       $('runTime').innerHTML = rideProgress()
       root.querySelector('#routeBox').insertAdjacentHTML('afterbegin', farePair())
@@ -792,7 +789,7 @@ const nightShift = (() => {
     root.onclick = (e) => action(e.target.closest('[data-turno]')?.dataset.turno)
     root.onpointerdown = (e) => {
       const key = e.target.dataset.turno
-      if (['left', 'right', 'gas', 'reverse', 'brake'].includes(key)) {
+      if (key === 'brake') {
         e.target.setPointerCapture(e.pointerId)
         held.add(key)
         e.target.onlostpointercapture = () => held.delete(key)
@@ -856,7 +853,7 @@ const nightShift = (() => {
     }
     if (mode === 'drive') {
       if (!errand) {
-        if (held.has('gas') || held.has('reverse')) running = true
+        if (held.has('gas') || held.has('reverse') || stick.y) running = true
         if (running) seconds += dt
       }
       keys.KeyW = held.has('gas')
@@ -864,6 +861,7 @@ const nightShift = (() => {
       keys.KeyA = held.has('left')
       keys.KeyD = held.has('right')
       keys.Space = held.has('brake')
+      mirrorPads()
       const sub = Math.ceil(dt / 0.014)
       for (let i = 0; i < sub; i++) {
         driveStep(dt / sub)
