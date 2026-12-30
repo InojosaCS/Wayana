@@ -74,6 +74,9 @@ function updateHud() {
   let html = `${driving ? '<b>' + Math.round(Math.abs(speed) * 3.6) + ' km/h' + (typeof patrolPrompt === 'function' ? patrolPrompt() : '') + '</b>' : ''}<button onclick="${driving || close ? 'drive()' : 'relocate(player.x,player.z)'}"><kbd>${driving || close ? 'E' : 'R'}</kbd>${tr(txt)}</button>`
   if (!driving && g.started && !g.done && !g.visited && distanceToStop() <= 135)
     html += `<button class="meet" onclick="politics()"><kbd>P</kbd>${tr('Meet residents')}</button>`
+  const pedal = tr(driving ? 'Brake' : 'Run'),
+    fifth = document.querySelector('[data-move=ShiftLeft]')
+  if (fifth && fifth.textContent !== pedal) fifth.textContent = pedal
   if (lastPrompt !== html) {
     $('context').innerHTML = html
     lastPrompt = html
@@ -85,6 +88,11 @@ function updateHud() {
     destination === -3
       ? tr('City map')
       : sites[at][3] + ' · ' + (d[0] || tr('Car')) + ' ' + metric(dist)
+}
+// Running has no use behind the wheel, so the fifth touch button brakes.
+function touchKey(button) {
+  const key = button.dataset.move
+  return key === 'ShiftLeft' && driving ? 'Space' : key
 }
 function resetStreet() {
   Object.assign(player, { x: -65, z: -24, a: 1.23 })
@@ -240,9 +248,12 @@ addEventListener('blur', stop)
 document.querySelectorAll('[data-move]').forEach((b) => {
   b.onpointerdown = (e) => {
     b.setPointerCapture(e.pointerId)
-    keys[b.dataset.move] = true
+    keys[touchKey(b)] = true
   }
-  b.onpointercancel = b.onpointerup = () => (keys[b.dataset.move] = false)
+  b.onpointercancel = b.onpointerup = () => {
+    keys[b.dataset.move] = false
+    if (b.dataset.move === 'ShiftLeft') keys.Space = false
+  }
 })
 function resize() {
   if (scene3d) scene3d.resize()

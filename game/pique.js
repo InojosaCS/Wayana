@@ -111,10 +111,13 @@ function positionRacePin() {
       }
     }
     const unit = Math.max(13, Math.min(w / 30, h / 27))
+    // Offsets follow the type size, which grows with the display density.
+    const edge = unit * 0.8,
+      meter = unit * 2.75
     c.textAlign = 'left'
     c.fillStyle = 'white'
     c.font = '900 ' + unit + 'px Nunito, sans-serif'
-    c.fillText(Math.round(speed * 3.6) + ' km/h', 20, 42)
+    c.fillText(Math.round(speed * 3.6) + ' km/h', edge, unit * 1.3)
     c.font = 'bold ' + unit * 0.77 + 'px Arial'
     c.fillText(
       Math.max(0, Math.ceil(route.length - distance)) +
@@ -123,13 +126,13 @@ function positionRacePin() {
         'º   /   ' +
         Math.max(0, time).toFixed(2) +
         ' s',
-      20,
-      70
+      edge,
+      unit * 2.3
     )
     c.fillStyle = '#35324c'
-    c.fillRect(20, 83, w * 0.31, 7)
+    c.fillRect(edge, meter, w * 0.31, unit * 0.24)
     c.fillStyle = '#3cffff'
-    c.fillRect(20, 83, w * 0.31 * charge, 7)
+    c.fillRect(edge, meter, w * 0.31 * charge, unit * 0.24)
     c.fillStyle = '#fcff55'
     c.fillRect(0, 0, (w * distance) / route.length, 5)
     if (time < 0.7) {

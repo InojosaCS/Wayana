@@ -15,6 +15,28 @@ function surfaceImage(T, id) {
   })
   return map
 }
+// One film-like curve for the street and map. It runs inside each material, so
+// there is no extra pass. Pale walls keep their detail in full sun instead of
+// clipping to white and shaded areas retain a little sky colour.
+function gradeColours(T, renderer) {
+  const chunk = T.ShaderChunk
+  const neutral = 'vec3 CustomToneMapping( vec3 color ) { return color; }'
+  if (!chunk?.tonemapping_pars_fragment?.includes(neutral)) return
+  chunk.tonemapping_pars_fragment = chunk.tonemapping_pars_fragment.replace(
+    neutral,
+    `vec3 CustomToneMapping( vec3 color ) {
+      color=max(color*toneMappingExposure,vec3(0.));
+      float light=dot(color,vec3(.2126,.7152,.0722));
+      color=max(mix(vec3(light),color,1.06),vec3(0.));
+      color+=vec3(.0025,.0042,.0078)*(1.-smoothstep(0.,.16,light));
+      color*=mix(vec3(1.),vec3(1.045,1.004,.94),smoothstep(.12,.75,light));
+      vec3 rolled=.52+.48*(1.-exp(-(color-.52)/.48));
+      return mix(color,rolled,step(.52,color));
+    }`
+  )
+  renderer.toneMapping = T.CustomToneMapping
+  renderer.toneMappingExposure = 1.08
+}
 function surfaceAtlas(texture, base, patches) {
   const wall = base === 'facades'
   const map = texture(2048, 2048, (c) => {

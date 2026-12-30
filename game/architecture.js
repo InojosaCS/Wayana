@@ -45,8 +45,23 @@ function streetMaterials(T, texture) {
     side: T.DoubleSide,
     vertexColors: true,
   })
+  // Sway increases towards the crown so the trunks stay planted.
+  const breeze = { value: 0 }
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches
   // Cull low-saturation highlights left on the outer edges of the canopy cards.
   foliage.onBeforeCompile = (shader) => {
+    shader.uniforms.breeze = breeze
+    if (!still)
+      shader.vertexShader =
+        'uniform float breeze;\n' +
+        shader.vertexShader.replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+          vec2 rooted=(modelMatrix*vec4(position,1.)).xz;
+          float gust=.6+.4*sin(breeze*.43+rooted.x*.021);
+          transformed.xz+=uv.y*uv.y*gust*.13*
+            vec2(sin(breeze*1.35+rooted.x*.11+rooted.y*.07),cos(breeze*1.07+rooted.y*.13));`
+        )
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <map_fragment>',
       `
@@ -84,7 +99,7 @@ function streetMaterials(T, texture) {
     })
   })
   const letters = new T.MeshBasicMaterial({ map: signs, side: T.DoubleSide })
-  return { wall, foliage, shops, letters }
+  return { wall, foliage, shops, letters, breeze }
 }
 const shopNames = [
   ['Panadería', 0],

@@ -104,6 +104,7 @@ Drive car|Manejar
 Exit car|Bajar
 Car|Carro
 Run|Correr
+Brake|Freno
 Fast travel|Viaje rápido
 Close ×|Cerrar ×
 Close|Cerrar

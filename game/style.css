@@ -506,6 +506,10 @@ dialog {
     color: white;
     touch-action: none;
   }
+  #touch [data-move='ShiftLeft'] {
+    font-size: 12px;
+    padding: 0;
+  }
   #controls {
     bottom: 146px;
     right: 12px;

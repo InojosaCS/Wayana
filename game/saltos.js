@@ -279,7 +279,9 @@ function paintBoulevards(c, roads, ox, oz, span, leaves, signs) {
           c.fillRect(a, -edge - gap + 0.18, b - a + 0.06, gap - 0.36)
           c.fillStyle = street ? '#e2b04d' : '#edca70'
           const lip = street ? 0.29 : 0.47
-          for (const transverse of [-edge - lip, -edge - gap]) c.fillRect(a, transverse, b - a, lip)
+          // Wider avenues have raised curbs in the street view.
+          if (!street || width < 8)
+            for (const transverse of [-edge - lip, -edge - gap]) c.fillRect(a, transverse, b - a, lip)
           if (
             !street ||
             !leaves ||

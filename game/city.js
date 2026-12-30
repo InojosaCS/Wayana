@@ -8,6 +8,10 @@ function createWorld() {
     alpha: false,
     powerPreference: 'high-performance',
   })
+  gradeColours(T, renderer)
+  // Phones keep the smaller ground sheets and shadow map.
+  const roomy = matchMedia('(pointer: fine)').matches && innerWidth >= 900
+  const sheet = roomy ? 1024 : 768
   let quality = 1,
     stamp = 0
   function resize() {
@@ -27,7 +31,7 @@ function createWorld() {
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFSoftShadowMap
   sun.castShadow = true
-  sun.shadow.mapSize.set(1024, 1024)
+  sun.shadow.mapSize.setScalar(roomy ? 2048 : 1024)
   Object.assign(sun.shadow.camera, { left: -51, right: 51, top: 51, bottom: -51, near: 1, far: 193 })
   sun.shadow.camera.updateProjectionMatrix()
   sun.shadow.bias = -0.00016
@@ -81,6 +85,9 @@ function createWorld() {
       float clouds=cloudCover(ray);
       vec3 bank=mix(vec3(.45,.548,.68),vec3(1.,.976,.938),clouds);
       diffuseColor.rgb=mix(diffuseColor.rgb,bank,.94*clouds);
+      // Warm haze and a soft disc around the light used by the shadows.
+      float glare=max(0.,dot(ray,vec3(-.448,.81,.379)));
+      diffuseColor.rgb+=vec3(1.,.86,.62)*(.1*pow(glare,5.)+.3*pow(glare,48.)+2.*smoothstep(.9992,.9997,glare));
       `
     )
   }
@@ -343,8 +350,9 @@ function createWorld() {
     }
     return rig
   }
-  const tires = new T.CylinderGeometry(1, 1, 1, 10)
-  const garage = { T, profile, piece, box, tires, smallOval }
+  const tires = new T.CylinderGeometry(1, 1, 1, 18),
+    arches = new T.TorusGeometry(1.17, 0.055, 4, 14, Math.PI)
+  const garage = { T, profile, piece, box, tires, arches, smallOval }
   const avatar = person(),
     auto = group(scene)
   const sedan = buildVehicle(garage, 1, 0x963729, true)
@@ -405,7 +413,7 @@ function createWorld() {
       'varying vec2 roadXY;\n' +
       shader.vertexShader.replace(
         '#include <begin_vertex>',
-        '#include <begin_vertex>\nroadXY=(modelMatrix*vec4(position,1.)).xz;'
+        '#include <begin_vertex>\nroadXY=(modelMatrix*vec4(position,1.)).xz+position.y*vec2(.8,1.7);'
       )
     shader.fragmentShader =
       'uniform sampler2D wear;varying vec2 roadXY;\n' +
@@ -692,10 +700,10 @@ function createWorld() {
     }
     const bays = parkedCars(data[2], x0, z0, tile)
     const nearMall = x0 >= -960 && x0 < 480 && z0 >= -480 && z0 < 640
-    let tx = texture(768, 768, (c) => {
-      let s = 768 / tile
+    let tx = texture(sheet, sheet, (c) => {
+      let s = sheet / tile
       c.fillStyle = '#819446'
-      c.fillRect(0, 0, 768, 768)
+      c.fillRect(0, 0, sheet, sheet)
       c.scale(s, s)
       c.translate(-x0, -z0)
       // Preserve the transition from red laterite to grass in undeveloped lots.
@@ -862,6 +870,8 @@ function createWorld() {
     vec3 grass=mix(vec3(.36,.52,.32),vec3(1.42,1.21,1.16),smoothstep(-.2,.2,soil+mottling*.39+rough*.22));
     diffuseColor.rgb*=mix(vec3(1.),grass*(1.+rough*.52),turf);
     diffuseColor.rgb+=isRoad*vec3(.028,.035,.039)*smoothstep(0.,.36,soil+rough*.44);
+    // Sun-bleached asphalt is a warm mid grey, not black.
+    diffuseColor.rgb*=mix(vec3(1.),vec3(1.62,1.55,1.46),isRoad);
   `
         )
     }
@@ -916,7 +926,7 @@ function createWorld() {
                 0xd2c7a4
               )
             }
-            if (!motorway && width >= 9 && L < 145) {
+            if (!motorway && (width >= 9 || (width >= 8 && oneWay))) {
               for (const side of [-1, 1]) {
                 const edge = side * (width * 0.5 + 0.074)
                 const edgePoint = (t, v, h) => {
@@ -924,7 +934,7 @@ function createWorld() {
                   q[1] = h
                   return q
                 }
-                const hue = width >= 10 ? 0xe6ae37 : 0xcfc9b8
+                const hue = width >= 10 || oneWay ? 0xe6ae37 : 0xcfc9b8
                 for (const [from, to] of curbSpans(
                   p,
                   a,
@@ -1063,7 +1073,7 @@ function createWorld() {
   scene.add(base)
   function streetSign(x, z, a, n) {
     let post = group(scene, x, 0, z)
-    box(post, 0x3d5357, 0, 1.85, 0, 0.1, 3.7, 0.1)
+    box(post, 0x3d5357, 0, 1.4, 0, 0.1, 2.8, 0.1)
     board(post, n, 0, 3.24, 0, a, 3.8, 0.875)
   }
   streetSign(-50, -27, -1.2, 'PLAZA DEL HIERRO')
@@ -1527,6 +1537,7 @@ function createWorld() {
     updateParking(cutaway ?? a)
     highlightStop(stop)
     guideRide(driving && yummy && !finale && cutaway == null ? ride?.points : null, stop)
+    surfaces.breeze.value = ms * 0.001
     sky.position.copy(cam.position)
     base.position.set(p.x, -0.18, p.z)
     if (ms > stamp + 4000) {

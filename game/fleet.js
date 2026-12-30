@@ -173,7 +173,7 @@ function fleetPlates(T, scene, texture) {
   }
 }
 function buildVehicle(
-  { T, profile, piece, box, tires, smallOval },
+  { T, profile, piece, box, tires, arches, smallOval },
   type,
   paint = 0xffffff,
   hero = false
@@ -190,29 +190,90 @@ function buildVehicle(
     rubber = 0x181e24,
     chrome = 0xb2bbc1
   const add = (...args) => box(frame, ...args)
-  const skin = (col, rows) => profile(frame, col, rows, hero ? 44 : 16, 0.34)
+  const sides = hero ? 44 : 16
+  const skin = (col, rows) => profile(frame, col, rows, sides, 0.34)
   const cabin = (rows) =>
     rows.map(([y, b, front, rear]) => [y, b, (rear - front) / 2, (rear + front) / 2])
   skin(rubber, [
     [r - 0.124, w - 0.11, d - 0.15],
     [r + 0.058, w - 0.015, d - 0.064],
   ])
-  skin(paint, [
+  const shell = [
     [r - 0.031, w - 0.052, d - 0.03],
     [r + 0.068, w, d],
     [belt - 0.24, w, d - 0.012],
     [belt - 0.051, w - 0.036, d - 0.078],
     [belt, w - 0.102, d - 0.19],
-  ])
+  ]
+  skin(paint, shell)
+  // Trim follows the same rounded plan as the panel behind it. Flat boxes at
+  // the corners would stand clear of the body. Angles run from the tail (0)
+  // around the right-hand side to the nose (PI).
+  const trim = (col, rows, y0, y1, a0, a1, out, steps = 6, wall = 0) => {
+    const at = (y) => {
+      let k = 1
+      while (k < rows.length - 1 && y > rows[k][0]) k++
+      const a = rows[k - 1],
+        b = rows[k],
+        t = clamp((y - a[0]) / (b[0] - a[0]), 0, 1)
+      return [1, 2, 3].map((n) => (a[n] || 0) + ((b[n] || 0) - (a[n] || 0)) * t)
+    }
+    const round = (v) => Math.sign(v) * Math.pow(Math.abs(v), 0.34)
+    const position = [],
+      index = []
+    const section = [
+      [y0, -0.02],
+      [y0 + 0.004, out],
+      // Follow every crease in the panel, or it would show through the trim.
+      ...rows.filter(([y]) => y > y0 + 0.01 && y < y1 - 0.01).map(([y]) => [y, out]),
+      [y1 - 0.004, out],
+      [y1, wall ? -wall : -0.02],
+    ]
+    // Free-standing panels, such as the pickup bed, also need an inside face.
+    if (wall) section.push([y0, -wall])
+    const n = section.length
+    // Reuse the panel's own corners between the ends for the same reason.
+    const facet = TAU / sides,
+      stations = [a0]
+    for (let j = 1; j < steps; j++) stations.push(a0 + ((a1 - a0) * j) / steps)
+    for (let k = Math.ceil(a0 / facet); k * facet < a1; k++)
+      if (k * facet > a0) stations.push(k * facet)
+    stations.push(a1)
+    stations.sort((a, b) => a - b)
+    steps = stations.length - 1
+    for (const [j, a] of stations.entries()) {
+      for (const [y, lift] of section) {
+        const [b, l, z] = at(y),
+          rise = wall || (j && j < steps) ? lift : -0.02
+        position.push((b + rise) * round(sin(a)), y, z + (l + rise) * round(cos(a)))
+      }
+    }
+    for (let j = 0; j < steps; j++)
+      for (let k = 0; k < n - 1; k++) {
+        const p = j * n + k
+        index.push(p, p + n, p + 1, p + 1, p + n, p + n + 1)
+      }
+    let geometry = new T.BufferGeometry()
+    geometry.setAttribute('position', new T.Float32BufferAttribute(position, 3))
+    geometry.setIndex(index)
+    // Keep the edges of each moulding crisp.
+    geometry = geometry.toNonIndexed()
+    geometry.computeVertexNormals()
+    return piece(frame, geometry, col, 0, 0, 0, 1, 1, 1)
+  }
+  // Polar angle at which the rounded plan reaches a fraction of its half-width.
+  const corner = (u) => Math.asin(Math.pow(u, 1 / 0.34))
+  const both = (col, rows, y0, y1, a0, a1, out, steps) => {
+    trim(col, rows, y0, y1, a0, a1, out, steps)
+    trim(col, rows, y0, y1, TAU - a1, TAU - a0, out, steps)
+  }
   const front = truck ? -1.27 : -1.16,
     header = truck ? -0.75 : -0.49
-  const windows = skin(
-    glass,
-    cabin([
-      [belt - 0.021, w - 0.055, front, glassBack],
-      [roof - 0.086, w - 0.17, header, roofBack],
-    ])
-  )
+  const greenhouse = cabin([
+    [belt - 0.021, w - 0.055, front, glassBack],
+    [roof - 0.086, w - 0.17, header, roofBack],
+  ])
+  const windows = skin(glass, greenhouse)
   // Encode panel height in the spare part of the wheel UV range. The same
   // profile drives both the glass and the placement of the weather strips.
   windows.userData.window = [belt - 0.021, roof - 0.086]
@@ -225,12 +286,21 @@ function buildVehicle(
     ])
   )
   if (truck) {
-    add(0x282e30, 0, belt + 0.008, 1.57, 1.67, 0.035, 1.4)
-    add(0x414346, 0, belt + 0.064, 1.57, 1.69, 0.11, 0.06)
+    add(0x282e30, 0, belt + 0.008, 1.56, 1.42, 0.035, 1.34)
+    trim(paint, shell, belt - 0.03, belt + 0.155, -1.53, 1.53, 0.012, 22, 0.07)
     add(chrome, 0, 0.43, d, 0.89, 0.12, 0.06)
     add(rubber, 0, 0.925, d - 0.029, 0.32, 0.063, 0.051)
   }
   const lampH = hatch ? 0.33 : truck ? 0.29 : 0.177
+  const nose = Math.PI
+  // Painted corner pillars, a continuous window seal and wrapped bumpers.
+  both(paint, greenhouse, belt - 0.02, roof - 0.08, corner(0.87), hatch ? 1.13 : 1.05, 0.012, 7)
+  both(paint, greenhouse, belt - 0.02, roof - 0.08, nose - 0.93, nose - corner(0.87), 0.012, 6)
+  trim(rubber, greenhouse, belt - 0.02, belt + 0.022, 0, TAU, 0.014, hero ? 44 : 20)
+  const bumper = truck ? 0x9aa3a8 : hero ? 0x2b333c : 0x30363c
+  trim(bumper, shell, r - 0.029, r + 0.13, -1.02, 1.02, 0.036, 14)
+  trim(bumper, shell, r - 0.029, r + 0.13, nose - 1.02, nose + 1.02, 0.036, 14)
+  trim(0x11161b, shell, r + 0.02, r + 0.085, nose - corner(0.62), nose + corner(0.62), 0.043, 4)
   for (const s of [-1, 1]) {
     const pillar = (z0, z1, size, col) => {
       const rise = roof - belt - 0.067
@@ -247,34 +317,26 @@ function buildVehicle(
       post.rotation.x = Math.atan2(z1 - z0, rise)
       post.rotation.z = s * (truck ? 0.17 : 0.23)
     }
-    pillar(front + 0.105, header + 0.073, 0.099, paint)
-    pillar(glassBack - 0.126, roofBack - 0.14, hatch ? 0.18 : 0.23, paint)
     pillar(truck ? -0.264 : 0.07, truck ? -0.264 : 0.07, 0.107, rubber)
-    add(
-      rubber,
-      s * (w - 0.056),
-      belt + 0.006,
-      (front + glassBack) / 2,
-      0.048,
-      0.041,
-      glassBack - front - 0.15
-    )
     add(truck ? chrome : rubber, s * w, r + 0.089, 0, 0.014, 0.052, axle * 1.47)
-    if (truck) add(paint, s * (w - 0.054), belt + 0.07, 1.56, 0.126, 0.17, 1.44)
     for (const end of [-1, 1]) {
       const wheel = (color, x, radius, t) => {
         const part = piece(frame, tires, color, s * x, r, end * axle, radius, t, radius)
         part.rotation.z = Math.PI / 2
         return part
       }
-      wheel(0x1f2023, w - 0.064, r, 0.115)
-      wheel(chrome, w + 0.049, r * 0.602, 0.019).userData.rim = !hero
+      // A dark well and a painted lip recess the tyre into the flat body side.
+      wheel(0x0c0f12, w - 0.029, r * 1.16, 0.06)
+      const lip = piece(frame, arches, paint, s * (w - 0.004), r, end * axle, r, r, r)
+      lip.rotation.y = Math.PI / 2
+      wheel(0x1f2023, w - 0.041, r, 0.115)
+      wheel(chrome, w + 0.011, r * 0.64, 0.019).userData.rim = !hero
       if (hero) {
-        wheel(0x39404a, w + 0.071, r * 0.514, 0.008)
+        wheel(0x2a3038, w + 0.02, r * 0.565, 0.008)
         for (let i = 0; i < 5; i++)
-          add(0xb4bac0, s * (w + 0.079), r, end * axle, 0.015, 0.042, r * 0.99).rotation.x =
+          add(0xb4bac0, s * (w + 0.022), r, end * axle, 0.015, 0.046, r * 1.13).rotation.x =
             (i * Math.PI) / 5
-        wheel(chrome, w + 0.09, 0.071, 0.01)
+        wheel(chrome, w + 0.029, 0.062, 0.01)
       }
       const handle = end < 0 ? (truck ? -0.414 : -0.134) : truck ? 0.5 : 0.944
       add(chrome, s * (w - 0.009), belt - 0.145, handle, 0.046, 0.038, 0.148)
@@ -282,37 +344,35 @@ function buildVehicle(
     }
     piece(frame, smallOval, paint, s * (w + 0.074), belt + 0.084, front + 0.216, 0.144, 0.075, 0.092)
     add(rubber, s * (w + 0.078), belt + 0.088, front + 0.277, 0.192, 0.091, 0.043)
-    const lampX = w - (truck ? 0.195 : 0.258),
-      lampW = truck ? 0.217 : 0.392
-    const lamp = (col, x, y, z, b, h, t) => (add(col, s * x, y, z, b, h, t).rotation.y = s * 0.13)
-    lamp(0x812629, lampX, belt - 0.179, d - 0.096, lampW + 0.04, lampH + 0.034, 0.164)
-    lamp(0xe12518, lampX, belt - 0.158, d - 0.021, lampW, lampH * 0.68, 0.045)
-    lamp(0xffd7a6, lampX - 0.025, belt - 0.218, d + 0.006, lampW * 0.81, 0.033, 0.024)
-    lamp(0xdce6ef, w - 0.262, belt - 0.189, -d + 0.084, 0.422, 0.166, 0.148)
-    lamp(0xe78525, w - 0.092, belt - 0.19, -d + 0.051, 0.08, 0.153, 0.094)
-    if (hero) {
-      lamp(0xfc5c36, lampX + 0.115, belt - 0.155, d + 0.003, 0.07, 0.074, 0.022)
-      add(0x9f1c1b, s * 0.595, 0.388, d - 0.032, 0.19, 0.032, 0.065)
-    }
   }
+  // Lens clusters wrap from the end panels a short way along each side.
+  const inner = corner(truck ? 0.74 : 0.56),
+    outer = truck ? 0.86 : 0.98
+  const low = belt - 0.17 - lampH / 2,
+    high = low + lampH
+  both(0x2b0f12, shell, low, high, inner, outer, 0.014, 8)
+  both(0xff2a1c, shell, low + lampH * 0.42, high - 0.018, inner + 0.03, outer - 0.03, 0.02, 7)
+  both(0xf2ddc4, shell, low + 0.028, low + lampH * 0.3, inner + 0.04, corner(0.86), 0.02, 5)
+  both(0xf08a2a, shell, low + 0.028, low + lampH * 0.3, corner(0.87), outer - 0.04, 0.02, 4)
+  const lampBase = belt - 0.274
+  both(0x2a3139, shell, lampBase, belt - 0.098, nose - 0.94, nose - corner(0.52), 0.012, 8)
+  both(0xe9f1f6, shell, lampBase + 0.022, belt - 0.116, nose - 0.7, nose - corner(0.55), 0.019, 6)
+  both(0xf0932b, shell, lampBase + 0.022, belt - 0.116, nose - 0.91, nose - 0.73, 0.019, 3)
   add(rubber, 0, belt - 0.226, -d + 0.018, 0.764, 0.248, 0.079)
   for (const y of [-0.26, -0.18, -0.1]) add(chrome, 0, belt + y, -d - 0.027, 0.732, 0.019, 0.022)
-  add(rubber, 0, r + 0.108, -d + 0.009, 1.2, 0.149, 0.065)
   // Keep the tailgate recess, high brake light and bumper in the shared
   // traffic mesh. Plate quads stay separate so their numbers can vary.
   if (!hero) {
     add(rubber, 0, belt - 0.231, d - 0.007, 0.57, 0.227, 0.071)
-    add(chrome, 0, belt - 0.093, d - 0.021, truck ? 0.68 : 0.96, 0.034, 0.076)
+    trim(chrome, shell, belt - 0.11, belt - 0.076, -corner(0.5), corner(0.5), 0.03, 4)
     add(0x951e1a, 0, roof - 0.131, roofBack + 0.049, 0.33, 0.039, 0.043)
-    add(0x30343a, 0, r - 0.051, d - 0.03, 1.46, 0.089, 0.095)
   }
   if (hero) {
     add(rubber, 0, belt - 0.227, d - 0.005, 0.61, 0.267, 0.074)
-    add(chrome, 0, belt - 0.072, d - 0.022, 1.06, 0.04, 0.089)
+    trim(chrome, shell, belt - 0.092, belt - 0.052, -corner(0.5), corner(0.5), 0.036, 4)
     add(0x9d1f21, 0, roof - 0.132, roofBack + 0.066, 0.355, 0.032, 0.057)
-    add(0x364557, 0, r - 0.061, d - 0.026, 1.53, 0.087, 0.11)
-    piece(frame, tires, chrome, 0.542, 0.194, d - 0.012, 0.059, 0.114, 0.059).rotation.x = Math.PI / 2
-    piece(frame, tires, rubber, 0.542, 0.194, d + 0.108, 0.043, 0.006, 0.043).rotation.x = Math.PI / 2
+    piece(frame, tires, chrome, 0.5, 0.236, d - 0.045, 0.045, 0.13, 0.045).rotation.x = Math.PI / 2
+    piece(frame, tires, rubber, 0.5, 0.236, d + 0.022, 0.034, 0.006, 0.034).rotation.x = Math.PI / 2
   }
   return frame
 }

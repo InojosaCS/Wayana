@@ -161,6 +161,9 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
   const cache = new Map()
   let overview = null
   const size = AERIAL_TILE
+  const sheet = matchMedia('(pointer: fine)').matches && innerWidth >= 900 ? 832 : 640
+  const shadowLayer = document.createElement('canvas')
+  shadowLayer.width = shadowLayer.height = sheet
   const oversized = oversizedOwners(size, 1000)
   function plane(root, w, h, x, z, y, map) {
     const mat = new T.MeshBasicMaterial({ map })
@@ -404,8 +407,8 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
     let seed = (ix * 13781 + iz * 20011 + 9718) | 0
     const random = () => ((seed = (Math.imul(1664525, seed) + 1013904223) | 0) >>> 0) / 4294967296
 
-    const tx = texture(640, 640, (c) => {
-      c.scale(640 / size, 640 / size)
+    const tx = texture(sheet, sheet, (c) => {
+      c.scale(sheet / size, sheet / size)
       c.translate(-ox, -oz)
       c.drawImage(terrain, -13000, -11000, 24000, 20000)
       // Evaluate the same colour ramp on both sides of every tile boundary.
@@ -462,7 +465,14 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
       c.fillStyle = c.createPattern(grain, 'repeat')
       c.fillRect(ox, oz, size, size)
       // Draw roof silhouettes and walls into the ground texture once for long shadows.
-      c.fillStyle = '#0b213eaa'
+      // Composite them as one layer so that overlaps don't add up to black.
+      const ground = c
+      c = shadowLayer.getContext('2d')
+      c.resetTransform()
+      c.clearRect(0, 0, sheet, sheet)
+      c.scale(sheet / size, sheet / size)
+      c.translate(-ox, -oz)
+      c.fillStyle = '#10233d'
       for (const block of data[1]) {
         const [h, , p] = block
         const rise = loyolaWings.has(block)
@@ -496,6 +506,12 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
         c.restore()
         if (ownsBlock(block, ox, oz, size)) buildBlock(block, ox, oz, { walls, solid: shell })
       }
+      c = ground
+      c.save()
+      c.resetTransform()
+      c.globalAlpha = 0.56
+      c.drawImage(shadowLayer, 0, 0)
+      c.restore()
       // Densify verges and parks, leaving roads, water and mapped buildings clear.
       function tree(x, z, h, kind) {
         const bottom = [x - ox, -h, z - oz],
