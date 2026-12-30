@@ -29,9 +29,9 @@
 <meta name="twitter:description" content="Play Wayana free in Puerto Ordaz, Ciudad Guayana. Drive across Alta Vista, race on Avenida Loefling and run the city on your phone or computer.">
 <meta name="twitter:image" content="https://inojosacs.github.io/wayana/wayana.jpg">
 <meta name="twitter:image:alt" content="Aerial view of Chilemex in the Puerto Ordaz game Wayana">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "@id": "https://inojosacs.github.io/wayana/en/#wayana", "name": "Wayana", "url": "https://inojosacs.github.io/wayana/en/", "description": "Play Wayana free in Puerto Ordaz, Ciudad Guayana. Drive across Alta Vista, race on Avenida Loefling and run the city on your phone or computer.", "image": "https://inojosacs.github.io/wayana/wayana.jpg", "inLanguage": "en", "isAccessibleForFree": true, "gamePlatform": "Web browser", "applicationCategory": "GameApplication", "operatingSystem": "Web", "playMode": "https://schema.org/SinglePlayer", "softwareVersion": "0.40.0", "genre": ["Simulation", "Driving"], "contentLocation": {"@type": "Place", "name": "Puerto Ordaz, Ciudad Guayana, Bolívar, Venezuela"}, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD", "url": "https://inojosacs.github.io/wayana/en/"}, "screenshot": "https://inojosacs.github.io/wayana/wayana.jpg"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "@id": "https://inojosacs.github.io/wayana/en/#wayana", "name": "Wayana", "url": "https://inojosacs.github.io/wayana/en/", "description": "Play Wayana free in Puerto Ordaz, Ciudad Guayana. Drive across Alta Vista, race on Avenida Loefling and run the city on your phone or computer.", "image": "https://inojosacs.github.io/wayana/wayana.jpg", "inLanguage": "en", "isAccessibleForFree": true, "gamePlatform": "Web browser", "applicationCategory": "GameApplication", "operatingSystem": "Web", "playMode": "https://schema.org/SinglePlayer", "softwareVersion": "0.41.0", "genre": ["Simulation", "Driving"], "contentLocation": {"@type": "Place", "name": "Puerto Ordaz, Ciudad Guayana, Bolívar, Venezuela"}, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD", "url": "https://inojosacs.github.io/wayana/en/"}, "screenshot": "https://inojosacs.github.io/wayana/wayana.jpg"}</script>
 
-<link rel="stylesheet" href="../assets/style-15507898d41a.css">
+<link rel="stylesheet" href="../assets/style-a3717e5b2fe4.css">
 <style>#startup {
   position: fixed;
   z-index: 100;
@@ -171,9 +171,9 @@
 <script defer src="../assets/three-170c6789f432.js"></script>
 <script defer src="../assets/map-7fc3370c1b6b.js"></script>
 <script defer src="../assets/buildings-c2ebf05e0826.js"></script>
-<script defer src="../assets/world-e92fd72c84a3.js"></script>
-<script defer src="../assets/architecture-65b5c1fe4070.js"></script>
-<script defer src="../assets/game-e169fee53c83.js"></script>
+<script defer src="../assets/world-4e36e51bcdce.js"></script>
+<script defer src="../assets/architecture-5553065406d1.js"></script>
+<script defer src="../assets/game-828c83295d50.js"></script>
 
 </head>
 <body>
@@ -368,11 +368,8 @@ addEventListener(
       <div id="context"></div>
       <div id="controls"></div>
       <div id="touch">
-        <button data-move="KeyA">◀</button>
-        <button data-move="KeyW">▲</button>
-        <button data-move="KeyD">▶</button>
-        <button data-move="KeyS">▼</button>
         <button data-move="ShiftLeft">Run</button>
+        <div id="movePad"></div>
       </div>
     </div>
     <section id="atlas" hidden>
@@ -536,8 +533,10 @@ addEventListener(
 
 
 
+
     <div id="roadBump" hidden role="status"></div>
     <div id="streetCall" hidden role="status"></div>
+
 
 
 
@@ -554,9 +553,8 @@ addEventListener(
         <button id="goRace"></button>
       </div>
       <div id="raceKeys" hidden>
-        <button data-turn="-1">◀</button>
-        <button data-turn="1">▶</button>
         <button data-turn="2">NITRO</button>
+        <div id="racePad"></div>
       </div>
     </section>
 
