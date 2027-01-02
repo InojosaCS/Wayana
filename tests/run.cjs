@@ -17,6 +17,7 @@ const suites = [
   'preview',
   'players',
   'mesh-batch',
+  'driving',
 ]
 const queue = suites.slice()
 let failed = false

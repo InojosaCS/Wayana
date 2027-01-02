@@ -90,7 +90,7 @@ const streetLife = (() => {
     clearTimeout(hide)
     hide = setTimeout(() => (caption.hidden = true), 1500)
     playing?.pause()
-    playing = $('voice' + index)
+    playing = sound ? $('voice' + index) : null
     if (playing) {
       playing.currentTime = 0
       const clip = playing
@@ -140,6 +140,7 @@ const streetLife = (() => {
       lastHit = time
       intensity = 0.23 * Math.min(1, Math.abs(speed) / 9)
       speed *= 0.91
+      if (typeof carAudio !== 'undefined') carAudio.thud(0.16)
       if (typeof document !== 'undefined') {
         const tag = $('roadBump')
         if (tag) {
@@ -166,5 +167,14 @@ const streetLife = (() => {
         if (time - lastCall > 2.4) sampleFlow(way, time, true, sign, pedestrian)
       }
   }
-  return { step, contact, bump, paintHoles, holes, impact }
+  // Whoever is closest to the bonnet answers the horn.
+  function honk(time) {
+    if (time - lastCall < 0.9) return
+    const nose = { x: car.x + sin(car.a) * 7, z: car.z - cos(car.a) * 7 }
+    const who = traffic.walkerNear(nose.x, nose.z, 15)
+    if (!who) return
+    lastCall = time
+    shout(who.x, who.z)
+  }
+  return { step, contact, bump, paintHoles, holes, impact, honk }
 })()

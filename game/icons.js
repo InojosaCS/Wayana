@@ -8,6 +8,7 @@ const icons = {
     '<path fill="#bda8ff" d="M2 13h20v9H2zM2 13l3-5h14l3 5"/><path fill="white" d="M6 11V2h12v9"/><path d="m9 6 2 2 4-4M8 17h8"/>',
   homes: '<path fill="#7ce1b3" d="m3 10 9-8 9 8v11H3z"/><path d="M1 11 12 1l11 10M9 21v-8h6v8"/>',
   race: '<path d="M4 22V3"/><path fill="white" d="M4 4c6-5 11 3 17-1v11c-6 4-11-4-17 1Z"/><path fill="currentColor" stroke="none" d="M4 4q3-2 6-1v5.5q3 0 5 1V4q4 1 6-1v5.5q-3 2-6 1V15l-5-1V8.5q-3-1-6 1Z"/>',
+  uturn: '<path d="M18 21V9.5a5.5 5.5 0 0 0-11 0V16m-4-4 4 4.5 4-4.5" stroke-width="2.9"/>',
   chevron: '<path d="m9 5 7 7-7 7" stroke-width="2.7"/>',
   list: '<path d="M9 5h12M9 12h12M9 19h12M3 5h.7M3 12h.7M3 19h.7" stroke-width="2.8"/>',
   walk: '<circle cx="14" cy="4" r="2"/><path d="m5 12 2-4 5-1 4 5h4m-8-4-2 6 5 3 1 5m-6-8-2 5-4 2"/>',
@@ -34,6 +35,7 @@ const icons = {
     '<path d="M12 22C-9 9 5-3 12 6 19-3 33 9 12 22Z" fill="#ff5b68"/><path d="M5 10q0-3 3-3" stroke="#ffd4d4" fill="none"/>',
   sound:
     '<path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path d="M16 8q4 4 0 8m3-11q7 7 0 14"/>',
+  horn: '<path fill="#ffcc32" d="M8 9 19 4v15L8 14Z"/><path d="M8 9H5a2.5 2.5 0 0 0 0 5h3m0-1v5q3 2 4 0v-2m10-7v5"/>',
   mute: '<path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path d="m16 9 6 6m-6 0 6-6"/>',
   settings:
     '<path d="M10 2h4l.7 2.7 2 .9 2.6-1.1 2.2 3.4-2 2.2v3.7l2 2.2-2.2 3.4-2.6-1-2 .9L14 22h-4l-.7-2.7-2-.9-2.6 1-2.2-3.4 2-2.2v-3.7l-2-2.2 2.2-3.4 2.6 1.1 2-.9Z"/><circle cx="12" cy="12" r="3.5"/>',

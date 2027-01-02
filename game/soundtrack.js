@@ -112,5 +112,5 @@ function musicButton() {
       : soundtrack.enabled
         ? 'Mute music'
         : 'Play music') + ' (J)'
-  return `<button class="soundSwitch" type="button" data-soundtrack aria-keyshortcuts="J" title="${title}" aria-label="${title}" aria-pressed="${soundtrack.enabled}" onclick="soundtrack.toggle()"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l6-5v16l-6-5H3z"/><path class="soundOn" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="soundOff" d="m17 9 5 6m0-6-5 6"/></svg></button>`
+  return `<button class="soundSwitch" type="button" data-soundtrack aria-keyshortcuts="J" title="${title}" aria-label="${title}" aria-pressed="${soundtrack.enabled}" onclick="soundtrack.toggle()"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13M9 9l11-2"/><circle cx="6.5" cy="18" r="2.7" fill="currentColor"/><circle cx="17.5" cy="16" r="2.7" fill="currentColor"/><path class="soundOff" d="M3 3l18 18"/></svg></button>`
 }

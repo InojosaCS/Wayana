@@ -1504,11 +1504,19 @@ function createWorld() {
     routeMarks.visible = routeMarks.count > 0
     routeMarks.instanceMatrix.needsUpdate = true
   }
+  const chase = chaseCamera(matchMedia('(prefers-reduced-motion: reduce)').matches)
   function draw(dt, ms, stop, finale, ride, yummy = false) {
     let p = target(),
       a = p.a + viewYaw,
       rad = driving ? 7.43 : 5.12
     stream(p, a)
+    const sway = chase(dt, driving && !finale ? car : null, speed)
+    a -= sway.lag
+    rad += sway.gap
+    if (cam.fov !== sway.fov) {
+      cam.fov = sway.fov
+      cam.updateProjectionMatrix()
+    }
     if (planted.length) rootTrees()
     // The campus fits inside a 205 m sphere. Skip its batches beyond opaque fog.
     if (schoolModel)
@@ -1539,8 +1547,8 @@ function createWorld() {
     auto.rotation.z = bump * 0.39 + (driving ? wheel * Math.min(Math.abs(speed), 20) * 0.0021 : 0)
     const pitch = autoHeight && car.x > 4204 ? bridgePitch(car.x, car.z, -car.a) : 0
     auto.rotation.order = 'YXZ'
-    auto.rotation.x = pitch
-    auto.rotation.y = -car.a
+    auto.rotation.x = pitch + (driving ? sway.pitch : 0)
+    auto.rotation.y = -car.a - (driving ? slip : 0)
     let sx = sin(a),
       sz = -cos(a)
     if (!driving) {

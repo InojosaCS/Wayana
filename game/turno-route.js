@@ -1,3 +1,43 @@
+// The first real turn within 140 m. A curved street is drawn as many small
+// angles, so compare the way in with the way out 30 m further on. Looking at
+// one corner at a time called a 90-degree curve "straight ahead".
+function nextBend(points) {
+  const along = (d) => {
+    const i = points.findIndex((p) => p.d >= d)
+    if (i < 0) return points.at(-1)
+    const a = points[i - 1],
+      b = points[i],
+      f = (d - (a.d || 0)) / Math.max(0.01, b.d - (a.d || 0))
+    return { x: a.x + (b.x - a.x) * f, z: a.z + (b.z - a.z) * f }
+  }
+  const bearing = (a, b) => Math.atan2(b.x - a.x, a.z - b.z)
+  for (let i = 2; i < points.length - 1; i++) {
+    const b = points[i]
+    if (b.d > 140) break
+    if (b.d < 14) continue
+    const bend = bearing(b, along(b.d + 30)) - bearing(along(b.d - 12), b)
+    const turn = Math.atan2(Math.sin(bend), Math.cos(bend))
+    if (Math.abs(turn) > 0.65) return { turn, ahead: Math.round(b.d) }
+  }
+}
+// Notices a driver who has gone past the stop or set off the wrong way.
+// A junction or a three-point turn points the car backwards for a moment, so
+// wait before speaking up, and stay until the car is clearly heading back.
+function detourWatch() {
+  let away = 0,
+    lost = false
+  return ({ turn, ahead }, pace, dt) => {
+    // With a bend coming up, `turn` describes the bend instead of the heading.
+    const angle = ahead ? 0 : Math.abs(turn)
+    if (lost) lost = angle > 1.1
+    else {
+      away = angle > 2 && pace > 2 ? away + dt : 0
+      lost = away > 0.9
+    }
+    if (lost) away = 0
+    return lost
+  }
+}
 // Navigation reads positions only. Build one shortest-path tree per destination
 // so missing a turn only requires a new projection onto the street network.
 function missionGPS([name, x, z, reach]) {
@@ -169,18 +209,7 @@ function missionGPS([name, x, z, reach]) {
     const look = points.find((v) => v.d >= 14) || points.at(-1)
     const delta = Math.atan2(look.x - p.x, p.z - look.z) - p.a
     const turn = Math.atan2(Math.sin(delta), Math.cos(delta))
-    if (Math.abs(turn) < 0.35) {
-      for (let i = 2; i < points.length - 1; i++) {
-        const a = points[i - 1],
-          b = points[i],
-          c = points[i + 1]
-        if (b.d > 115) break
-        if (b.d < 14 || distance(a, b) < 2 || distance(b, c) < 2) continue
-        const bend = Math.atan2(c.x - b.x, b.z - c.z) - Math.atan2(b.x - a.x, a.z - b.z)
-        const angle = Math.atan2(Math.sin(bend), Math.cos(bend))
-        if (Math.abs(angle) > 0.65) return { points, length, turn: angle, ahead: Math.round(b.d) }
-      }
-    }
+    if (Math.abs(turn) < 0.35) return { points, length, turn, ...nextBend(points) }
     return { points, length, turn }
   }
   function draw(canvas, p, points, wide) {
@@ -240,3 +269,4 @@ function missionGPS([name, x, z, reach]) {
   }
   return { route, draw, arrived, name }
 }
+if (typeof module === 'object') module.exports = { nextBend, detourWatch }

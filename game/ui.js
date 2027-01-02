@@ -1,26 +1,56 @@
 const el = (id) => document.getElementById(id)
 const key = 'pzo.budget.1'
+// The older 'ordaz.sound' stored "off" for everyone who never chose, so it
+// cannot tell a preference from the default.
+const soundKey = 'wayana.sound'
 let g = initial(),
-  sound = false,
+  sound = true,
   storage = true
 try {
   g = restoreMandate(JSON.parse(localStorage.getItem(key)))
-  sound = localStorage.getItem('ordaz.sound') === 'on'
+  sound = localStorage.getItem(soundKey) !== 'off'
 } catch {
   storage = false
 }
 function save() {
   try {
     localStorage.setItem(key, JSON.stringify(g))
-    localStorage.setItem('ordaz.sound', sound ? 'on' : 'off')
   } catch {
     storage = false
   }
 }
+function toggleSound() {
+  sound = !sound
+  try {
+    localStorage.setItem(soundKey, sound ? 'on' : 'off')
+  } catch {}
+  if (sound) chime([440, 660])
+  else ac?.suspend()
+  for (const button of document.querySelectorAll('[data-sound]')) labelSound(button)
+}
+function soundLabel() {
+  if (lang === 'es') return sound ? 'Silenciar sonido' : 'Activar sonido'
+  return sound ? 'Mute sound' : 'Turn on sound'
+}
+function labelSound(button) {
+  button.setAttribute('aria-pressed', String(sound))
+  button.title = soundLabel()
+  button.setAttribute('aria-label', button.title)
+}
+const soundButton = () =>
+  `<button class="soundSwitch" type="button" data-sound title="${soundLabel()}" aria-label="${soundLabel()}" aria-pressed="${sound}" onclick="toggleSound()"><span class="soundOn">${icon('sound', 19)}</span><span class="soundOff">${icon('mute', 19)}</span></button>`
 let ac
-function chime(notes = [530]) {
-  if (!sound || !window.AudioContext) return
+// Effects share one context. Browsers start it suspended until a gesture.
+function audioContext() {
+  if (!sound || !window.AudioContext) return null
   ac = ac || new AudioContext()
+  if (ac.state !== 'running') ac.resume()
+  return ac
+}
+for (const type of ['pointerup', 'keydown'])
+  document.addEventListener(type, audioContext, { capture: true, passive: true })
+function chime(notes = [530]) {
+  if (!audioContext()) return
   notes.forEach((freq, i) => {
     let tone = ac.createOscillator(),
       vol = ac.createGain(),
@@ -45,7 +75,7 @@ function modal(rebuild, kicker, title, body, avatar = -1) {
   stop()
   const tools =
     rebuild === settings
-      ? `<div class="languages" role="group" aria-label="${lang === 'es' ? 'Idioma' : 'Language'}" aria-keyshortcuts="L">${languageLabel()}${typeof musicButton === 'function' ? musicButton() : ''}</div>`
+      ? `<div class="languages" role="group" aria-label="${lang === 'es' ? 'Idioma' : 'Language'}" aria-keyshortcuts="L">${languageLabel()}${soundButton()}${typeof musicButton === 'function' ? musicButton() : ''}</div>`
       : ''
   const meta = kicker || tools ? `<div class="dialogMeta"><small>${kicker}</small>${tools}</div>` : ''
   popup.innerHTML = `<article><div class="intro">${avatar < 0 ? '' : portrait(avatar)}<div class="dialogTitle">${meta}<h2 id="heading">${title}</h2></div><button data-act="close" aria-label="Close">${icon('close')}</button></div>${body}</article>`
@@ -77,8 +107,7 @@ function settings() {
     settings,
     'Mayor’s office',
     'Settings',
-    `<button class="choice" data-act="audio">Sound effects · ${sound ? 'On' : 'Off'}</button>
-    <button class="choice" data-act="goals">How to play</button>
+    `<button class="choice" data-act="goals">How to play</button>
     <button class="choice" data-act="help">Controls</button>
     <button class="choice" data-act="about">Map & credits</button>
     <button class="choice" data-act="restart">Restart game</button>
@@ -149,11 +178,6 @@ function act(action) {
           primary('Restart challenge', 'retry') +
           primary('Keep playing', 'close')
       )
-    case 'audio':
-      sound = !sound
-      save()
-      if (sound) chime([440, 660])
-      return settings()
     case 'about':
       return modal(
         null,
@@ -166,7 +190,7 @@ function act(action) {
 document.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-act]')
   if (btn) {
-    if (btn.dataset.act !== 'audio') chime()
+    chime()
     act(btn.dataset.act)
   } else if (e.target === popup) popup.close()
 })

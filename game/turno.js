@@ -17,7 +17,9 @@ const nightShift = (() => {
     wide,
     lastGuide,
     initialDistance,
-    launchPath
+    launchPath,
+    strayed,
+    lost = false
   function halt() {
     held.clear()
     stop()
@@ -193,6 +195,18 @@ const nightShift = (() => {
     launchPath = null
     root.querySelector('.rideCue.success')?.remove()
   }
+  // Missing a stop at speed is easy. Say so once it is behind the car, and
+  // repaint the road arrows until the driver is back on the route.
+  function watchDetour(route, since) {
+    const was = lost
+    lost = !gps.arrived(car) && strayed(route, Math.abs(speed), since)
+    if (lost) launchPath = null
+    else if (was) launchPath = route.points
+    const cue = $('detour')
+    if (cue.hidden === !lost) return
+    cue.hidden = !lost
+    if (lost) root.querySelector('.rideCue.success')?.remove()
+  }
   function quiz() {
     const q = exam.questions[exam.index]
     const answered = exam.choice !== null,
@@ -363,6 +377,7 @@ const nightShift = (() => {
       backButton() +
       '<div class="tools">' +
       button(lang === 'es' ? 'EN' : 'ES', 'lang') +
+      soundButton() +
       musicButton() +
       '<button class="skipSong" onclick="soundtrack.next()" aria-label="' +
       t('Siguiente canción', 'Next track') +
@@ -375,7 +390,7 @@ const nightShift = (() => {
         : mode === 'quiz'
           ? 'LOYOLA · ' + (exam.index + 1) + '/10'
           : mode === 'intro'
-            ? { power: 'ALTA VISTA', school: 'ORINOKIA', date: 'YUMMY RIDES' }[jobId]
+            ? { power: 'ALTA VISTA', school: 'LOYOLA', date: 'YUMMY RIDES' }[jobId]
             : mode === 'end'
               ? timeText()
               : stops[stage]) +
@@ -515,10 +530,16 @@ const nightShift = (() => {
         ? ''
         : '<div id="runTime" style="font-size:13px;font-variant-numeric:tabular-nums;color:#88f9ca"></div>') +
       '<progress max="1"></progress><div id="meters"></div><div id="direction"></div></aside><div class="tools">' +
+      soundButton() +
       button(t('Pausa', 'Pause'), 'pause') +
       '</div><button id="routeBox" data-turno="zoom"><canvas width="420" height="320"></canvas><span></span></button><div id="pedals">' +
+      hornButton() +
       button(t('Freno', 'Brake'), 'brake') +
-      '<div id="drivePad"></div></div><div id="tip"></div><button id="collect" data-turno="collect" hidden></button>'
+      '<div id="drivePad"></div></div><div id="tip"></div><div id="detour" class="rideCue" role="status" hidden>' +
+      icon('uturn', 26) +
+      '<strong>' +
+      t('Da la vuelta', 'Turn around') +
+      '</strong></div><button id="collect" data-turno="collect" hidden></button>'
     roundPad($('drivePad'))
     if (isRide()) {
       $('runTime').innerHTML = rideProgress()
@@ -553,7 +574,7 @@ const nightShift = (() => {
       '</p>'
     )
   }
-  function updateGuide() {
+  function updateGuide(since = 0) {
     if (!errand && !isRide())
       $('runTime').textContent =
         jobId === 'school'
@@ -580,7 +601,9 @@ const nightShift = (() => {
       $('tip').hidden = isRide()
         ? running || stage > 0
         : running && speed >= 0 && !(speed === 0 && held.has('gas'))
-    const { length, turn, points, ahead } = gps.route(car)
+    const route = gps.route(car)
+    const { length, turn, points, ahead } = route
+    watchDetour(route, since)
     $('direction').hidden = isRide() && !wide && !ready
     gps.draw(root.querySelector('canvas'), car, points, wide)
     root.querySelector('#routeBox span').textContent = wide
@@ -594,7 +617,7 @@ const nightShift = (() => {
       : length < 25
         ? t('⚑ Llegando', '⚑ Arriving')
         : Math.abs(turn) > 2.3
-          ? t('↶ Da la vuelta despacio', '↶ Turn around slowly')
+          ? t('↶ Da la vuelta', '↶ Turn around')
           : Math.abs(turn) < 0.35
             ? t('↑ Sigue recto', '↑ Straight ahead')
             : turn > 0
@@ -616,6 +639,8 @@ const nightShift = (() => {
     gps = missionGPS(errand ? ['Paseo Las Américas', -827, 2] : destinations[stage])
     initialDistance = Math.max(1, gps.route(car).length)
     wide = false
+    strayed = detourWatch()
+    lost = false
   }
   function go(payment = 0) {
     mode = 'drive'
@@ -862,18 +887,15 @@ const nightShift = (() => {
       keys.KeyD = held.has('right')
       keys.Space = held.has('brake')
       mirrorPads()
-      const sub = Math.ceil(dt / 0.014)
-      for (let i = 0; i < sub; i++) {
-        driveStep(dt / sub)
-      }
+      advance(dt)
       if (isRide()) {
         // Stopping in the marked zone is enough. T or a tap works too.
         waiting = gps.arrived(car) && Math.abs(speed) < 1.2 ? waiting + dt : 0
         if (waiting > 0.55) board()
       }
       if (mode === 'drive' && ms - lastGuide > 110) {
+        updateGuide(Math.min(0.5, (ms - lastGuide) / 1000))
         lastGuide = ms
-        updateGuide()
       }
     }
     const atDoor = mode === 'handoff'

@@ -788,5 +788,17 @@ const traffic = (() => {
       settleBody(agent)
     } else if (hyp(push.x, push.z) < 0.03 && Math.abs(push.turn) < 0.01) agent.push = null
   }
-  return { agents, step, settle, hit, ram, touching }
+  // The closest pedestrian within r, from the sample the cars already watch.
+  function walkerNear(x, z, r) {
+    let best = r,
+      found = null
+    for (const walker of walkers) {
+      const d = hyp(walker.x - x, walker.z - z)
+      if (d >= best) continue
+      best = d
+      found = walker
+    }
+    return found
+  }
+  return { agents, step, settle, hit, ram, touching, walkerNear }
 })()

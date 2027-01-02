@@ -343,7 +343,7 @@ function nearest(x, z) {
   return id
 }
 function stop() {
-  speed = wheel = stick.x = stick.y = 0
+  speed = wheel = slip = stick.x = stick.y = 0
   moving = false
   for (let k in keys) delete keys[k]
 }
@@ -461,7 +461,12 @@ function obstructed(x, z, radius) {
 }
 // Analogue input from the round pad: x steers and y is throttle or reverse.
 const stick = { x: 0, y: 0 }
+// `slip` is how far the tail hangs out while the handbrake is on. Only the body
+// shows it: the collision circles keep following the direction of travel.
 let wheel = 0,
+  slip = 0,
+  throttle = 0,
+  offRoad = false,
   lastScrape = -10
 // Three circles cover the body, so the bonnet stops at a wall and not only the
 // middle of the car. An end that is already touching something may leave it.
@@ -497,6 +502,7 @@ function carHit(x, z, a) {
 function scrape(strength, keep) {
   if (typeof elapsed === 'undefined' || elapsed - lastScrape < 0.5) return
   lastScrape = elapsed
+  if (typeof carAudio !== 'undefined') carAudio.thud(strength)
   streetLife.impact(elapsed, strength, keep)
 }
 function moveCar(dt, heading) {
@@ -552,22 +558,31 @@ function tick(dt) {
     )
   if (driving) {
     const r = roadAt(p.x, p.z)
-    const dirt = r.d > r.w * 0.6 || r.w < 4
-    const v = Math.abs(speed)
+    offRoad = r.d > r.w * 0.6 || r.w < 4
+    throttle = forward
+    const v = Math.abs(speed),
+      sliding = k.Space && v > 7 && Math.abs(wheel) > 0.4
     // Strong at low speed and gentler near the top. The pedal brakes first
     // when it points against the direction of travel.
     speed += dt * forward * (forward * speed < 0 ? 22 : 13 - v * 0.09)
     speed =
       Math.sign(speed) *
-      Math.max(0, Math.abs(speed) - dt * (k.Space ? 32 : dirt && v > 21 ? 14 : forward ? 0.35 : 3.6))
+      Math.max(
+        0,
+        Math.abs(speed) -
+          dt * (sliding ? 15 : k.Space ? 32 : offRoad && v > 21 ? 14 : forward ? 0.35 : 3.6)
+      )
     speed = clamp(speed, -9, 39)
     // The front wheels take a moment to turn and return faster than they lock.
     // Grip then limits how tightly the car can turn at speed.
     const rate = Math.abs(steer) < Math.abs(wheel) || steer * wheel < 0 ? 11 : 6.5
     wheel += clamp(steer - wheel, -dt * rate, dt * rate)
     const pace = Math.abs(speed)
+    // The handbrake lets the tail swing, which turns in tighter.
+    const loose = k.Space && pace > 7
+    slip += ((loose ? wheel * 0.42 : 0) - slip) * (1 - Math.exp(-dt * (loose ? 7 : 5)))
     const tight = pace * 0.38,
-      grip = 18 / Math.max(1, pace)
+      grip = (loose ? 27 : 18) / Math.max(1, pace)
     const heading =
       p.a + (wheel * dt * Math.sign(speed) * tight * grip) / Math.max(0.01, hyp(tight, grip))
     moving = !!speed

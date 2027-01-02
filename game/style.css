@@ -2130,6 +2130,29 @@ button.serviceCell:hover,
 .soundSwitch[aria-pressed='false'] .soundOn {
   display: none;
 }
+.soundSwitch span {
+  display: grid;
+}
+/* There is no next song while the radio is off. */
+[data-soundtrack][aria-pressed='false'] + .skipSong {
+  display: none;
+}
+.horn {
+  display: grid;
+  place-items: center;
+  touch-action: none;
+}
+.horn:active {
+  background: var(--yellow, #ffcc32) !important;
+}
+#touch .horn[hidden] {
+  display: none;
+}
+#touch .horn:not([hidden]) {
+  display: grid;
+  width: 52px;
+  height: 52px;
+}
 
 .trafficNotice {
   display: block;
@@ -2520,6 +2543,10 @@ body:has(#pique:not([hidden])) #world {
   border-radius: 50%;
   font-size: 15px;
   background: white;
+}
+#turno #pedals .horn {
+  width: 52px;
+  height: 52px;
 }
 #turno #pedals button:active {
   background: #87eeca;
@@ -4810,6 +4837,21 @@ body:has(#pique:not([hidden])) #views {
 #turno .rideCue strong {
   font-weight: 1000;
 }
+#turno #detour {
+  top: max(42px, 7%);
+  bottom: auto;
+  background: var(--gold, #ffcb2e);
+  animation: detourIn 0.28s ease-out;
+}
+#turno #detour[hidden] {
+  display: none;
+}
+@keyframes detourIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.94);
+  }
+}
 #turno .rideCue b {
   padding: 0.24em 0.55em;
   border-radius: 1em;
@@ -4835,7 +4877,8 @@ body:has(#pique:not([hidden])) #views {
   }
 }
 @media (max-width: 1030px) {
-  #turno .rideCue.success {
+  #turno .rideCue.success,
+  #turno #detour {
     top: auto;
     bottom: 24%;
     font-size: 16px;

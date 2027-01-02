@@ -39,6 +39,7 @@ function help() {
     'J toggles music. L switches languages.',
     'Municipal patrols warn you after a second above 70 km/h. Stay at or below 50 km/h for two seconds to clear the warning.',
     'When driving, press V to switch between chase and hood views.',
+    'C sounds the horn. Hold Space in a bend to slide.',
   ]
   modal(
     help,
@@ -77,6 +78,8 @@ function updateHud() {
   const pedal = tr(driving ? 'Brake' : 'Run'),
     fifth = document.querySelector('[data-move=ShiftLeft]')
   if (fifth && fifth.textContent !== pedal) fifth.textContent = pedal
+  const horn = document.querySelector('#touch [data-horn]')
+  if (horn) horn.hidden = !driving
   if (lastPrompt !== html) {
     $('context').innerHTML = html
     lastPrompt = html
@@ -246,6 +249,7 @@ addEventListener('keydown', (e) => {
 addEventListener('keyup', (e) => (keys[e.code] = false))
 addEventListener('blur', stop)
 roundPad($('movePad'))
+document.querySelector('#touch [data-horn]').innerHTML = icon('horn', 25)
 document.querySelectorAll('[data-move]').forEach((b) => {
   b.onpointerdown = (e) => {
     b.setPointerCapture(e.pointerId)
@@ -270,6 +274,12 @@ function driveStep(dt) {
   traffic.step(dt)
   if (driving) streetLife.step(elapsed)
 }
+// One displayed frame of driving or walking, in steps short enough to collide.
+function advance(dt) {
+  const steps = Math.ceil(dt / 0.014)
+  for (let i = 0; i < steps; i++) driveStep(dt / steps)
+  if (driving) carAudio.drive(dt, { speed, throttle, braking: keys.Space, slip, loose: offRoad })
+}
 // Halve 120 Hz and faster displays to save battery. A 90 Hz phone delivers a
 // frame every 11.1 ms, so the limit has to sit below that or it drops to 45.
 const FRAME_FLOOR = 0.0095
@@ -288,8 +298,7 @@ function frame(ms) {
   if (mayor.active) return mayor.frame(Math.min(raw, 0.25), ms)
   if (full) return walkOnMap(dt)
   mirrorPads()
-  let sub = Math.ceil(dt / 0.014)
-  for (let i = 0; i < sub; i++) driveStep(dt / sub)
+  advance(dt)
   if (typeof updatePatrol === 'function') updatePatrol(dt)
   let p = target()
   if (ms - lastHUD > 160) {

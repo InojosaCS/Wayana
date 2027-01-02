@@ -18,6 +18,10 @@ pair(
   'When driving, press V to switch between chase and hood views.',
   'Al conducir, pulsa V para alternar entre la vista trasera y la del capó.'
 )
+pair(
+  'C sounds the horn. Hold Space in a bend to slide.',
+  'C toca corneta. Mantén Espacio en la curva para derrapar.'
+)
 const dictionary = `Mayoral race|Elección municipal
 Election watch|Panorama electoral
 Street protest|Protesta vecinal
@@ -75,7 +79,6 @@ Roads, riverbanks, parks and building footprints are based on|Las vías, riberas
 , ODbL 1.0, via Geofabrik. The terrain is flat. Building heights, architecture and street details are stylized. The people, politics and finances are fictional.|, ODbL 1.0, vía Geofabrik. El terreno es plano. Las alturas, la arquitectura y los detalles son aproximados. Los personajes, la política y las finanzas son ficticios.
 AI-illustrated portraits|retratos creados con IA
 About Puerto Ordaz|Acerca de Puerto Ordaz
-Sound effects|Efectos de sonido
 Off|No
 On|Sí
 How to play|Cómo jugar
@@ -388,7 +391,8 @@ function applyLanguage() {
     tour.textContent = lang === 'es' ? 'Guía de Puerto Ordaz ↗' : 'Puerto Ordaz guide ↗'
     tour.href = tour.dataset.root + (lang === 'es' ? 'guia/' : 'en/guide/')
   }
-  $('lang').innerHTML = languageLabel() + (typeof musicButton === 'function' ? musicButton() : '')
+  $('lang').innerHTML =
+    languageLabel() + soundButton() + (typeof musicButton === 'function' ? musicButton() : '')
   $('lang').ariaLabel = lang === 'es' ? 'Idioma' : 'Language'
   $('lang').title = lang === 'es' ? 'Cambiar a inglés (L)' : 'Switch to Spanish (L)'
   for (let [node, label] of fixedLabels) node.nodeValue = tr(label)
