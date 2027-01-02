@@ -638,7 +638,8 @@ function paint(c, items, s, real = false) {
     pave(c)
     commercialPaving(c, blocks)
   }
-  c.fillStyle = real ? '#218aa0' : '#8ecdfb'
+  // The Caroní runs dark with tannins, even at noon.
+  c.fillStyle = real ? '#2b4f63' : '#8ecdfb'
   for (let w of water) {
     c.beginPath()
     for (let p of w) path(c, p)
