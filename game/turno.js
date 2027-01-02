@@ -20,6 +20,7 @@ const nightShift = (() => {
     launchPath,
     strayed,
     lost = false,
+    fading = 0,
     talk = null,
     bumpsBefore = 0,
     gained = 0,
@@ -108,7 +109,7 @@ const nightShift = (() => {
       button(
         icon(symbol, 29) +
           '<span><b>' +
-          (done[id] ? '<i class="best">' + starRow(starsOf(id, done)) + '</i>' : '') +
+          (done[id] ? '<i class="best">' + starRow(Math.max(1, starsOf(id, done))) + '</i>' : '') +
           title +
           '</b>' +
           desc +
@@ -232,13 +233,16 @@ const nightShift = (() => {
     launchPath = null
     root.querySelector('.rideCue.success')?.remove()
   }
-  // Missing a stop at speed is easy. Say so once it is behind the car, and
-  // repaint the road arrows until the driver is back on the route.
+  // Missing a stop at speed is easy. Say so once it is behind the car. Back on
+  // the route, the road arrows confirm it for a few seconds.
   function watchDetour(route, since) {
     const was = lost
     lost = !gps.arrived(car) && strayed(route, Math.abs(speed), since)
     if (lost) launchPath = null
-    else if (was) launchPath = route.points
+    else if (was) {
+      launchPath = route.points
+      fading = 6
+    } else if (fading > 0 && (fading -= since) <= 0) launchPath = null
     const cue = $('detour')
     if (cue.hidden === !lost) return
     cue.hidden = !lost
@@ -376,7 +380,7 @@ const nightShift = (() => {
             bumps: bumped(),
           }
         : null
-    interrupted = !!checkpoint
+    interrupted = !!checkpoint && !errand && !['menu', 'intro'].includes(mode)
     halt()
     listeners.abort()
     gps = null
@@ -711,6 +715,7 @@ const nightShift = (() => {
     wide = false
     strayed = detourWatch()
     lost = false
+    fading = 0
     talk = isRide() && !pickup() ? rideTalk(client(), streetLife.bumps) : null
   }
   function go(payment = 0) {
@@ -754,6 +759,7 @@ const nightShift = (() => {
     }
     if (id?.startsWith('pick-')) return select(id.slice(5))
     if (id === 'retry') {
+      gained = 0
       exam = schoolQuiz()
       mode = 'quiz'
       return show()
@@ -1005,6 +1011,7 @@ const nightShift = (() => {
       completed: ids.filter((id) => stamps[id] === true).length,
       paused: !!checkpoint,
       interrupted,
+      rolling: mode === 'drive',
     }
   }
   // Walking off on the street ends the detour to the map.

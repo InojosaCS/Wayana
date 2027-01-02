@@ -24,6 +24,7 @@ const mapLabels = {
   search: 'Search for a street or place',
   servicesMap: 'Show city issues',
   big: 'City map',
+  snap: 'Take a photo',
 }
 for (const node of document.querySelectorAll('[data-symbol]'))
   node.innerHTML = icon(node.dataset.symbol, 21)

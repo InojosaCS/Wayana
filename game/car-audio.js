@@ -159,7 +159,12 @@ const carAudio = (() => {
   }
   // Registered before any mission takes over the keyboard.
   if (typeof document !== 'undefined') {
-    const busy = () => !driving || full || popup.open || mayor.active
+    const busy = () =>
+      !driving ||
+      full ||
+      popup.open ||
+      mayor.active ||
+      (globalThis.shortStory && !nightShift.status().rolling)
     for (const type of ['keydown', 'keyup'])
       addEventListener(
         type,
@@ -176,7 +181,7 @@ const carAudio = (() => {
     for (const type of ['pointerup', 'pointercancel'])
       document.addEventListener(type, () => honk(false))
   }
-  return { drive, thud, honk }
+  return { drive, thud }
 })()
 function hornButton() {
   const label = lang === 'es' ? 'Corneta' : 'Horn'

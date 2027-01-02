@@ -6620,6 +6620,10 @@ body:has(#pique:not([hidden])) #views {
   color: #ffd75c;
   font-variant-numeric: tabular-nums;
 }
+/* The arrow is redrawn while a finger is down. The press belongs to the chip. */
+#albumChip > * {
+  pointer-events: none;
+}
 #albumChip i {
   font-style: normal;
 }
@@ -6654,7 +6658,12 @@ body:has(#pique:not([hidden])) #views {
     gap: 5px;
   }
   #atlas #albumOpen {
-    padding: 0 8px 0 6px;
+    flex-direction: column;
+    gap: 1px;
+    justify-content: center;
+    width: 46px;
+    padding: 0;
+    font-size: 11px;
   }
   .albumActions button {
     gap: 5px;
@@ -6662,6 +6671,18 @@ body:has(#pique:not([hidden])) #views {
   }
   #atlas #cityToggle > svg:last-child,
   #atlas #nightShift > svg:last-child {
+    display: none;
+  }
+}
+/* A paused mission adds a button to the row. City hall gives up its icon, and on
+   the narrowest phones the album waits on the street. */
+@media (max-width: 430px) {
+  #atlas:has(#allMissions:not([hidden])) #cityToggle > svg:first-child {
+    display: none;
+  }
+}
+@media (max-width: 350px) {
+  #atlas:has(#allMissions:not([hidden])) #albumOpen {
     display: none;
   }
 }

@@ -1841,7 +1841,7 @@ function cityCouncil(host, t, action, onWin, s, initialTab = 0) {
       return true
     }
     if (id.startsWith('voice')) {
-      openDistrict(+id.slice(5))
+      if (!drawer) openDistrict(+id.slice(5))
       return true
     }
     if (drawer === 'news') {

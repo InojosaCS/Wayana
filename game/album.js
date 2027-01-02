@@ -87,7 +87,7 @@ const album = (() => {
         next = s
       }
     }
-    chip(best)
+    chip()
   }
   function collect(s) {
     const shot = scene3d.picture(s, landmarkPitch.get(s.name) ?? 0.08, 360, 440)
@@ -113,21 +113,30 @@ const album = (() => {
     hide = setTimeout(() => (note.hidden = true), 3600)
   }
 
+  // Comparing with innerHTML never matches, since the browser rewrites the
+  // markup. Remember what was written and leave an unchanged button alone.
+  const written = new Map()
+  function write(el, html) {
+    if (written.get(el) === html) return
+    written.set(el, html)
+    el.innerHTML = html
+  }
   // Street chip: how many, and which way to the closest missing one.
-  function chip(distance) {
-    const el = $('albumChip')
-    let html = icon('album', 24) + `<b>${count()}/${stickers.length}</b>`
+  function chip() {
+    const el = $('albumChip'),
+      button = $('albumOpen')
+    const tally = `${count()}/${stickers.length}`
+    let arrow = ''
     if (next) {
       const p = target()
       const bearing = atan2(next.x - p.x, p.z - next.z) - p.a
-      html += `<span><i style="rotate:${bearing.toFixed(2)}rad">↑</i>${metric(distance)}</span>`
+      arrow = `<span><i style="rotate:${bearing.toFixed(2)}rad">↑</i>${metric(hyp(next.x - p.x, next.z - p.z))}</span>`
     }
-    if (el.innerHTML !== html) el.innerHTML = html
-    el.title = next ? next.name : t('Álbum', 'Album')
-    const button = $('albumOpen')
-    const label = icon('album', 27) + `<span>${count()}/${stickers.length}</span>`
-    if (button.innerHTML !== label) button.innerHTML = label
-    button.title = button.ariaLabel = t('Álbum de barajitas', 'Sticker album')
+    write(el, icon('album', 24) + `<b>${tally}</b>` + arrow)
+    write(button, icon('album', 24) + `<span>${tally}</span>`)
+    const label = t('Álbum de barajitas', 'Sticker album') + ' · ' + tally
+    button.title = button.ariaLabel = label
+    el.title = el.ariaLabel = next ? label + ' · ' + next.name : label
   }
 
   let zoomed = null
@@ -310,8 +319,6 @@ const album = (() => {
     render: chip,
     open,
     count,
-    total: stickers.length,
-    stickers,
     get next() {
       return next
     },
@@ -324,8 +331,7 @@ function stickerMarker(T, scene) {
   canvas.height = 128
   const c = canvas.getContext('2d')
   c.fillStyle = '#fff'
-  c.roundRect(2, 2, 92, 124, 10)
-  c.fill()
+  c.fillRect(2, 2, 92, 124)
   c.fillStyle = '#ffc629'
   c.fillRect(9, 9, 78, 110)
   c.fillStyle = '#12304a'

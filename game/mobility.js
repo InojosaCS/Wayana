@@ -119,7 +119,6 @@ function simPortrait(T, renderer, avatar) {
       renderer.setSize(144, 144, false)
       renderer.render(scene, cam)
       $('simFace').getContext('2d').drawImage(renderer.domElement, 0, 0, 144, 144)
-      simPin.classList.add('drawn')
     },
   }
 }

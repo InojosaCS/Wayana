@@ -1654,7 +1654,7 @@ function createWorld() {
     root.visible = driver.visible = true
     riders(null)
     guideRide(null)
-    avatar.visible = auto.visible = march.visible = false
+    avatar.visible = auto.visible = march.visible = marker.mesh.visible = false
     for (const obj of ambient) obj.visible = false
     const p = route.pose(distance, offset)
     stream(p)

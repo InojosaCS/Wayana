@@ -111,7 +111,8 @@ const streetLife = (() => {
     lastCall = -10,
     lastHole = -10,
     intensity = 0,
-    bumps = 0
+    bumps = 0,
+    lastHonk = -9
   function impact(time, scale, keep = 0.78) {
     bumps++
     lastHit = time
@@ -172,11 +173,11 @@ const streetLife = (() => {
   }
   // Whoever is closest to the bonnet answers the horn.
   function honk(time) {
-    if (time - lastCall < 0.9) return
+    if (time - lastHonk < 0.9) return
     const nose = { x: car.x + sin(car.a) * 7, z: car.z - cos(car.a) * 7 }
     const who = traffic.walkerNear(nose.x, nose.z, 15)
     if (!who) return
-    lastCall = time
+    lastHonk = time
     shout(who.x, who.z)
   }
   return {

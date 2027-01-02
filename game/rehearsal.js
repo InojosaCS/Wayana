@@ -49,7 +49,14 @@ const rehearsal = (() => {
     if (calm > 0) return setTimeout(schedule, calm)
     const { done, value } = steps.next()
     if (done) steps = null
-    else Promise.resolve(value).then(schedule)
+    else {
+      // Map frames keep calling resume() while the driver links. Hold them off.
+      scheduled = true
+      Promise.resolve(value).then(() => {
+        scheduled = false
+        schedule()
+      })
+    }
   }
   let begun = false
   return {

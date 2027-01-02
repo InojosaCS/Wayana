@@ -44,11 +44,12 @@ function linearPalette(T) {
 }
 
 function meshBuffer(T, linear) {
-  let scratch = meshScratch.take(),
+  let scratch = null,
     count = 0
   const origin = [0, 0]
 
   function tri(a, b, c, col, u = origin, v = origin, w = origin) {
+    scratch ??= meshScratch.take()
     if (count + 3 > scratch.vertices) scratch = meshScratch.grow(scratch)
     const { position: p, normal, color, uv } = scratch
     const i = count * 3,
@@ -107,7 +108,7 @@ function meshBuffer(T, linear) {
     ])
       geo.setAttribute(name, new T.BufferAttribute(scratch[name].slice(0, count * size), size))
     meshScratch.give(scratch)
-    scratch = meshScratch.take()
+    scratch = null
     count = 0
     return geo
   }

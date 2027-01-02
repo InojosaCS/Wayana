@@ -67,6 +67,7 @@ async function run() {
           const violations = await page.evaluate(() => {
             const controls = [
               'cityToggle',
+              'albumOpen',
               'nightShift',
               'mapStats',
               'finder',
@@ -75,7 +76,7 @@ async function run() {
               'views',
             ]
               .map((id) => document.getElementById(id))
-              .filter((el) => !el.hidden)
+              .filter((el) => !el.hidden && (el.id !== 'albumOpen' || el.offsetWidth))
             const issues = []
             for (const [i, el] of controls.entries()) {
               const r = el.getBoundingClientRect()

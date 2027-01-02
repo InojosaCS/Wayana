@@ -192,7 +192,7 @@ addEventListener('keydown', (e) => {
   const k = e.code
   if (k === 'KeyL' && !e.repeat) return changeLanguage()
   if (popup.open) {
-    if (k === 'KeyH' && refreshDialog === help) popup.close()
+    if (k === 'KeyH' && !e.repeat && refreshDialog === help) popup.close()
     return
   }
   if (mayor.active) {

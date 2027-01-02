@@ -99,6 +99,7 @@ Culture|Cultura
 Skyline|Torres
 City life|Vida urbana
 View on map|Ver en el mapa
+Take a photo|Tomar una foto
 City map|Mapa de la ciudad
 Street map|Mapa vial
 City hall|Alcaldía
