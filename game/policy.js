@@ -111,6 +111,8 @@ const petitions = [
     'The market survived the fire.',
   ],
 ]
+// Three closes in a row below 30% approval end in a recall vote.
+const RECALL = { floor: 30, months: 3 }
 function civicRequest(s) {
   const round = Math.floor((s.month - 1) / 3)
   return s.petition ?? round % petitions.length
@@ -336,11 +338,30 @@ function policyMonth(s) {
   s.metrics = f.next
   s.cash = f.balance
   s.month++
+  s.unrest = s.metrics.approval < RECALL.floor ? (s.unrest || 0) + 1 : 0
   s.streak =
     s.cash >= 0 && f.net >= 0 && s.metrics.approval >= 70 && activeDistricts(s) >= 5
       ? s.streak + 1
       : 0
   if (s.streak >= 3) s.won = true
+}
+// The map weathers or brightens with the economy and the public mood.
+function showProsperity({ metrics }) {
+  const level = (metrics.economy + metrics.approval) / 2
+  if (globalThis.cityProsperity === level) return
+  globalThis.cityProsperity = level
+  // The map only repaints on request. Without this the city kept last month's
+  // look until somebody moved the camera.
+  if (full) refreshMap()
+}
+// The city votes the mayor out, then offers one way back: a caretaker budget,
+// what is left in the till and just enough goodwill to start again.
+function recallMandate(s) {
+  s.settings = policyStart().settings
+  s.cash = Math.min(s.cash, 15)
+  s.metrics.approval = 42
+  s.unrest = s.streak = 0
+  s.slips = petitions.map(() => 0)
 }
 // Hold every other slider fixed. Check solvency for the whole request
 // window, even if a higher setting would earn the star in the first month.
@@ -475,7 +496,8 @@ function loadGovernment() {
         (index) =>
           index == null || (Number.isInteger(index) && index >= 0 && index < petitions.length)
       ) &&
-      (a.bulletin == null || [-1, 0, 1, 2, 3].includes(a.bulletin)) &&
+      (a.bulletin == null || (Number.isInteger(a.bulletin) && a.bulletin >= -1)) &&
+      (a.unrest == null || (Number.isInteger(a.unrest) && a.unrest >= 0)) &&
       (a.turns == null || [1, 2, 3].includes(a.turns)) &&
       Number.isFinite(a.metrics?.approval) &&
       Object.entries(citySettings).every(
@@ -903,7 +925,7 @@ function cityCouncil(host, t, action, onWin, s, initialTab = 0) {
       (pace ? action('pauseGov', 'Ⅱ ' + pace + '×') : '') +
       action('monthGov', t('+1 mes', '+1 mo') + icon('chevron', 14)) +
       '</div></div>' +
-      '<div id="wBalance"></div><progress max="15" id="wClock" ' +
+      '<progress max="15" id="wClock" ' +
       (pace ? '' : 'hidden') +
       '></progress></div><div class="wControls">' +
       '<div class="wTabs">' +
@@ -916,7 +938,7 @@ function cityCouncil(host, t, action, onWin, s, initialTab = 0) {
         .map((v, i) => action('section' + i, v, i === tab ? 'chosen' : ''))
         .join('') +
       '</div>' +
-      '<div class="wReach"><div class="wForecast"><div class="wLegend"><b>' +
+      '<div id="wBalance"></div><div class="wReach"><div class="wForecast"><div class="wLegend"><b>' +
       (tab === 3
         ? t('Hoy → Próximo mes', 'Today → Next month')
         : t('Toca un control', 'Select a control')) +
@@ -932,7 +954,7 @@ function cityCouncil(host, t, action, onWin, s, initialTab = 0) {
       '<div id="wPin" hidden></div><section class="wPulse"><div id="wGoal"><div id="wStats"></div>' +
       action('districtGov', '') +
       '<details id="wTarget"><summary></summary><div></div></details></div>' +
-      '<button id="wAlert" data-city="protectGov" hidden></button><button data-city="requestGov" id="wRequest"></button></section><div id="wSheet" hidden></div>'
+      '<button id="wAlert" data-city="protectGov" hidden></button><button data-city="requestGov" id="wRequest"></button></section><button id="wVoice" hidden></button><div id="wSheet" hidden></div>'
     host
       .querySelector('[data-city=moreGov]')
       .setAttribute('aria-label', t('Más opciones', 'More options'))
@@ -1249,8 +1271,16 @@ function cityCouncil(host, t, action, onWin, s, initialTab = 0) {
     const req = $('wRequest')
     const risk = urgentDistrict()
     const alerts = $('wAlert')
-    alerts.hidden = risk < 0
-    if (risk >= 0) {
+    alerts.hidden = risk < 0 && !s.unrest
+    alerts.dataset.city = s.unrest ? 'whyGov' : 'protectGov'
+    if (s.unrest)
+      alerts.textContent =
+        t('Recogen firmas para revocarte · ', 'Signatures for your recall · ') +
+        s.unrest +
+        '/' +
+        RECALL.months +
+        t(' · Apoyo ≥30%', ' · Approval ≥30%')
+    else if (risk >= 0) {
       const [district, metric, , n, dir] = petitions[risk]
       alerts.textContent =
         district +
@@ -1344,7 +1374,7 @@ function cityCouncil(host, t, action, onWin, s, initialTab = 0) {
     }
     host.querySelector('[data-city=undoGov]').disabled = !previous
     globalThis.transitLevel = s.settings.transit === 0 ? 0 : s.settings.transit < 6 ? 1 : 2
-    globalThis.cityProsperity = s.metrics.economy
+    showProsperity(s)
   }
   function show(mode) {
     drawer = mode
@@ -1411,7 +1441,7 @@ function cityCouncil(host, t, action, onWin, s, initialTab = 0) {
       title = t('Proyección · 12 meses', '12-month forecast')
       body = annualReport()
     } else if (mode === 'news') {
-      const [headline, story, ...options] = s.bulletin === -1 ? debate() : bulletins()[s.bulletin]
+      const [headline, story, ...options] = bulletin()
       title = headline
       const previews = options.map(optionPreview)
       const same = previews[0].details === previews[1].details && previews[0].details
@@ -1458,6 +1488,29 @@ function cityCouncil(host, t, action, onWin, s, initialTab = 0) {
             same +
             '</div>'
           : '')
+    } else if (mode === 'recall') {
+      const yes = Math.round(100 - s.metrics.approval * 0.9)
+      title = t('¡Te revocaron!', 'You were recalled!')
+      body =
+        '<div class="wStory"><small>' +
+        t('REFERENDO REVOCATORIO · MES ', 'RECALL VOTE · MONTH ') +
+        s.month +
+        '</small><h3>' +
+        t(
+          'Tres meses con menos de 30% de apoyo. Puerto Ordaz hizo la cola y votó.',
+          'Three months below 30% approval. Puerto Ordaz queued up and voted.'
+        ) +
+        '</h3><div class="wBallot" style="--yes:' +
+        yes +
+        '%"><b>' +
+        t('Que se vaya', 'Out') +
+        ' ' +
+        yes +
+        '%</b><b>' +
+        (100 - yes) +
+        '%</b></div></div>' +
+        action('returnGov', t('Volver con otro presupuesto', 'Return with a new budget'), 'confirm') +
+        action('confirmGov', t('Empezar otra gestión', 'Start a new term'))
     } else if (mode === 'victory') {
       title = t('¡Puerto Ordaz te reeligió!', 'Puerto Ordaz re-elected you!')
       const bestKey = governmentKey + '.best'
@@ -1617,7 +1670,9 @@ function cityCouncil(host, t, action, onWin, s, initialTab = 0) {
       '<div role="dialog" aria-modal="true" aria-labelledby="sheetHeading"><div class="wLegend">' +
       (mode === 'news'
         ? action('newsMap', icon('chevron', 17) + t('Mapa', 'Map'))
-        : action('closeGov', icon('chevron', 17) + t('Volver', 'Back'))) +
+        : mode === 'recall'
+          ? ''
+          : action('closeGov', icon('chevron', 17) + t('Volver', 'Back'))) +
       '<b id="sheetHeading">' +
       title +
       '</b></div>' +
@@ -1684,45 +1739,32 @@ function cityCouncil(host, t, action, onWin, s, initialTab = 0) {
       ],
     ]
   }
-  function bulletins() {
-    return [
+  function bulletin() {
+    const events = cityEvents()
+    return s.bulletin === -1 ? debate() : events[s.bulletin % events.length]
+  }
+  // One neighbour writes after each close. Tapping the message opens the budget
+  // that caused it.
+  function deliver() {
+    const note = $('wVoice')
+    const { from, place, pleased, text } = neighbourMessage(s)
+    note.dataset.city = 'voice' + from
+    note.className = pleased ? 'pleased' : ''
+    note.innerHTML = portrait(from % 4) + '<span><b>' + place + '</b>' + text + '</span>'
+    const pulse = host.querySelector('.wPulse').getBoundingClientRect()
+    note.style.left = pulse.left + 'px'
+    note.style.bottom = innerHeight - pulse.top + 12 + 'px'
+    note.hidden = false
+    note.getAnimations().forEach((a) => a.cancel())
+    note.animate(
       [
-        t('¡Llenazo en el Cachamay!', 'Packed stadium at Cachamay!'),
-        t(
-          'Juega la Vinotinto. Unare pide buses para volver del estadio. Alta Vista pide vigilancia a la salida. Solo hay personal para un turno.',
-          'La Vinotinto is playing. Unare needs buses home. Alta Vista needs patrols near the exit. You can staff one shift.'
-        ),
-        [t('Buses a Unare', 'Buses to Unare'), -5, 'commute', -9, 'robbery', 6],
-        [t('Patrullas en Alta Vista', 'Patrol Alta Vista'), -3, 'robbery', -18, 'commute', 4],
+        { opacity: 0, transform: 'translateY(12px)' },
+        { opacity: 1, transform: 'none', offset: 0.05 },
+        { opacity: 1, transform: 'none', offset: 0.94 },
+        { opacity: 0, transform: 'none' },
       ],
-      [
-        t('Lluvias en Alta Vista', 'Storm in Alta Vista'),
-        t(
-          'Se inundó el paso al hospital Uyapar. ¿Reparamos el paso o reservamos un canal para emergencias?',
-          'The road to Uyapar hospital flooded. Repair the crossing or reserve an emergency lane?'
-        ),
-        [t('Reparar los drenajes', 'Repair drainage'), -9, 'roads', 15, 'commute', 3],
-        [t('Dar prioridad a emergencias', 'Prioritize emergencies'), -2, 'response', -6, 'roads', -6],
-      ],
-      [
-        t('Festival en La Llovizna', 'La Llovizna festival'),
-        t(
-          'La tarima está lista. ¿Entrada libre o preventa para turistas?',
-          'The stage is set. Free admission or tourist passes?'
-        ),
-        [t('Abrir las puertas', 'Open the gates'), -7, 'approval', 4],
-        [t('Vender pases', 'Sell passes'), 4, 'tourists', 1200],
-      ],
-      [
-        t('Un apagón en Orinokia', 'Blackout at Orinokia'),
-        t(
-          'Los comercios cierran en plena quincena. ¿Alquilamos plantas de emergencia?',
-          'Shops are closing on payday. Rent emergency generators?'
-        ),
-        [t('Alquilar plantas', 'Rent generators'), -5, 'blackouts', -5],
-        [t('Esperar la reparación', 'Wait for repairs'), 0, 'economy', -6],
-      ],
-    ]
+      { duration: 6500 }
+    ).onfinish = () => (note.hidden = true)
   }
   function closeMonth(confirmed = false) {
     if (!confirmed && !s.won && s.slips?.includes(1)) {
@@ -1743,6 +1785,13 @@ function cityCouncil(host, t, action, onWin, s, initialTab = 0) {
     drag = ''
     draw()
     saveCity()
+    if (s.unrest >= RECALL.months) {
+      chime([330, 262, 196])
+      return show('recall')
+    }
+    deliver()
+    // A bad month for electricity shows in the whole city for a moment.
+    if (s.metrics.blackouts >= 15) scene3d.aerial.outage()
     if (s.lastMedal != null) {
       visit(s.lastMedal)
       $('wRequest').animate([{ background: '#ffce35' }, { background: '#afffd6' }], {
@@ -1754,11 +1803,21 @@ function cityCouncil(host, t, action, onWin, s, initialTab = 0) {
       show('victory')
     } else if (!s.won && ((s.streak === 2 && !s.debated) || s.month % 4 === 3)) {
       reveal = false
-      s.bulletin = s.streak === 2 && !s.debated ? -1 : Math.floor(s.month / 4) % bulletins().length
+      s.bulletin = s.streak === 2 && !s.debated ? -1 : Math.floor(s.month / 4) % cityEvents().length
       saveCity()
       chime([392, 523])
       show('news')
     } else if (s.lastMedal != null) chime([494, 659])
+  }
+  function openDistrict(i, stats = false) {
+    const key = petitions[i][2]
+    tab = stats ? 3 : groups.findIndex((g) => g.includes(key))
+    build()
+    const el = $('p-' + key)
+    if (!el) return
+    visit(i)
+    el.focus({ preventScroll: true })
+    el.closest('.wRow').scrollIntoView({ block: 'nearest' })
   }
   function act(id) {
     if (drawer === 'warning' && (id === 'acceptGov' || id === 'extendGov')) {
@@ -1771,6 +1830,20 @@ function cityCouncil(host, t, action, onWin, s, initialTab = 0) {
       closeMonth(true)
       return true
     }
+    if (drawer === 'recall' && id !== 'confirmGov') {
+      if (id !== 'returnGov') return true
+      recallMandate(s)
+      previous = null
+      tab = 0
+      drawer = ''
+      saveCity()
+      build()
+      return true
+    }
+    if (id.startsWith('voice')) {
+      openDistrict(+id.slice(5))
+      return true
+    }
     if (drawer === 'news') {
       if (id === 'forecastGov') {
         reveal = !reveal
@@ -1778,7 +1851,7 @@ function cityCouncil(host, t, action, onWin, s, initialTab = 0) {
         return true
       }
       if (!/^vote[01]$/.test(id)) return true
-      const event = s.bulletin === -1 ? debate() : bulletins()[s.bulletin]
+      const event = bulletin()
       if (s.bulletin === -1) s.debated = true
       choose(s, event[2 + Number(id.slice(-1))])
       delete s.bulletin
@@ -1832,18 +1905,7 @@ function cityCouncil(host, t, action, onWin, s, initialTab = 0) {
           ? urgentDistrict()
           : civicRequest(s)
       if (i < 0) return true
-      const key = petitions[i][2]
-      tab =
-        id === 'requestGov' && honors(s) === petitions.length
-          ? 3
-          : groups.findIndex((g) => g.includes(key))
-      build()
-      const el = $('p-' + key)
-      if (el) {
-        visit(i)
-        el.focus({ preventScroll: true })
-        el.closest('.wRow').scrollIntoView({ block: 'nearest' })
-      }
+      openDistrict(i, id === 'requestGov' && honors(s) === petitions.length)
     } else if (id.startsWith('section')) {
       tab = +id.slice(7)
       drag = ''
@@ -1913,6 +1975,7 @@ function cityCouncil(host, t, action, onWin, s, initialTab = 0) {
     $('wClock').value = seconds
   }
   build()
-  if (s.bulletin != null) show('news')
+  if (s.unrest >= RECALL.months) show('recall')
+  else if (s.bulletin != null) show('news')
   return { act, tick, state: () => s, won: () => false }
 }

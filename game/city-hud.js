@@ -195,6 +195,7 @@ const cityHud = (() => {
 
   function render() {
     const state = mayor.governmentState()
+    showProsperity(state)
     options.title = options.ariaLabel = t('Opciones del mapa', 'Map options')
     const format = (n) => n.toLocaleString(t('es-VE', 'en-US'), { maximumFractionDigits: 1 })
     const amount = Math.abs(state.cash)
@@ -206,7 +207,7 @@ const cityHud = (() => {
     const stats = [
       ['Budget', t('Fondos', 'Funds'), cash],
       ['Approval', t('Apoyo', 'Approval'), format(state.metrics.approval) + '%'],
-      ['star', t('Barrios', 'Districts'), stars + '/' + petitions.length],
+      ['homes', t('Barrios', 'Districts'), stars + '/' + petitions.length],
     ]
     const report = t('Ver datos de la ciudad', 'View city stats')
     $('mapStats').title = report

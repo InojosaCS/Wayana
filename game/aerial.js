@@ -66,7 +66,8 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, canvasText
     cam = new T.PerspectiveCamera(AERIAL_FOV, 1, 1, 50000)
   const sun = new T.DirectionalLight(0xfff4e1, 3.28)
   sun.position.set(-50, 76, 60)
-  scene.add(sun, new T.HemisphereLight(0xe1f5ff, 0x91b9e5, 1.81))
+  const daylight = new T.HemisphereLight(0xe1f5ff, 0x91b9e5, 1.81)
+  scene.add(sun, daylight)
   scene.background = new T.Color(0x66a9ad)
   scene.fog = new T.FogExp2(0xbcd6e1, 0.00023)
   const landmarks3D = models.map((object) => object.clone())
@@ -385,9 +386,39 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, canvasText
     paint = new T.Color()
   traffic.frustumCulled = false
   scene.add(traffic)
+  // A neglected city sits under dusty light; a thriving one gets a clear noon.
+  const dust = { sun: new T.Color(0xe3b27c), sky: new T.Color(0xd6c6ab), air: new T.Color(0xc9b58f) }
+  const clear = { sun: sun.color.clone(), sky: daylight.color.clone(), air: scene.fog.color.clone() }
+  let haze = 0
+  function weather(mood) {
+    upkeep.value = mood
+    haze = Math.max(0, -mood)
+    sun.color.lerpColors(clear.sun, dust.sun, haze)
+    daylight.color.lerpColors(clear.sky, dust.sky, haze)
+    scene.fog.color.lerpColors(clear.air, dust.air, haze)
+    sun.intensity = 3.28 - haze * 0.75 + Math.max(0, mood) * 0.22
+    daylight.intensity = 1.81 - haze * 0.4
+  }
+  // "Se fue la luz". The canvas dims twice, like a transformer giving up.
+  function outage() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const dark = { filter: 'brightness(.34) saturate(.5)' },
+      lit = { filter: 'none' }
+    renderer.domElement.animate(
+      [
+        { ...lit, offset: 0 },
+        { ...dark, offset: 0.04 },
+        { ...lit, offset: 0.1 },
+        { ...dark, offset: 0.14 },
+        { ...dark, offset: 0.72 },
+        { ...lit, offset: 1 },
+      ],
+      { duration: 1500 }
+    )
+  }
   function moveCars() {
     const economy = globalThis.cityProsperity ?? 55
-    upkeep.value = clamp((economy - 55) / 35, -1, 1)
+    weather(clamp((economy - 55) / 35, -1, 1))
     let n = 0
     for (const { group, ways } of cache.values()) {
       if (!group.visible) continue
@@ -757,7 +788,7 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, canvasText
     cam.lookAt(centerX, 0, centerZ)
     cam.updateProjectionMatrix()
     cam.updateMatrixWorld()
-    scene.fog.density = 0.088 / distance
+    scene.fog.density = (0.088 + haze * 0.2) / distance
     const wide = zoomLevel <= 0.145
     if (wide && !skyline) skyline = cityScale()
     if (skyline) {
@@ -802,6 +833,7 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, canvasText
   return {
     render,
     scene,
+    outage,
     release() {
       for (const tile of cache.values()) tile.dispose()
       cache.clear()

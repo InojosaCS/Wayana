@@ -3942,6 +3942,58 @@ body:has(#pique:not([hidden])) #world {
 .wControls {
   display: contents;
 }
+/* A neighbour's message after each close, in the gap above the pulse bar. */
+#mayor #council #wVoice {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(330px, calc(100vw - 28px));
+  padding: 9px 15px 9px 10px;
+  border-radius: 18px 18px 18px 4px;
+  background: #fff;
+  box-shadow: 0 5px 22px #07203a59;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: left;
+}
+#mayor #council #wVoice[hidden] {
+  display: none;
+}
+#wVoice b {
+  display: block;
+  font-size: 12px;
+  color: #b3471f;
+}
+#wVoice.pleased b {
+  color: #067257;
+}
+#wVoice .portrait {
+  flex: none;
+  width: 36px;
+  height: 36px;
+}
+/* The balance sits below the tabs, so opening one never moves the others. */
+#council .wControls #wBalance {
+  padding: 8px 16px 0;
+  background: none;
+  color: #34586b;
+  font-weight: 800;
+}
+#mayor #council #wSheet [data-city='returnGov'] {
+  background: var(--yellow);
+}
+.wBallot {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 12px;
+  padding: 9px 13px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #e2532f var(--yes), #2f9a76 var(--yes));
+  color: #fff;
+}
 @media (max-width: 760px) and (orientation: portrait) {
   #council .wPanel {
     display: contents;
@@ -3965,7 +4017,7 @@ body:has(#pique:not([hidden])) #world {
   #council .wControls {
     order: 3;
     min-height: 0;
-    max-height: min(480px, 51dvh);
+    height: min(480px, 51dvh);
     background: #fffdf6;
   }
   #council .wLedger .wFinance {
