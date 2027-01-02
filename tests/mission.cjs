@@ -179,7 +179,7 @@ async function verifyTrip() {
         assert((await page.innerText('#runTime')).includes('$' + awards[i] + ' / $15'))
         assert.equal(await page.locator('.fareTrack .paid').count(), Math.floor((i + 1) / 2))
         if (i % 2 === 1) {
-          assert.match(await page.innerText('.rideCue'), /\+\$/)
+          assert.match(await page.innerText('.rideCue.success'), /\+\$/)
           assert.equal(await page.textContent('.rideCue.success strong'), prompts[(i + 1) / 2])
         }
         if (i === 1) {
@@ -200,7 +200,9 @@ async function verifyTrip() {
       i++
     }
     await page.waitForSelector('[data-turno=replay]')
-    assert((await page.innerText('#turno')).includes('3/3 Yummy'))
+    // Stars come from the drive and pay city hall once.
+    assert.match(await page.innerText('#turno .stars'), /^★/)
+    assert.match(await page.innerText('#turno .fareGoal'), /\+\$[246]M/)
     await tap('menu')
     await tap('pick-school')
     await tap('drive')
@@ -229,7 +231,10 @@ async function verifyTrip() {
     assert((await page.innerText('.diploma')).includes('7/10'))
     await shot('diploma33')
     await tap('menu')
-    assert.equal(await page.locator('.jobCards b').filter({ hasText: '✓' }).count(), 3)
+    assert.deepEqual(
+      (await page.locator('.jobCards .best').allTextContents()).map((s) => s[0]),
+      ['★', '★', '★']
+    )
     await tap('map')
     assert.match(await page.innerText('#nightShift'), /3\/3/)
     console.log('Three payouts, date, 6/10 failure, retry, 7/10 diploma and stamps passed.')

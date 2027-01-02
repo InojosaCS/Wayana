@@ -14,6 +14,16 @@ Cumplir una petición da una estrella y un aporte de $1M al mes a partir del sig
 
 A partir del mes 3, cada cuatro meses surge una noticia durante la campaña. El tiempo se detiene hasta que elijas una respuesta. El costo es único. El cambio inmediato de un indicador se propaga en los meses siguientes. Los pronósticos se actualizan después de decidir. La primera vez que alcances dos cierres consecutivos, habrá un debate en la Plaza del Hierro. El debate tiene prioridad sobre una noticia que coincida ese mes. Las noticias normales muestran el apoyo previsto si mantienes el presupuesto. En el debate ves el costo, la caja restante y los efectos directos de cada opción. Pulsa **Ver apoyo proyectado** para comparar las encuestas. Puedes ajustar el presupuesto antes del cierre.
 
+Un vecino escribe después de cada cierre. Los seis barrios se turnan y el tono depende de cómo va el servicio que pidió cada uno. Toca el mensaje para ir a ese barrio.
+
+## Revocatorio
+
+Si el apoyo cierra por debajo de 30% tres meses seguidos, los vecinos recogen firmas y pierdes el cargo. Puedes volver con otro presupuesto. Conservas las estrellas y los barrios cumplidos, y la caja queda en $15M como máximo. Un solo cierre por encima de 30% borra la cuenta. El presupuesto inicial nunca llega a ese punto por sí solo.
+
+## Misiones
+
+Cada estrella nueva en una misión de manejo suma $2M a la caja y un punto de apoyo. Repetir una misión solo paga las estrellas que te faltaban.
+
 ## Un experimento de 30 segundos
 
 Pausa una ciudad nueva. En **Subsidios**, pasa el transporte público de $4M a $6M. Observa el trayecto previsto y el saldo. Con los valores iniciales, el viaje baja de 41,4 a 39,1 minutos en la proyección y el saldo del mes pasa de +$3,4M a +$1,4M. Pulsa **Deshacer** para comparar. Prueba ahora a subsidiar más gasolina y observa qué pasa con el tráfico.
@@ -54,6 +64,6 @@ Objetivo de apoyo =
 
 La caja suma ingresos y resta gastos en millones de dólares ficticios. Los ingresos incluyen $10M de transferencias, impuestos, turismo y políticas opcionales. El gasto incluye $5M fijos, los seis presupuestos, los subsidios y la atención a las nuevas llegadas. Cerrar en negativo perjudica los servicios.
 
-Cuando mejora la economía, las fachadas se ven más cuidadas y aparecen más autos de gama alta en la vista aérea. El gobierno no requiere construir edificios. El modo de construcción sigue disponible en **•••** con una partida independiente. Las partidas de la versión anterior se conservan en otra clave y no se importan a este modelo.
+Cuando mejora la economía, las fachadas se ven más cuidadas y aparecen más autos de gama alta en la vista aérea. Con la ciudad en mal estado la luz se pone polvorienta, y un mes con muchas horas de apagón hace parpadear el mapa. El gobierno no requiere construir edificios. El modo de construcción sigue disponible en **•••** con una partida independiente. Las partidas de la versión anterior se conservan en otra clave y no se importan a este modelo.
 
 [Aprende a conectar Ollama](ollama.md) para contrastar las explicaciones de un modelo local con el pronóstico del juego.

@@ -298,6 +298,7 @@ def guide(lang, head, base):
 <h2>{tr("Cómo jugar", "How to play")}</h2>
 {modes}
 <p>{tr("En <b>Alcaldía → Elecciones</b>, lleva cada servicio al 50 % y supera a tus rivales. Revisa el progreso en <b>Resultados</b> y vota cuando quieras.", "In <b>City Hall → Elections</b>, bring each service to 50% and beat both rivals. Review your progress in <b>Results</b> and vote when you’re ready.")}</p>
+<p>{tr("Llena el <b>Álbum</b> con 24 barajitas de la ciudad. Acércate a un lugar y su foto queda pegada. Puedes compartir una o el álbum completo.", "Fill the <b>Album</b> with 24 stickers of the city. Get close to a place to collect its picture. Share one or the whole album.")}</p>
 </section>
 <section class="keys">
 <h2>{tr("Controles", "Controls")}</h2>
@@ -306,6 +307,7 @@ def guide(lang, head, base):
 <dt>E</dt><dd>{tr("Subir o bajar del carro", "Get in or out")}</dd>
 <dt>M</dt><dd>{tr("Mapa y calle", "Map and street")}</dd>
 <dt>V</dt><dd>{tr("Cambiar la cámara", "Switch camera")}</dd>
+<dt>C</dt><dd>{tr("Tocar corneta", "Honk the horn")}</dd>
 <dt>J</dt><dd>{tr("Activar o silenciar la radio", "Toggle radio")}</dd>
 <dt>H</dt><dd>{tr("Ayuda en la calle", "Street help")}</dd></dl>
 </section>

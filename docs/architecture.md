@@ -59,6 +59,7 @@ z = (8.296 − latitude) × 110595
 | Tile creation | Yield after a tile when elapsed time passes 8 ms | Spread work across frames. A single dense tile can exceed this target |
 | Aerial redraw | Input, resize, image readiness or pending tiles | An idle map has no continuous WebGL draw loop |
 | Street raster | At most 2.05 million pixels, pixel ratio capped at 1.5 | Adapt resolution every four seconds under load |
+| Street shaders | Linked behind the map, one step per idle moment | The first visit to the street no longer waits for the driver to compile them |
 | Movement | Cap elapsed time at 60 ms and split into steps of at most 14 ms | Reduce tunneling after stalls |
 | Release | 2.7 MB maximum at gzip level 6 | Cap the first transfer before on-demand audio |
 
@@ -83,6 +84,12 @@ Vehicle glass reuses the existing Alta Vista texture. The glass profile and the 
 ## Street response and audio
 
 [Traffic](../game/avenues.js) reserves at most four of the existing 48 nearby car slots for patrols. Moving units share the lane sampler. One car uses a fixed bay while the terminal protest is active. That bay blocks movement only while occupied. The light bar reuses the vehicle material with one response uniform. A one-second speeding threshold and two-second recovery interval use active street time. A warning only changes the driving display.
+
+[The chase camera](../game/chase-camera.js) lags in turns, falls back with speed and widens from 64° to 77°. It holds still when the browser asks for reduced motion. [Engine, tyre, crash and horn sounds](../game/car-audio.js) are synthesized with Web Audio, so they add no downloads.
+
+[The batcher](../game/mesh-batch.js) writes triangles into growing typed arrays instead of JavaScript arrays. [The rehearsal](../game/rehearsal.js) builds the street behind the map. It polls program links itself because `compileAsync` in r160 throws from a timer when a material is disposed before its program is ready.
+
+[The album](../game/album.js) stores one 360 × 440 JPEG per place, about 32 KB each. When storage is full it keeps the list of places and drops the pictures.
 
 [Wayana Radio](../game/radio/README.md) streams four stereo recordings by Abstraction. Only one plays at a time. A shuffled queue avoids consecutive repeats. The [audio test](../tests/soundtrack.cjs) checks track transitions, muting and tab suspension.
 

@@ -199,7 +199,10 @@ async function run() {
     await hidden('#mapActions')
     await hidden('#stat')
     await hidden('#mission')
-    await tap('#controls button')
+    // Key hints are hidden on a phone. The gear still leads to them.
+    await hidden('#controls')
+    await tap('.gear')
+    await tap('[data-act=help]')
     await shown('#popup summary')
     await tap('#popup summary')
     await shown('#popup details p:first-of-type')

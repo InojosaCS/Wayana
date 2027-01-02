@@ -36,11 +36,15 @@ Bring 1,000 new residents to Puerto Ordaz to open the fair at Plaza del Hierro. 
 
 The green banknote on the map shows bolívares per USD. Tap the top bar to see the BCV value date and up to four decimals. [DolarAPI](https://dolarapi.com/docs/venezuela/operations/get-dolar-oficial) relays the official rate in effect in Venezuela. The game checks hourly while open, keeps a same-day copy in local storage and shows a dash when no valid quote is available. The rate is separate from simulated city money.
 
+## Sticker album
+
+Get within 30 m of a place for the first time and its picture goes into the **Álbum**. There are 24 across four pages, from schools to La Llovizna. A gold card marks each one on the street and the counter points to the nearest. Share a sticker or the whole album as a picture. Nothing is timed or locked, and the album stays in this browser.
+
 ## Driving missions
 
 - [Tres carreritas y una cita](https://inojosacs.github.io/wayana/#cita) starts near Torre Movistar. A brief pickup hint and purple arrows mark the start of each ride. Follow the GPS and stop in the marked zone to pick up or drop off a passenger. You can also press **T**. Tap the GPS for the full route and directions. Take Mari to the Orinokia entrance by Daka and Traki, Leo from C.C. Alta Vista II to Colegio Loyola and Andrés from UCAB Guayana to the El Ítalo gate on Calle de Los Clubes. Pick up Clara in Los Saltos and take her to Costa América. The car wears Yummy Rides decals only during this mission.
 - [¡Por fin bachiller!](https://inojosacs.github.io/wayana/#bachillerato) starts outside Orinokia. Drive to Colegio Loyola Gumilla. Earn a souvenir diploma with 7 correct answers out of 10. You can retry at the school. Original questions in Spanish cover Venezuelan history, geography, language, mathematics and science. The quiz is independent of the school. Curriculum references include [Matemática](https://www.mppe.gob.ve/media/filer_public/87/aa/87aaac40-b5d3-4f9e-8327-04a6ff93658a/matematica.pdf) and [Ciencias Naturales](https://www.mppe.gob.ve/media/filer_public/0e/ea/0eea1db3-1d11-4c67-9bf1-80bcb4124951/ciencias_naturales.pdf).
-- [¡Prende la final!](https://inojosacs.github.io/wayana/#planta) starts in Alta Vista. Drive to Ciudad Traki, press T to collect the generator and deliver it to Orinokia. Hit T in the green zone for a precision star. Arriving within 90 seconds earns another star. The deadline is optional. W/↑ accelerates, S/↓ brakes and reverses, A/D or ←/→ steer, and Space brakes. The round pad does the same with a finger or the mouse. Tap the GPS to see the full route. Press M or tap Map to leave. Reopen the mission in the same session to resume. The city clock pauses during the mission. Completing the delivery grants +10 health once per election term, even when you choose to replay.
+- [¡Prende la final!](https://inojosacs.github.io/wayana/#planta) starts in Alta Vista. Drive to Ciudad Traki, press T to collect the generator and deliver it to Orinokia. Hit T in the green zone for a precision star. Arriving within 90 seconds earns another star. The deadline is optional. Each mission earns up to three stars. Every new star adds $2M and one point of approval to the city government. W/↑ accelerates, S/↓ brakes and reverses, A/D or ←/→ steer, and Space brakes. The round pad does the same with a finger or the mouse. Tap the GPS to see the full route. Press M or tap Map to leave. Reopen the mission in the same session to resume. The city clock pauses during the mission. Completing the delivery grants +10 health once per election term, even when you choose to replay.
 
 [Wayana Radio](game/radio/README.md) plays four CC0 recordings by Abstraction. Press N to skip or J to mute. On mobile, pause and tap ⏭ or the speaker.
 
@@ -48,7 +52,7 @@ The green banknote on the map shows bolívares per USD. Tap the top bar to see t
 
 On macOS, launch browser tests from a session that allows application registration. Each suite uses a fresh browser profile. After building, run `node tests/city-hud.cjs` with Chrome and Playwright installed to check map navigation, touch and keyboard controls, and 150 combinations of screen size, language and mission progress. Run `node tests/council.cjs` to play a term and verify the save. Run `node tests/mayor.cjs` to test zoning, the fair, save recovery and the supply run. Run `node tests/mission.cjs` with Chrome and Playwright installed to test manual driving and check arrival boundaries. Run `node tests/roadtrip.cjs` for a test-only driver that presses the steering and throttle keys along all eight ride stops and the trip to Loyola. It advances simulated time with rendering suspended and never sets the position of the car.
 
-[Visit Calle Montevideo](https://inojosacs.github.io/wayana/#montevideo) · [Orinokia west](https://inojosacs.github.io/wayana/#orinokia-oeste) · [Classic mode](https://inojosacs.github.io/wayana/#classic)
+[Visit Calle Montevideo](https://inojosacs.github.io/wayana/#montevideo) · [Orinokia west](https://inojosacs.github.io/wayana/#orinokia-oeste)
 
 The new street styles use existing mapped footprints and neighborhood estimates. The tiles, pale walls and wide gates in Los Saltos draw on a [residential listing](https://venezuela.miinmueble.online/propiedad/pdf?id=RFU2Czl04nlT0BJNJmkpww%3D%3D&p=8762). Villa Colombia has two-tone walls, breeze blocks and smaller gates. The fictional residences are approximate.
 
@@ -158,7 +162,8 @@ The game exports these views directly from the renderer. Five local photographs 
 | Map ↔ Street | **M** or the switch at the top |
 | Pan, zoom, orbit, tilt | Drag, scroll or pinch, right-drag or Shift-drag. **Q / E** rotate on the map |
 | Walk or steer | **W A S D** or arrows. Hold **Shift** to run |
-| Enter or exit, call car, brake | **E**, **R**, **Space** |
+| Enter or exit, call car, brake | **E**, **R**, **Space**. Brake in a bend to slide |
+| Horn | **C** or the horn button |
 | Look around, switch street camera | Drag to look. **V** switches between third person and eye level on foot, or between chase and hood views in a car |
 | Issues, budget, campaign | **I**, **B** or **F**, **P** |
 | Select a service on the budget board | **1–4** |

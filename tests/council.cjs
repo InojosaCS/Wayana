@@ -11,7 +11,11 @@ async function run() {
     page.on('console', (msg) => {
       if (msg.type() === 'error' && /shader|WebGL/i.test(msg.text())) errors.push(msg.text())
     })
-    await page.goto(require('url').pathToFileURL('dist/index.html').href + '#alcaldia')
+    // A page opened from disk may not upload its own images to WebGL.
+    await page.route('http://wayana.test/**', (route) =>
+      route.fulfill({ path: 'dist' + new URL(route.request().url()).pathname })
+    )
+    await page.goto('http://wayana.test/index.html#alcaldia')
     const click = (id) => page.click('[data-city="' + id + '"]')
     const state = () => page.evaluate(() => JSON.parse(localStorage.getItem('wayana.government.2')))
     const save = async (n) => {
@@ -153,7 +157,7 @@ async function run() {
       assert.equal(snapshot.metrics[metric], expected[1 + Math.min(offset, 2)])
       if (offset === expected.horizon) expected = []
     }
-    for (let i = 0; i < 24 && !(await state()).won; i++) {
+    for (let i = 0; i < 36 && !(await state()).won; i++) {
       await click('monthGov')
       if (await page.locator('[data-city=acceptGov]').isVisible()) await click('acceptGov')
       if (expected.length) await compareTiming((await state()).month - expected.start)
