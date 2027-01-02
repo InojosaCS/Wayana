@@ -191,6 +191,16 @@ const cityHud = (() => {
     document.addEventListener('keydown', dismissCue)
     document.addEventListener('wheel', dismissCue, { passive: true })
     setTimeout(dismissCue, 5150)
+    // Three ways to play share this screen. Name them once, for newcomers only.
+    if (!album.count())
+      setTimeout(
+        () =>
+          full &&
+          !popup.open &&
+          !mayor.active &&
+          notice(t('Maneja, gobierna o llena el álbum', 'Drive, govern or fill the album')),
+        900
+      )
   }
 
   function render() {

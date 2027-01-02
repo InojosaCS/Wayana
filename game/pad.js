@@ -1,6 +1,9 @@
 // A round pad for touch and mouse. It feeds the same analogue input as the
 // keyboard, and its knob follows the arrow keys so both always agree.
 const roundPads = new Set()
+// A phone has no T, M or Space, so hints must not name them.
+const touchUI = matchMedia('(pointer: coarse)').matches
+const hotkey = (key, label) => (touchUI ? label : key + ' · ' + label)
 function roundPad(el, { steerOnly = false, input = stick } = {}) {
   el.classList.add('roundPad')
   el.setAttribute('role', 'img')

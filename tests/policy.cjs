@@ -2,12 +2,16 @@ const assert = require('node:assert/strict')
 const { gameServer } = require('../tools/server.cjs')
 const { advise } = require('../tools/advisor.cjs')
 const fs = require('node:fs')
-const { policyStart, policyMonth, policyForecast, policyPath, districtOffer, loadGovernment } =
-  require('node:vm').runInNewContext(
-    fs.readFileSync('game/policy.js', 'utf8') +
-      '\n;({policyStart,policyMonth,policyForecast,policyPath,districtOffer,loadGovernment})',
-    { localStorage: { getItem: () => storedCity } }
-  )
+const api =
+  'policyStart,policyMonth,policyForecast,policyPath,districtOffer,loadGovernment,' +
+  'recallMandate,cityEvents,neighbourMessage,petitions'
+const world = { lang: 'es', localStorage: { getItem: () => storedCity } }
+const game = require('node:vm').runInNewContext(
+  ['policy', 'city-events'].map((f) => fs.readFileSync(`game/${f}.js`, 'utf8')).join('\n') +
+    `\n;({${api}})`,
+  world
+)
+const { policyStart, policyMonth, policyForecast, policyPath, districtOffer, loadGovernment } = game
 let storedCity
 const city = policyStart(),
   base = policyForecast(city)
@@ -88,6 +92,54 @@ for (const [bets, border, tax, power, water, education, transit] of [
   })
   for (let i = 0; i < 20 && !election.won; i++) policyMonth(election)
   assert(election.won)
+}
+// Three unpopular closes in a row bring the recall. One good month clears it,
+// and the caretaker budget climbs back without help.
+{
+  const ruined = policyStart()
+  Object.assign(ruined.settings, { tax: 20, crime: 100, health: 0, police: 0, power: 0, transit: 0 })
+  const counts = []
+  while ((ruined.unrest || 0) < 3 && counts.length < 24) {
+    policyMonth(ruined)
+    counts.push(ruined.unrest)
+  }
+  assert.deepEqual(counts.slice(-4), [0, 1, 2, 3])
+  const stars = ruined.medals
+  game.recallMandate(ruined)
+  assert.equal(ruined.medals, stars, 'earned districts stay')
+  assert.equal(ruined.unrest, 0)
+  for (let i = 0; i < 12; i++) {
+    policyMonth(ruined)
+    assert(ruined.unrest === 0 && ruined.cash >= 0, 'month ' + i)
+  }
+  assert(ruined.metrics.approval > 50)
+  const calm = policyStart()
+  for (let i = 0; i < 24; i++) policyMonth(calm)
+  assert.equal(calm.unrest, 0, 'leaving the opening budget alone is safe')
+}
+// Events and messages: complete in both languages, and only known metrics.
+{
+  const spanish = game.cityEvents()
+  world.lang = 'en'
+  const english = game.cityEvents()
+  world.lang = 'es'
+  const known = Object.keys(policyStart().metrics)
+  assert(spanish.length >= 14)
+  spanish.forEach(([title, story, ...options], i) => {
+    assert(title !== english[i][0] && story !== english[i][1], title)
+    assert.equal(options.length, 2)
+    for (const [name, cash, metric, change, side, impact] of options) {
+      assert(name && Number.isFinite(cash) && known.includes(metric) && change, name)
+      if (side) assert(known.includes(side) && side !== metric && impact, name)
+    }
+  })
+  const heard = new Set()
+  for (let month = 1; month <= 24; month++) {
+    const message = game.neighbourMessage({ ...policyStart(), month })
+    assert(message.text && message.place === game.petitions[message.from][0])
+    heard.add(message.text)
+  }
+  assert(heard.size >= 12, 'two years without hearing the same few lines')
 }
 const neglected = policyStart()
 Object.assign(neglected, { medals: 7, suspended: 7, slips: [2, 2, 2, 0, 0, 0], streak: 2 })

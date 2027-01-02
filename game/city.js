@@ -1504,6 +1504,7 @@ function createWorld() {
     routeMarks.visible = routeMarks.count > 0
     routeMarks.instanceMatrix.needsUpdate = true
   }
+  const marker = stickerMarker(T, scene)
   const chase = chaseCamera(matchMedia('(prefers-reduced-motion: reduce)').matches)
   function draw(dt, ms, stop, finale, ride, yummy = false) {
     let p = target(),
@@ -1598,6 +1599,7 @@ function createWorld() {
     citizens(p, cutaway ?? a, cutaway != null)
     updateParking(cutaway ?? a)
     highlightStop(stop)
+    marker.place(finale ? null : album.next, ms)
     guideRide(driving && yummy && !finale && cutaway == null ? ride?.points : null, stop)
     surfaces.breeze.value = ms * 0.001
     surfaces.veil.value = driving ? (hoodView ? 1.2 : 7) : eyeLevel ? 0.9 : Math.max(1, rad - 0.4)
@@ -1696,6 +1698,37 @@ function createWorld() {
     canvasTexture,
     models,
   })
+  // One frame from a guide pose, cropped to a small canvas. The caller paints
+  // the regular view straight after, so nothing flashes on screen.
+  function picture({ x, z, tx, tz }, pitch, w, h) {
+    const source = renderer.domElement,
+      shape = source.width / source.height,
+      crop = w / h
+    const lens = new T.PerspectiveCamera(48, shape, 0.1, 610)
+    // Keep the same field of view inside the crop on a tall or a wide screen.
+    if (shape < crop)
+      lens.fov = (360 / Math.PI) * Math.atan((Math.tan((24 * Math.PI) / 180) * crop) / shape)
+    lens.updateProjectionMatrix()
+    const heading = atan2(tx - x, z - tz),
+      eye = walkingHeight(x, z) + 1.69
+    lens.position.set(x, eye, z)
+    lens.lookAt(x + sin(heading), eye + Math.tan(pitch + 0.06), z - cos(heading))
+    const hidden = [auto, avatar, marker.mesh].filter((o) => o.visible)
+    for (const o of hidden) o.visible = false
+    sky.position.copy(lens.position)
+    surfaces.veil.value = 0.9
+    renderer.render(scene, lens)
+    for (const o of hidden) o.visible = true
+    const canvas = document.createElement('canvas')
+    canvas.width = w
+    canvas.height = h
+    const cw = Math.min(source.width, source.height * crop),
+      ch = cw / crop
+    canvas
+      .getContext('2d')
+      .drawImage(source, (source.width - cw) / 2, (source.height - ch) / 2, cw, ch, 0, 0, w, h)
+    return canvas
+  }
   function capture() {
     if (full && inFlight()) aerial.render()
     else renderer.render(scene, cam)
@@ -1712,7 +1745,7 @@ function createWorld() {
     // The player's own block supplies a mesh for every tile material.
     let more = stream(target(), target().a, 1)
     skylight?.prepare()
-    yield renderer.compileAsync(scene, cam)
+    yield linkScene(renderer, scene, cam)
     while (more) {
       more = stream(target(), target().a, 1)
       yield
@@ -1728,6 +1761,7 @@ function createWorld() {
   return {
     draw,
     rehearse,
+    picture,
     clearRiders() {
       riders(null)
       guideRide(null)

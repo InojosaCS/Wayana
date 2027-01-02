@@ -17,6 +17,7 @@ function render() {
   trafficPost.active = protest(g)
   updateMapUI()
   cityHud.render()
+  album.render()
   const votes = shares(g)[0]
   $('stat').innerHTML =
     `<button onclick="story()">${icon('Budget', 22)} ${money(g.money, true)}</button><button onclick="politics()">${icon('Approval', 21)} ${votes}%</button>`
@@ -190,7 +191,10 @@ addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.target === $('search')) return
   const k = e.code
   if (k === 'KeyL' && !e.repeat) return changeLanguage()
-  if (popup.open) return
+  if (popup.open) {
+    if (k === 'KeyH' && refreshDialog === help) popup.close()
+    return
+  }
   if (mayor.active) {
     if (k === 'Escape') mayor.back()
     if (k === 'KeyM') mayor.leave()
@@ -211,6 +215,9 @@ addEventListener('keydown', (e) => {
     return
   }
   if (k === 'KeyI') return full && issueView ? showMap(false) : showIssues()
+  // M opens the map from a mission too, so the same key has to lead back to it.
+  if (k === 'KeyM' && full && nightShift.status().interrupted)
+    return nightShift.start(null, 'continue')
   if (k === 'KeyM' || (full && k === 'Escape')) return showMap(!full)
   if (full) {
     if (k === 'KeyF') return story()
@@ -278,6 +285,7 @@ function driveStep(dt) {
 function advance(dt) {
   const steps = Math.ceil(dt / 0.014)
   for (let i = 0; i < steps; i++) driveStep(dt / steps)
+  album.step(dt)
   if (driving) carAudio.drive(dt, { speed, throttle, braking: keys.Space, slip, loose: offRoad })
 }
 // Halve 120 Hz and faster displays to save battery. A 90 Hz phone delivers a

@@ -102,6 +102,7 @@ vm.runInNewContext(source + '\n' + positions + '\n(' + verify.toString() + ')()'
   tr: (s) => s,
   icon: () => '',
   drag: null,
+  nightShift: { leave() {} },
 })
 function verify() {
   const start = JSON.stringify([car, player])

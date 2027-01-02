@@ -124,4 +124,25 @@ function measured(points) {
   assert.equal(run({ turn: 1.6 }, 4, 1), true, 'it stays while the car is turning')
   assert.equal(run({ turn: 0.9 }, 4, 0.2), false)
 }
+{
+  const { rideTalk, rideStars, rideLines, rideShocks } = require('../game/ride-talk.js')
+  const calm = (talk, seconds, state) => {
+    const said = []
+    for (let t = 0; t < seconds; t += 0.11) {
+      const line = talk(0.11, state(t / seconds))
+      if (line) said.push(line)
+    }
+    return said
+  }
+  for (const client of rideLines.keys())
+    assert.deepEqual(
+      calm(rideTalk(client, 7), 60, (progress) => ({ progress, pace: 14, bumps: 7 })),
+      rideLines[client],
+      'a quiet ride has two lines, in order'
+    )
+  const talk = rideTalk(0, 0)
+  assert.equal(talk(0.11, { progress: 0, pace: 9, bumps: 1 }), rideShocks[0])
+  assert.equal(talk(0.11, { progress: 0, pace: 9, bumps: 2 }), null, 'one scare per scrape')
+  assert.deepEqual([0, 1, 2, 5, 6, 40].map(rideStars), [3, 3, 2, 2, 1, 1])
+}
 console.log('Driving feel and guidance pass.')

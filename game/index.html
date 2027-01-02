@@ -76,6 +76,8 @@
         </span>
       </button>
       <div id="waypoint" hidden></div>
+      <button id="albumChip"></button>
+      <button id="snap" onclick="savePhoto()" data-symbol="camera"></button>
       <div id="context"></div>
       <div id="controls"></div>
       <div id="touch">
@@ -106,6 +108,7 @@
           <button id="buildOpen" data-office="build"></button>
           <button id="nextVote" data-office="election"></button>
         </div>
+        <button id="albumOpen" class="mapControl" onclick="album.open()"></button>
       </div>
       <div id="missionActions">
         <button id="nightShift" class="mapControl"></button>
@@ -172,6 +175,7 @@
     </small>
     <output id="perf" hidden></output>
     <div id="toast"></div>
+    <div id="albumNote" role="status" hidden></div>
     <dialog id="popup" aria-labelledby="heading"></dialog>
     <script src="vendor/three.min.js"></script>
     <script src="map.js"></script>
@@ -277,12 +281,15 @@
     <script src="turno-route.js"></script>
     <script src="bachillerato.js"></script>
     <script src="rides.js"></script>
+    <script src="ride-talk.js"></script>
     <script src="turno.js"></script>
     <script src="mayor-model.js"></script>
     <script src="policy.js"></script>
     <script src="city-events.js"></script>
     <script src="mayor.js"></script>
     <script src="city-hud.js"></script>
+    <script src="share.js"></script>
+    <script src="album.js"></script>
     <script src="play.js"></script>
   </body>
 </html>

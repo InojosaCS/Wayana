@@ -362,7 +362,11 @@ function drive() {
   } else if (hyp(player.x - car.x, player.z - car.z) < 6) driving = true
   else {
     destination = -1
-    notice('Your car is marked on the map. Press R to call it.')
+    notice(
+      touchUI
+        ? 'Your car is marked on the map.'
+        : 'Your car is marked on the map. Press R to call it.'
+    )
   }
   stop()
   viewYaw = 0

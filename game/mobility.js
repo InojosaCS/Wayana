@@ -113,7 +113,7 @@ function simPortrait(T, renderer, avatar) {
   cam.position.set(0.77, 1.75, -3)
   cam.lookAt(0, 1.32, 0)
   return {
-    ready: () => renderer.compileAsync(scene, cam),
+    ready: () => linkScene(renderer, scene, cam),
     draw() {
       renderer.setPixelRatio(1)
       renderer.setSize(144, 144, false)

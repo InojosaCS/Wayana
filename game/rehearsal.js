@@ -5,6 +5,23 @@
 // page for several seconds. The world instead describes the work as a generator
 // (see rehearse in city.js) and this runner takes one step per quiet moment.
 // A step may yield a promise to wait for the graphics driver.
+//
+// Three.js has compileAsync, but it throws from a timer, and never settles, when
+// a material is disposed while its program links. Leaving the map does just that.
+function linkScene(renderer, scene, camera) {
+  const waiting = renderer.compile(scene, camera)
+  return new Promise((done) => {
+    function poll() {
+      for (const material of waiting) {
+        const program = renderer.properties.get(material).currentProgram
+        if (!program || program.isReady()) waiting.delete(material)
+      }
+      if (waiting.size) setTimeout(poll, 10)
+      else done()
+    }
+    poll()
+  })
+}
 const rehearsal = (() => {
   const QUIET = 350
   let steps = null,

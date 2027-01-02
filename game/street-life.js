@@ -110,8 +110,10 @@ const streetLife = (() => {
     lastHit = -10,
     lastCall = -10,
     lastHole = -10,
-    intensity = 0
+    intensity = 0,
+    bumps = 0
   function impact(time, scale, keep = 0.78) {
+    bumps++
     lastHit = time
     intensity = scale * Math.min(1, Math.abs(speed) / 12)
     speed *= keep
@@ -159,6 +161,7 @@ const streetLife = (() => {
     const pedestrian = (x, z) => {
       if (time - lastCall > 2.4 && contact(x, z) && !blocked(x, z) && !groundsBlock(x, z, 0.25)) {
         lastCall = time
+        bumps++
         shout(x, z)
       }
     }
@@ -176,5 +179,17 @@ const streetLife = (() => {
     lastCall = time
     shout(who.x, who.z)
   }
-  return { step, contact, bump, paintHoles, holes, impact, honk }
+  return {
+    step,
+    contact,
+    bump,
+    paintHoles,
+    holes,
+    impact,
+    honk,
+    // Crashes and pedestrians so far. Missions compare two readings.
+    get bumps() {
+      return bumps
+    },
+  }
 })()

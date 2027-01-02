@@ -79,9 +79,23 @@ vm.runInNewContext(source + '\n(' + verify.toString() + ')()', {
   THREE,
   cameras,
   driveRoutes,
+  albumPages: fs
+    .readFileSync('game/album.js', 'utf8')
+    .match(/\['#[^\]]+\]/g)
+    .map((page) => JSON.parse(page.replace(/'/g, '"'))),
 })
 
 function verify() {
+  // Every sticker needs a picture pose, and a spot a player can actually reach.
+  const places = albumPages.flat()
+  assert.equal(places.length, 24)
+  assert.equal(new Set(places).size, 24)
+  for (const link of places) {
+    const point = landmarkLinks.get(link) ?? secondaryViews.get(link)
+    assert(point, link)
+    const [x, z] = approaches[point[0]]
+    assert(inPlayArea(x, z) && !obstructed(x, z, 0.27), link + ' is out of reach')
+  }
   assert.equal(streetLife.holes.length, 10)
   for (const hole of streetLife.holes) assert.equal(roadAt(hole.x, hole.z).name, hole.name)
   assert(inLane(-14.7, -295.7))

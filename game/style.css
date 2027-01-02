@@ -4209,6 +4209,8 @@ body:has(#pique:not([hidden])) #world {
 }
 #cityActions {
   left: var(--side);
+  display: flex;
+  gap: 9px;
 }
 #atlas #cityToggle svg:last-child {
   rotate: 180deg;
@@ -6419,4 +6421,291 @@ body:has(#pique:not([hidden])) #views {
   #turno.trip :is(#tip, #collect, .rideCue, .rideCue.success) {
     bottom: 172px;
   }
+}
+
+/* Álbum de barajitas */
+.sticker {
+  margin: 0;
+  padding: 5px;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 2px 9px #0a203a40;
+  color: #fff;
+  text-align: center;
+}
+.sticker div {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 9 / 10;
+  overflow: hidden;
+  border-radius: 5px 5px 0 0;
+  background: #cfe0ea;
+  color: #5d7c8f;
+}
+.sticker img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.sticker figcaption {
+  display: grid;
+  place-items: center;
+  min-height: 37px;
+  padding: 4px;
+  border-radius: 0 0 5px 5px;
+  background: var(--band);
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+.sticker figcaption b {
+  display: none;
+}
+#popup h3[style] {
+  margin: 17px 0 8px;
+  color: var(--band);
+  font-weight: 1000;
+}
+#popup .albumHint {
+  margin: 0;
+}
+.stickers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.stickers button {
+  padding: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+}
+.stickers .missing {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 5px;
+  aspect-ratio: 9 / 12.2;
+  padding: 7px;
+  border: 2px dashed color-mix(in srgb, var(--band) 45%, #fff);
+  color: #435b6b;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+.stickers .missing b {
+  color: var(--band);
+  font-size: 25px;
+}
+.stickers button:hover {
+  transform: translateY(-2px);
+}
+.stickers + .primary,
+.albumActions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.stickers + .primary {
+  margin-top: 20px;
+}
+.albumZoom {
+  display: grid;
+  place-items: center;
+  padding: 4px 0 16px;
+}
+.albumZoom .sticker {
+  width: min(290px, 68vw, 52dvh);
+  padding: 9px;
+  rotate: -1.5deg;
+}
+.albumZoom .sticker figcaption {
+  min-height: 52px;
+  font-size: 18px;
+}
+.albumActions {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  gap: 8px;
+}
+.albumActions button {
+  min-height: 46px;
+  padding: 8px 14px;
+  border-radius: 13px;
+  background: #e7eff8;
+  color: var(--navy);
+  font-size: 15px;
+  font-weight: 950;
+}
+.albumActions .primary {
+  margin: 0;
+  background: var(--yellow);
+}
+.albumActions button:first-child svg {
+  rotate: 180deg;
+}
+#albumNote {
+  position: fixed;
+  z-index: 125;
+  top: 15%;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  width: 168px;
+  margin-left: -84px;
+  color: #fff;
+  font-weight: 1000;
+  text-shadow: 0 2px 7px #06182bb0;
+  pointer-events: none;
+  animation: stick 3.6s both;
+}
+#albumNote[hidden] {
+  display: none;
+}
+#albumNote .sticker {
+  width: 100%;
+}
+#albumNote strong {
+  margin-top: 9px;
+  font-size: 25px;
+}
+#albumNote small {
+  color: #fff;
+  font-size: 15px;
+}
+@keyframes stick {
+  0% {
+    opacity: 0;
+    transform: scale(1.7) rotate(9deg);
+  }
+  9% {
+    opacity: 1;
+    transform: scale(0.96) rotate(-3deg);
+  }
+  14%,
+  86% {
+    opacity: 1;
+    transform: rotate(-2deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-26px) rotate(-2deg);
+  }
+}
+#albumChip,
+#snap {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  background: var(--shade);
+  border: 1px solid #ffffff26;
+  border-radius: 12px;
+  color: #fff;
+  box-shadow: 0 4px 16px #0c142637;
+}
+#albumChip {
+  top: calc(var(--edge) + 68px);
+  left: var(--edge);
+  gap: 8px;
+  padding: 7px 12px 7px 9px;
+  font-size: 15px;
+  font-weight: 900;
+}
+#albumChip span {
+  display: flex;
+  gap: 5px;
+  color: #ffd75c;
+  font-variant-numeric: tabular-nums;
+}
+#albumChip i {
+  font-style: normal;
+}
+#snap {
+  top: calc(var(--edge) + 60px);
+  right: var(--edge);
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+}
+#atlas #albumOpen {
+  gap: 7px;
+  padding: 0 14px 0 11px;
+}
+@media (pointer: coarse), (max-width: 680px) {
+  #snap {
+    top: calc(var(--edge) + 124px);
+  }
+  /* The gear leads to the same list, without keys a phone does not have. */
+  #controls,
+  #radar span {
+    display: none;
+  }
+}
+@media (pointer: coarse) {
+  kbd {
+    display: none !important;
+  }
+}
+@media (max-width: 500px) {
+  #cityActions {
+    gap: 5px;
+  }
+  #atlas #albumOpen {
+    padding: 0 8px 0 6px;
+  }
+  .albumActions button {
+    gap: 5px;
+    padding: 8px 10px;
+  }
+  #atlas #cityToggle > svg:last-child,
+  #atlas #nightShift > svg:last-child {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #albumNote {
+    animation: none;
+  }
+}
+
+/* Passenger talk hangs under the trip card, clear of the road. */
+#turno #rideTalk {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  max-width: min(300px, 74vw);
+  margin: 0;
+  padding: 9px 14px;
+  border-radius: 5px 16px 16px 16px;
+  background: #fff;
+  box-shadow: 0 4px 16px #071d3550;
+  color: var(--navy);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+#turno #rideTalk[hidden] {
+  display: none;
+}
+#turno #rideTalk b {
+  display: block;
+  color: #7a3fd0;
+  font-size: 12px;
+}
+.missions .best {
+  display: block;
+  color: #e39a00;
+  font-size: 15px;
+  font-style: normal;
+  letter-spacing: 2px;
+}
+#turno .stars {
+  color: #e39a00;
+  font-size: 34px;
+  letter-spacing: 5px;
+  line-height: 1;
+  text-align: center;
 }

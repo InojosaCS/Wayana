@@ -76,6 +76,7 @@ function showMap(value) {
     if (name && hyp(target().x - x, target().z - z) > 16) markPoint(waypoint(), destination, false)
   } else {
     issueView = false
+    nightShift.leave()
     $('imageryCredit').hidden = true
     scene3d?.aerial?.release()
     updateHud()
@@ -555,35 +556,12 @@ function savePhoto() {
   const canvas = document.createElement('canvas')
   canvas.width = source.width
   canvas.height = source.height
-  const c = canvas.getContext('2d')
-  c.drawImage(source, 0, 0)
-  const credit =
-    '© OpenStreetMap contributors' +
-    (full && inFlight()
-      ? '   ·   Contains modified Copernicus Sentinel data 2024 · Google Open Buildings v1 & v3 · Sentinel-2 2017–26'
-      : '')
-  const size = Math.max(11, Math.round(canvas.width / 115))
-  c.font = size + 'px Arial'
-  c.fillStyle = '#0c2033af'
-  c.fillRect(
-    0,
-    canvas.height - size * 2,
-    Math.min(canvas.width, c.measureText(credit).width + 24),
-    size * 2
-  )
-  c.fillStyle = '#fff'
-  c.fillText(credit, 10, canvas.height - size * 0.6, canvas.width - 20)
-  const tag = full ? 'aerial' : 'street'
-  canvas.toBlob(
-    (blob) => {
-      if (!blob) return
-      const link = document.createElement('a')
-      link.href = URL.createObjectURL(blob)
-      link.download = 'puerto-ordaz-' + tag + '.jpg'
-      link.click()
-      setTimeout(() => URL.revokeObjectURL(link.href), 60000)
-    },
-    'image/jpeg',
-    0.93
-  )
+  canvas.getContext('2d').drawImage(source, 0, 0)
+  const aerial = full && inFlight()
+  share.credit(canvas, aerial)
+  const place = aerial ? (destination >= 0 ? sites[destination][0] : '') : road
+  share.picture(canvas, {
+    name: 'puerto-ordaz-' + (full ? 'aerial' : 'street'),
+    text: (place ? place + ' · ' : '') + 'Puerto Ordaz · Wayana',
+  })
 }

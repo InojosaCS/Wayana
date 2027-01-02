@@ -114,6 +114,8 @@ Close|Cerrar
 Locate me|Mi posición
 Review|Revisar
 No road nearby|No hay vías cercanas
+Your car is marked on the map.|El carro está marcado en el mapa.
+Step out to meet residents.|Bájate para hablar con los vecinos.
 Your car is marked on the map. Press R to call it.|El carro está marcado en el mapa. Pulsa R para llamarlo.
 Move to an open spot to call your car.|Busca un lugar despejado para llamar al carro.
 Power|Electricidad

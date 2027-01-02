@@ -19,7 +19,11 @@ const nightShift = (() => {
     initialDistance,
     launchPath,
     strayed,
-    lost = false
+    lost = false,
+    talk = null,
+    bumpsBefore = 0,
+    gained = 0,
+    interrupted = false
   function halt() {
     held.clear()
     stop()
@@ -47,17 +51,50 @@ const nightShift = (() => {
       return {}
     }
   }
-  const keep = () => {
-    try {
-      localStorage.setItem('wayana.trips.1', JSON.stringify({ ...stamped(), [jobId]: true }))
-    } catch {}
+  const bestKey = (id) => id + 'Stars'
+  const starsOf = (id, saved = stamped()) => Math.min(3, Math.max(0, saved[bestKey(id)] | 0))
+  const earned = () => {
+    if (jobId === 'power') return 1 + Number(seconds <= par) + Number(perfect)
+    if (jobId === 'school') return exam.score === 10 ? 3 : exam.score >= 8 ? 2 : 1
+    return rideStars(bumped())
   }
+  const bumped = () => streetLife.bumps - bumpsBefore
+  // Each new star also pays the city, so driving and governing share one score.
+  function keep() {
+    const stars = earned()
+    const saved = stamped()
+    const fresh = Math.max(0, stars - starsOf(jobId, saved))
+    try {
+      localStorage.setItem(
+        'wayana.trips.1',
+        JSON.stringify({
+          ...saved,
+          [jobId]: true,
+          [bestKey(jobId)]: Math.max(stars, starsOf(jobId, saved)),
+        })
+      )
+    } catch {}
+    if (fresh) gained = mayor.reward(fresh)
+  }
+  const starRow = (n) => '★'.repeat(n) + '☆'.repeat(3 - n)
+  const prize = () =>
+    gained
+      ? '<div class="fareGoal">' +
+        t('La alcaldía recibe', 'City hall receives') +
+        ' <b>+$' +
+        gained +
+        'M · ♥ +' +
+        gained / 2 +
+        '</b></div>'
+      : ''
   function select(id) {
     jobId = id
     spawn = jobs[id].spawn
     destinations = jobs[id].route
     stops = destinations.map((d) => d[0])
     stage = seconds = 0
+    bumpsBefore = streetLife.bumps
+    gained = 0
     exam = null
     running = perfect = false
     Object.assign(car, spawn)
@@ -71,7 +108,7 @@ const nightShift = (() => {
       button(
         icon(symbol, 29) +
           '<span><b>' +
-          (done[id] ? '✓ ' : '') +
+          (done[id] ? '<i class="best">' + starRow(starsOf(id, done)) + '</i>' : '') +
           title +
           '</b>' +
           desc +
@@ -207,6 +244,27 @@ const nightShift = (() => {
     cue.hidden = !lost
     if (lost) root.querySelector('.rideCue.success')?.remove()
   }
+  function chat(since) {
+    const line = talk?.(since, {
+      progress: root.querySelector('progress').value,
+      pace: Math.abs(speed),
+      bumps: streetLife.bumps,
+    })
+    if (!line) return
+    const bubble = $('rideTalk')
+    bubble.hidden = false
+    bubble.innerHTML = '<b>' + clients[client()] + '</b>' + t(...line)
+    for (const a of bubble.getAnimations()) a.cancel()
+    bubble.animate(
+      [
+        { opacity: 0, transform: 'translateY(-8px)' },
+        { opacity: 1, transform: 'none', offset: 0.06 },
+        { opacity: 1, transform: 'none', offset: 0.93 },
+        { opacity: 0, transform: 'none' },
+      ],
+      { duration: 4200 }
+    ).onfinish = () => (bubble.hidden = true)
+  }
   function quiz() {
     const q = exam.questions[exam.index]
     const answered = exam.choice !== null,
@@ -245,8 +303,8 @@ const nightShift = (() => {
     return (
       '<p class="how">' +
       t(
-        'Sigue el GPS. Al llegar, toca el botón o pulsa T.',
-        'Follow the GPS. Tap the button or press T on arrival.'
+        'Sigue el GPS. Al llegar, toca el botón' + (touchUI ? '.' : ' o pulsa T.'),
+        'Follow the GPS. Tap the button' + (touchUI ? ' on arrival.' : ' or press T on arrival.')
       ) +
       '</p>'
     )
@@ -256,7 +314,7 @@ const nightShift = (() => {
     if (jobId === 'date')
       return panel(
         t('Tres carreritas y una cita', 'Three fares and a date'),
-        '<div class="call"><div class="portrait p1"></div><p><b>Clara · Los Saltos</b><br>' +
+        '<div class="call"><div class="portrait p3"></div><p><b>Clara · Los Saltos</b><br>' +
           t('«¿Vamos por helados a Costa América?»', '“Ice cream at Costa América?”') +
           '</p></div><div class="fareGoal">Yummy Rides <b>3 ' +
           t('viajes', 'rides') +
@@ -315,8 +373,10 @@ const nightShift = (() => {
             seconds,
             running,
             spin,
+            bumps: bumped(),
           }
         : null
+    interrupted = !!checkpoint
     halt()
     listeners.abort()
     gps = null
@@ -429,14 +489,23 @@ const nightShift = (() => {
       if (jobId === 'date')
         return panel(
           t('¡Cita con Clara!', 'Date with Clara!'),
-          '<div class="call"><div class="portrait p1"></div><p>' +
+          '<div class="stars">' +
+            starRow(earned()) +
+            '</div><div class="call"><div class="portrait p3"></div><p>' +
             t(
               '«Tú invitas hoy. ¡La próxima me toca a mí!»',
               '“Your treat today. Next time’s on me!”'
             ) +
-            '</p></div><div class="fareGoal">✓ 3/3 Yummy <b>+$15</b></div><p>♥ ' +
-            stops[stage] +
-            ' · −$15</p>',
+            '</p></div>' +
+            (bumped() > 1
+              ? '<p>' +
+                t(
+                  'Chocaste ' + bumped() + ' veces. Sin choques son ★★★.',
+                  bumped() + ' bumps. A clean drive earns ★★★.'
+                ) +
+                '</p>'
+              : '') +
+            prize(),
           other() + button(t('Repetir', 'Replay'), 'replay')
         )
       if (jobId === 'school')
@@ -444,7 +513,10 @@ const nightShift = (() => {
           t('¡Te graduaste!', 'You graduated!'),
           '<div class="diploma">★ WAYANA ★<h2>Bachiller de la República</h2>Colegio Loyola Gumilla<br><b>' +
             exam.score +
-            '/10</b><br><small>Recuerdo del juego · Sin validez oficial</small></div>',
+            '/10 · ' +
+            starRow(earned()) +
+            '</b><br><small>Recuerdo del juego · Sin validez oficial</small></div>' +
+            prize(),
           other() + button(t('Otro examen', 'New quiz'), 'retry')
         )
     }
@@ -467,24 +539,19 @@ const nightShift = (() => {
       panel(
         t('¡Dale arranque!', 'Fire it up!'),
         '<p>' +
-          t(
-            'Toca o pulsa T en la zona verde para ganar ★.',
-            'Tap or press T in the green zone for a ★.'
-          ) +
+          t('Enciende en la zona verde para ganar ★.', 'Start it in the green zone for a ★.') +
           '</p>' +
           '<div style="position:relative;height:34px;background:linear-gradient(to right,#e59738 33.33%,#078468 33.33% 66.67%,#e59738 66.67%);border-radius:10px"><span id="startNeedle" style="position:absolute;top:-4px;bottom:-4px;width:6px;transform:translateX(-50%);border-radius:4px"></span></div><p id="startCue" style="text-align:center;font-weight:1000"></p>',
-        button(t('T · Encender', 'T · Start'), 'collect')
+        button(hotkey('T', t('Encender', 'Start')), 'collect')
       )
       meter()
       return
     }
     if (mode === 'end') {
-      const stars = 1 + Number(seconds <= par) + Number(perfect)
       return panel(
         t('¡Gooool de Guayana!', 'Guayana scores!'),
         '<div style="background:#123052;border-radius:14px;color:#ffd44a;text-align:center;padding:12px;font-size:28px;font-weight:1000">' +
-          '★'.repeat(stars) +
-          '☆'.repeat(3 - stars) +
+          starRow(earned()) +
           '　' +
           timeText() +
           '</div><p>' +
@@ -501,7 +568,8 @@ const nightShift = (() => {
           '</div><div>' +
           (perfect ? '✓ ' : '○ ') +
           t('Arranque en verde', 'Green start') +
-          '</div>',
+          '</div>' +
+          prize(),
         button(
           t('Mapa', 'Map') + (!g.done && !g.uyapar ? t(' · Salud +10', ' · Health +10') : ''),
           'map'
@@ -529,7 +597,7 @@ const nightShift = (() => {
       (errand
         ? ''
         : '<div id="runTime" style="font-size:13px;font-variant-numeric:tabular-nums;color:#88f9ca"></div>') +
-      '<progress max="1"></progress><div id="meters"></div><div id="direction"></div></aside><div class="tools">' +
+      '<progress max="1"></progress><div id="meters"></div><div id="direction"></div><p id="rideTalk" role="status" hidden></p></aside><div class="tools">' +
       soundButton() +
       button(t('Pausa', 'Pause'), 'pause') +
       '</div><button id="routeBox" data-turno="zoom"><canvas width="420" height="320"></canvas><span></span></button><div id="pedals">' +
@@ -590,12 +658,12 @@ const nightShift = (() => {
         t('instalar la planta', 'install the generator'),
       ][stage]
       collect.textContent = errand
-        ? t('Presiona T para recoger materiales', 'Press T to pick up supplies')
+        ? hotkey('T', t('Recoger materiales', 'Pick up supplies'))
         : jobId === 'date'
-          ? 'T · ' + (pickup() ? t('Subir', 'Pick up') : t('Bajar', 'Drop off'))
+          ? hotkey('T', pickup() ? t('Subir', 'Pick up') : t('Bajar', 'Drop off'))
           : jobId === 'school'
-            ? t('T · Presentar examen', 'T · Start exam')
-            : 'T · ' + label
+            ? hotkey('T', t('Presentar examen', 'Start exam'))
+            : hotkey('T', label)
       $('tip').hidden = true
     } else
       $('tip').hidden = isRide()
@@ -613,7 +681,7 @@ const nightShift = (() => {
       (ready ? 0 : Math.ceil(length)) + ' m  ·  ' + Math.round(Math.abs(speed) * 3.6) + ' km/h'
     root.querySelector('progress').value = 1 - length / initialDistance
     $('direction').textContent = ready
-      ? t('⚑ Llegaste · Pulsa T', '⚑ Arrived · Press T')
+      ? t('⚑ Llegaste', '⚑ Arrived') + (touchUI ? '' : t(' · Pulsa T', ' · Press T'))
       : length < 25
         ? t('⚑ Llegando', '⚑ Arriving')
         : Math.abs(turn) > 2.3
@@ -632,7 +700,9 @@ const nightShift = (() => {
         ? t('↓ Reversa', '↓ Reverse')
         : !speed && held.has('gas')
           ? t('↓ Retrocede y gira', '↓ Reverse and steer')
-          : t('↑ Acelera · ← → Gira', '↑ Gas · ← → Steer')
+          : touchUI
+            ? t('Empuja el círculo para manejar', 'Push the circle to drive')
+            : t('↑ Acelera · ← → Gira', '↑ Gas · ← → Steer')
   }
   function setupGPS() {
     waiting = 0
@@ -641,6 +711,7 @@ const nightShift = (() => {
     wide = false
     strayed = detourWatch()
     lost = false
+    talk = isRide() && !pickup() ? rideTalk(client(), streetLife.bumps) : null
   }
   function go(payment = 0) {
     mode = 'drive'
@@ -656,10 +727,7 @@ const nightShift = (() => {
       return panel(
         t('Materiales para la ciudad', 'City supplies'),
         '<p>' +
-          t(
-            'Sigue el GPS y pulsa T en la zona amarilla.',
-            'Follow the GPS and press T in the yellow zone.'
-          ) +
+          t('Sigue el GPS hasta la zona amarilla.', 'Follow the GPS to the yellow zone.') +
           '</p>',
         button(t('Seguir', 'Resume'), 'resume') +
           button(t('Volver a la alcaldía', 'Back to city hall'), 'map')
@@ -667,12 +735,14 @@ const nightShift = (() => {
     panel(
       t('En pausa', 'Paused'),
       guide() +
-        '<p class="how">' +
-        t(
-          '↑ Acelera · ↓ Reversa · ← → Gira · Espacio frena. M guarda tu avance en esta pestaña.',
-          '↑ Gas · ↓ Reverse · ← → Steer · Space brakes. M keeps your place in this tab.'
-        ) +
-        '</p>',
+        (touchUI
+          ? ''
+          : '<p class="how">' +
+            t(
+              '↑ Acelera · ↓ Reversa · ← → Gira · Espacio frena · C corneta · M mapa',
+              '↑ Gas · ↓ Reverse · ← → Steer · Space brakes · C horn · M map'
+            ) +
+            '</p>'),
       button(t('Seguir', 'Resume'), 'resume') + button(t('Reiniciar', 'Restart'), 'again')
     )
   }
@@ -755,6 +825,7 @@ const nightShift = (() => {
       select(checkpoint.jobId)
       ;({ stage, mode, exam } = checkpoint)
       ;({ seconds, running, spin } = checkpoint)
+      bumpsBefore = streetLife.bumps - checkpoint.bumps
       Object.assign(car, checkpoint.position)
       checkpoint = null
       if (mode === 'drive') setupGPS()
@@ -763,6 +834,8 @@ const nightShift = (() => {
     }
     if (id === 'again' || id === 'replay') {
       checkpoint = null
+      bumpsBefore = streetLife.bumps
+      gained = 0
       stage = 0
       seconds = 0
       running = false
@@ -889,12 +962,17 @@ const nightShift = (() => {
       mirrorPads()
       advance(dt)
       if (isRide()) {
-        // Stopping in the marked zone is enough. T or a tap works too.
-        waiting = gps.arrived(car) && Math.abs(speed) < 1.2 ? waiting + dt : 0
+        // Stopping beside the passenger is enough, even a car length short of the
+        // marked zone. T or a tap works too.
+        const [, x, z, reach] = destinations[stage]
+        const beside = hyp(car.x - x, car.z - z) < reach + 10
+        waiting = beside && Math.abs(speed) < 1.2 ? waiting + dt : 0
         if (waiting > 0.55) board()
       }
       if (mode === 'drive' && ms - lastGuide > 110) {
-        updateGuide(Math.min(0.5, (ms - lastGuide) / 1000))
+        const since = Math.min(0.5, (ms - lastGuide) / 1000)
+        updateGuide(since)
+        chat(since)
         lastGuide = ms
       }
     }
@@ -926,7 +1004,10 @@ const nightShift = (() => {
       total: ids.length,
       completed: ids.filter((id) => stamps[id] === true).length,
       paused: !!checkpoint,
+      interrupted,
     }
   }
-  return { start, frame, status }
+  // Walking off on the street ends the detour to the map.
+  const leave = () => (interrupted = false)
+  return { start, frame, status, leave }
 })()

@@ -895,9 +895,20 @@ const mayor = (() => {
     }
   }
   addEventListener('pagehide', storeCity)
+  // Mission stars reach the same treasury and approval the map header shows.
+  function reward(stars) {
+    const s = governmentState()
+    s.cash = Math.round((s.cash + 2 * stars) * 10) / 10
+    s.metrics.approval = Math.min(100, Math.round((s.metrics.approval + stars) * 10) / 10)
+    try {
+      localStorage.setItem(governmentKey, JSON.stringify(s))
+    } catch {}
+    return 2 * stars
+  }
   return {
     start,
     governmentState,
+    reward,
     back,
     leave,
     fit,

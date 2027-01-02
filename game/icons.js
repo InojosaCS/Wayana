@@ -36,6 +36,11 @@ const icons = {
   sound:
     '<path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path d="M16 8q4 4 0 8m3-11q7 7 0 14"/>',
   horn: '<path fill="#ffcc32" d="M8 9 19 4v15L8 14Z"/><path d="M8 9H5a2.5 2.5 0 0 0 0 5h3m0-1v5q3 2 4 0v-2m10-7v5"/>',
+  album:
+    '<rect x="3" y="2" width="13" height="17" rx="2.5" fill="#ff6b4a"/><rect x="8" y="5" width="13" height="17" rx="2.5" fill="#ffcc32"/><path d="m14.5 9.5 1.2 2.6 2.8.4-2 2 .5 2.8-2.5-1.4-2.5 1.4.5-2.8-2-2 2.8-.4Z" fill="#fff" stroke-width="1.3"/>',
+  camera:
+    '<path d="M2.5 8H7l2-3h6l2 3h4.500v11.500h-19z" fill="#fff" fill-opacity=".25"/><circle cx="12" cy="13.3" r="3.6"/>',
+  share: '<path d="M12 15V3m-4 4 4-4 4 4M5 12v8.500h14V12"/>',
   mute: '<path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path d="m16 9 6 6m-6 0 6-6"/>',
   settings:
     '<path d="M10 2h4l.7 2.7 2 .9 2.6-1.1 2.2 3.4-2 2.2v3.7l2 2.2-2.2 3.4-2.6-1-2 .9L14 22h-4l-.7-2.7-2-.9-2.6 1-2.2-3.4 2-2.2v-3.7l-2-2.2 2.2-3.4 2.6 1.1 2-.9Z"/><circle cx="12" cy="12" r="3.5"/>',

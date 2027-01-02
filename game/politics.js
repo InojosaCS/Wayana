@@ -23,7 +23,7 @@ function tour() {
   if (distanceToStop() > 135) return visitIssue(1)
   if (driving) {
     popup.close()
-    notice('Press E to step out and meet residents.')
+    notice(touchUI ? 'Step out to meet residents.' : 'Press E to step out and meet residents.')
     return
   }
   purchase(5, 0)
