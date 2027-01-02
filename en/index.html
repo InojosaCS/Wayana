@@ -29,9 +29,9 @@
 <meta name="twitter:description" content="Play Wayana free in Puerto Ordaz, Ciudad Guayana. Drive across Alta Vista, race on Avenida Loefling and run the city on your phone or computer.">
 <meta name="twitter:image" content="https://inojosacs.github.io/wayana/wayana.jpg">
 <meta name="twitter:image:alt" content="Aerial view of Chilemex in the Puerto Ordaz game Wayana">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "@id": "https://inojosacs.github.io/wayana/en/#wayana", "name": "Wayana", "url": "https://inojosacs.github.io/wayana/en/", "description": "Play Wayana free in Puerto Ordaz, Ciudad Guayana. Drive across Alta Vista, race on Avenida Loefling and run the city on your phone or computer.", "image": "https://inojosacs.github.io/wayana/wayana.jpg", "inLanguage": "en", "isAccessibleForFree": true, "gamePlatform": "Web browser", "applicationCategory": "GameApplication", "operatingSystem": "Web", "playMode": "https://schema.org/SinglePlayer", "softwareVersion": "0.41.0", "genre": ["Simulation", "Driving"], "contentLocation": {"@type": "Place", "name": "Puerto Ordaz, Ciudad Guayana, Bolívar, Venezuela"}, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD", "url": "https://inojosacs.github.io/wayana/en/"}, "screenshot": "https://inojosacs.github.io/wayana/wayana.jpg"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "@id": "https://inojosacs.github.io/wayana/en/#wayana", "name": "Wayana", "url": "https://inojosacs.github.io/wayana/en/", "description": "Play Wayana free in Puerto Ordaz, Ciudad Guayana. Drive across Alta Vista, race on Avenida Loefling and run the city on your phone or computer.", "image": "https://inojosacs.github.io/wayana/wayana.jpg", "inLanguage": "en", "isAccessibleForFree": true, "gamePlatform": "Web browser", "applicationCategory": "GameApplication", "operatingSystem": "Web", "playMode": "https://schema.org/SinglePlayer", "softwareVersion": "0.42.0", "genre": ["Simulation", "Driving"], "contentLocation": {"@type": "Place", "name": "Puerto Ordaz, Ciudad Guayana, Bolívar, Venezuela"}, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD", "url": "https://inojosacs.github.io/wayana/en/"}, "screenshot": "https://inojosacs.github.io/wayana/wayana.jpg"}</script>
 
-<link rel="stylesheet" href="../assets/style-a3717e5b2fe4.css">
+<link rel="stylesheet" href="../assets/style-a675c5c64cd8.css">
 <style>#startup {
   position: fixed;
   z-index: 100;
@@ -171,9 +171,9 @@
 <script defer src="../assets/three-170c6789f432.js"></script>
 <script defer src="../assets/map-7fc3370c1b6b.js"></script>
 <script defer src="../assets/buildings-c2ebf05e0826.js"></script>
-<script defer src="../assets/world-4e36e51bcdce.js"></script>
+<script defer src="../assets/world-8a9353fba95f.js"></script>
 <script defer src="../assets/architecture-5553065406d1.js"></script>
-<script defer src="../assets/game-828c83295d50.js"></script>
+<script defer src="../assets/game-39fec009ecc2.js"></script>
 
 </head>
 <body>
@@ -365,9 +365,12 @@ addEventListener(
         </span>
       </button>
       <div id="waypoint" hidden></div>
+      <button id="albumChip"></button>
+      <button id="snap" onclick="savePhoto()" data-symbol="camera"></button>
       <div id="context"></div>
       <div id="controls"></div>
       <div id="touch">
+        <button class="horn" data-horn aria-label="Corneta · Horn" hidden></button>
         <button data-move="ShiftLeft">Run</button>
         <div id="movePad"></div>
       </div>
@@ -394,6 +397,7 @@ addEventListener(
           <button id="buildOpen" data-office="build"></button>
           <button id="nextVote" data-office="election"></button>
         </div>
+        <button id="albumOpen" class="mapControl" onclick="album.open()"></button>
       </div>
       <div id="missionActions">
         <button id="nightShift" class="mapControl"></button>
@@ -460,7 +464,10 @@ addEventListener(
     </small>
     <output id="perf" hidden></output>
     <div id="toast"></div>
+    <div id="albumNote" role="status" hidden></div>
     <dialog id="popup" aria-labelledby="heading"></dialog>
+
+
 
 
 
@@ -543,6 +550,8 @@ addEventListener(
 
 
 
+
+
     <section id="pique" hidden>
       <canvas></canvas>
       <button id="leaveRace">✕</button>
@@ -557,6 +566,10 @@ addEventListener(
         <div id="racePad"></div>
       </div>
     </section>
+
+
+
+
 
 
 
