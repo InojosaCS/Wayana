@@ -98,18 +98,30 @@ function moveSim(point = waypoint(), enterStreet = false, preserveVehicle = fals
 
 // Portrait is made once from the same dressed mesh as the street character.
 // The atlas keeps it legible at every zoom without a second WebGL context.
-function drawSimPortrait(T, renderer, avatar) {
+// Drawing borrows the main canvas, so the caller repaints the map afterwards.
+function simPortrait(T, renderer, avatar) {
   const scene = new T.Scene(),
     cam = new T.OrthographicCamera(-0.57, 0.57, 0.57, -0.57, 0.1, 12)
   scene.background = new T.Color(0xc0eaff)
   const light = new T.DirectionalLight(0xffeed6, 2.5)
   light.position.set(-1, 2, -2)
-  scene.add(avatar.clone(), new T.HemisphereLight(0xffffff, 0xffeace, 2.25), light)
+  const sitter = avatar.clone()
+  sitter.visible = true
+  sitter.position.set(0, 0, 0)
+  sitter.rotation.set(0, 0, 0)
+  scene.add(sitter, new T.HemisphereLight(0xffffff, 0xffeace, 2.25), light)
   cam.position.set(0.77, 1.75, -3)
   cam.lookAt(0, 1.32, 0)
-  renderer.setSize(144, 144, false)
-  renderer.render(scene, cam)
-  $('simFace').getContext('2d').drawImage(renderer.domElement, 0, 0, 144, 144)
+  return {
+    ready: () => renderer.compileAsync(scene, cam),
+    draw() {
+      renderer.setPixelRatio(1)
+      renderer.setSize(144, 144, false)
+      renderer.render(scene, cam)
+      $('simFace').getContext('2d').drawImage(renderer.domElement, 0, 0, 144, 144)
+      simPin.classList.add('drawn')
+    },
+  }
 }
 const simPin = $('simPin')
 let simDrag = null

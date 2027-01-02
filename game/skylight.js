@@ -98,6 +98,18 @@ function createSkylight(T, renderer, scene) {
   renderer.domElement.addEventListener('webglcontextrestored', () => {
     dirty = true
   })
+  // Link the height pass ahead of its first use, under the same target.
+  function prepare() {
+    const probe = new T.Mesh(new T.PlaneGeometry(1, 1), heights),
+      oldTarget = renderer.getRenderTarget(),
+      oldShadow = renderer.shadowMap.enabled
+    renderer.shadowMap.enabled = false
+    renderer.setRenderTarget(target)
+    renderer.compile(probe, camera, scene)
+    renderer.setRenderTarget(oldTarget)
+    renderer.shadowMap.enabled = oldShadow
+    probe.geometry.dispose()
+  }
   function update(x, z) {
     if (!dirty && Math.abs(center.x - x) < 25 && Math.abs(center.y - z) < 25) return false
     center.set(...skyPatchCenter(x, z))
@@ -129,5 +141,5 @@ function createSkylight(T, renderer, scene) {
     )
       dirty = true
   }
-  return { receive, loaded, update }
+  return { receive, loaded, prepare, update }
 }

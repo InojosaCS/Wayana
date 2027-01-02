@@ -61,7 +61,7 @@ function flyTo(i) {
 }
 const AERIAL_TILE = 480,
   MAX_AERIAL_TILES = 36
-function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) {
+function createAerial({ T, renderer, batch, solid, surfaces, texture, canvasTexture, models }) {
   const scene = new T.Scene(),
     cam = new T.PerspectiveCamera(AERIAL_FOV, 1, 1, 50000)
   const sun = new T.DirectionalLight(0xfff4e1, 3.28)
@@ -159,9 +159,11 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
       )
   }
   const cache = new Map()
-  let overview = null
+  let overview = null,
+    linked = ''
   const size = AERIAL_TILE
-  const sheet = matchMedia('(pointer: fine)').matches && innerWidth >= 900 ? 832 : 640
+  const fineSheets = matchMedia('(pointer: fine)').matches && innerWidth >= 900
+  const sheet = fineSheets ? 832 : 640
   const shadowLayer = document.createElement('canvas')
   shadowLayer.width = shadowLayer.height = sheet
   const oversized = oversizedOwners(size, 1000)
@@ -269,68 +271,98 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
     scene.add(root)
     return root
   }
-  function makeOverview() {
-    // Spend the existing texture budget on the reachable ground and its
-    // surroundings. Keep river light in metres when cropping the texture.
-    const span = 22400
-    const map = texture(3200, 3200, (c) => {
-      c.fillStyle = '#516334'
-      c.fillRect(0, 0, 3200, 3200)
-      c.scale(3200 / span, 3200 / span)
-      c.translate(span / 2, span / 2)
-      const land = $('regional')
-      if (land.naturalWidth) c.drawImage(land, -25600, -25600, 51200, 51200)
-      c.drawImage(terrain, -13000, -11000, 24000, 20000)
-      c.fillStyle = '#71b42229'
-      c.fillRect(-25600, -25600, 51200, 51200)
-      // The broad city layer is rendered only once. Bake a miniature shadow
-      // for each footprint so the service overview keeps the same sun angle.
-      c.fillStyle = '#0d3041ac'
-      for (const [h, , ring] of city.blocks) {
+  // The shared backdrop beyond the detailed tiles: land, every roof with its
+  // shadow, rivers and main roads. Painting 55,000 footprints in one go froze
+  // weaker phones for about a second, so the land appears first and the rest is
+  // painted over the following frames.
+  const OVERVIEW_SPAN = 22400
+  function overviewSheet(pixels) {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = pixels
+    const c = canvas.getContext('2d')
+    c.fillStyle = '#516334'
+    c.fillRect(0, 0, pixels, pixels)
+    c.scale(pixels / OVERVIEW_SPAN, pixels / OVERVIEW_SPAN)
+    c.translate(OVERVIEW_SPAN / 2, OVERVIEW_SPAN / 2)
+    const land = $('regional')
+    if (land.naturalWidth) c.drawImage(land, -25600, -25600, 51200, 51200)
+    c.drawImage(terrain, -13000, -11000, 24000, 20000)
+    c.fillStyle = '#71b42229'
+    c.fillRect(-25600, -25600, 51200, 51200)
+    return c
+  }
+  function* paintCity(c) {
+    const pauseEvery = 1500
+    // Bake a miniature shadow for each footprint so the service overview keeps
+    // the same sun angle.
+    c.fillStyle = '#0d3041ac'
+    let painted = 0
+    for (const [h, , ring] of city.blocks) {
+      c.beginPath()
+      const d = Math.max(10, h * 1.25)
+      for (let j = 0; j < ring.length; j += 2) c.lineTo(ring[j] + d, ring[j + 1] - d)
+      c.fill()
+      if (++painted % pauseEvery === 0) yield
+    }
+    // Keep built-up areas visible beyond the close-detail tile budget.
+    c.lineWidth = 5.5
+    for (const block of city.blocks) {
+      const [h, commercial, ring] = block
+      const shade = Math.abs(Math.round(ring[0] * 113 + ring[1] * 73))
+      const roof =
+        surveyedFacades.get(block)?.roof ??
+        block.roofTint ??
+        (h <= 7 && !commercial ? localRoof(shade, coverAt(ring[0], ring[1])) : 0xfce4c8)
+      c.fillStyle = '#' + roof.toString(16).padStart(6, '0')
+      c.strokeStyle = c.fillStyle
+      c.beginPath()
+      path(c, ring)
+      c.fill()
+      c.stroke()
+      if (++painted % pauseEvery === 0) yield
+    }
+    c.fillStyle = '#008cadda'
+    for (const w of region.rivers) {
+      c.beginPath()
+      for (const p of w) path(c, p)
+      c.fill('evenodd')
+    }
+    for (const w of city.water) {
+      if (w.b[0] < -10800 || w.b[1] < -8600 || w.b[2] > 8800 || w.b[3] > 6500) continue
+      c.beginPath()
+      for (const p of w) path(c, p)
+      c.fill('evenodd')
+    }
+    yield
+    c.lineCap = 'round'
+    for (const edge of [true, false])
+      for (const [, w, bridge, p] of city.roads) {
+        if (w < 8) continue
+        c.strokeStyle = edge ? '#fbe5b5' : bridge ? '#d9d3c1' : '#585568'
+        c.lineWidth = w + (edge ? 16 : 4)
         c.beginPath()
-        const d = Math.max(10, h * 1.25)
-        for (let j = 0; j < ring.length; j += 2) c.lineTo(ring[j] + d, ring[j + 1] - d)
-        c.fill()
-      }
-      // Keep built-up areas visible beyond the close-detail tile budget.
-      c.lineWidth = 5.5
-      for (const block of city.blocks) {
-        const [h, commercial, ring] = block
-        const shade = Math.abs(Math.round(ring[0] * 113 + ring[1] * 73))
-        const roof =
-          surveyedFacades.get(block)?.roof ??
-          block.roofTint ??
-          (h <= 7 && !commercial ? localRoof(shade, coverAt(ring[0], ring[1])) : 0xfce4c8)
-        c.fillStyle = '#' + roof.toString(16).padStart(6, '0')
-        c.strokeStyle = c.fillStyle
-        c.beginPath()
-        path(c, ring)
-        c.fill()
+        path(c, p)
         c.stroke()
       }
-      c.fillStyle = '#008cadda'
-      for (const w of region.rivers) {
-        c.beginPath()
-        for (const p of w) path(c, p)
-        c.fill('evenodd')
-      }
-      for (const w of city.water) {
-        if (w.b[0] < -10800 || w.b[1] < -8600 || w.b[2] > 8800 || w.b[3] > 6500) continue
-        c.beginPath()
-        for (const p of w) path(c, p)
-        c.fill('evenodd')
-      }
-      c.lineCap = 'round'
-      for (const edge of [true, false])
-        for (const [, w, bridge, p] of city.roads) {
-          if (w < 8) continue
-          c.strokeStyle = edge ? '#fbe5b5' : bridge ? '#d9d3c1' : '#585568'
-          c.lineWidth = w + (edge ? 16 : 4)
-          c.beginPath()
-          path(c, p)
-          c.stroke()
-        }
-    })
+  }
+  let backdrop = null
+  // Returns true while there is more to paint.
+  function paintBackdrop(budget) {
+    if (!backdrop) return false
+    const start = performance.now()
+    while (!backdrop.steps.next().done) if (performance.now() - start >= budget) return true
+    const { material } = overview,
+      draft = material.map
+    material.map = canvasTexture(backdrop.canvas)
+    draft.dispose()
+    backdrop = null
+    return false
+  }
+  function makeOverview() {
+    const span = OVERVIEW_SPAN
+    const c = overviewSheet(fineSheets ? 3200 : 2048)
+    backdrop = { canvas: c.canvas, steps: paintCity(c) }
+    const map = canvasTexture(overviewSheet(1024).canvas)
     const base = plane(scene, span, span, 0, 0, -1, map)
     base.material.onBeforeCompile = (shader) => {
       shader.fragmentShader = shader.fragmentShader.replace(
@@ -348,6 +380,7 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
   }
   // Reuse one vehicle mesh as the camera moves between districts.
   const traffic = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshLambertMaterial(), 6000)
+  traffic.instanceColor = new T.InstancedBufferAttribute(new Float32Array(6000 * 3), 3)
   const vehicle = new T.Object3D(),
     paint = new T.Color()
   traffic.frustumCulled = false
@@ -699,6 +732,19 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
     }
     return false
   }
+  // Rendering links programs one by one and waits for each. Hand the driver
+  // everything in the first view together, and the remaining sites afterwards.
+  function linkVisible() {
+    if (linked === 'all') return
+    const everything = linked === 'view'
+    frustum.setFromProjectionMatrix(
+      clip.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)
+    )
+    for (const object of scene.children)
+      if (everything || (object.visible && frustum.intersectsBox(box.setFromObject(object))))
+        renderer.compile(object, cam, scene)
+    linked = everything ? 'all' : 'view'
+  }
   function render() {
     if (!terrain.complete || !terrain.naturalWidth || !$('regional').complete) return
     if (!overview) overview = makeOverview()
@@ -734,12 +780,14 @@ function createAerial({ T, renderer, batch, solid, surfaces, texture, models }) 
       const size = 1 + extra * (stadium ? 1.8 : 0.58)
       object.scale.set(size, 1 + extra * 4.8, size)
     }
-    const pending = refreshTiles()
+    // Nearby blocks first. The backdrop fills in once they are standing.
+    const pending = refreshTiles() || paintBackdrop(8)
     for (const tile of cache.values()) {
       const { x, z } = tile.group.position
       tile.group.userData.focus.set(x - centerX, z + size - centerZ, x, z + size)
     }
     moveCars()
+    linkVisible()
     renderer.render(scene, cam)
     if (pending) refreshMap()
     return {

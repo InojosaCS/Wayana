@@ -9,11 +9,35 @@ function createWorld() {
     powerPreference: 'high-performance',
   })
   gradeColours(T, renderer)
+  // Each check is a blocking round trip to the graphics process, several per
+  // program. Keep them for development, where a broken shader must be loud.
+  renderer.debug.checkShaderErrors = !$('startup')?.hasAttribute('data-web')
   // Phones keep the smaller ground sheets and shadow map.
   const roomy = matchMedia('(pointer: fine)').matches && innerWidth >= 900
   const sheet = roomy ? 1024 : 768
   let quality = 1,
-    stamp = 0
+    stamp = 0,
+    drawn = 0,
+    slowSpells = 0
+  // Checked every four seconds on the street. Give up resolution first and
+  // shadows if that was not enough. Resolution returns step by step, but shadows
+  // stay off so a borderline device does not flicker between the two.
+  function adaptQuality(ms) {
+    // Blocks are still streaming in just after arriving from the map.
+    if (ms - drawn > 500) stamp = ms
+    drawn = ms
+    if (ms < stamp + 4000) return
+    stamp = ms
+    const before = quality
+    if (fps < 28) quality = Math.max(0.62, quality - 0.12)
+    else if (fps > 56) quality = Math.min(1, quality + 0.06)
+    slowSpells = fps < 27 ? slowSpells + 1 : 0
+    if (slowSpells === 2) {
+      sun.castShadow = false
+      shadowPlane.visible = false
+    }
+    if (before !== quality) resize()
+  }
   function resize() {
     cam.aspect = innerWidth / innerHeight
     cam.updateProjectionMatrix()
@@ -122,7 +146,10 @@ function createWorld() {
     c.width = w
     c.height = h
     fn(c.getContext('2d'))
-    let t = new T.CanvasTexture(c)
+    return canvasTexture(c)
+  }
+  function canvasTexture(canvas) {
+    const t = new T.CanvasTexture(canvas)
     t.colorSpace = T.SRGBColorSpace
     t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy())
     return t
@@ -433,21 +460,16 @@ function createWorld() {
     flatShading: true,
   })
   const skylight = createSkylight(T, renderer, scene)
+  const linear = linearPalette(T)
   function batch(par, material) {
-    let pos = [],
-      colors = [],
-      uv = [],
+    const buffer = meshBuffer(T, linear),
       trunks = [],
-      color = new T.Color()
-    function tri(a, b, c, col, u = [0, 0], v = [0, 0], w = [0, 0]) {
-      pos.push(...a, ...b, ...c)
-      color.set(col)
-      for (let i = 0; i < 3; i++) colors.push(color.r, color.g, color.b)
-      uv.push(...u, ...v, ...w)
-    }
+      { tri } = buffer
     function quad(a, b, c, d, col, w = 1, h = 1) {
-      tri(a, b, c, col, [0, 0], [w, 0], [w, h])
-      tri(a, c, d, col, [0, 0], [w, h], [0, h])
+      const start = [0, 0],
+        end = [w, h]
+      tri(a, b, c, col, start, [w, 0], end)
+      tri(a, c, d, col, start, end, [0, h])
     }
     function pole(x, y, z, r, h, col) {
       for (let i = 0; i < 5; i++) {
@@ -461,17 +483,10 @@ function createWorld() {
       }
     }
     function finish() {
-      if (!pos.length) return
+      const geo = buffer.geometry()
+      if (!geo) return
       // The owner may still be moved into place, so read its position later.
       if (trunks.length) planted.push([par, trunks])
-      let geo = new T.BufferGeometry()
-      for (let [k, v, l] of [
-        ['position', pos, 3],
-        ['color', colors, 3],
-        ['uv', uv, 2],
-      ])
-        geo.setAttribute(k, new T.Float32BufferAttribute(v, l))
-      geo.computeVertexNormals()
       let mesh = new T.Mesh(geo, material)
       mesh.receiveShadow = material.isMeshLambertMaterial === true
       mesh.castShadow = mesh.receiveShadow || material === surfaces.foliage
@@ -1042,7 +1057,9 @@ function createWorld() {
   }
   const cache = new Map()
   const oversized = oversizedOwners(tile, 10000)
-  function stream(p, yaw = p.a) {
+  // Builds at most `limit` missing tiles and reports whether the road ahead
+  // still needs more.
+  function stream(p, yaw = p.a, limit = Infinity) {
     let ix = Math.floor(p.x / tile),
       iz = Math.floor(p.z / tile),
       queue = []
@@ -1072,8 +1089,10 @@ function createWorld() {
     }
     queue.sort((a, b) => Number(b[4]) - Number(a[4]) || a[0] - b[0])
     let count = 0
+    const waiting = queue.filter((item) => item[4]).length > limit
     for (let [, k, i, j, urgent] of queue) {
-      if (count++ && !urgent) break
+      if (count >= limit || (count && !urgent)) break
+      count++
       cache.set(k, makeTile(i, j))
       previous.x = Infinity
     }
@@ -1097,6 +1116,7 @@ function createWorld() {
         cache.delete(k)
       }
     }
+    return waiting
   }
   const base = new T.Mesh(
     new T.PlaneGeometry(1400, 1400),
@@ -1265,7 +1285,7 @@ function createWorld() {
     texture,
     mergeRigid,
   })
-  drawSimPortrait(T, renderer, avatar)
+  const portrait = simPortrait(T, renderer, avatar)
   function pool(model, capacity) {
     const mesh = new T.InstancedMesh(
       model.children[0].geometry,
@@ -1273,6 +1293,9 @@ function createWorld() {
       capacity
     )
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+    // Three.js adds this on the first tint, which would select another program.
+    // White leaves models that are never tinted, such as the buses, unchanged.
+    mesh.instanceColor = new T.InstancedBufferAttribute(new Float32Array(capacity * 3).fill(1), 3)
     // Per-vehicle frustum tests below replace a stale aggregate bounding sphere.
     mesh.frustumCulled = false
     mesh.count = 0
@@ -1500,10 +1523,6 @@ function createWorld() {
     sun.target.position.set(cx, 0, cz)
     sun.position.set(cx - 52, 94, cz + 44)
     shadowPlane.position.set(cx, 0.017, cz)
-    if (fps < 27 && sun.castShadow && ms > 4000) {
-      sun.castShadow = false
-      shadowPlane.visible = false
-    }
     // A render target pass resets the Three.js counters. Include any
     // refresh in the frame metrics alongside the main colour pass.
     const refreshed = sun.castShadow && skylight?.update(p.x, p.z)
@@ -1576,13 +1595,7 @@ function createWorld() {
     surfaces.veil.value = driving ? (hoodView ? 1.2 : 7) : eyeLevel ? 0.9 : Math.max(1, rad - 0.4)
     sky.position.copy(cam.position)
     base.position.set(p.x, -0.18, p.z)
-    if (ms > stamp + 4000) {
-      stamp = ms
-      let before = quality
-      if (fps < 28) quality = Math.max(0.62, quality - 0.12)
-      else if (fps > 56) quality = Math.min(1, quality + 0.06)
-      if (before !== quality) resize()
-    }
+    adaptQuality(ms)
     renderer.render(scene, cam)
   }
   // A separate camera and two cars share the actual street scene, tile
@@ -1665,14 +1678,48 @@ function createWorld() {
     for (const obj of ambient) obj.visible = true
     previous.x = Infinity
   }
-  const aerial = createAerial({ T, renderer, batch, solid, surfaces, texture, models })
+  const aerial = createAerial({
+    T,
+    renderer,
+    batch,
+    solid,
+    surfaces,
+    texture,
+    canvasTexture,
+    models,
+  })
   function capture() {
     if (full && inFlight()) aerial.render()
     else renderer.render(scene, cam)
     return renderer.domElement
   }
+  // Everything the first street frame needs, in steps of one tile or one frame.
+  // See rehearsal.js. Each step leaves the map on the canvas.
+  function* rehearse() {
+    yield portrait.ready()
+    portrait.draw()
+    resize()
+    aerial.render()
+    yield
+    // The player's own block supplies a mesh for every tile material.
+    let more = stream(target(), target().a, 1)
+    skylight?.prepare()
+    yield renderer.compileAsync(scene, cam)
+    while (more) {
+      more = stream(target(), target().a, 1)
+      yield
+    }
+    // Shadow depth programs are private to Three.js. One clipped frame links
+    // them and uploads the textures, then the map is painted over it.
+    renderer.setScissor(0, 0, 1, 1)
+    renderer.setScissorTest(true)
+    draw(0, performance.now())
+    renderer.setScissorTest(false)
+    aerial.render()
+  }
   return {
     draw,
+    rehearse,
     clearRiders() {
       riders(null)
       guideRide(null)

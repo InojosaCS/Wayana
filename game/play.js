@@ -270,17 +270,23 @@ function driveStep(dt) {
   traffic.step(dt)
   if (driving) streetLife.step(elapsed)
 }
+// Halve 120 Hz and faster displays to save battery. A 90 Hz phone delivers a
+// frame every 11.1 ms, so the limit has to sit below that or it drops to 45.
+const FRAME_FLOOR = 0.0095
 function frame(ms) {
   requestAnimationFrame(frame)
   let raw = (ms - last) * 0.001,
     dt = Math.min(0.06, raw)
-  if (dt < 0.012) return
+  if (raw < FRAME_FLOOR) return
   last = ms
+  // Streets and missions both adapt their quality to this average. Building the
+  // map says nothing about the street, so every visit starts afresh.
+  if (full) fps = 60
+  else if (raw < 0.5) fps += 0.04 * (1 / raw - fps)
   if (popup.open || document.hidden || raceStartedAt !== null) return
   if (globalThis.shortStory) return globalThis.shortStory.frame(Math.min(raw, 0.2), ms)
   if (mayor.active) return mayor.frame(Math.min(raw, 0.25), ms)
   if (full) return walkOnMap(dt)
-  fps += 0.04 * (1 / Math.max(0.001, raw) - fps)
   mirrorPads()
   let sub = Math.ceil(dt / 0.014)
   for (let i = 0; i < sub; i++) driveStep(dt / sub)

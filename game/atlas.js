@@ -42,7 +42,9 @@ function refreshMap() {
     $('big').classList.toggle('flight', flight)
     $('imageryCredit').hidden = !flight
     if (!flight) return
-    drawStats(scene3d.aerial.render(), '3D')
+    const drawn = scene3d.aerial.render()
+    drawStats(drawn, '3D')
+    if (drawn) rehearsal.resume()
     aerialOverlay()
     positionSim()
     positionRacePin()
